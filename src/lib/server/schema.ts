@@ -16,6 +16,7 @@ import {
 	uniqueIndex,
 	varchar
 } from "drizzle-orm/pg-core";
+import type { FieldEventChoice } from "#lib/config/game/field-events.config.js";
 
 // --- ENUMS ---
 export const journalistRankEnum = pgEnum("journalist_rank", ["author", "editor", "owner"]);
@@ -1570,6 +1571,27 @@ export const userFirsts = pgTable(
 		seenAt: timestamp("seen_at")
 	},
 	(t) => ({ userKindIdx: uniqueIndex("idx_user_first_user_kind").on(t.userId, t.kind) })
+);
+
+// A field event offered to a player. Choices are snapshotted so an old letter
+// still makes sense if the catalogue changes later.
+export const fieldEvents = pgTable(
+	"field_events",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		eventId: varchar("event_id", { length: 40 }).notNull(),
+		title: varchar("title", { length: 200 }).notNull(),
+		body: text("body").notNull(),
+		choices: jsonb("choices").$type<FieldEventChoice[]>().notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		resolvedAt: timestamp("resolved_at"),
+		choiceId: varchar("choice_id", { length: 40 }),
+		outcome: text("outcome")
+	},
+	(t) => ({ userTimeIdx: index("idx_field_event_user_time").on(t.userId, t.createdAt) })
 );
 
 // Cosmetic honours earned by playing. Unlike medals these are never awarded
