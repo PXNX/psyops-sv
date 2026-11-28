@@ -73,6 +73,7 @@ class PremiumPlan:
 
 # Mirrors PREMIUM_PLANS in psyops-sv/src/lib/config/features/premium.config.ts
 PREMIUM_PLANS: Dict[str, PremiumPlan] = {
+    "starter": PremiumPlan("starter", "Starter Bundle", 7, 150, 0.5),
     "monthly": PremiumPlan("monthly", "1 Month", 30, 500, 1.5),
     "semiannual": PremiumPlan("semiannual", "6 Months", 180, 2500, 7.0),
 }
@@ -127,6 +128,10 @@ async def login_cmd(update: Update, _: CallbackContext) -> None:
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Answer the sign-in page's `?start=login` link with a login button."""
     args = context.args or []
+    if args and args[0] == "premium":
+        emit("telegram.command", command="/start premium", telegram_id=update.effective_user.id)
+        await premium_cmd(update, context)
+        return
     if args and args[0] == "login":
         emit("telegram.command", command="/start login", telegram_id=update.effective_user.id)
         await update.message.reply_text(

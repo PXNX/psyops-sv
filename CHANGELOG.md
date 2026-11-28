@@ -5,6 +5,12 @@ All notable changes to PsyOps will be documented in this file.
 Releases are labelled by date and build number (`YYYY-MM-DD.build`), so every
 entry says when it shipped rather than implying a semver contract.
 
+## [Unreleased]
+
+### Added
+
+- feat(premium): starter bundle — a seven-day plan at 150 Stars for first-time members, available in the bot and on the membership page
+
 ## [2026-11-23.2]
 
 ### Fixed
