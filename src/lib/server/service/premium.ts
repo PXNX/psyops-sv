@@ -30,6 +30,7 @@ import { stationFor } from "#lib/server/services/military/airbases.js";
 import { reserveManpower, regionManpower } from "#lib/server/services/military/manpower.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
 import { sendSystemNotification } from "#lib/server/service/inbox.js";
+import { recordActivity } from "#lib/server/service/aide.js";
 import { and, eq, sql, gt, isNotNull } from "drizzle-orm";
 import { trackEvent } from "#lib/server/telemetry.js";
 
@@ -185,11 +186,17 @@ async function automateFactoryWork(accountId: string, summary: AutomationSummary
 			return; // Still on shift, nothing to do.
 		}
 		const collect = await collectWages(accountId, job.factoryId);
-		if (collect.success) summary.wageCollected = true;
+		if (collect.success) {
+			summary.wageCollected = true;
+			await recordActivity(accountId, "wage", "Collected your factory wages.", db);
+		}
 	}
 
 	const start = await startWorkShift(accountId, job.factoryId);
-	if (start.success) summary.shiftStarted = true;
+	if (start.success) {
+		summary.shiftStarted = true;
+		await recordActivity(accountId, "factory", "Started a new factory shift.", db);
+	}
 }
 
 /** Collect finished production and, if the queue is empty, start a new affordable batch. */
@@ -211,6 +218,12 @@ async function automateProduction(accountId: string, summary: AutomationSummary)
 			await tx.delete(productionQueue).where(eq(productionQueue.id, active.id));
 		});
 		summary.productionCollected = true;
+		await recordActivity(
+			accountId,
+			"production",
+			`Collected ${active.quantity} × ${active.productType.replaceAll("_", " ")}.`,
+			db
+		);
 	}
 
 	// Queue is now empty: start the first recipe the user can fully afford.
@@ -243,6 +256,7 @@ async function automateProduction(accountId: string, summary: AutomationSummary)
 			});
 		});
 		summary.productionStarted = productType;
+		await recordActivity(accountId, "production", `Queued a batch of ${productType.replaceAll("_", " ")}.`, db);
 		break;
 	}
 }
@@ -291,6 +305,14 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 		)
 		.returning({ id: militaryUnits.id });
 	summary.trainingCompleted = finished.length;
+	if (finished.length) {
+		await recordActivity(
+			accountId,
+			"training",
+			`${finished.length} formation${finished.length === 1 ? "" : "s"} finished training.`,
+			db
+		);
+	}
 
 	// Do not start a new unit while one is already training.
 	const [training] = await db
@@ -395,6 +417,7 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 	});
 
 	summary.unitTrained = unitName;
+	await recordActivity(accountId, "training", `Started training the ${unitName}.`, db);
 }
 
 const UNIT_TYPE_NAMES: Record<string, string> = {

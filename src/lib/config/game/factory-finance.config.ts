@@ -22,6 +22,8 @@ export const FACTORY_FINANCE = {
 	STRIKE_MIN_INTERVAL_DAYS: 7,
 	/** Even a total strike leaves a skeleton shift this productive. */
 	STRIKE_OUTPUT_FLOOR: 0.1,
+	/** Length of one factory shift in milliseconds (shared with the aide's suggestions). */
+	SHIFT_DURATION_MS: 8 * 60 * 60 * 1000,
 	/** Productivity gained per completed, uninterrupted shift. */
 	PRODUCTIVITY_PER_SHIFT: 0.005,
 	/** Cap on the productivity bonus from a long run. */

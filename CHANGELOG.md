@@ -10,6 +10,7 @@ entry says when it shipped rather than implying a semver contract.
 ### Added
 
 - feat(premium): starter bundle — a seven-day plan at 150 Stars for first-time members, available in the bot and on the membership page
+- feat(aide): floating aide-de-camp with next steps and a "while you were away" digest drawn from the shared activity log
 
 ## [2026-11-23.2]
 

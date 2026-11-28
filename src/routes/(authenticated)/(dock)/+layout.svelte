@@ -17,6 +17,7 @@
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
+	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { onMount } from "svelte";
@@ -85,6 +86,7 @@
 			<span class="text-xs uppercase tracking-[0.2em] text-fg-muted truncate">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
+			<AideDeCamp />
 			<a href="/inbox" class="topbar-btn" title="Inbox" aria-label="Inbox"><FluentMail class="size-5" /></a>
 			<a href="/user/{data.account.id}" class="topbar-btn" title="Profile" aria-label="Profile">
 				<FluentContactCard class="size-5" />
