@@ -5,13 +5,14 @@
 // Access is checked for all /api/cron/* routes in hooks.server.ts.
 import type { RequestHandler } from "./$types";
 import { db } from "#lib/server/db.js";
-import { cronCrash, cronResponse } from "#lib/server/cron.js";
+import { cronCrash, cronResponse, cronSkipped, cronSlot } from "#lib/server/cron.js";
 import { populationTick } from "#lib/server/services/stability.js";
 
 const TICK_DAYS = 7;
 
 export const GET: RequestHandler = async () => {
 	const now = new Date();
+	if (!cronSlot(1, 1, now)) return cronSkipped("population", "not the Monday 01:00 UTC slot");
 	try {
 		const result = await populationTick(db, now, TICK_DAYS);
 		return cronResponse("population", { ...result }, 0);

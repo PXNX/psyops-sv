@@ -5,7 +5,7 @@
 // hooks.server.ts.
 import type { RequestHandler } from "./$types";
 import { db } from "#lib/server/db.js";
-import { cronCrash, cronResponse } from "#lib/server/cron.js";
+import { cronCrash, cronResponse, cronSkipped, cronSlot } from "#lib/server/cron.js";
 import { dailyEnergyTick } from "#lib/server/services/economy/energy.js";
 
 export const config = {
@@ -13,8 +13,10 @@ export const config = {
 };
 
 export const GET: RequestHandler = async () => {
+	const now = new Date();
+	if (!cronSlot(3, undefined, now)) return cronSkipped("energy", "not the 03:00 UTC slot");
 	try {
-		const result = await dailyEnergyTick(db, new Date());
+		const result = await dailyEnergyTick(db, now);
 		return cronResponse("energy", { ...result }, 0);
 	} catch (error) {
 		return cronCrash("energy", error);

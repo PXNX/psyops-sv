@@ -1,5 +1,5 @@
 import { describe, expect, it, rs } from "@rstest/core";
-import { cronCrash, cronResponse } from "../cron";
+import { cronCrash, cronEveryHours, cronResponse, cronSkipped, cronSlot } from "../cron";
 
 describe("cron responses", () => {
 	it("reports a clean run as 200", async () => {
@@ -22,5 +22,28 @@ describe("cron responses", () => {
 		expect(res.status).toBe(500);
 		expect(await res.json()).toMatchObject({ success: false, error: 'column "exhaustion" does not exist' });
 		spy.mockRestore();
+	});
+
+	it("marks a not-due hourly tick as a clean skip", async () => {
+		const res = cronSkipped("population", "not the Monday 01:00 UTC slot");
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ skipped: true, reason: "not the Monday 01:00 UTC slot" });
+	});
+});
+
+describe("cron slots", () => {
+	// Monday 2026-11-23, 01:00 UTC.
+	const monday1 = new Date("2026-11-23T01:00:00Z");
+
+	it("matches the original hour and weekday", () => {
+		expect(cronSlot(1, 1, monday1)).toBe(true);
+		expect(cronSlot(1, undefined, monday1)).toBe(true);
+		expect(cronSlot(2, 1, monday1)).toBe(false);
+		expect(cronSlot(1, 2, monday1)).toBe(false);
+	});
+
+	it("matches fixed hour intervals", () => {
+		expect(cronEveryHours(6, new Date("2026-11-23T06:00:00Z"))).toBe(true);
+		expect(cronEveryHours(6, new Date("2026-11-23T07:00:00Z"))).toBe(false);
 	});
 });

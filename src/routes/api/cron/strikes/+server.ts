@@ -4,11 +4,12 @@
 // in hooks.server.ts.
 import type { RequestHandler } from "./$types";
 import { db } from "#lib/server/db.js";
-import { cronCrash, cronResponse } from "#lib/server/cron.js";
+import { cronCrash, cronResponse, cronSkipped, cronSlot } from "#lib/server/cron.js";
 import { runStrikeCycle } from "#lib/server/services/economy/strikes.js";
 
 export const GET: RequestHandler = async () => {
 	const now = new Date();
+	if (!cronSlot(4, 1, now)) return cronSkipped("strikes", "not the Monday 04:00 UTC slot");
 	try {
 		const result = await runStrikeCycle(db, now);
 		return cronResponse("strikes", { ...result }, 0);
