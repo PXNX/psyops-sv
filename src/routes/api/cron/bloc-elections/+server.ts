@@ -1,7 +1,7 @@
 // src/routes/(authenticated)/api/cron/bloc-elections/+server.ts
 
 import type { RequestHandler } from "./$types";
-import { cronCrash, cronResponse } from "#lib/server/cron.js";
+import { cronCrash, cronResponse, cronSkipped, cronSlot } from "#lib/server/cron.js";
 import { db } from "#lib/server/db.js";
 import { blocs, blocLeaders, blocLeaderElections, blocLeaderCandidates, blocLeaderVotes } from "#lib/server/schema.js";
 import { eq, and, lte } from "drizzle-orm";
@@ -14,8 +14,9 @@ export const config = {
 };
 
 export const GET: RequestHandler = async () => {
+	const now = new Date();
+	if (!cronSlot(0, undefined, now)) return cronSkipped("bloc-elections", "not the 00:00 UTC slot");
 	try {
-		const now = new Date();
 		let bootstrapped = 0;
 		let activated = 0;
 		let processed = 0;

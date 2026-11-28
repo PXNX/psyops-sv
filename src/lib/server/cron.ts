@@ -13,6 +13,26 @@ export function cronResponse(job: string, summary: Record<string, unknown>, fail
 	);
 }
 
+/**
+ * True only in the job's original UTC slot. While the platform fires every
+ * hour, daily and weekly jobs check here so they keep their real cadence.
+ * `weekday` uses Date.getUTCDay(): 0 = Sunday, 1 = Monday.
+ */
+export function cronSlot(hour: number, weekday?: number, now = new Date()): boolean {
+	if (now.getUTCHours() !== hour) return false;
+	return weekday === undefined || now.getUTCDay() === weekday;
+}
+
+/** True on a fixed interval of hours since midnight (e.g. every 6 h). */
+export function cronEveryHours(hours: number, now = new Date()): boolean {
+	return hours > 0 && now.getUTCHours() % hours === 0;
+}
+
+/** A run that fired but was not due yet. */
+export function cronSkipped(job: string, reason: string): Response {
+	return cronResponse(job, { skipped: true, reason }, 0);
+}
+
 /** The run crashed before it could finish. */
 export function cronCrash(job: string, error: unknown): Response {
 	console.error(`[cron:${job}] run crashed:`, error);
