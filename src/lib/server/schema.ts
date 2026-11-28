@@ -279,6 +279,8 @@ export const userProfiles = pgTable("user_profiles", {
 	premiumAutomation: boolean("premium_automation").default(true).notNull(),
 	/** Last time the aide-de-camp briefed this player; drives the away summary. */
 	lastSeenAt: timestamp("last_seen_at"),
+	/** While in the future, the caretaker looks after the player's state. */
+	awayUntil: timestamp("away_until"),
 	/** Community karma from upvotes — distinct from civilian reputation. */
 	karma: integer("karma").default(0).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -1586,6 +1588,31 @@ export const activityLog = pgTable(
 	},
 	(t) => ({ userTimeIdx: index("idx_activity_log_user_time").on(t.userId, t.createdAt) })
 );
+
+// One digest per away period, written when the player returns. Keeping the
+// snapshot means the briefing is reproducible even after new activity arrives.
+export const awayDigests = pgTable(
+	"away_digests",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		periodStart: timestamp("period_start").notNull(),
+		periodEnd: timestamp("period_end").notNull(),
+		summary: text("summary").notNull(),
+		details: jsonb("details").$type<AwayDigestDetails>().notNull(),
+		deliveredAt: timestamp("delivered_at").defaultNow().notNull()
+	},
+	(t) => ({ userTimeIdx: index("idx_away_digest_user_time").on(t.userId, t.periodEnd) })
+);
+
+export interface AwayDigestDetails {
+	activities: number;
+	messages: number;
+	posts: number;
+	highlights: string[];
+}
 
 export const taxRevenue = pgTable("tax_revenue", {
 	id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
