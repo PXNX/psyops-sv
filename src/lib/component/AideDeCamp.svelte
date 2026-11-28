@@ -16,10 +16,17 @@
 		suggestions: Suggestion[];
 		away: { since: string; entries: AwayEntry[]; messages: number; posts: number; total: number };
 	};
+	type AwayStatus = {
+		active: boolean;
+		until: string | null;
+		lastDigest: { summary: string; deliveredAt: string } | null;
+	};
 
 	let open = $state(false);
 	let loading = $state(false);
 	let briefing = $state<Briefing | null>(null);
+	let awayStatus = $state<AwayStatus | null>(null);
+	let settingAway = $state(false);
 
 	async function toggle() {
 		open = !open;
@@ -29,8 +36,9 @@
 	async function refresh() {
 		loading = true;
 		try {
-			const res = await fetch("/api/aide");
-			if (res.ok) briefing = (await res.json()) as Briefing;
+			const [briefingRes, awayRes] = await Promise.all([fetch("/api/aide"), fetch("/api/away")]);
+			if (briefingRes.ok) briefing = (await briefingRes.json()) as Briefing;
+			if (awayRes.ok) awayStatus = (await awayRes.json()) as AwayStatus;
 		} finally {
 			loading = false;
 		}
@@ -40,6 +48,24 @@
 		await fetch("/api/aide", { method: "POST" });
 		briefing = null;
 		open = false;
+	}
+
+	async function setAway(days: number | null) {
+		settingAway = true;
+		try {
+			const res = await fetch("/api/away", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ days })
+			});
+			if (res.ok) {
+				awayStatus = (await res.json()) as AwayStatus;
+				briefing = null;
+				await refresh();
+			}
+		} finally {
+			settingAway = false;
+		}
 	}
 </script>
 
@@ -133,6 +159,34 @@
 						{/each}
 					</section>
 
+					<section class="px-4 pt-3 pb-2 space-y-2 border-t border-line/15">
+						<h3 class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Away mode</h3>
+						{#if awayStatus?.active}
+							<p class="text-xs text-fg-soft">
+								The caretaker is minding the line until {new Date(awayStatus.until!).toISOString().slice(0, 10)}.
+							</p>
+						{:else}
+							<p class="text-xs text-fg-muted">Going offline? The caretaker finishes queued work and writes a digest.</p>
+						{/if}
+						<div class="flex flex-wrap gap-1.5">
+							{#each [1, 7, 30] as days (days)}
+								<button
+									type="button"
+									class="away-chip"
+									disabled={settingAway}
+									onclick={() => setAway(days)}
+								>
+									{days}d
+								</button>
+							{/each}
+							{#if awayStatus?.active}
+								<button type="button" class="away-chip" disabled={settingAway} onclick={() => setAway(null)}>
+									Return now
+								</button>
+							{/if}
+						</div>
+					</section>
+
 					<div class="px-4 pb-4 pt-2 flex justify-end">
 						<button type="button" class="text-[11px] text-fg-muted hover:text-fg-soft transition-colors" onclick={dismiss}>
 							Briefing complete
@@ -181,6 +235,9 @@
 	}
 	.suggestion {
 		@apply flex items-center justify-between gap-3 rounded-sm border border-line/15 bg-surface-4/50 px-3 py-2 transition-colors hover:border-primary/40 hover:bg-primary/8;
+	}
+	.away-chip {
+		@apply rounded-sm border border-line/20 px-2 py-1 text-[11px] text-fg-soft transition-colors hover:border-primary/40 hover:text-primary-fg disabled:opacity-50;
 	}
 
 	@media (min-width: 768px) {

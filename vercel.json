@@ -23,6 +23,11 @@
 			"path": "/api/cron/premium",
 			"requestMethod": "GET"
 		},
+		"away": {
+			"schedule": "30 3 * * *",
+			"path": "/api/cron/away",
+			"requestMethod": "GET"
+		},
 		"proposals": {
 			"schedule": "*/15 * * * *",
 			"path": "/api/cron/proposals",
