@@ -20,6 +20,7 @@
 		/** Reader comments, when the feed supplies it. */
 		commentCount?: number;
 		own?: boolean;
+		flavour?: string | null;
 	}
 </script>
 
@@ -31,6 +32,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { stamp } from "./time";
+	import { POST_FLAVOURS, type PostFlavourId } from "#lib/config/index.js";
 
 	interface Props {
 		article: CardArticle;
@@ -59,6 +61,12 @@
 	<div class="{lead ? 'p-4 sm:p-5' : 'p-3 sm:p-4'} flex gap-3">
 		<div class="min-w-0 flex-1 flex flex-col gap-1.5">
 			<div class="flex items-center gap-2 min-w-0 text-[11px] text-fg-muted">
+				{#if article.flavour}
+					<span class="relative z-10 shrink-0 rounded-sm border border-primary/25 bg-primary/8 px-1.5 py-0.5 text-primary-fg">
+						{POST_FLAVOURS[article.flavour as PostFlavourId]?.emoji ?? "📄"}
+						{POST_FLAVOURS[article.flavour as PostFlavourId]?.label ?? "Dispatch"}
+					</span>
+				{/if}
 				{#if showNewspaper && article.newspaperId && article.newspaperName}
 					<a
 						href="/newspaper/{article.newspaperId}"

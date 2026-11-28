@@ -9,6 +9,7 @@
 	import { Button } from "#lib/component/ui/index.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
 	import { editArticleSchema } from "./schema";
+	import { parsePostFlavour, withFlavour, type PostFlavourId } from "#lib/config/index.js";
 
 	const { data } = $props();
 
@@ -28,7 +29,11 @@
 
 	const { form: formData, enhance, errors, submitting } = form;
 
-	const original = { title: data.form.data.title, content: data.form.data.content || "" };
+	const parsed = parsePostFlavour(data.form.data.content || "");
+	const original = { title: data.form.data.title, content: parsed.body };
+	// Keep the superform payload in step with the marker-free body shown in the editor.
+	$formData.content = parsed.body;
+	let flavour = $state<PostFlavourId | null>(parsed.flavour);
 	let editorComponent = $state<WysiwygEditor | null>(null);
 	let content = $state(original.content);
 	let isCancelModalOpen = $state(false);
@@ -36,7 +41,7 @@
 	const hasChanges = $derived($formData.title !== original.title || content !== original.content);
 
 	const handleSave = () => {
-		$formData.content = editorComponent?.getContent() ?? content;
+		$formData.content = withFlavour(editorComponent?.getContent() ?? content, flavour);
 		form.submit();
 	};
 
@@ -57,6 +62,7 @@
 	bind:title={$formData.title}
 	bind:content
 	bind:editor={editorComponent}
+	bind:flavour
 	initialContent={original.content}
 	actionLabel="Save"
 	onAction={handleSave}

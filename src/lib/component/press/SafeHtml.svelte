@@ -4,6 +4,7 @@
      respected. -->
 <script lang="ts">
 	import { settings } from "#lib/settings.svelte.js";
+	import { POST_FLAVOURS, type PostFlavourId } from "#lib/config/index.js";
 	import { sanitizeArticleHtml } from "#lib/utils/safe-html.js";
 	import { splitDiagrams } from "#lib/utils/post-diagrams.js";
 	import Mermaid from "#lib/component/Mermaid.svelte";
@@ -13,10 +14,13 @@
 
 	interface Props {
 		html: string;
+		/** Optional presentation style stored as a marker in the article body. */
+		flavour?: PostFlavourId | null;
 		class?: string;
 	}
 
-	let { html, class: className = "" }: Props = $props();
+	let { html, flavour = null, class: className = "" }: Props = $props();
+	const flavourInfo = $derived(flavour ? POST_FLAVOURS[flavour] : null);
 
 	const safeHtml = $derived(sanitizeArticleHtml(html, { loadImages: settings.loadImages }));
 	const segments = $derived(splitDiagrams(safeHtml));
@@ -59,7 +63,21 @@
 	}
 </script>
 
-<div class={className} use:externalLinks>
+<div
+	class="flavour-frame {className}"
+	class:flavoured={!!flavourInfo}
+	class:press_release={flavour === "press_release"}
+	class:leaked_dossier={flavour === "leaked_dossier"}
+	class:field_report={flavour === "field_report"}
+	class:satire={flavour === "satire"}
+	use:externalLinks
+>
+	{#if flavourInfo}
+		<div class="flavour-badge" aria-label="Dispatch style: {flavourInfo.label}">
+			<span aria-hidden="true">{flavourInfo.emoji}</span>
+			<span>{flavourInfo.label}</span>
+		</div>
+	{/if}
 	{#each segments as segment}
 		{#if segment.kind === "html"}
 			{@html segment.html}
@@ -77,6 +95,26 @@
 <ExternalLinkWarning bind:open={warningOpen} url={pendingLink ?? ""} />
 
 <style>
+	@reference "../../../app.css";
+
+	/* Flavour frames are deliberately quiet: the writing stays the point. */
+	.flavour-frame.flavoured {
+		@apply relative mt-4 rounded-sm border border-line/20 px-4 py-3 sm:px-6 sm:py-5;
+	}
+	.flavour-badge {
+		@apply mb-5 inline-flex items-center gap-1.5 rounded-sm border border-primary/25 bg-primary/8 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-primary-fg;
+	}
+	.flavour-frame.leaked_dossier {
+		@apply border-politics/30 bg-surface-3/60;
+		background-image: repeating-linear-gradient(115deg, transparent 0 18px, rgba(255, 226, 122, 0.025) 19px 20px);
+	}
+	.flavour-frame.field_report {
+		@apply border-friendly/25 bg-friendly-bg/8;
+	}
+	.flavour-frame.satire {
+		@apply border-politics/25 italic;
+	}
+
 	/* Inserted by the sanitizer when the reader has images turned off. */
 	:global(.article-image-placeholder) {
 		display: block;

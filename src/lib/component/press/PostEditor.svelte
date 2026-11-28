@@ -10,6 +10,7 @@
 	import WysiwygEditor from "#lib/component/WysiwygEditor.svelte";
 	import { Button, IconButton } from "#lib/component/ui/index.js";
 	import { SCHEMA_LIMITS } from "#lib/config/validation/schema-limits.js";
+	import { POST_FLAVOURS, POST_FLAVOUR_IDS, type PostFlavourId } from "#lib/config/index.js";
 
 	interface Props {
 		title: string;
@@ -18,6 +19,8 @@
 		/** Mirrors the editor's HTML on every change. */
 		content?: string;
 		editor?: WysiwygEditor | null;
+		/** Presentation style of the dispatch, written into the body by the page. */
+		flavour?: PostFlavourId | null;
 		actionLabel: string;
 		onAction: () => void;
 		onCancel: () => void;
@@ -32,6 +35,7 @@
 		initialContent = "",
 		content = $bindable(initialContent),
 		editor = $bindable(null),
+		flavour = $bindable(null),
 		actionLabel,
 		onAction,
 		onCancel,
@@ -90,7 +94,25 @@
 			<span class="ml-auto font-mono {left <= 5 ? 'text-primary-fg' : 'text-fg-muted'}">{title.length}/{max}</span>
 		</div>
 
-		<div class="mt-4 min-h-[50vh] sm:mt-6">
+		<div class="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
+			<label for="post-flavour" class="text-[11px] uppercase tracking-[0.16em] text-fg-muted">Dispatch style</label>
+			<select
+				id="post-flavour"
+				bind:value={flavour}
+				{disabled}
+				class="field-control rounded-sm px-2 py-1 text-xs"
+			>
+				<option value={null}>Plain dispatch</option>
+				{#each POST_FLAVOUR_IDS as id (id)}
+					<option value={id}>{POST_FLAVOURS[id].emoji} {POST_FLAVOURS[id].label}</option>
+				{/each}
+			</select>
+			{#if flavour}
+				<span class="text-[11px] text-fg-muted">{POST_FLAVOURS[flavour].description}</span>
+			{/if}
+		</div>
+
+		<div class="mt-4 min-h-[50vh]">
 			<WysiwygEditor
 				bind:this={editor}
 				{initialContent}

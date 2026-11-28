@@ -14,6 +14,7 @@ import {
 } from "#lib/server/schema.js";
 import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import { coverImage, excerpt, readingMinutes } from "#lib/server/services/content/article-text.js";
+import { parsePostFlavour } from "#lib/config/index.js";
 
 export const FEED_PAGE_SIZE = 20;
 
@@ -82,12 +83,14 @@ export async function fetchFeed(
 				a.newspaperId ? logoUrl(a.newspaperLogoFileId) : null,
 				logoUrl(a.authorLogoFileId)
 			]);
+			const flavour = parsePostFlavour(a.content);
 			return {
 				id: a.id,
 				title: a.title,
-				excerpt: excerpt(a.content, 180),
-				cover: coverImage(a.content),
-				minutes: readingMinutes(a.content),
+				flavour: flavour.flavour,
+				excerpt: excerpt(flavour.body, 180),
+				cover: coverImage(flavour.body),
+				minutes: readingMinutes(flavour.body),
 				createdAt: a.createdAt,
 				authorId: a.authorId,
 				authorName: a.authorName,
