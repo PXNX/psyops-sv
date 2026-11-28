@@ -1573,6 +1573,23 @@ export const userFirsts = pgTable(
 	(t) => ({ userKindIdx: uniqueIndex("idx_user_first_user_kind").on(t.userId, t.kind) })
 );
 
+// A player's entry in a fictional scenario season. Score is accumulated from
+// the shared activity log; lastScoredAt stops a cron run counting twice.
+export const seasonParticipations = pgTable(
+	"season_participations",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		seasonId: varchar("season_id", { length: 40 }).notNull(),
+		score: integer("score").default(0).notNull(),
+		joinedAt: timestamp("joined_at").defaultNow().notNull(),
+		lastScoredAt: timestamp("last_scored_at").defaultNow().notNull()
+	},
+	(t) => ({ userSeasonIdx: uniqueIndex("idx_season_participation").on(t.userId, t.seasonId) })
+);
+
 // A field event offered to a player. Choices are snapshotted so an old letter
 // still makes sense if the catalogue changes later.
 export const fieldEvents = pgTable(

@@ -13,6 +13,7 @@ import {
 	militaryUnits,
 	productionQueue,
 	residences,
+	seasonParticipations,
 	userProfiles
 } from "#lib/server/schema.js";
 
@@ -133,6 +134,11 @@ export async function getAideBriefing(userId: string, database: Database): Promi
 			database.select({ id: articles.id }).from(articles).where(eq(articles.authorId, userId)).limit(1)
 		]);
 
+	const seasonRows = await database
+		.select({ id: seasonParticipations.id })
+		.from(seasonParticipations)
+		.where(eq(seasonParticipations.userId, userId))
+		.limit(1);
 	const suggestions: AideSuggestion[] = [];
 	const lastWorked = jobRows[0]?.lastWorked;
 	const shiftFinished =
@@ -147,6 +153,7 @@ export async function getAideBriefing(userId: string, database: Database): Promi
 	recentSuggestion("training", "Train a formation", "Every state starts with a single battalion.", "/training", unitRows.length === 0 && residenceRows.length > 0, suggestions);
 	recentSuggestion("inbox", "Read your dispatches", "There are unread messages in your inbox.", "/inbox", unreadRows.length > 0, suggestions);
 	recentSuggestion("post", "Publish your first dispatch", "The world only knows what you print.", "/posts/new", articleRows.length === 0, suggestions);
+	recentSuggestion("season", "Enter a scenario", "Putin vs. the West and other fictional seasons are open.", "/seasons", seasonRows.length === 0, suggestions);
 	recentSuggestion("map", "Survey the world", "A quiet minute on the map is never wasted.", "/map", suggestions.length === 0, suggestions);
 
 	const messages = messageCounts[0]?.value ?? 0;
