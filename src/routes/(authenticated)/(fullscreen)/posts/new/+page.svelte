@@ -11,6 +11,7 @@
 	import PostEditor from "#lib/component/press/PostEditor.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { SCHEMA_LIMITS } from "#lib/config/validation/schema-limits.js";
+	import { withFlavour, type PostFlavourId } from "#lib/config/index.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
 
 	const { data } = $props();
@@ -20,6 +21,7 @@
 	let isCancelModalOpen = $state(false);
 	let title = $state("");
 	let content = $state("");
+	let flavour = $state<PostFlavourId | null>(null);
 	// "Write" on a newspaper's front page links here with ?newspaper=<id>.
 	const requested = page.url.searchParams.get("newspaper") ?? "";
 	let selectedNewspaperId = $state(data.newspapers.some((n) => String(n.id) === requested) ? requested : "");
@@ -32,7 +34,7 @@
 	]);
 
 	const handlePublish = () => {
-		content = editorComponent?.getContent() ?? content;
+		content = withFlavour(editorComponent?.getContent() ?? content, flavour);
 
 		if (!title.trim()) {
 			toast.error("Please enter a headline");
@@ -73,6 +75,7 @@
 	bind:title
 	bind:content
 	bind:editor={editorComponent}
+	bind:flavour
 	actionLabel="Publish"
 	onAction={handlePublish}
 	onCancel={handleCancel}

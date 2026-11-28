@@ -7,6 +7,7 @@ import type { PageServerLoad, Actions } from "./$types";
 import { getLogoUrl, getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import { readingMinutes } from "#lib/server/services/content/article-text.js";
 import { sanitizeArticleHtml } from "#lib/utils/safe-html.js";
+import { parsePostFlavour } from "#lib/config/index.js";
 import {
 	SocialError,
 	addComment,
@@ -82,15 +83,17 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		articleData.newspaperId ? getLogoUrl(articleData.newspaperLogoId) : null
 	]);
 
+	const parsed = parsePostFlavour(articleData.content);
 	return {
 		article: {
 			...articleData,
 			// Never hand raw stored HTML to the browser — sanitise it here as
 			// well as in SafeHtml, so even SSR output is safe.
-			content: sanitizeArticleHtml(articleData.content),
+			content: sanitizeArticleHtml(parsed.body),
+			flavour: parsed.flavour,
 			authorLogo,
 			newspaperLogo,
-			minutes: readingMinutes(articleData.content)
+			minutes: readingMinutes(parsed.body)
 		},
 		hasUpvoted,
 		poll,

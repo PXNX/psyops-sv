@@ -18,6 +18,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(events): daily field events with story-only and small real-effect choices, shown in the aide-de-camp briefing
 - style(cyber): breathing trace meter, animated terminal lines, rolling CCTV scanlines and blacked-out file redactions
 - feat(seasons): fictional scenario seasons, including Putin vs. the West, scored from ordinary play
+- feat(posts): dispatch flavours (press release, leaked dossier, field report, satire) in the editor, feed and article view
 
 ## [2026-11-23.2]
 
