@@ -16,7 +16,14 @@ import { sendNotificationIfEnabled } from "#lib/server/services/push-notificatio
 import { and, eq, sql } from "drizzle-orm";
 import { extractFromDeposit, isMineable } from "#lib/server/services/economy/mining.js";
 import { addUserItem, takeUserItem } from "#lib/server/services/economy/inventory.js";
-import { SHIFT_RECIPES, gridFactor, productivityFactor, strikeOutputFactor, supplyFactor } from "#lib/config/index.js";
+import {
+	FACTORY_FINANCE,
+	SHIFT_RECIPES,
+	gridFactor,
+	productivityFactor,
+	strikeOutputFactor,
+	supplyFactor
+} from "#lib/config/index.js";
 import { gridDegradation, supplyDisruption } from "#lib/server/services/military/state-effects.js";
 import { strikeProductionFactor } from "#lib/server/services/military/strike.js";
 import { aiLevel } from "#lib/server/services/military/ai.js";
@@ -27,7 +34,7 @@ import { factoryWaterFactor } from "#lib/config/index.js";
 import { regionsCivilianNeeds } from "#lib/server/services/civilians/supply.js";
 import { efficiencyFactor, dueForWear, nextEfficiency, nextQuality, qualityFactor } from "#lib/config/index.js";
 
-const SHIFT_DURATION = 8 * 60 * 60 * 1000; // 8 hours in milliseconds
+const SHIFT_DURATION = FACTORY_FINANCE.SHIFT_DURATION_MS;
 
 export interface ShiftStatus {
 	canWork: boolean;

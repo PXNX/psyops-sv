@@ -277,6 +277,8 @@ export const userProfiles = pgTable("user_profiles", {
 	premiumUntil: timestamp("premium_until"),
 	// When true, the premium automation job acts on this user's behalf.
 	premiumAutomation: boolean("premium_automation").default(true).notNull(),
+	/** Last time the aide-de-camp briefed this player; drives the away summary. */
+	lastSeenAt: timestamp("last_seen_at"),
 	/** Community karma from upvotes — distinct from civilian reputation. */
 	karma: integer("karma").default(0).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -1566,6 +1568,23 @@ export const userFirsts = pgTable(
 		seenAt: timestamp("seen_at")
 	},
 	(t) => ({ userKindIdx: uniqueIndex("idx_user_first_user_kind").on(t.userId, t.kind) })
+);
+
+// Small, human-readable notes of what happened to a player. The aide-de-camp
+// turns these into a "while you were away" briefing on the next visit, and
+// other features (decorations, seasons) can read the same ledger.
+export const activityLog = pgTable(
+	"activity_log",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		kind: varchar("kind", { length: 40 }).notNull(),
+		summary: text("summary").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull()
+	},
+	(t) => ({ userTimeIdx: index("idx_activity_log_user_time").on(t.userId, t.createdAt) })
 );
 
 export const taxRevenue = pgTable("tax_revenue", {
