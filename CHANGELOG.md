@@ -23,6 +23,7 @@ entry says when it shipped rather than implying a semver contract.
 ### Changed
 
 - refactor(profile): career and history are one service record — the world timeline is now a "World" filter in the same dated ledger, and `/user/{id}/history` is gone
+- refactor(armaments): market page rebuilt around shared cards, stat bars, condition rings and shipment progress; tutorial-style tooltips removed and delivery ETA shown as a percentage
 
 ## [2026-11-23.2]
 

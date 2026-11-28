@@ -29,11 +29,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		profiles: ARMAMENT_PROFILE,
 		categories: ARMAMENT_CATEGORIES,
 		rules: {
-			minQuantity: ARMAMENTS.MIN_QUANTITY,
-			maxQuantity: ARMAMENTS.MAX_QUANTITY,
-			exportTax: ARMAMENTS.EXPORT_TAX_PERCENT,
-			wear: ARMAMENTS.RESALE_WEAR,
-			deliveryHours: ARMAMENTS.DELIVERY_HOURS
+			exportTax: ARMAMENTS.EXPORT_TAX_PERCENT
 		}
 	};
 };
