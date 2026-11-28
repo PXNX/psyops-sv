@@ -16,6 +16,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(onboarding): interactive tutorial tasks that run real game actions and advance on a live progress checklist
 - feat(career): decorations cabinet at the top of the career record, with earned honours and hinted locked slots
 - feat(events): daily field events with story-only and small real-effect choices, shown in the aide-de-camp briefing
+- style(cyber): breathing trace meter, animated terminal lines, rolling CCTV scanlines and blacked-out file redactions
 
 ## [2026-11-23.2]
 
