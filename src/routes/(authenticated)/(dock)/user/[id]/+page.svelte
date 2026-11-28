@@ -622,8 +622,8 @@
 						<Button href="/visas" variant="secondary" size="sm" icon={FluentBookCompass24Filled}>Passport</Button>
 					{/if}
 
-					<Button href="/user/{data.user.id}/history" variant="secondary" size="sm" icon={FluentHistory20Filled}>
-						History
+					<Button href="/user/{data.user.id}/career" variant="secondary" size="sm" icon={FluentHistory20Filled}>
+						Service record
 					</Button>
 
 					<IconButton

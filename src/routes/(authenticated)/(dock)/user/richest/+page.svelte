@@ -60,7 +60,7 @@
 	<RelatedLinks
 		links={[
 			{ href: `/user/${data.viewerId}/networth`, label: "My net worth" },
-			{ href: `/user/${data.viewerId}/history`, label: "My history" },
+			{ href: `/user/${data.viewerId}/career`, label: "My service record" },
 			{ href: `/user/${data.viewerId}`, label: "My profile" }
 		]}
 	/>

@@ -1,10 +1,11 @@
 <!-- src/routes/(authenticated)/(dock)/user/[id]/career/+page.svelte -->
-<!-- A citizen's service record: decorations (ribbon rack + citations) and a dated ledger of offices and memberships. -->
+<!-- A citizen's service record: decorations, offices and the world record in one dated ledger. -->
 <script lang="ts">
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { enhance } from "$app/forms";
 	import FluentBriefcase20Filled from "~icons/fluent/briefcase-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
+	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentRibbon20Filled from "~icons/fluent/ribbon-20-filled";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { celebrate } from "#lib/utils/celebrate.js";
@@ -13,7 +14,9 @@
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import RelatedLinks from "#lib/component/RelatedLinks.svelte";
 	import Modal from "#lib/component/Modal.svelte";
+	import type { HistoryEntry } from "#lib/server/services/military/history.js";
 	import Button from "#lib/component/ui/Button.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import { formatDate as dtgDate } from "#lib/utils/formatting.js";
@@ -29,9 +32,10 @@
 		| { kind: "state"; category: "political"; date: number; position: StatePosition }
 		| { kind: "party"; category: "political"; date: number; membership: PartyMembership }
 		| { kind: "newspaper"; category: "other"; date: number; newspaper: NewspaperPosition }
-		| { kind: "joined"; category: "other"; date: number };
+		| { kind: "joined"; category: "other"; date: number }
+		| { kind: "history"; category: "world"; date: number; entry: HistoryEntry };
 
-	type CareerFilter = "political" | "medals";
+	type CareerFilter = "political" | "medals" | "world";
 	let activeFilter = $state<CareerFilter | null>(null);
 
 	const toggleFilter = (type: CareerFilter) => {
@@ -42,7 +46,7 @@
 		data.career.statePositions.length > 0 || data.career.partyMemberships.length > 0
 	);
 
-	// Dated career events (medals + political positions), newest first
+	// Dated career events (medals, offices and world history), newest first
 	const datedEntries = $derived.by(() => {
 		const entries: TimelineEntry[] = [];
 		for (const medal of data.career.medals) {
@@ -63,6 +67,11 @@
 				date: new Date(membership.joinedAt).getTime(),
 				membership
 			});
+		}
+		for (const entry of data.history) {
+			// The enlisted milestone below already carries the same date.
+			if (entry.kind === "founded" && entry.title === "Joined PsyOps") continue;
+			entries.push({ kind: "history", category: "world", date: new Date(entry.at).getTime(), entry });
 		}
 		entries.sort((a, b) => b.date - a.date);
 		return entries;
@@ -111,6 +120,21 @@
 
 	const formatDate = (date: string | Date) => dtgDate(date);
 
+	const historyDot: Record<HistoryEntry["tone"], string> = {
+		neutral: "bg-surface-9",
+		blue: "bg-primary",
+		green: "bg-positive",
+		red: "bg-error",
+		amber: "bg-warning"
+	};
+	const historyBadge: Record<HistoryEntry["tone"], "neutral" | "blue" | "green" | "red" | "amber"> = {
+		neutral: "neutral",
+		blue: "blue",
+		green: "green",
+		red: "red",
+		amber: "amber"
+	};
+
 	let showMedalModal = $state(false);
 	let medalForm = $state({
 		medalType: "honor" as string,
@@ -119,7 +143,7 @@
 </script>
 
 <svelte:head>
-	<title>{`${data.user.name || "Player"} career · PsyOps`}</title>
+	<title>{`${data.user.name || "Player"} service record · PsyOps`}</title>
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
@@ -249,10 +273,10 @@
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 class="section-title">
 				<FluentCalendar20Filled class="size-5 text-secondary" />
-				Record
+				Service record
 			</h2>
-			{#if hasPoliticalPositions && data.career.medals.length > 0}
-				<div class="flex items-center gap-2">
+			{#if hasPoliticalPositions || data.career.medals.length > 0 || data.history.length > 0}
+				<div class="flex flex-wrap items-center gap-2">
 					<Button
 						type="button"
 						size="xs"
@@ -270,6 +294,15 @@
 						onclick={() => toggleFilter("medals")}
 					>
 						Medals
+					</Button>
+					<Button
+						type="button"
+						size="xs"
+						variant={activeFilter === "world" ? "soft-amber" : "subtle"}
+						icon={FluentHistory20Filled}
+						onclick={() => toggleFilter("world")}
+					>
+						World
 					</Button>
 				</div>
 			{/if}
@@ -303,6 +336,10 @@
 								<FluentFlag20Filled class="size-5" style="color: {entry.membership.partyColor}" />
 							{:else if entry.kind === "newspaper"}
 								<FluentBriefcase20Filled class="size-5 text-secondary" />
+							{:else if entry.kind === "history"}
+								<span
+									class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-0 {historyDot[entry.entry.tone]}"
+								></span>
 							{:else}
 								<FluentCalendar20Filled class="size-5 text-secondary" />
 							{/if}
@@ -358,6 +395,19 @@
 										</Badge>
 									{/each}
 								</div>
+							{:else if entry.kind === "history"}
+								<div class="flex flex-wrap items-center gap-1.5">
+									<Badge tone={historyBadge[entry.entry.tone]} size="xs">{entry.entry.kind}</Badge>
+									<span class="font-medium text-heading">{entry.entry.title}</span>
+								</div>
+								{#if entry.entry.person}
+									<p class="text-xs text-fg-muted mt-0.5">
+										<UserLink id={entry.entry.person.id} name={entry.entry.person.name} size="xs" plain />
+									</p>
+								{/if}
+								{#if entry.entry.detail}
+									<p class="text-xs text-fg-muted mt-0.5">{entry.entry.detail}</p>
+								{/if}
 							{:else}
 								<p class="font-semibold text-fg">Enlisted</p>
 							{/if}
@@ -367,6 +417,14 @@
 			{/if}
 		</div>
 	</section>
+
+	<RelatedLinks
+		links={[
+			{ href: `/user/${data.user.id}`, label: "Personnel file" },
+			{ href: `/user/${data.user.id}/networth`, label: "Net worth" },
+			{ href: "/user/richest", label: "Richest players" }
+		]}
+	/>
 </PageContainer>
 
 <!-- Medal Award Modal -->

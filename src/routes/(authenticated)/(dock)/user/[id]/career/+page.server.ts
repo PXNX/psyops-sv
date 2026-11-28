@@ -3,6 +3,7 @@ import { db } from "#lib/server/db.js";
 import { accounts, journalists, userMedals, presidents, ministers, partyMembers } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { evaluateDecorations, listDecorations } from "#lib/server/service/decorations.js";
+import { historyFor } from "#lib/server/services/military/history.js";
 import { error } from "@sveltejs/kit";
 import { desc, eq, and } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
@@ -37,7 +38,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		currentPresidencies,
 		currentMinistries,
 		canAwardMedal,
-		hasAwardedThisMonth
+		hasAwardedThisMonth,
+		history
 	] = await Promise.all([
 		// Get user medals
 		db.query.userMedals.findMany({
@@ -105,7 +107,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			});
 
 			return !!thisMonthAwards && new Date(thisMonthAwards.awardedAt) >= startOfMonth;
-		})()
+		})(),
+		// The old /history page's timeline lives in the same service record now.
+		historyFor(db, "user", params.id, { oldestFirst: true })
 	]);
 
 	// Avatars of the presidents who awarded the medals (display only)
@@ -168,6 +172,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			partyAbbreviation: currentPartyMemberships[0]?.party.abbreviation ?? null,
 			partyColor: currentPartyMemberships[0]?.party.color ?? null
 		},
+		history,
 		career: {
 			decorations,
 			newspaperPositions,
