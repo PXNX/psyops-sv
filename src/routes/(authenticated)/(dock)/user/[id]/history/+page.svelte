@@ -21,6 +21,7 @@
 	<RelatedLinks
 		links={[
 			{ href: `/user/${data.id}`, label: "Profile" },
+			{ href: `/user/${data.id}/career#cabinet`, label: "Decorations cabinet" },
 			{ href: `/user/${data.id}/networth`, label: "Net worth" },
 			{ href: "/user/richest", label: "Richest players" }
 		]}
