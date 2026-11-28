@@ -21,11 +21,21 @@
 		until: string | null;
 		lastDigest: { summary: string; deliveredAt: string } | null;
 	};
+	type FieldEvent = {
+		id: number;
+		eventId: string;
+		title: string;
+		body: string;
+		choices: { id: string; label: string; outcome: string; effect?: { kind: string; amount: number; resource?: string } }[];
+		createdAt: string;
+	};
 
 	let open = $state(false);
 	let loading = $state(false);
 	let briefing = $state<Briefing | null>(null);
 	let awayStatus = $state<AwayStatus | null>(null);
+	let fieldEvent = $state<FieldEvent | null>(null);
+	let fieldOutcome = $state<string | null>(null);
 	let settingAway = $state(false);
 
 	async function toggle() {
@@ -36,9 +46,14 @@
 	async function refresh() {
 		loading = true;
 		try {
-			const [briefingRes, awayRes] = await Promise.all([fetch("/api/aide"), fetch("/api/away")]);
+			const [briefingRes, awayRes, eventRes] = await Promise.all([
+				fetch("/api/aide"),
+				fetch("/api/away"),
+				fetch("/api/field-event")
+			]);
 			if (briefingRes.ok) briefing = (await briefingRes.json()) as Briefing;
 			if (awayRes.ok) awayStatus = (await awayRes.json()) as AwayStatus;
+			if (eventRes.ok) fieldEvent = ((await eventRes.json()) as { event: FieldEvent | null }).event;
 		} finally {
 			loading = false;
 		}
@@ -48,6 +63,25 @@
 		await fetch("/api/aide", { method: "POST" });
 		briefing = null;
 		open = false;
+	}
+
+	async function chooseFieldEvent(choiceId: string) {
+		if (!fieldEvent) return;
+		settingAway = true;
+		try {
+			const res = await fetch("/api/field-event", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ eventId: fieldEvent.id, choiceId })
+			});
+			if (res.ok) {
+				const result = (await res.json()) as { outcome?: string };
+				fieldOutcome = result.outcome ?? "Noted.";
+				fieldEvent = null;
+			}
+		} finally {
+			settingAway = false;
+		}
 	}
 
 	async function setAway(days: number | null) {
@@ -122,6 +156,36 @@
 					</div>
 				{:else if briefing}
 					<p class="text-sm text-fg-soft px-4 pt-4 font-serif italic">{briefing.greeting}</p>
+
+					{#if fieldEvent}
+						<section class="mx-4 mt-3 rounded-sm border border-primary/35 bg-primary/8 p-3 space-y-2">
+							<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Field event</p>
+							<h3 class="text-sm font-semibold text-fg">{fieldEvent.title}</h3>
+							<p class="text-xs text-fg-soft leading-relaxed">{fieldEvent.body}</p>
+							<div class="flex flex-col gap-1.5">
+								{#each fieldEvent.choices as choice (choice.id)}
+									<button
+										type="button"
+										class="text-left rounded-sm border border-line/20 bg-surface-4/60 px-2.5 py-2 hover:border-primary/40 transition-colors disabled:opacity-50"
+										disabled={settingAway}
+										onclick={() => chooseFieldEvent(choice.id)}
+									>
+										<span class="block text-xs text-fg">{choice.label}</span>
+										{#if choice.effect}
+											<span class="block text-[10px] text-fg-muted">
+												{choice.effect.amount > 0 ? "+" : ""}{choice.effect.amount}
+												{choice.effect.kind === "resource" ? (choice.effect.resource ?? "") : choice.effect.kind}
+											</span>
+										{/if}
+									</button>
+								{/each}
+							</div>
+						</section>
+					{:else if fieldOutcome}
+						<p class="mx-4 mt-3 rounded-sm border border-positive/25 bg-positive-bg/12 px-3 py-2 text-xs text-fg-soft">
+							{fieldOutcome}
+						</p>
+					{/if}
 
 					{#if briefing.away.total > 0}
 						<section class="px-4 pt-4 space-y-2">

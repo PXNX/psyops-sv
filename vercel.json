@@ -33,6 +33,11 @@
 			"path": "/api/cron/decorations",
 			"requestMethod": "GET"
 		},
+		"field-events": {
+			"schedule": "0 12 * * *",
+			"path": "/api/cron/field-events",
+			"requestMethod": "GET"
+		},
 		"proposals": {
 			"schedule": "*/15 * * * *",
 			"path": "/api/cron/proposals",
