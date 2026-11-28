@@ -15,6 +15,7 @@ import {
 } from "#lib/server/schema.js";
 import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
+import { recordActivity } from "#lib/server/service/aide.js";
 import { PRODUCTION_RECIPES, type ProductionType } from "#lib/config/index.js";
 import { fail } from "@sveltejs/kit";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -22,6 +23,48 @@ import type { Actions, PageServerLoad } from "./$types";
 
 const MAX_BATCHES = 100;
 class ProductionRefused extends Error {}
+
+/** Shared by the single-batch form and the one-tap "next affordable batch" action. */
+async function startBatch(accountId: string, productType: string, quantityMultiplier: number): Promise<string | null> {
+	const recipe = PRODUCTION_RECIPES[productType as ProductType];
+
+	return db
+		.transaction(async (tx) => {
+			const [busy] = await tx
+				.select({ id: productionQueue.id })
+				.from(productionQueue)
+				.where(eq(productionQueue.userId, accountId));
+			if (busy) throw new ProductionRefused("Already producing something");
+
+			for (const [resource, required] of Object.entries(recipe.inputs)) {
+				const needed = required * quantityMultiplier;
+				const [taken] = await tx
+					.update(resourceInventory)
+					.set({ quantity: sql`${resourceInventory.quantity} - ${needed}`, updatedAt: new Date() })
+					.where(
+						and(
+							eq(resourceInventory.userId, accountId),
+							eq(resourceInventory.resourceType, resource as never),
+							gte(resourceInventory.quantity, needed)
+						)
+					)
+					.returning({ id: resourceInventory.id });
+				if (!taken) throw new ProductionRefused(`Not enough ${resource}: need ${needed}.`);
+			}
+
+			await tx.insert(productionQueue).values({
+				userId: accountId,
+				productType: productType as never,
+				quantity: recipe.output * quantityMultiplier,
+				completesAt: new Date(Date.now() + recipe.duration * 1000 * quantityMultiplier)
+			});
+			return null;
+		})
+		.catch((err) => {
+			if (err instanceof ProductionRefused) return err.message;
+			throw err;
+		});
+}
 
 type ProductType = ProductionType;
 
@@ -229,48 +272,55 @@ export const actions: Actions = {
 		}
 
 		const recipe = PRODUCTION_RECIPES[productType as ProductType];
-
-		// Inputs are only taken if they're all still there; one queue slot per
-		// player (unique user_id), so a second start fails instead of stacking.
-		const problem = await db
-			.transaction(async (tx) => {
-				const [busy] = await tx
-					.select({ id: productionQueue.id })
-					.from(productionQueue)
-					.where(eq(productionQueue.userId, account.id));
-				if (busy) throw new ProductionRefused("Already producing something");
-
-				for (const [resource, required] of Object.entries(recipe.inputs)) {
-					const needed = required * quantityMultiplier;
-					const [taken] = await tx
-						.update(resourceInventory)
-						.set({ quantity: sql`${resourceInventory.quantity} - ${needed}`, updatedAt: new Date() })
-						.where(
-							and(
-								eq(resourceInventory.userId, account.id),
-								eq(resourceInventory.resourceType, resource as never),
-								gte(resourceInventory.quantity, needed)
-							)
-						)
-						.returning({ id: resourceInventory.id });
-					if (!taken) throw new ProductionRefused(`Not enough ${resource}: need ${needed}.`);
-				}
-
-				await tx.insert(productionQueue).values({
-					userId: account.id,
-					productType: productType as never,
-					quantity: recipe.output * quantityMultiplier,
-					completesAt: new Date(Date.now() + recipe.duration * 1000 * quantityMultiplier)
-				});
-				return null;
-			})
-			.catch((err) => {
-				if (err instanceof ProductionRefused) return err.message;
-				throw err;
-			});
+		const problem = await startBatch(account.id, productType, quantityMultiplier);
 		if (problem) return fail(400, { error: problem });
+		await recordActivity(account.id, "production", `Queued a batch of ${productType.replaceAll("_", " ")}.`, db);
 
 		return { success: true, message: `Production started: ${recipe.output * quantityMultiplier} ${productType}.` };
+	},
+
+	queueAffordable: async ({ locals }) => {
+		const account = locals.account!;
+		const [busy] = await db
+			.select({ id: productionQueue.id })
+			.from(productionQueue)
+			.where(eq(productionQueue.userId, account.id))
+			.limit(1);
+		if (busy) return fail(400, { error: "The production line is already busy." });
+
+		const resources = await db.select().from(resourceInventory).where(eq(resourceInventory.userId, account.id));
+		const available = new Map(resources.map((r) => [r.resourceType, r.quantity]));
+		const affordable = (Object.entries(PRODUCTION_RECIPES) as [ProductType, (typeof PRODUCTION_RECIPES)[ProductType]][])
+			.find(([, recipe]) =>
+				Object.entries(recipe.inputs).every(([resource, required]) => (available.get(resource) ?? 0) >= required)
+			);
+
+		if (!affordable) return fail(400, { error: "You cannot afford any production batch right now." });
+		const [productType] = affordable;
+		const problem = await startBatch(account.id, productType, 1);
+		if (problem) return fail(400, { error: problem });
+		await recordActivity(account.id, "production", `Queued the next affordable batch: ${productType.replaceAll("_", " ")}.`, db);
+
+		return { success: true, message: `Queued the next affordable batch: ${productType.replaceAll("_", " ")}.` };
+	},
+
+	collectAndClockIn: async ({ locals }) => {
+		const account = locals.account!;
+		const [job] = await db
+			.select({ factoryId: factoryWorkers.factoryId })
+			.from(factoryWorkers)
+			.where(eq(factoryWorkers.userId, account.id));
+		if (!job) return fail(400, { error: "You don't have a job" });
+
+		const collect = await collectWages(account.id, job.factoryId);
+		if (!collect.success) return fail(400, { error: collect.error });
+		await recordActivity(account.id, "wage", "Collected your factory wages.", db);
+
+		const start = await startWorkShift(account.id, job.factoryId);
+		if (!start.success) return fail(400, { error: start.error });
+		await recordActivity(account.id, "factory", "Started a new factory shift.", db);
+
+		return { success: true, message: `${collect.message} Next shift started.` };
 	},
 
 	collectWage: async ({ locals }) => {

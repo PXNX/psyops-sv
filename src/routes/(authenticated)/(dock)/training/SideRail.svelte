@@ -50,6 +50,10 @@
 	}
 	let { now, training, exercising, exercise, officers, courses, canCommand, yard = $bindable() }: Props = $props();
 
+	const readyTraining = $derived(
+		training.filter((u) => !!u.trainingCompletesAt && new Date(u.trainingCompletesAt).getTime() <= now)
+	);
+
 	let busy = $state(false);
 	let corps = $state<HTMLElement>();
 	let exercises = $state<HTMLElement>();
@@ -59,10 +63,19 @@
 
 <!-- Drill yard -->
 <section bind:this={yard} class="space-y-2.5">
-	<h2 class="section-title">
-		<FluentClock20Regular class="size-4" /> Drill yard
-		{#if training.length}<Badge tone="amber" size="xs">{training.length}</Badge>{/if}
-	</h2>
+	<div class="flex items-center justify-between gap-2">
+		<h2 class="section-title">
+			<FluentClock20Regular class="size-4" /> Drill yard
+			{#if training.length}<Badge tone="amber" size="xs">{training.length}</Badge>{/if}
+		</h2>
+		{#if readyTraining.length > 1}
+			<form method="POST" action="?/bulkCompleteTraining" use:enhance={act({ busy: busyFlag, glow: () => yard })}>
+				<Button type="submit" variant="soft-emerald" size="xs" icon={FluentCheckmark20Filled} disabled={busy}>
+					Pass out all ({readyTraining.length})
+				</Button>
+			</form>
+		{/if}
+	</div>
 	{#each training as unit (unit.id)}
 		{@const ready = !!unit.trainingCompletesAt && new Date(unit.trainingCompletesAt).getTime() <= now}
 		<div class="space-y-1.5">

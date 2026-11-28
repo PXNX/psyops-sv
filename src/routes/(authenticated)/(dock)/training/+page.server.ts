@@ -370,6 +370,54 @@ async function deductResources(
 	}
 }
 
+/** Shared by the single-unit and the selected-units exercise actions. */
+async function beginExercise(accountId: string, unitId: number): Promise<{ success: boolean; error?: string; message?: string }> {
+	const [unit] = await db
+		.select()
+		.from(militaryUnits)
+		.where(and(eq(militaryUnits.id, unitId), eq(militaryUnits.ownerId, accountId)))
+		.limit(1);
+
+	if (!unit) return { success: false, error: `Unit #${unitId} not found` };
+	if (unit.isTraining) return { success: false, error: `${unit.name} is still training` };
+	if (unit.isExercising) return { success: false, error: `${unit.name} is already exercising` };
+	if (unit.organization < EXERCISE_CONFIG.MIN_ORG_TO_START) {
+		return { success: false, error: `${unit.name} needs at least ${EXERCISE_CONFIG.MIN_ORG_TO_START}% organization` };
+	}
+
+	// Units deployed in an ongoing battle cannot exercise.
+	const activeParticipation = await db
+		.select({ id: battleParticipants.id })
+		.from(battleParticipants)
+		.innerJoin(battles, eq(battleParticipants.battleId, battles.id))
+		.where(and(eq(battleParticipants.unitId, unitId), sql`${battles.phase} != 'ended'`))
+		.limit(1);
+	if (activeParticipation.length > 0) return { success: false, error: `${unit.name} is deployed in an active battle` };
+
+	const template = MILITARY_UNIT_TEMPLATES[unit.unitType];
+	const equipmentCost = getExerciseEquipmentCost(template);
+	const availability = await checkResourceAvailability(accountId, equipmentCost as unknown as MilitaryUnitTemplate);
+	if (!availability.valid) {
+		return { success: false, error: `Cannot replace exercise equipment for ${unit.name}: ${availability.error}` };
+	}
+
+	try {
+		await db.transaction(async (tx) => {
+			await deductResources(tx, accountId, equipmentCost);
+			const exerciseStartedAt = new Date();
+			const exerciseCompletesAt = new Date(exerciseStartedAt.getTime() + EXERCISE_CONFIG.DURATION_HOURS * 3600000);
+			await tx
+				.update(militaryUnits)
+				.set({ isExercising: true, exerciseStartedAt, exerciseCompletesAt, updatedAt: new Date() })
+				.where(eq(militaryUnits.id, unitId));
+		});
+		return { success: true, message: `${unit.name} sent to exercises` };
+	} catch (e) {
+		console.error("Start exercise error:", e);
+		return { success: false, error: `Failed to start exercises for ${unit.name}` };
+	}
+}
+
 export const actions: Actions = {
 	// Fleet orders are issued from the Navy tab of this page.
 	...fleetActions,
@@ -509,79 +557,52 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const formData = await request.formData();
 		const unitId = parseInt(formData.get("unitId") as string);
+		if (!unitId) return fail(400, { error: "Missing unit ID" });
 
-		if (!unitId) {
-			return fail(400, { error: "Missing unit ID" });
+		const result = await beginExercise(account.id, unitId);
+		if (!result.success) return fail(400, { error: result.error });
+		return { success: true, message: result.message };
+	},
+
+	bulkCompleteTraining: async ({ locals }) => {
+		const account = locals.account!;
+		const finished = await db
+			.update(militaryUnits)
+			.set({ isTraining: false, trainingStartedAt: null, trainingCompletesAt: null, updatedAt: new Date() })
+			.where(
+				and(
+					eq(militaryUnits.ownerId, account.id),
+					eq(militaryUnits.isTraining, true),
+					sql`${militaryUnits.trainingCompletesAt} <= now()`
+				)
+			)
+			.returning({ id: militaryUnits.id });
+		if (!finished.length) return fail(400, { error: "No formations have finished training yet" });
+		return {
+			success: true,
+			message: `${finished.length} formation${finished.length === 1 ? "" : "s"} passed out.`
+		};
+	},
+
+	bulkExercise: async ({ request, locals }) => {
+		const account = locals.account!;
+		const formData = await request.formData();
+		const ids = [...new Set(formData.getAll("unitIds").map(Number))].filter((id) => Number.isInteger(id) && id > 0);
+		if (!ids.length) return fail(400, { error: "Select at least one formation" });
+
+		let started = 0;
+		const skipped: string[] = [];
+		for (const id of ids) {
+			const result = await beginExercise(account.id, id);
+			if (result.success) started++;
+			else skipped.push(result.error ?? `Unit #${id} skipped`);
 		}
+		if (!started) return fail(400, { error: skipped[0] ?? "No formations could exercise" });
 
-		const [unit] = await db
-			.select()
-			.from(militaryUnits)
-			.where(and(eq(militaryUnits.id, unitId), eq(militaryUnits.ownerId, account.id)))
-			.limit(1);
-
-		if (!unit) {
-			return fail(404, { error: "Unit not found" });
-		}
-
-		if (unit.isTraining) {
-			return fail(400, { error: "Unit is still training" });
-		}
-
-		if (unit.isExercising) {
-			return fail(400, { error: "Unit is already exercising" });
-		}
-
-		if (unit.organization < EXERCISE_CONFIG.MIN_ORG_TO_START) {
-			return fail(400, {
-				error: `Unit needs at least ${EXERCISE_CONFIG.MIN_ORG_TO_START}% organization to exercise`
-			});
-		}
-
-		// Units currently deployed in an ongoing battle cannot exercise.
-		const activeParticipation = await db
-			.select({ id: battleParticipants.id })
-			.from(battleParticipants)
-			.innerJoin(battles, eq(battleParticipants.battleId, battles.id))
-			.where(and(eq(battleParticipants.unitId, unitId), sql`${battles.phase} != 'ended'`))
-			.limit(1);
-
-		if (activeParticipation.length > 0) {
-			return fail(400, { error: "Unit is deployed in an active battle" });
-		}
-
-		const template = MILITARY_UNIT_TEMPLATES[unit.unitType];
-		const equipmentCost = getExerciseEquipmentCost(template);
-
-		// Verify the owner can afford the equipment that will be worn out.
-		const availability = await checkResourceAvailability(account.id, equipmentCost as unknown as MilitaryUnitTemplate);
-		if (!availability.valid) {
-			return fail(400, { error: `Cannot replace exercise equipment: ${availability.error}` });
-		}
-
-		try {
-			await db.transaction(async (tx) => {
-				await deductResources(tx, account.id, equipmentCost);
-
-				const exerciseStartedAt = new Date();
-				const exerciseCompletesAt = new Date(exerciseStartedAt.getTime() + EXERCISE_CONFIG.DURATION_HOURS * 3600000);
-
-				await tx
-					.update(militaryUnits)
-					.set({
-						isExercising: true,
-						exerciseStartedAt,
-						exerciseCompletesAt,
-						updatedAt: new Date()
-					})
-					.where(eq(militaryUnits.id, unitId));
-			});
-
-			return { success: true, message: `${unit.name} sent to exercises` };
-		} catch (e) {
-			console.error("Start exercise error:", e);
-			return fail(500, { error: "Failed to start exercise" });
-		}
+		return {
+			success: true,
+			message: `${started} formation${started === 1 ? "" : "s"} sent to exercises${skipped.length ? `; ${skipped.length} skipped` : ""}.`
+		};
 	},
 
 	completeExercise: async ({ request, locals }) => {
