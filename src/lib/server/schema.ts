@@ -1572,6 +1572,21 @@ export const userFirsts = pgTable(
 	(t) => ({ userKindIdx: uniqueIndex("idx_user_first_user_kind").on(t.userId, t.kind) })
 );
 
+// Cosmetic honours earned by playing. Unlike medals these are never awarded
+// by another player — the service grants them when a milestone is reached.
+export const userDecorations = pgTable(
+	"user_decorations",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		decorationId: varchar("decoration_id", { length: 40 }).notNull(),
+		earnedAt: timestamp("earned_at").defaultNow().notNull()
+	},
+	(t) => ({ userDecorationIdx: uniqueIndex("idx_user_decoration").on(t.userId, t.decorationId) })
+);
+
 // Small, human-readable notes of what happened to a player. The aide-de-camp
 // turns these into a "while you were away" briefing on the next visit, and
 // other features (decorations, seasons) can read the same ledger.

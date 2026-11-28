@@ -14,6 +14,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(quality-of-life): bulk actions — pass out all finished formations, exercise selected units, queue the next affordable batch and collect wages while clocking back in
 - feat(away): away mode with a caretaker for queued work and a digest delivered to the inbox on return
 - feat(onboarding): interactive tutorial tasks that run real game actions and advance on a live progress checklist
+- feat(career): decorations cabinet at the top of the career record, with earned honours and hinted locked slots
 
 ## [2026-11-23.2]
 

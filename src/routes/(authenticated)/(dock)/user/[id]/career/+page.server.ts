@@ -2,6 +2,7 @@
 import { db } from "#lib/server/db.js";
 import { accounts, journalists, userMedals, presidents, ministers, partyMembers } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
+import { evaluateDecorations, listDecorations } from "#lib/server/service/decorations.js";
 import { error } from "@sveltejs/kit";
 import { desc, eq, and } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
@@ -117,6 +118,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		if (logo) newspaperLogos.set(newspaperId, logo);
 	}
 
+	// Owners see new decorations the moment they open their record; everyone
+	// else sees the cabinet as last swept by the cron.
+	if (account?.id === params.id) await evaluateDecorations(account.id, db);
+	const decorations = await listDecorations(params.id, db);
+
 	// Calculate career statistics
 	const newspaperCount = user.journalists.length;
 
@@ -163,6 +169,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			partyColor: currentPartyMemberships[0]?.party.color ?? null
 		},
 		career: {
+			decorations,
 			newspaperPositions,
 			partyMemberships: currentPartyMemberships.map((pm) => ({
 				partyId: pm.partyId,
@@ -206,7 +213,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			})),
 			stats: {
 				newspaperCount,
-				medalCount: medals.length
+				medalCount: medals.length,
+				decorationCount: decorations.filter((d) => d.earned).length
 			}
 		},
 		canAwardMedal: canAwardMedal && !hasAwardedThisMonth && account?.id !== params.id,

@@ -28,6 +28,11 @@
 			"path": "/api/cron/away",
 			"requestMethod": "GET"
 		},
+		"decorations": {
+			"schedule": "45 3 * * *",
+			"path": "/api/cron/decorations",
+			"requestMethod": "GET"
+		},
 		"proposals": {
 			"schedule": "*/15 * * * *",
 			"path": "/api/cron/proposals",
