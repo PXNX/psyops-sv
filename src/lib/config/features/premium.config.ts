@@ -6,9 +6,18 @@ export type PremiumPlan = {
 	days: number;
 	/** Price in Telegram Stars (XTR) when purchased through the Telegram bot. */
 	telegramStars: number;
+	/** Short pitch shown on the membership page and in the bot's plan list. */
+	blurb?: string;
 };
 
 export const PREMIUM_PLANS = {
+	starter: {
+		id: "starter",
+		label: "Starter Bundle",
+		days: 7,
+		telegramStars: 150,
+		blurb: "A week of automation — the cheapest way to see the machinery work."
+	},
 	monthly: {
 		id: "monthly",
 		label: "1 Month",

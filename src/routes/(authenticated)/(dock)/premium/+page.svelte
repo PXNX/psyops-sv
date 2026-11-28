@@ -98,10 +98,22 @@
 		<p class="text-xs text-primary-fg/80">Payments are mocked for now — premium via the bot is free.</p>
 		<div class="grid gap-2 sm:grid-cols-2">
 			{#each data.plans as plan}
-				<div class="panel-muted rounded-sm p-3">
-					<p class="font-semibold text-fg">{plan.label}</p>
-					<p class="text-xs text-fg-muted">
-						{plan.days} days — send
+				<div
+					class="rounded-sm p-3 {plan.id === 'starter'
+						? 'border border-primary/35 bg-primary/8'
+						: 'panel-muted'}"
+				>
+					<div class="flex items-center justify-between gap-2">
+						<p class="font-semibold text-fg">{plan.label}</p>
+						{#if plan.id === 'starter'}
+							<span class="text-[10px] uppercase tracking-wide text-primary-fg">Start here</span>
+						{/if}
+					</div>
+					{#if plan.blurb}
+						<p class="text-xs text-fg-soft mt-1">{plan.blurb}</p>
+					{/if}
+					<p class="text-xs text-fg-muted mt-2">
+						{plan.days} days · ⭐ {plan.telegramStars} — send
 						<code class="px-1 rounded-sm bg-surface-6 text-fg-soft font-mono">/premium {plan.id}</code>
 					</p>
 				</div>

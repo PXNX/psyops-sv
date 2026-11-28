@@ -12,7 +12,7 @@ not own its own schema.
 
 - **`/login`** — schickt einen nativen Telegram-Login-Button (`LoginUrl`), der den Nutzer direkt
   über `psyops-sv`s `/auth/callback/telegram`-Endpoint einloggt.
-- **`/premium [monthly|semiannual]`** — kauft/verlängert die Premium-Mitgliedschaft. Solange
+- **`/premium [starter|monthly|semiannual]`** — kauft/verlängert die Premium-Mitgliedschaft (`starter` ist das günstige 7-Tage-Bundle für neue Kommandeure). Solange
   `MOCK_STARS_PAYMENTS=true` (Default) ist, wird Premium kostenlos gewährt. Bei `false` wird
   stattdessen über **Telegram Stars** (native Invoice) oder, falls `TON_WALLET_ADDRESS` gesetzt
   ist, über **TON** (On-Chain-Überweisung, verifiziert per Hintergrund-Job gegen die toncenter-API)
