@@ -29,6 +29,7 @@ import { manpowerCheck, regionManpower, reserveManpower } from "#lib/server/serv
 import { fleetLoad, fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { commanderActions, commanderPageLoad } from "#lib/server/services/military/commander-page.js";
+import { recordActivity } from "#lib/server/service/aide.js";
 
 type ResourceType =
 	| "iron"
@@ -506,6 +507,7 @@ export const actions: Actions = {
 				});
 			});
 
+			await recordActivity(account.id, "training", `Started training the ${unitName}.`, db);
 			return { success: true, message: `Training started for ${unitName}!` };
 		} catch (e) {
 			console.error("Training error:", e);

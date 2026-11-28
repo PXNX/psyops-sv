@@ -13,6 +13,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(aide): floating aide-de-camp with next steps and a "while you were away" digest drawn from the shared activity log
 - feat(quality-of-life): bulk actions — pass out all finished formations, exercise selected units, queue the next affordable batch and collect wages while clocking back in
 - feat(away): away mode with a caretaker for queued work and a digest delivered to the inbox on return
+- feat(onboarding): interactive tutorial tasks that run real game actions and advance on a live progress checklist
 
 ## [2026-11-23.2]
 
