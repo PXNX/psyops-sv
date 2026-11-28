@@ -54,6 +54,7 @@ export * from "./game/revolution.config";
 export * from "./game/medals.config";
 export * from "./game/decorations.config";
 export * from "./game/field-events.config";
+export * from "./game/seasons.config";
 export * from "./game/migration.config";
 export * from "./game/stability.config";
 export * from "./game/manpower.config";

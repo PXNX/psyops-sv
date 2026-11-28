@@ -17,6 +17,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(career): decorations cabinet at the top of the career record, with earned honours and hinted locked slots
 - feat(events): daily field events with story-only and small real-effect choices, shown in the aide-de-camp briefing
 - style(cyber): breathing trace meter, animated terminal lines, rolling CCTV scanlines and blacked-out file redactions
+- feat(seasons): fictional scenario seasons, including Putin vs. the West, scored from ordinary play
 
 ## [2026-11-23.2]
 
