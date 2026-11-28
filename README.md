@@ -423,4 +423,4 @@ Every action that spends money, fuel or materials must show a **complete cost ov
 
 ## Contributing
 
-Feel free to fork the repository and submit pull requests. For major changes, please open an issue first to discuss what you would like to change.
+Feel free to fork the repository and submit pull requests. For major changes, please open an issue first to discuss what you would like to change. Before writing code, read [STYLEGUIDE.md](STYLEGUIDE.md) for the repository's conventions on config, services, UI, testing and commits.
