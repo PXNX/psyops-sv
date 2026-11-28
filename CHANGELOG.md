@@ -20,6 +20,10 @@ entry says when it shipped rather than implying a semver contract.
 - feat(seasons): fictional scenario seasons, including Putin vs. the West, scored from ordinary play
 - feat(posts): dispatch flavours (press release, leaked dossier, field report, satire) in the editor, feed and article view
 
+### Changed
+
+- refactor(profile): career and history are one service record — the world timeline is now a "World" filter in the same dated ledger, and `/user/{id}/history` is gone
+
 ## [2026-11-23.2]
 
 ### Fixed
