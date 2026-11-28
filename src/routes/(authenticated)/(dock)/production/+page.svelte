@@ -38,6 +38,8 @@
 	let productionQuantity = $state(1);
 	let isCollectingWage = $state(false);
 	let isStarting = $state(false);
+	let isQueueing = $state(false);
+	let isCollectingAndClocking = $state(false);
 	let justPaid = $state(false);
 	let now = $state(Date.now());
 	let timeCard = $state<HTMLElement>();
@@ -226,6 +228,34 @@
 								Collect {data.currentJob.wage.toLocaleString()}
 							</Button>
 						</form>
+						<form
+							method="POST"
+							action="?/collectAndClockIn"
+							class="mt-2"
+							use:enhance={() => {
+								isCollectingAndClocking = true;
+								return async ({ update, result }) => {
+									await update();
+									isCollectingAndClocking = false;
+									if (result.type === "success") {
+										justPaid = true;
+										celebrate(timeCard);
+									} else toastResult(result);
+								};
+							}}
+						>
+							<Button
+								type="submit"
+								variant="secondary"
+								block
+								size="sm"
+								loading={isCollectingAndClocking}
+								loadingText="Collecting…"
+								icon={FluentClock20Filled}
+							>
+								Collect &amp; clock in
+							</Button>
+						</form>
 					{:else}
 						<form
 							method="POST"
@@ -401,6 +431,32 @@
 						icon={canProduce ? FluentPlay20Filled : FluentWarning20Filled}
 					>
 						{canProduce ? "Start the line" : "Not enough materials"}
+					</Button>
+				</form>
+				<form
+					method="POST"
+					action="?/queueAffordable"
+					class="mt-2"
+					use:enhance={() => {
+						isQueueing = true;
+						return async ({ update, result }) => {
+							await update();
+							isQueueing = false;
+							if (result.type === "success") celebrate(line);
+							else toastResult(result);
+						};
+					}}
+				>
+					<Button
+						type="submit"
+						variant="secondary"
+						block
+						size="sm"
+						loading={isQueueing}
+						loadingText="Queuing…"
+						icon={FluentArrowRight20Filled}
+					>
+						Queue the next affordable batch
 					</Button>
 				</form>
 			{/if}
