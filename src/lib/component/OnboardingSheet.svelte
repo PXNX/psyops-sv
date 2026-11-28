@@ -39,11 +39,21 @@
 		}
 	});
 
+	type Progress = {
+		hasJob: boolean;
+		hasShift: boolean;
+		hasProduction: boolean;
+		hasUnit: boolean;
+		hasArticle: boolean;
+	};
+
 	let name = $state("");
 	let nameError = $state("");
 	let regions = $state<any[]>([]);
 	let loadingRegions = $state(false);
 	let submitting = $state(false);
+	let progress = $state<Progress | null>(null);
+	let actionError = $state("");
 
 	const currentPath = $derived(page.url.pathname);
 	const isOnProduction = $derived(currentPath === "/production");
@@ -64,6 +74,11 @@
 		if (step === 2 && !residence && regions.length === 0 && !loadingRegions) {
 			loadRegions();
 		}
+	});
+
+	// Keep the task checklist live while the action steps are showing.
+	$effect(() => {
+		if (step === 4 || step === 5) void loadProgress();
 	});
 
 	// ── API helpers ──────────────────────────────────────────────
@@ -119,6 +134,41 @@
 				return;
 			}
 			await refreshAll();
+		} finally {
+			submitting = false;
+		}
+	}
+
+	async function loadProgress() {
+		try {
+			const res = await fetch("/api/onboarding/progress");
+			if (res.ok) progress = (await res.json()) as Progress;
+		} catch {
+			// The checklist is advisory; the sheet still works offline.
+		}
+	}
+
+	// Run a real game action from the tutorial. SvelteKit's action header makes
+	// the route answer with action data instead of a page redirect.
+	async function doAction(url: string, fields: Record<string, string> = {}) {
+		actionError = "";
+		submitting = true;
+		try {
+			const body = new FormData();
+			for (const [key, value] of Object.entries(fields)) body.set(key, value);
+			const res = await fetch(url, {
+				method: "POST",
+				headers: { "x-sveltekit-action": "true" },
+				body
+			});
+			const result = await res.json().catch(() => null);
+			if (!res.ok || result?.type === "failure") {
+				actionError = result?.data?.error || "That action could not be completed yet.";
+				return false;
+			}
+			await loadProgress();
+			await refreshAll();
+			return true;
 		} finally {
 			submitting = false;
 		}
@@ -186,19 +236,39 @@
 				</div>
 				<div class="flex-1 min-w-0">
 					<p class="text-sm font-semibold text-fg">
-						{step === 4 ? "Navigate to Production" : "Navigate to Training"}
+						{step === 4 ? "Start the workshop" : "Raise your first formation"}
 					</p>
 					<p class="text-xs text-fg-soft mt-0.5">
-						Tap <strong class="text-primary-fg">{step === 4 ? "Production" : "Training"}</strong> in the bar below
+						{#if step === 4}
+							{progress?.hasShift ? "Shift started — well done." : "Clock in for a shift, right here."}
+						{:else}
+							{progress?.hasUnit ? "Your first unit is in training." : "Train an infantry battalion, right here."}
+						{/if}
 					</p>
+					{#if actionError}<p class="text-[11px] text-hostile-fg mt-0.5">{actionError}</p>{/if}
 				</div>
+				{#if step === 4 && !progress?.hasJob}
+					<a href="/production" class="text-xs text-primary-fg shrink-0">Find work →</a>
+				{:else}
+					<button
+						type="button"
+						class="text-xs text-primary-fg shrink-0 disabled:opacity-50"
+						disabled={submitting}
+						onclick={() =>
+							step === 4
+								? doAction("/production?/startWork")
+								: doAction("/training?/train", { unitType: "infantry" })}
+					>
+						{submitting ? "Working…" : "Do it →"}
+					</button>
+				{/if}
 				{#if canSkip}
 					<button
-						onclick={() => setStep(null)}
+						onclick={() => setStep(step + 1)}
 						disabled={submitting}
 						class="text-xs text-fg-muted hover:text-fg-soft transition-colors shrink-0"
 					>
-						Skip
+						Later
 					</button>
 				{/if}
 			</div>
@@ -467,13 +537,47 @@
 								</div>
 							</div>
 
+							<div class="space-y-1.5 panel-muted rounded-sm p-3">
+								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first shift</p>
+								{#each [["Factory job", progress?.hasJob], ["Clocked in", progress?.hasShift], ["Production queued", progress?.hasProduction]] as [label, done] (label)}
+									<div class="flex items-center gap-2 text-xs">
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{done ? "✓" : "○"}</span>
+										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
+									</div>
+								{/each}
+							</div>
+
+							{#if actionError}<p class="field-error">{actionError}</p>{/if}
+							<div class="flex gap-2">
+								{#if !progress?.hasJob}
+									<a href="/production" class="flex-1 text-center text-xs text-primary-fg py-2">Find a factory job →</a>
+								{:else}
+									<button
+										type="button"
+										class={buttonClass({ variant: "secondary", block: true })}
+										disabled={submitting}
+										onclick={() => doAction("/production?/startWork")}
+									>
+										Clock in
+									</button>
+								{/if}
+								<button
+									type="button"
+									class={buttonClass({ variant: "secondary", block: true })}
+									disabled={submitting}
+									onclick={() => doAction("/production?/queueAffordable")}
+								>
+									Queue a batch
+								</button>
+							</div>
+
 							<button
 								onclick={() => setStep(5)}
 								disabled={submitting}
 								class={buttonClass({ variant: "primary", block: true })}
 							>
 								<span class="flex items-center justify-center gap-2">
-									Next
+									{progress?.hasShift || progress?.hasProduction ? "Next" : "Continue anyway"}
 									<FluentArrowRight20Filled class="size-5" />
 								</span>
 							</button>
@@ -514,13 +618,36 @@
 								</div>
 							</div>
 
+							<div class="space-y-1.5 panel-muted rounded-sm p-3">
+								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first formation</p>
+								{#each [["Unit in training", progress?.hasUnit], ["First dispatch written", progress?.hasArticle]] as [label, done] (label)}
+									<div class="flex items-center gap-2 text-xs">
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{done ? "✓" : "○"}</span>
+										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
+									</div>
+								{/each}
+							</div>
+
+							{#if actionError}<p class="field-error">{actionError}</p>{/if}
+							<div class="flex gap-2">
+								<button
+									type="button"
+									class={buttonClass({ variant: "secondary", block: true })}
+									disabled={submitting}
+									onclick={() => doAction("/training?/train", { unitType: "infantry" })}
+								>
+									Train infantry
+								</button>
+								<a href="/posts/new" class="flex-1 text-center text-xs text-primary-fg py-2">Write a dispatch →</a>
+							</div>
+
 							<button
 								onclick={() => setStep(6)}
 								disabled={submitting}
 								class={buttonClass({ variant: "primary", block: true })}
 							>
 								<span class="flex items-center justify-center gap-2">
-									Next
+									{progress?.hasUnit ? "Next" : "Continue anyway"}
 									<FluentArrowRight20Filled class="size-5" />
 								</span>
 							</button>

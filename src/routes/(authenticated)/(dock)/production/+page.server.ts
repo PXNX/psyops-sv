@@ -253,6 +253,7 @@ export const actions: Actions = {
 		if (!result.success) {
 			return fail(400, { error: result.error });
 		}
+		await recordActivity(account.id, "factory", "Clocked in for a factory shift.", db);
 
 		return { success: true, message: result.message };
 	},
@@ -349,6 +350,7 @@ export const actions: Actions = {
 			});
 		}
 
+		await recordActivity(account.id, "wage", "Collected your factory wages.", db);
 		return {
 			success: true,
 			message: result.message,
