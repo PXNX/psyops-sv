@@ -22,6 +22,7 @@
 		type LogLine
 	} from "#lib/config/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
+	import { fly } from "svelte/transition";
 	import IconTerminal from "~icons/mdi/console";
 	import IconFullscreen from "~icons/mdi/fullscreen";
 	import HackTerminal from "./HackTerminal.svelte";
@@ -116,7 +117,7 @@
 		>
 			<span class="shrink-0">trace</span>
 			<div
-				class="h-1.5 min-w-0 flex-1 border border-current/50 bg-black/60"
+				class="h-1.5 min-w-0 flex-1 border border-current/50 bg-black/60 {level !== 'quiet' ? 'trace-pulse' : ''}"
 				role="meter"
 				aria-label="Trace meter"
 				aria-valuemin={0}
@@ -155,7 +156,7 @@
 	{#if logLines.length}
 		<div class="max-h-56 space-y-0.5 overflow-y-auto px-3 py-2 leading-relaxed" aria-live="polite">
 			{#each logLines as line, i (i)}
-				<div class="flex gap-2">
+				<div class="flex gap-2" in:fly={{ y: 6, duration: 180 }}>
 					<span class="shrink-0 text-[#5fd389]/50">{line.t}</span>
 					<span class="min-w-0 flex-1 whitespace-pre-wrap break-all {tone[line.tone] ?? 'text-fg-soft'}">
 						{line.line}
@@ -328,5 +329,24 @@
 			rgba(0, 0, 0, 0.25) 3px,
 			rgba(0, 0, 0, 0) 4px
 		);
+	}
+
+	/* A noticed trace should feel noticed — the meter breathes until it cools. */
+	.trace-pulse {
+		animation: trace-breathe 1.4s ease-in-out infinite;
+	}
+	@keyframes trace-breathe {
+		0%,
+		100% {
+			box-shadow: 0 0 0 rgba(255, 90, 70, 0);
+		}
+		50% {
+			box-shadow: 0 0 9px rgba(255, 90, 70, 0.55);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.trace-pulse {
+			animation: none;
+		}
 	}
 </style>

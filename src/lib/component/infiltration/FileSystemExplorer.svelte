@@ -219,7 +219,7 @@
 				<pre
 					class="max-h-80 overflow-auto whitespace-pre-wrap rounded-sm bg-surface-0 p-3 font-mono text-[11px] leading-relaxed text-fg-soft">{#each record.body.split("\n") as line, i (i)}
 						{#each fragments(line) as frag, j (j)}{#if frag.startsWith("[REDACTED]") || frag.startsWith("▓")}<span
-									class="text-warning">{frag}</span
+									class="redaction" title="Redacted">{frag}</span
 								>{:else}{frag}{/if}{/each}
 					{/each}</pre>
 				<form
@@ -253,3 +253,16 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	@reference "../../../app.css";
+
+	/* Redacted lines read like blacked-out paper; a hover hints at what was cut. */
+	.redaction {
+		@apply rounded-[2px] bg-[#0b0d0b] text-transparent select-none;
+		box-shadow: inset 0 0 0 1px rgba(255, 226, 122, 0.18);
+	}
+	.redaction:hover {
+		@apply text-[#ffe27a]/30;
+	}
+</style>

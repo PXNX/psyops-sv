@@ -341,5 +341,20 @@
 		);
 		mix-blend-mode: multiply;
 		opacity: 0.5;
+		animation: cctv-roll 7s linear infinite;
+	}
+
+	@keyframes cctv-roll {
+		from {
+			background-position-y: 0;
+		}
+		to {
+			background-position-y: 16px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.scanlines {
+			animation: none;
+		}
 	}
 </style>
