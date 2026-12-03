@@ -11,6 +11,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(dashboard): always-on world pulse showing wars, battles and states
 - feat(war): critical exhaustion warning when white peace is near
 - feat(dashboard): war cards show live exhaustion bars for at-a-glance war pressure
 - feat(ui): floating scroll-to-top button in the command console

@@ -148,18 +148,30 @@
 					{/each}
 				</div>
 			{/if}
-			{#if data.globalConflict.activeWars > 0 || data.globalConflict.ongoingBattles > 0}
-				<div class="flex items-center gap-3 text-[11px] text-fg-muted sm:ml-auto" aria-label="Global conflict">
-					<span class="flex items-center gap-1.5">
-						<span class="size-1.5 rounded-full bg-red-500/80" aria-hidden="true"></span>
-						<span class="data text-fg-soft">{data.globalConflict.activeWars}</span> wars
-					</span>
-					<span class="flex items-center gap-1.5">
-						<span class="size-1.5 rounded-full bg-primary/80" aria-hidden="true"></span>
-						<span class="data text-fg-soft">{data.globalConflict.ongoingBattles}</span> battles
-					</span>
-				</div>
-			{/if}
+			<div class="flex items-center gap-3 text-[11px] text-fg-muted sm:ml-auto" aria-label="World pulse">
+				<span class="flex items-center gap-1.5" title="Active wars worldwide">
+					<span
+						class="size-1.5 rounded-full {data.globalConflict.activeWars > 0
+							? 'bg-red-500/80 animate-pulse'
+							: 'bg-fg-faint/50'}"
+						aria-hidden="true"
+					></span>
+					<span class="data text-fg-soft">{data.globalConflict.activeWars}</span> wars
+				</span>
+				<span class="flex items-center gap-1.5" title="Ongoing battles worldwide">
+					<span
+						class="size-1.5 rounded-full {data.globalConflict.ongoingBattles > 0
+							? 'bg-primary/80 animate-pulse'
+							: 'bg-fg-faint/50'}"
+						aria-hidden="true"
+					></span>
+					<span class="data text-fg-soft">{data.globalConflict.ongoingBattles}</span> battles
+				</span>
+				<span class="hidden sm:flex items-center gap-1.5" title="States in the world">
+					<span class="size-1.5 rounded-full bg-friendly/70" aria-hidden="true"></span>
+					<span class="data text-fg-soft">{data.globalConflict.totalStates}</span> states
+				</span>
+			</div>
 		</div>
 	</section>
 
