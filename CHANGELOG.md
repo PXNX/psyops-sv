@@ -9,6 +9,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(dashboard): war cards show live exhaustion bars for at-a-glance war pressure
 - feat(ui): floating scroll-to-top button in the command console
 - feat(war): animated exhaustion bar, staggered front line and battle lists, and stronger active-war visuals
 - feat(dashboard): urgent battle state pulses the situation briefing with alarm styling

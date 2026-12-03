@@ -597,18 +597,37 @@
 							</div>
 						</div>
 
-						<div class="flex items-center justify-between mt-3 pt-3 border-t border-line/15">
-							<div class="flex items-center gap-2">
-								<Badge tone={war.side === "defender" ? "blue" : "red"} size="xs" class="uppercase">
-									{war.side === "defender" ? "Defending" : "Attacking"}
-								</Badge>
-								{#if war.ongoingBattles > 0}
-									<Badge tone="amber" size="xs">⚔️ <span class="font-mono">{war.ongoingBattles}</span> LIVE</Badge>
-								{/if}
+						<div class="mt-3 pt-3 border-t border-line/15 space-y-2">
+							<div class="flex items-center justify-between gap-3">
+								<div class="flex items-center gap-2">
+									<Badge tone={war.side === "defender" ? "blue" : "red"} size="xs" class="uppercase">
+										{war.side === "defender" ? "Defending" : "Attacking"}
+									</Badge>
+									{#if war.ongoingBattles > 0}
+										<Badge tone="amber" size="xs">⚔️ <span class="font-mono">{war.ongoingBattles}</span> LIVE</Badge>
+									{/if}
+								</div>
+								<span class="text-[10px] text-fg-muted">Declared {formatDate(war.declaredAt)}</span>
 							</div>
-							<span class="text-[10px] text-fg-muted">
-								Declared {formatDate(war.declaredAt)}
-							</span>
+							<div>
+								<div class="flex justify-between text-[10px] uppercase tracking-wide text-fg-muted mb-1">
+									<span>Exhaustion</span>
+									<span class="font-mono">{war.exhaustion}/{war.exhaustionLimit}</span>
+								</div>
+								<div class="h-1.5 rounded-full bg-surface-0 overflow-hidden ring-1 ring-line/10">
+									<div
+										class="h-full rounded-full progress-shine {war.exhaustion / war.exhaustionLimit > 0.8
+											? 'bg-gradient-to-r from-red-600 to-red-400'
+											: 'bg-gradient-to-r from-primary to-friendly'}"
+										style="width: {Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100)}%"
+										role="progressbar"
+										aria-valuenow={Math.round(Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100))}
+										aria-valuemin={0}
+										aria-valuemax={100}
+										aria-label="War exhaustion"
+									></div>
+								</div>
+							</div>
 						</div>
 					</a>
 				{/each}

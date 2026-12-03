@@ -20,6 +20,7 @@ import { activeLeaflets } from "#lib/server/services/military/state-effects.js";
 import { getBirthdayInfo, collectBirthdayRewards } from "#lib/server/service/birthday.js";
 import { fetchFeed } from "#lib/server/services/content/feed.js";
 import { fail } from "@sveltejs/kit";
+import { WAR_CONFIG } from "#lib/config/index.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -235,7 +236,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 						? { id: w.defenderBloc.id, name: w.defenderBloc.name, color: w.defenderBloc.color }
 						: null,
 					totalBattles: w.battles.length,
-					ongoingBattles: w.battles.filter((b) => b.status === "ongoing").length
+					ongoingBattles: w.battles.filter((b) => b.status === "ongoing").length,
+					exhaustion: w.exhaustion,
+					exhaustionLimit: WAR_CONFIG.EXHAUSTION_LIMIT
 				};
 			})
 		);
