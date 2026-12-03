@@ -17,6 +17,7 @@
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentTrophy from "~icons/fluent/trophy-20-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
+	import FluentArrowUp20Filled from "~icons/fluent/arrow-up-20-filled";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import { navigating, page } from "$app/state";
@@ -71,6 +72,15 @@
 	const hideNav = $derived(page.url.pathname === "/posts/new" || page.url.pathname.startsWith("/welcome"));
 
 	let mainEl: HTMLElement | undefined;
+	let showScrollTop = $state(false);
+
+	function onMainScroll() {
+		showScrollTop = (mainEl?.scrollTop ?? 0) > 400;
+	}
+
+	function scrollMainToTop() {
+		mainEl?.scrollTo({ top: 0, behavior: "smooth" });
+	}
 </script>
 
 {#if navigating.to}
@@ -131,7 +141,7 @@
 		</nav>
 	{/if}
 
-	<main bind:this={mainEl} class="main">
+	<main bind:this={mainEl} class="main" onscroll={onMainScroll}>
 		{@render children()}
 	</main>
 
@@ -146,6 +156,12 @@
 		<span class="ml-auto data">{date}</span>
 		<span class="data text-fg">{utc} UTC</span>
 	</footer>
+
+	{#if showScrollTop}
+		<button type="button" class="scroll-top" onclick={scrollMainToTop} aria-label="Scroll to top" title="Back to top">
+			<FluentArrowUp20Filled class="size-5" />
+		</button>
+	{/if}
 </div>
 
 {#if data.needsOnboarding && data.onboardingStep != null}
@@ -278,6 +294,23 @@
 		}
 		100% {
 			transform: translateX(350%);
+		}
+	}
+
+	.scroll-top {
+		position: fixed;
+		right: 1rem;
+		bottom: calc(4.5rem + env(safe-area-inset-bottom));
+		z-index: 45;
+		@apply grid size-10 place-items-center rounded-sm border border-line/20 bg-surface-3/95 text-fg shadow-lg backdrop-blur-sm transition-all;
+		@apply hover:border-primary/50 hover:text-primary-fg hover:bg-surface-5;
+		animation: soft-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+	}
+
+	@media (min-width: 768px) {
+		.scroll-top {
+			bottom: 2.5rem;
+			right: 1.25rem;
 		}
 	}
 </style>
