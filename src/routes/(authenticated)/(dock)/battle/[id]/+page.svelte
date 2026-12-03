@@ -12,6 +12,7 @@
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { feedback } from "#lib/utils/feedback.js";
+	import { countUp } from "#lib/utils/count-up.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
@@ -206,15 +207,23 @@
 		<div class="grid grid-cols-3 gap-2 text-center">
 			<div class="panel-muted rounded-sm p-2">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Standing</p>
-				<p class="font-bold text-fg">{s.standing}</p>
+				<p class="font-bold text-fg data">
+					<span use:countUp={{ value: s.standing, format: (n) => Math.round(n).toLocaleString() }}>{s.standing}</span>
+				</p>
 			</div>
 			<div class="panel-muted rounded-sm p-2">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Lost</p>
-				<p class="font-bold {s.destroyed ? 'text-red-300' : 'text-fg'}">{s.destroyed}</p>
+				<p class="font-bold {s.destroyed ? 'text-red-300' : 'text-fg'} data">
+					<span use:countUp={{ value: s.destroyed, format: (n) => Math.round(n).toLocaleString() }}>{s.destroyed}</span>
+				</p>
 			</div>
 			<div class="panel-muted rounded-sm p-2">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Dealt</p>
-				<p class="font-mono font-bold text-fg">{s.damageDealt}</p>
+				<p class="font-mono font-bold text-fg data">
+					<span use:countUp={{ value: s.damageDealt, format: (n) => Math.round(n).toLocaleString() }}>
+						{s.damageDealt}
+					</span>
+				</p>
 			</div>
 		</div>
 	</div>
