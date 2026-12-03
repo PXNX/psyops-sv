@@ -186,7 +186,7 @@
 					type="button"
 					role="tab"
 					aria-selected={view === s.id}
-					class="flex flex-1 items-center justify-center gap-1.5 rounded-[5px] px-3 py-1.5 text-sm transition-colors {view ===
+					class="press-spring flex flex-1 items-center justify-center gap-1.5 rounded-[5px] px-3 py-1.5 text-sm transition-colors {view ===
 					s.id
 						? 'bg-primary/18 font-medium text-primary-fg'
 						: 'text-fg-muted hover:text-fg'}"
@@ -208,7 +208,7 @@
 	{/if}
 
 	<!-- Status strip -->
-	<div class="panel overflow-hidden">
+	<div class="panel overflow-hidden animate-rise-in">
 		<div
 			class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-5 [&>*]:bg-surface-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1"
 		>
@@ -265,7 +265,7 @@
 
 	{#if view === "navy"}
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-			<section class="panel min-w-0 p-4 sm:p-5">
+			<section class="panel min-w-0 p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
 				<h2 class="section-title mb-3">
 					<FluentVehicleShip20Regular class="size-4" /> Naval units <Badge tone="neutral" size="xs">
 						{branchUnits.length}
@@ -307,7 +307,7 @@
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
 			<div class="min-w-0 space-y-6">
 				{#if view === "aviation"}
-					<section class="panel p-4 sm:p-5">
+					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
 						<h2 class="section-title mb-3"><FluentAirplane20Regular class="size-4" /> Air operations</h2>
 						<AirOperations
 							airSupport={data.navy.airSupport}
@@ -323,7 +323,7 @@
 
 				<!-- Order of battle -->
 				{#if groupKind}
-					<section class="panel p-4 sm:p-5">
+					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="60ms">
 						<div class="mb-3 flex flex-wrap items-center gap-2">
 							<h2 class="section-title">
 								<FluentPeopleTeam20Regular class="size-4" />
@@ -347,7 +347,7 @@
 				{/if}
 
 				<!-- Roster -->
-				<section class="panel p-4 sm:p-5">
+				<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="80ms">
 					<div class="mb-2 flex flex-wrap items-center gap-2">
 						<h2 class="section-title"><FluentFlag20Regular class="size-4" /> Roster</h2>
 						<Badge tone="green" size="xs">{ready.length} ready</Badge>
@@ -378,7 +378,7 @@
 				{/if}
 
 				<!-- Recruitment office -->
-				<section id="recruit" class="panel scroll-mt-4 p-4 sm:p-5">
+				<section id="recruit" class="panel scroll-mt-4 p-4 sm:p-5 animate-rise-in" style:--rise-delay="100ms">
 					<div class="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<h2 class="section-title"><FluentPersonAdd20Regular class="size-4" /> Recruitment office</h2>
 						<span class="text-[11px] text-fg-muted">

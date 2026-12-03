@@ -121,10 +121,15 @@
 						<span>In the drill yard</span>
 						<span class="data">{timeLeft(now, unit.trainingCompletesAt)}</span>
 					</div>
-					<div class="mt-1 h-[3px] overflow-hidden rounded-full bg-surface-0/80">
+					<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-0/80 ring-1 ring-line/10">
 						<div
-							class="h-full rounded-full bg-primary"
+							class="h-full rounded-full bg-gradient-to-r from-primary to-friendly progress-shine"
 							style:width="{progressBetween(now, unit.trainingStartedAt, unit.trainingCompletesAt)}%"
+							role="progressbar"
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-valuenow={Math.round(progressBetween(now, unit.trainingStartedAt, unit.trainingCompletesAt))}
+							aria-label="Training progress"
 						></div>
 					</div>
 				</div>

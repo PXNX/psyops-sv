@@ -11,6 +11,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(training): animated training progress, polished condition meters, and springy service tabs
 - feat(market): animated wallet and quantity counters for a livelier trading floor
 - feat(battle): animated standing/loss/damage counters for livelier combat readouts
 - feat(battle): shinier gradient strength bars with clearer progress feedback
