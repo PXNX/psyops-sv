@@ -7,6 +7,10 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+### Added
+
+- feat(battle): shinier gradient strength bars with clearer progress feedback
+
 ## [2026-12-03.3]
 
 ### Added
