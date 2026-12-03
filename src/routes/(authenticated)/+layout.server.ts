@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import { db } from "#lib/server/db.js";
-import { residences, regions, states, userProfiles } from "#lib/server/schema.js";
-import { eq } from "drizzle-orm";
+import { inboxMessages, residences, regions, states, userProfiles } from "#lib/server/schema.js";
+import { and, count, eq } from "drizzle-orm";
 
 import type { LayoutServerLoad } from "./$types";
 
@@ -18,7 +18,7 @@ export const load: LayoutServerLoad = async (event) => {
 	// invalidated (form actions, refreshAll) — not on every page change. The
 	// pathname-based onboarding/welcome redirects live in ./+layout.ts, which
 	// runs in the browser without a server round trip.
-	const [profile, userResidence] = await Promise.all([
+	const [profile, userResidence, unreadInbox] = await Promise.all([
 		db.query.userProfiles.findFirst({
 			where: eq(userProfiles.accountId, account.id)
 		}),
@@ -35,7 +35,12 @@ export const load: LayoutServerLoad = async (event) => {
 			.leftJoin(states, eq(regions.stateId, states.id))
 			.where(eq(residences.userId, account.id))
 			.limit(1)
-			.then((rows) => rows[0] ?? null)
+			.then((rows) => rows[0] ?? null),
+		db
+			.select({ value: count() })
+			.from(inboxMessages)
+			.where(and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false)))
+			.then((rows) => rows[0]?.value ?? 0)
 	]);
 
 	// Keep the theme cookie in sync with the stored profile so server-side
@@ -59,6 +64,7 @@ export const load: LayoutServerLoad = async (event) => {
 		profile: profile ?? null,
 		residence: userResidence,
 		needsOnboarding,
-		onboardingStep
+		onboardingStep,
+		unreadInbox
 	};
 };
