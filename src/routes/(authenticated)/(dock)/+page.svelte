@@ -30,11 +30,49 @@
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { formatDate, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { countUp } from "#lib/utils/count-up.js";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
 
 	const regionName = $derived(data.userLocation ? getRegionName(data.userLocation.regionId) : null);
+
+	const situation = $derived.by(() => {
+		const items: { tone: "red" | "amber" | "blue" | "green"; label: string; href: string; detail: string }[] = [];
+		if (data.ongoingBattles.length > 0) {
+			items.push({
+				tone: "red",
+				label: `${data.ongoingBattles.length} active battle${data.ongoingBattles.length === 1 ? "" : "s"}`,
+				href: data.ongoingBattles[0] ? `/battle/${data.ongoingBattles[0].id}` : "/map",
+				detail: "in your region"
+			});
+		}
+		if (data.activeWars.length > 0) {
+			items.push({
+				tone: "amber",
+				label: `${data.activeWars.length} war${data.activeWars.length === 1 ? "" : "s"}`,
+				href: `/war/${data.activeWars[0]!.id}`,
+				detail: "touching your state"
+			});
+		}
+		if (data.leaflets.length > 0) {
+			items.push({
+				tone: "amber",
+				label: `${data.leaflets.length} leaflet${data.leaflets.length === 1 ? "" : "s"}`,
+				href: "#leaflets",
+				detail: "enemy propaganda detected"
+			});
+		}
+		if (data.personal.unreadInbox > 0) {
+			items.push({
+				tone: "blue",
+				label: `${data.personal.unreadInbox} unread`,
+				href: "/inbox",
+				detail: "in your inbox"
+			});
+		}
+		return items;
+	});
 
 	async function handleTravelComplete() {
 		try {
@@ -59,6 +97,49 @@
 <PageContainer maxWidth="4xl">
 	<!-- Header -->
 	<PageHeader title="Dashboard" subtitle="Welcome back, {data.account.profile?.name || 'User'}!" />
+
+	<!-- Situation pulse: what's demanding attention right now -->
+	<section class="panel rounded-sm px-4 py-3 animate-rise-in" aria-label="Situation briefing" style:--rise-delay="40ms">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			<div class="flex items-center gap-2 mr-auto min-w-0">
+				<span
+					class="size-2 shrink-0 rounded-full {situation.length === 0
+						? 'bg-positive animate-pulse'
+						: 'bg-primary shadow-[0_0_8px_var(--color-primary)]'}"
+					aria-hidden="true"
+				></span>
+				<span class="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Situation briefing</span>
+			</div>
+			{#if situation.length === 0}
+				<span class="text-xs text-fg-muted">All quiet on your front. Check the map or write a dispatch.</span>
+			{:else}
+				<div class="flex flex-wrap items-center gap-2">
+					{#each situation as item (item.label)}
+						<a
+							href={item.href}
+							class="group inline-flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs transition-colors
+								{item.tone === 'red'
+								? 'border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/15'
+								: item.tone === 'amber'
+									? 'border-primary/30 bg-primary/10 text-primary-soft hover:bg-primary/15'
+									: 'border-friendly/30 bg-friendly/10 text-friendly-hi hover:bg-friendly/15'}"
+						>
+							<span
+								class="size-1.5 shrink-0 rounded-full {item.tone === 'red'
+									? 'bg-red-400 animate-pulse'
+									: item.tone === 'amber'
+										? 'bg-primary animate-pulse'
+										: 'bg-friendly'}"
+								aria-hidden="true"
+							></span>
+							<span class="font-semibold">{item.label}</span>
+							<span class="text-fg-muted group-hover:text-fg-soft transition-colors">{item.detail}</span>
+						</a>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</section>
 
 	<!-- Active Travel Banner -->
 	{#if data.activeTravel}
@@ -125,22 +206,24 @@
 	{/if}
 
 	<!-- Your standing at a glance: the numbers worth checking every visit -->
-	<section class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="Your standing">
-		<div class="panel rounded-sm p-3 sm:p-4">
+	<section class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 rise-stagger" aria-label="Your standing">
+		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
 				<FluentWallet20Filled class="size-4 text-primary-fg" />
 				<span class="text-[10px] font-bold uppercase tracking-wide">Wallet</span>
 			</div>
 			<a
 				href="/transactions"
-				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors"
+				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors data"
 			>
-				{data.personal.balance.toLocaleString()}
+				<span use:countUp={{ value: data.personal.balance, format: (n) => Math.round(n).toLocaleString() }}>
+					{data.personal.balance.toLocaleString()}
+				</span>
 			</a>
 			<p class="text-[10px] text-fg-muted">currency on hand</p>
 		</div>
 
-		<div class="panel rounded-sm p-3 sm:p-4">
+		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
 				<FluentPeople20Filled class="size-4 text-positive" />
 				<span class="text-[10px] font-bold uppercase tracking-wide">Party</span>
@@ -161,21 +244,23 @@
 			{/if}
 		</div>
 
-		<div class="panel rounded-sm p-3 sm:p-4">
+		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
 				<MdiNewspaper class="size-4 text-friendly" />
 				<span class="text-[10px] font-bold uppercase tracking-wide">Press</span>
 			</div>
 			<a
 				href="/newspaper"
-				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors"
+				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors data"
 			>
-				{data.personal.newspaperCount}
+				<span use:countUp={{ value: data.personal.newspaperCount, format: (n) => Math.round(n).toLocaleString() }}>
+					{data.personal.newspaperCount}
+				</span>
 			</a>
 			<p class="text-[10px] text-fg-muted">papers you write for</p>
 		</div>
 
-		<div class="panel rounded-sm p-3 sm:p-4">
+		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
 				<FluentStar20Filled class="size-4 text-primary-fg" />
 				<span class="text-[10px] font-bold uppercase tracking-wide">Status</span>
@@ -321,8 +406,10 @@
 	<!-- Enemy propaganda leaflets dropped over the user's state (psyops) -->
 	{#each data.leaflets as leaflet, i (leaflet.id)}
 		<article
-			class="paper relative rounded-sm p-5 pr-24"
+			id={i === 0 ? "leaflets" : undefined}
+			class="paper relative rounded-sm p-5 pr-24 animate-rise-in"
 			style:--stamp-tilt="{i % 2 ? 6 : -8}deg"
+			style:--rise-delay="{80 + i * 60}ms"
 			aria-label="Enemy propaganda leaflet"
 		>
 			<span class="stamp absolute right-3 top-3">Propaganda</span>

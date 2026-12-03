@@ -11,9 +11,10 @@ import {
 	journalists,
 	userWallets,
 	battles,
-	wars
+	wars,
+	inboxMessages
 } from "#lib/server/schema.js";
-import { eq, and, or, desc } from "drizzle-orm";
+import { and, count, desc, eq, or } from "drizzle-orm";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { activeLeaflets } from "#lib/server/services/military/state-effects.js";
 import { getBirthdayInfo, collectBirthdayRewards } from "#lib/server/service/birthday.js";
@@ -72,7 +73,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// These are the numbers a player actually comes back to check: money,
 	// their groups, and what's been printed recently.
 	const personalPromise = (async () => {
-		const [wallet, membership, journalistRows, feed] = await Promise.all([
+		const [wallet, membership, journalistRows, feed, unreadInbox] = await Promise.all([
 			db.select({ balance: userWallets.balance }).from(userWallets).where(eq(userWallets.userId, account.id)).limit(1),
 			db
 				.select({ partyId: partyMembers.partyId, partyName: politicalParties.name })
@@ -81,14 +82,20 @@ export const load: PageServerLoad = async ({ locals }) => {
 				.where(eq(partyMembers.userId, account.id))
 				.limit(1),
 			db.select({ id: journalists.id }).from(journalists).where(eq(journalists.userId, account.id)),
-			fetchFeed(account.id, { limit: 3 })
+			fetchFeed(account.id, { limit: 3 }),
+			db
+				.select({ value: count() })
+				.from(inboxMessages)
+				.where(and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false)))
+				.then((rows) => rows[0]?.value ?? 0)
 		]);
 
 		return {
 			balance: wallet[0]?.balance ?? 0,
 			party: membership[0] ? { id: membership[0].partyId, name: membership[0].partyName } : null,
 			newspaperCount: journalistRows.length,
-			recentArticles: feed.articles.slice(0, 3)
+			recentArticles: feed.articles.slice(0, 3),
+			unreadInbox
 		};
 	})();
 
