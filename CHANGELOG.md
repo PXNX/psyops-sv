@@ -7,6 +7,8 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-03.1]
+
 ### Added
 
 - feat(dashboard): animated situation briefing with live alerts and count-up stats
