@@ -87,7 +87,7 @@
 			{@const Icon = kindIcon[t.kind]}
 			<article
 				out:vanish
-				class="telegram relative rounded-sm text-[#2b2114] shadow-[0_3px_14px_rgba(0,0,0,0.45)] overflow-hidden"
+				class="telegram relative rounded-sm text-[#2b2114] shadow-[0_3px_14px_rgba(0,0,0,0.45)] overflow-hidden animate-rise-in"
 			>
 				<header
 					class="flex items-center gap-2 px-4 py-2 border-b-2 border-[#2b2114]/70 font-mono text-[10px] font-bold uppercase tracking-[0.3em]"
@@ -117,7 +117,7 @@
 		{/each}
 
 		<!-- Telegram blank -->
-		<section class="panel rounded-sm overflow-hidden">
+		<section class="panel rounded-sm overflow-hidden animate-rise-in" style:--rise-delay="80ms">
 			<div
 				class="px-4 py-2 border-b border-line/15 bg-surface-0/50 font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted"
 			>
