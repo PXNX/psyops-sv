@@ -13,6 +13,7 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
 	import { goto } from "$app/navigation";
+	import { countUp } from "#lib/utils/count-up.js";
 
 	const { data } = $props();
 
@@ -58,7 +59,7 @@
 <PageContainer maxWidth="6xl">
 	<PageHeader title="Regions" subtitle="{data.regions.length} regions" />
 
-	<div class="flex flex-col sm:flex-row gap-3">
+	<div class="flex flex-col sm:flex-row gap-3 animate-rise-in">
 		<div class="flex-1 relative">
 			<FluentSearch20Filled class="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-fg-muted" />
 			<input
@@ -102,7 +103,7 @@
 				<span class="flex-1">Region</span>
 				<span class="w-20 text-right">{sortLabel}</span>
 			</div>
-			<ol class="divide-y divide-line/10">
+			<ol class="divide-y divide-line/10 rise-stagger">
 				{#each filtered as region, i (region.id)}
 					{@const resources = RESOURCES.filter((k) => region[k])}
 					<li>
@@ -120,9 +121,9 @@
 							/>
 							<div class="min-w-0 flex-1">
 								<p class="flex items-center gap-2">
-									<span class="truncate font-serif font-bold text-fg group-hover:text-primary-hover transition-colors"
-										>{region.name}</span
-									>
+									<span class="truncate font-serif font-bold text-fg group-hover:text-primary-hover transition-colors">
+										{region.name}
+									</span>
 									{#if data.userRegionIds.includes(region.id)}
 										<Badge tone="green" size="xs">Home</Badge>
 									{/if}
@@ -133,16 +134,22 @@
 									{:else}
 										<span class="text-primary-fg">Independent</span>
 									{/if}
-									<span class="flex items-center gap-1"
-										><FluentPeople20Filled class="size-3 text-friendly" />{region.population.toLocaleString()}</span
-									>
+									<span class="flex items-center gap-1">
+										<FluentPeople20Filled class="size-3 text-friendly" /><span class="data">
+											<span use:countUp={{ value: region.population, format: (n) => Math.round(n).toLocaleString() }}>
+												{region.population.toLocaleString()}
+											</span>
+										</span>
+									</span>
 									{#each resources as k (k)}
 										<span class="hidden text-fg-soft sm:inline">· {goodLabel(k)} {region[k]}</span>
 									{/each}
 								</p>
 							</div>
-							<span class="w-20 shrink-0 text-right font-mono text-sm font-bold text-fg">
-								{sortValue(region).toLocaleString()}
+							<span class="w-20 shrink-0 text-right font-mono text-sm font-bold text-fg data">
+								<span use:countUp={{ value: sortValue(region), format: (n) => Math.round(n).toLocaleString() }}>
+									{sortValue(region).toLocaleString()}
+								</span>
 							</span>
 						</a>
 					</li>
