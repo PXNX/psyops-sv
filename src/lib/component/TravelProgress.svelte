@@ -105,16 +105,17 @@
 				</div>
 
 				<!-- Progress Bar -->
-				<div class="h-3 bg-surface-4/70 rounded-full overflow-hidden mx-6">
+				<div class="h-3 bg-surface-4/70 rounded-full overflow-hidden mx-6 ring-1 ring-line/10">
 					<div
-						class="h-full bg-friendly-bg rounded-full transition-all duration-1000 relative"
+						class="h-full bg-gradient-to-r from-friendly-deep via-friendly-bg to-friendly rounded-full transition-all duration-1000 relative progress-shine"
 						style="width: {progressPercent}%"
 					>
-						<!-- Animated Arrow -->
+						<!-- Animated plane marker -->
 						<div
-							class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 bg-fg rounded-full size-5 flex items-center justify-center shadow-lg animate-bounce"
+							class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 bg-fg text-surface-1 rounded-full size-6 flex items-center justify-center shadow-lg animate-bounce ring-2 ring-friendly/60"
+							aria-hidden="true"
 						>
-							<span class="text-xs">✈️</span>
+							<FluentVehicleAirplaneTakeOff20Filled class="size-3.5" />
 						</div>
 					</div>
 				</div>
@@ -136,16 +137,16 @@
 				<div class="flex items-center gap-4">
 					<div>
 						<span class="text-fg-muted">Progress:</span>
-						<span class="text-fg font-semibold ml-1">{progressPercent}%</span>
+						<span class="text-fg font-semibold ml-1 data">{progressPercent}%</span>
 					</div>
 					<div>
 						<span class="text-fg-muted">Distance:</span>
-						<span class="text-fg font-semibold ml-1">{travel.distanceKm} km</span>
+						<span class="text-fg font-semibold ml-1 data">{travel.distanceKm} km</span>
 					</div>
 				</div>
 				<div>
 					<span class="text-fg-muted">ETA:</span>
-					<span class="text-friendly-fg font-semibold ml-1">{formatDuration(timeRemaining)}</span>
+					<span class="text-friendly-fg font-semibold ml-1 data">{formatDuration(timeRemaining)}</span>
 				</div>
 			</div>
 		</div>
@@ -165,5 +166,11 @@
 
 	.animate-bounce {
 		animation: bounce 1s ease-in-out infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.animate-bounce {
+			animation: none;
+		}
 	}
 </style>
