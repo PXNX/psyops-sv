@@ -183,8 +183,12 @@
 							<span class="absolute inset-y-0 w-px bg-surface-1/80" style:left="{tick}%"></span>
 						{/each}
 					</div>
-					<p class="mt-1 text-right text-[10px] text-fg-muted">
-						White peace at {data.war.exhaustionLimit} or after {data.war.stalemateDays} quiet days
+					<p class="mt-1 text-right text-[10px] {exhaustionPct > 80 ? 'text-red-300' : 'text-fg-muted'}">
+						{#if exhaustionPct > 80}
+							Critical exhaustion — white peace is close.
+						{:else}
+							White peace at {data.war.exhaustionLimit} or after {data.war.stalemateDays} quiet days
+						{/if}
 					</p>
 				</div>
 			{/if}
