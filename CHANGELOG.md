@@ -7,6 +7,10 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+### Added
+
+- feat(dashboard): urgent battle state pulses the situation briefing with alarm styling
+
 ## [2026-12-03.1]
 
 ### Added

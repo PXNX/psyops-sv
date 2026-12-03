@@ -74,6 +74,8 @@
 		return items;
 	});
 
+	const hasUrgentSituation = $derived(situation.some((item) => item.tone === "red"));
+
 	async function handleTravelComplete() {
 		try {
 			const response = await fetch("/api/travel/arrive", { method: "POST" });
@@ -99,13 +101,21 @@
 	<PageHeader title="Dashboard" subtitle="Welcome back, {data.account.profile?.name || 'User'}!" />
 
 	<!-- Situation pulse: what's demanding attention right now -->
-	<section class="panel rounded-sm px-4 py-3 animate-rise-in" aria-label="Situation briefing" style:--rise-delay="40ms">
+	<section
+		class="panel rounded-sm px-4 py-3 animate-rise-in {hasUrgentSituation
+			? 'border-red-500/35 bg-red-950/10 alarm-outline'
+			: ''}"
+		aria-label="Situation briefing"
+		style:--rise-delay="40ms"
+	>
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<div class="flex items-center gap-2 mr-auto min-w-0">
 				<span
 					class="size-2 shrink-0 rounded-full {situation.length === 0
 						? 'bg-positive animate-pulse'
-						: 'bg-primary shadow-[0_0_8px_var(--color-primary)]'}"
+						: hasUrgentSituation
+							? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse'
+							: 'bg-primary shadow-[0_0_8px_var(--color-primary)]'}"
 					aria-hidden="true"
 				></span>
 				<span class="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Situation briefing</span>
