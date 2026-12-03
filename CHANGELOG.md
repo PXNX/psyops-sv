@@ -7,6 +7,8 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-03.4]
+
 ### Added
 
 - feat(market): animated wallet and quantity counters for a livelier trading floor
