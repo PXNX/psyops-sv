@@ -71,9 +71,9 @@
 <PageContainer maxWidth="3xl">
 	<PageHeader title="Messages" icon={FluentChat20Filled} />
 
-	<section class="space-y-2">
+	<section class="space-y-2 animate-rise-in">
 		<h2 class="section-title px-1">Channels</h2>
-		<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm">
+		<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm rise-stagger">
 			<!-- Global -->
 			{#snippet globalAvatar()}
 				<div class="chan-icon">
@@ -87,12 +87,12 @@
 			{#snippet globalPreview()}
 				{#if data.globalChat.lastMessage}
 					{@const last = data.globalChat.lastMessage}
-					<span class="font-medium text-fg-soft"
-						>{last.isFromCurrentUser
+					<span class="font-medium text-fg-soft">
+						{last.isFromCurrentUser
 							? "You"
 							: last.senderName}{#if !last.isFromCurrentUser && last.senderPartyAbbreviation}
-							<PartyTag abbreviation={last.senderPartyAbbreviation} color={last.senderPartyColor} />{/if}:</span
-					>
+							<PartyTag abbreviation={last.senderPartyAbbreviation} color={last.senderPartyColor} />{/if}:
+					</span>
 					{last.content}
 				{:else}
 					No traffic yet
@@ -125,9 +125,9 @@
 				{/snippet}
 				{#snippet partyPreview()}
 					{#if party.lastMessage}
-						<span class="font-medium text-fg-soft"
-							>{party.lastMessage.isFromCurrentUser ? "You" : party.lastMessage.senderName}:</span
-						>
+						<span class="font-medium text-fg-soft">
+							{party.lastMessage.isFromCurrentUser ? "You" : party.lastMessage.senderName}:
+						</span>
 						{party.lastMessage.content}
 					{:else}
 						No traffic yet
@@ -146,12 +146,12 @@
 		</div>
 	</section>
 
-	<section class="mt-6 space-y-2">
+	<section class="mt-6 space-y-2 animate-rise-in" style:--rise-delay="60ms">
 		<h2 class="section-title px-1">Direct</h2>
 		{#if data.directChats.length === 0}
 			<EmptyState icon={FluentPerson20Filled} title="No direct messages yet" />
 		{:else}
-			<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm">
+			<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm rise-stagger">
 				{#each data.directChats as chat (chat.otherUserId)}
 					{#snippet avatar()}
 						<Logo

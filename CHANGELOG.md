@@ -11,6 +11,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(chat): staggered channel and direct message entrance animations
 - feat(inbox): animated entrance for telegrams and compose panel
 - feat(dashboard): always-on world pulse showing wars, battles and states
 - feat(war): critical exhaustion warning when white peace is near
