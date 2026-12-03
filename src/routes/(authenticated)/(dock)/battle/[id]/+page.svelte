@@ -30,11 +30,16 @@
 
 	type Side = "attacker" | "defender";
 	const SIDE = {
-		attacker: { label: "Attackers", text: "text-red-300", bar: "bg-red-500", soft: "bg-red-600/10 border-red-500/30" },
+		attacker: {
+			label: "Attackers",
+			text: "text-red-300",
+			bar: "bg-gradient-to-r from-red-600 to-red-400",
+			soft: "bg-red-600/10 border-red-500/30"
+		},
 		defender: {
 			label: "Defenders",
 			text: "text-friendly-fg",
-			bar: "bg-friendly",
+			bar: "bg-gradient-to-r from-friendly-deep to-friendly",
 			soft: "bg-friendly-bg/18 border-friendly/30"
 		}
 	} as const;
@@ -144,8 +149,15 @@
 
 {#snippet bar(value: number, max: number, tone: string)}
 	{@const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}
-	<div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-0">
-		<div class="h-full rounded-full transition-[width] duration-700 ease-out {tone}" style:width="{pct}%"></div>
+	<div class="h-2 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
+		<div
+			class="h-full rounded-full transition-[width] duration-700 ease-out progress-shine {tone}"
+			style:width="{pct}%"
+			role="progressbar"
+			aria-valuenow={Math.round(pct)}
+			aria-valuemin={0}
+			aria-valuemax={100}
+		></div>
 	</div>
 {/snippet}
 
@@ -212,9 +224,9 @@
 	<section class="panel rounded-sm p-4 space-y-3">
 		<h2 class="section-title {SIDE[side].text}">
 			{SIDE[side].label}
-			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted"
-				>{s.units.length} unit{s.units.length === 1 ? "" : "s"}</span
-			>
+			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+				{s.units.length} unit{s.units.length === 1 ? "" : "s"}
+			</span>
 		</h2>
 		{#if s.units.length === 0}
 			<p class="py-6 text-center text-sm text-fg-muted">No units deployed yet.</p>
@@ -300,14 +312,14 @@
 						<Badge tone={status.tone} size="md">{status.label}</Badge>
 					{/if}
 					<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-						<span class="flex items-center gap-1"
-							><FluentLocation20Filled class="size-3.5" /> <span class="capitalize">{data.battle.terrain}</span></span
-						>
+						<span class="flex items-center gap-1">
+							<FluentLocation20Filled class="size-3.5" /> <span class="capitalize">{data.battle.terrain}</span>
+						</span>
 						<Conditions {...data.conditions} compact />
 						<span>Started <span class="font-mono">{formatDateTime(data.battle.startedAt)}</span></span>
-						{#if data.battle.endedAt}<span
-								>Ended <span class="font-mono">{formatDateTime(data.battle.endedAt)}</span></span
-							>{/if}
+						{#if data.battle.endedAt}<span>
+								Ended <span class="font-mono">{formatDateTime(data.battle.endedAt)}</span>
+							</span>{/if}
 					</p>
 				</div>
 			</div>
@@ -394,9 +406,9 @@
 						<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2">
 							<p class="truncate text-fg-soft">{s.name}</p>
 							<p class="data text-fg">
-								Supply <span class={m.supply[s.side] < 1 ? "text-hostile-fg" : ""}
-									>{Math.round(m.supply[s.side] * 100)}%</span
-								>
+								Supply <span class={m.supply[s.side] < 1 ? "text-hostile-fg" : ""}>
+									{Math.round(m.supply[s.side] * 100)}%
+								</span>
 								· Morale
 								<span class={m.morale[s.side] < 1 ? "text-hostile-fg" : ""}>{Math.round(m.morale[s.side] * 100)}%</span>
 							</p>
@@ -444,9 +456,9 @@
 
 			{#if !data.me.side}
 				<p class="text-sm text-fg-soft">{data.me.reason}</p>
-				<Button href="/region/{data.battle.regionId}" variant="secondary" size="sm" icon={FluentLocation20Filled}
-					>Go to {regionName}</Button
-				>
+				<Button href="/region/{data.battle.regionId}" variant="secondary" size="sm" icon={FluentLocation20Filled}>
+					Go to {regionName}
+				</Button>
 			{:else if data.me.deployable.length === 0}
 				<p class="text-sm text-fg-soft">
 					No rested, trained units {data.me.side === "defender" ? `in ${regionName}` : "in your current region"}.
