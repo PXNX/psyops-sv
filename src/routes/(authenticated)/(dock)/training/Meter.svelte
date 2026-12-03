@@ -21,10 +21,15 @@
 		<span class="text-fg-faint tracking-wide md:sr-only">{label}</span>
 		<span class="data text-[11px] {tone || 'text-fg-soft'}">{pct}</span>
 	</div>
-	<div class="mt-1 h-[3px] overflow-hidden rounded-full bg-surface-0/80">
+	<div class="mt-1 h-[3px] overflow-hidden rounded-full bg-surface-0/80 ring-1 ring-line/5">
 		<div
-			class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none {fill}"
+			class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none progress-shine {fill}"
 			style:width="{pct}%"
+			role="progressbar"
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-valuenow={pct}
+			aria-label="{title} {pct}%"
 		></div>
 	</div>
 </div>
