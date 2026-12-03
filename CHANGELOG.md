@@ -7,13 +7,18 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
-## [2026-12-03.2]
+## [2026-12-03.3]
 
 ### Added
 
 - feat(chat): staggered channel and direct message entrance animations
 - feat(inbox): animated entrance for telegrams and compose panel
 - feat(dashboard): always-on world pulse showing wars, battles and states
+
+## [2026-12-03.2]
+
+### Added
+
 - feat(war): critical exhaustion warning when white peace is near
 - feat(dashboard): war cards show live exhaustion bars for at-a-glance war pressure
 - feat(ui): floating scroll-to-top button in the command console
