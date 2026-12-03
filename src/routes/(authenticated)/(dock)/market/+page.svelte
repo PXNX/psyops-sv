@@ -13,6 +13,7 @@
 	import { DAY, HOUR, money, type SeriesPoint } from "./series";
 	import { dtgDate, dtgShortDate, dtgTime } from "#lib/utils/dtg.js";
 	import { goodLabel } from "#lib/config/index.js";
+	import { countUp } from "#lib/utils/count-up.js";
 
 	let { data, form } = $props();
 	let buyingStock = $state<number | null>(null);
@@ -76,7 +77,11 @@
 		{#snippet actions()}
 			<div class="panel-muted rounded-sm px-3 py-2 text-right">
 				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Cash</p>
-				<p class="text-sm sm:text-base font-bold text-fg font-mono">${data.wallet.balance.toLocaleString()}</p>
+				<p class="text-sm sm:text-base font-bold text-fg font-mono">
+					$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
+						{data.wallet.balance.toLocaleString()}
+					</span>
+				</p>
 			</div>
 		{/snippet}
 	</PageHeader>
@@ -188,9 +193,17 @@
 										{goodLabel(q.label ?? q.name)}
 									</span>
 									<span class="block text-xs text-fg-muted truncate">
-										{#if q.held}<span class="font-mono text-fg-soft">{q.held.toLocaleString()}</span> held{/if}
+										{#if q.held}<span class="font-mono text-fg-soft">
+												<span use:countUp={{ value: q.held, format: (n) => Math.round(n).toLocaleString() }}>
+													{q.held.toLocaleString()}
+												</span>
+											</span> held{/if}
 										{#if q.held && q.unitsOnOffer}·{/if}
-										{#if q.unitsOnOffer}<span class="font-mono">{q.unitsOnOffer.toLocaleString()}</span> on offer{/if}
+										{#if q.unitsOnOffer}<span class="font-mono">
+												<span use:countUp={{ value: q.unitsOnOffer, format: (n) => Math.round(n).toLocaleString() }}>
+													{q.unitsOnOffer.toLocaleString()}
+												</span>
+											</span> on offer{/if}
 										{#if !q.held && !q.unitsOnOffer}No asks{/if}
 									</span>
 								</span>
@@ -286,8 +299,16 @@
 								<td class="py-2 pr-3 text-right font-mono text-xs text-fg-muted">
 									{stock.ask === null ? "—" : money(stock.ask)}
 								</td>
-								<td class="py-2 pr-3 text-right font-mono text-xs">{stock.unitsOnOffer.toLocaleString()}</td>
-								<td class="py-2 pr-3 text-right font-mono text-xs text-primary-fg">{stock.held.toLocaleString()}</td>
+								<td class="py-2 pr-3 text-right font-mono text-xs">
+									<span use:countUp={{ value: stock.unitsOnOffer, format: (n) => Math.round(n).toLocaleString() }}>
+										{stock.unitsOnOffer.toLocaleString()}
+									</span>
+								</td>
+								<td class="py-2 pr-3 text-right font-mono text-xs text-primary-fg">
+									<span use:countUp={{ value: stock.held, format: (n) => Math.round(n).toLocaleString() }}>
+										{stock.held.toLocaleString()}
+									</span>
+								</td>
 								<td class="py-2 text-right">
 									<div class="flex flex-wrap items-center justify-end gap-1.5">
 										{#if stock.embargoReason}
