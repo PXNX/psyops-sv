@@ -15,6 +15,7 @@
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
+	import { countUp } from "#lib/utils/count-up.js";
 
 	const { data } = $props();
 
@@ -72,7 +73,7 @@
 	</PageHeader>
 
 	<!-- Filters -->
-	<div class="flex flex-col sm:flex-row gap-3">
+	<div class="flex flex-col sm:flex-row gap-3 animate-rise-in">
 		<!-- Search -->
 		<div class="relative flex-1">
 			<FluentSearch20Filled class="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-fg-muted" />
@@ -124,7 +125,7 @@
 
 	<!-- Atlas index -->
 	{#if data.regions.length > 0}
-		<ol class="grid grid-cols-1 md:grid-cols-2 gap-3">
+		<ol class="grid grid-cols-1 md:grid-cols-2 gap-3 rise-stagger">
 			{#each data.regions as state, i (state.id)}
 				<li>
 					<a
@@ -158,22 +159,28 @@
 								{/if}
 							</div>
 							<p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-muted">
-								<span class="flex items-center gap-1"
-									><FluentPeople20Filled class="size-3.5 text-friendly" /><span class="text-fg-body"
-										>{state.population.toLocaleString()}</span
-									></span
-								>
-								<span class="flex items-center gap-1"
-									><FluentMap20Filled class="size-3.5 text-positive" /><span class="text-fg-body"
-										>{state.regionCount}</span
-									>
-									{state.regionCount === 1 ? "region" : "regions"}</span
-								>
-								<span class="flex items-center gap-1"
-									><FluentStar20Filled class="size-3.5 text-primary-fg" /><span class="text-fg-body"
-										>{state.rating || 0}</span
-									></span
-								>
+								<span class="flex items-center gap-1">
+									<FluentPeople20Filled class="size-3.5 text-friendly" /><span class="text-fg-body data">
+										<span use:countUp={{ value: state.population, format: (n) => Math.round(n).toLocaleString() }}>
+											{state.population.toLocaleString()}
+										</span>
+									</span>
+								</span>
+								<span class="flex items-center gap-1">
+									<FluentMap20Filled class="size-3.5 text-positive" /><span class="text-fg-body data">
+										<span use:countUp={{ value: state.regionCount, format: (n) => Math.round(n).toLocaleString() }}>
+											{state.regionCount}
+										</span>
+									</span>
+									{state.regionCount === 1 ? "region" : "regions"}
+								</span>
+								<span class="flex items-center gap-1">
+									<FluentStar20Filled class="size-3.5 text-primary-fg" /><span class="text-fg-body data">
+										<span use:countUp={{ value: state.rating || 0, format: (n) => Math.round(n).toLocaleString() }}>
+											{state.rating || 0}
+										</span>
+									</span>
+								</span>
 								{#if state.bloc}
 									<span class="flex items-center gap-1">
 										<span class="size-2 rounded-full" style:background-color={state.bloc.color}></span>
