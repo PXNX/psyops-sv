@@ -9,6 +9,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(war): animated exhaustion bar, staggered front line and battle lists, and stronger active-war visuals
 - feat(dashboard): urgent battle state pulses the situation briefing with alarm styling
 
 ## [2026-12-03.1]

@@ -110,7 +110,7 @@
 
 <PageContainer maxWidth="5xl">
 	<!-- Dispatch header -->
-	<article class="panel relative overflow-hidden rounded-sm">
+	<article class="panel relative overflow-hidden rounded-sm animate-rise-in {active ? 'border-red-500/20' : ''}">
 		<div
 			class="flex items-center justify-between gap-3 border-b border-line/15 bg-surface-4/70 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
 		>
@@ -143,14 +143,14 @@
 			>
 				<span>Declared <span class="font-mono text-fg-soft">{formatDateTime(data.war.declaredAt)}</span></span>
 				{#if data.war.declaredBy}
-					<span class="inline-flex items-center gap-1"
-						>by <UserLink
+					<span class="inline-flex items-center gap-1">
+						by <UserLink
 							size="xs"
 							id={data.war.declaredBy.id}
 							name={data.war.declaredBy.name}
 							avatar={data.war.declaredBy.avatar}
-						/></span
-					>
+						/>
+					</span>
 				{/if}
 				<span aria-hidden="true">·</span>
 				<span>{active ? "Day" : "Lasted"} <span class="font-mono text-fg-soft">{duration}</span></span>
@@ -167,12 +167,17 @@
 						<span>War exhaustion</span>
 						<span class="font-mono text-fg-body">{data.war.exhaustion} / {data.war.exhaustionLimit}</span>
 					</div>
-					<div class="relative h-2.5 overflow-hidden rounded-full bg-surface-0">
+					<div class="relative h-2.5 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
 						<div
-							class="h-full rounded-full transition-[width] duration-700 {exhaustionPct > 80
-								? 'bg-red-500'
-								: 'bg-primary'}"
+							class="h-full rounded-full transition-[width] duration-700 progress-shine {exhaustionPct > 80
+								? 'bg-gradient-to-r from-red-600 to-red-400'
+								: 'bg-gradient-to-r from-primary to-friendly'}"
 							style:width="{exhaustionPct}%"
+							role="progressbar"
+							aria-valuenow={Math.round(exhaustionPct)}
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-label="War exhaustion"
 						></div>
 						{#each [25, 50, 75] as tick (tick)}
 							<span class="absolute inset-y-0 w-px bg-surface-1/80" style:left="{tick}%"></span>
@@ -190,9 +195,9 @@
 					<div class="panel-muted rounded-sm p-2.5">
 						<p class="text-[10px] uppercase tracking-wide text-fg-muted">{label}</p>
 						<p class="font-mono text-lg font-bold">
-							<span class="text-red-300">{a}</span><span class="text-fg-muted"> : </span><span class="text-friendly-fg"
-								>{d}</span
-							>
+							<span class="text-red-300">{a}</span><span class="text-fg-muted"> : </span><span class="text-friendly-fg">
+								{d}
+							</span>
 						</p>
 					</div>
 				{/each}
@@ -212,20 +217,20 @@
 			<h2 class="section-title">
 				Front line
 				{#if data.frontLine.length}
-					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted"
-						>{data.frontLine.length} sectors</span
-					>
+					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+						{data.frontLine.length} sectors
+					</span>
 				{/if}
 			</h2>
 			{#if data.frontLine.length === 0}
 				<p class="text-sm text-fg-muted">No shared border. Nothing to attack yet.</p>
 			{:else}
-				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 rise-stagger">
 					{#each data.frontLine as r (r.regionId)}
 						<a
 							href={r.battleId ? `/battle/${r.battleId}` : `/region/${r.regionId}`}
 							class="panel-interactive flex items-center gap-2.5 rounded-sm p-2.5 {r.battleId
-								? 'border-red-500/40'
+								? 'border-red-500/40 bg-red-500/5'
 								: ''}"
 						>
 							<img src={regionCoatUrl(r.regionId)} alt="" class="size-9 shrink-0 object-contain" />
@@ -252,14 +257,14 @@
 	<!-- Engagements -->
 	<section class="panel rounded-sm p-5 space-y-3">
 		<h2 class="section-title">
-			Engagements <span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted"
-				>{data.battles.length}</span
-			>
+			Engagements <span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+				{data.battles.length}
+			</span>
 		</h2>
 		{#if data.battles.length === 0}
 			<p class="py-4 text-center text-sm text-fg-muted">No shots fired yet.</p>
 		{:else}
-			<ul class="space-y-2">
+			<ul class="space-y-2 rise-stagger">
 				{#each ongoing as b (b.id)}{@render battleRow(b)}{/each}
 				{#if ongoing.length && finished.length}<li class="h-px bg-line/10" aria-hidden="true"></li>{/if}
 				{#each finished as b (b.id)}{@render battleRow(b)}{/each}
@@ -288,11 +293,11 @@
 			<section class="panel rounded-sm p-4 space-y-2">
 				<h2 class="section-title {SIDE[side].text}">
 					{SIDE[side].label}
-					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted"
-						>{data[side].states.length}</span
-					>
+					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+						{data[side].states.length}
+					</span>
 				</h2>
-				<ul class="divide-y divide-line/10">
+				<ul class="divide-y divide-line/10 rise-stagger">
 					{#each data[side].states as s (s.id)}
 						<li>
 							<a href="/state/{s.id}" class="group flex items-center gap-2.5 py-2 {s.capitulated ? 'opacity-60' : ''}">
@@ -305,8 +310,10 @@
 								<span
 									class="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-primary-hover {s.capitulated
 										? 'line-through'
-										: ''}">{s.name}</span
+										: ''}"
 								>
+									{s.name}
+								</span>
 								{#if s.isMain}<Badge size="xs">Main</Badge>{/if}
 								{#if s.capitulated}<Badge tone="red" size="xs">Capitulated</Badge>{/if}
 							</a>
