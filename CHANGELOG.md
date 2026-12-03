@@ -10,6 +10,7 @@ entry says when it shipped rather than implying a semver contract.
 ### Added
 
 - feat(dashboard): animated situation briefing with live alerts and count-up stats
+- feat(seasons): richer season cards with rank progress, animated scores and featured highlights
 - feat(travel): animated travel progress with shine, motion-safe plane marker and clearer ETA
 - feat(premium): starter bundle — a seven-day plan at 150 Stars for first-time members, available in the bot and on the membership page
 - feat(aide): floating aide-de-camp with next steps and a "while you were away" digest drawn from the shared activity log
