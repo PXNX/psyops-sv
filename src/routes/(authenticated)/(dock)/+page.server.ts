@@ -280,10 +280,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const globalConflictPromise = Promise.all([
 		db.select({ value: count() }).from(wars).where(eq(wars.status, "active")),
-		db.select({ value: count() }).from(battles).where(eq(battles.status, "ongoing"))
-	]).then(([warsRows, battleRows]) => ({
+		db.select({ value: count() }).from(battles).where(eq(battles.status, "ongoing")),
+		db.select({ value: count() }).from(states),
+		db.select({ value: count() }).from(regions)
+	]).then(([warsRows, battleRows, stateRows, regionRows]) => ({
 		activeWars: warsRows[0]?.value ?? 0,
-		ongoingBattles: battleRows[0]?.value ?? 0
+		ongoingBattles: battleRows[0]?.value ?? 0,
+		totalStates: stateRows[0]?.value ?? 0,
+		totalRegions: regionRows[0]?.value ?? 0
 	}));
 
 	const [stateBroadcast, blocBroadcast, ongoingBattles, activeWars, stateSnapshot, leaflets, globalConflict] =
