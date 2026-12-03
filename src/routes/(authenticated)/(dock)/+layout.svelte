@@ -89,7 +89,22 @@
 		</a>
 		<div class="ml-auto flex items-center gap-1">
 			<AideDeCamp />
-			<a href="/inbox" class="topbar-btn" title="Inbox" aria-label="Inbox"><FluentMail class="size-5" /></a>
+			<a
+				href="/inbox"
+				class="topbar-btn relative"
+				title={data.unreadInbox > 0 ? `Inbox (${data.unreadInbox} unread)` : "Inbox"}
+				aria-label={data.unreadInbox > 0 ? `Inbox, ${data.unreadInbox} unread` : "Inbox"}
+			>
+				<FluentMail class="size-5" />
+				{#if data.unreadInbox > 0}
+					<span
+						class="absolute -top-0.5 -right-0.5 grid min-w-[18px] h-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white shadow-[0_0_0_2px_var(--color-surface-2)]"
+						aria-hidden="true"
+					>
+						{data.unreadInbox > 99 ? "99+" : data.unreadInbox}
+					</span>
+				{/if}
+			</a>
 			<a href="/user/{data.account.id}" class="topbar-btn" title="Profile" aria-label="Profile">
 				<FluentContactCard class="size-5" />
 			</a>
