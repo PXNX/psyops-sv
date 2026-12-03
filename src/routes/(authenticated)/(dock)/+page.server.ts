@@ -275,14 +275,24 @@ export const load: PageServerLoad = async ({ locals }) => {
 		}));
 	})();
 
-	const [stateBroadcast, blocBroadcast, ongoingBattles, activeWars, stateSnapshot, leaflets] = await Promise.all([
-		stateBroadcastPromise,
-		blocBroadcastPromise,
-		ongoingBattlesPromise,
-		activeWarsPromise,
-		stateSnapshotPromise,
-		leafletsPromise
-	]);
+	const globalConflictPromise = Promise.all([
+		db.select({ value: count() }).from(wars).where(eq(wars.status, "active")),
+		db.select({ value: count() }).from(battles).where(eq(battles.status, "ongoing"))
+	]).then(([warsRows, battleRows]) => ({
+		activeWars: warsRows[0]?.value ?? 0,
+		ongoingBattles: battleRows[0]?.value ?? 0
+	}));
+
+	const [stateBroadcast, blocBroadcast, ongoingBattles, activeWars, stateSnapshot, leaflets, globalConflict] =
+		await Promise.all([
+			stateBroadcastPromise,
+			blocBroadcastPromise,
+			ongoingBattlesPromise,
+			activeWarsPromise,
+			stateSnapshotPromise,
+			leafletsPromise,
+			globalConflictPromise
+		]);
 
 	return {
 		account: {
@@ -302,6 +312,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		activeWars,
 		leaflets,
 		birthdayInfo,
+		globalConflict,
 		personal: {
 			...personal,
 			isPremium: !!profile?.premiumUntil && profile.premiumUntil > new Date()
