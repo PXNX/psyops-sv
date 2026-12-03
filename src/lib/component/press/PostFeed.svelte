@@ -100,7 +100,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+	<div class="flex flex-col sm:flex-row sm:items-center gap-3 animate-rise-in">
 		<nav
 			class="flex self-start rounded-sm border border-white/10 overflow-hidden divide-x divide-white/10"
 			aria-label="Feed"
@@ -149,7 +149,7 @@
 			</EmptyState>
 		{/if}
 	{:else}
-		<div class="flex flex-col gap-2">
+		<div class="flex flex-col gap-2 rise-stagger">
 			{#each filteredArticles as article, i (article.id)}
 				<ArticleCard {article} liked={liked.has(article.id)} lead={i === 0 && !searchQuery.trim()} />
 			{/each}
