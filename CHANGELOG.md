@@ -7,8 +7,11 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-03.2]
+
 ### Added
 
+- feat(war): critical exhaustion warning when white peace is near
 - feat(dashboard): war cards show live exhaustion bars for at-a-glance war pressure
 - feat(ui): floating scroll-to-top button in the command console
 - feat(war): animated exhaustion bar, staggered front line and battle lists, and stronger active-war visuals
