@@ -9,6 +9,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(region): animated gazetteer with count-up stats and staggered entrance
 - feat(state): animated atlas cards with count-up stats and staggered entrance
 
 ## [2026-12-03.5]
