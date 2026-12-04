@@ -63,6 +63,7 @@ import { statePopulation } from "#lib/server/services/population.js";
 import { knownEffects, opsAuthority } from "#lib/server/services/military/covert-ops.js";
 import { sideOf, viewerSide } from "#lib/server/services/military/recon.js";
 import { effectiveEnergy } from "#lib/server/services/military/state-effects.js";
+import { stateSupply } from "#lib/server/services/military/logistics.js";
 import { stancesHeldBy, stancesToward } from "#lib/server/services/politics/civilian-stance.js";
 import { stateDebt, bailoutState, BailoutError } from "#lib/server/services/economy/bailout.js";
 import { stateDebtCreditors, stateGdp, statePowerReport } from "#lib/server/services/economy/state-metrics.js";
@@ -664,9 +665,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.from(parliamentaryElections)
 		.where(and(eq(parliamentaryElections.stateId, stateId), eq(parliamentaryElections.isInaugural, true)))
 		.limit(1);
+	const supply = await stateSupply(db, stateId);
 
 	return {
 		warHistory: await warsOfState(db, stateId),
+		supply,
 		state: {
 			id: state.id,
 			name: state.name,

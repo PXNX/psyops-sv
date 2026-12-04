@@ -598,6 +598,46 @@
 				</section>
 			{/if}
 
+			{#if data.supply}
+				<section class="panel rounded-sm p-4 animate-rise-in space-y-3">
+					<div class="flex items-center justify-between gap-3">
+						<h2 class="section-title">Supply network</h2>
+						<span
+							class="data text-sm {data.supply.average >= 0.9
+								? 'text-positive-fg'
+								: data.supply.average >= 0.7
+									? 'text-amber-300'
+									: 'text-hostile-fg'}"
+						>
+							{Math.round(data.supply.average * 100)}% avg
+						</span>
+					</div>
+					<div class="h-2 overflow-hidden rounded-full bg-line/40">
+						<div
+							class="h-full progress-shine transition-[width] duration-700 ease-out {data.supply.average >= 0.9
+								? 'bg-positive'
+								: data.supply.average >= 0.7
+									? 'bg-amber-400'
+									: 'bg-hostile'}"
+							style:width="{Math.max(4, data.supply.average * 100)}%"
+						></div>
+					</div>
+					<div class="grid gap-2 text-xs text-fg-muted sm:grid-cols-3">
+						<div>Active regions <span class="data text-fg">{data.supply.regions}</span></div>
+						<div>
+							Worst supply <span class="data {data.supply.worst < 0.7 ? 'text-hostile-fg' : 'text-fg'}">
+								{Math.round(data.supply.worst * 100)}%
+							</span>
+						</div>
+						<div>Blockaded <span class="data text-fg">{data.supply.blockaded ? "Yes" : "No"}</span></div>
+					</div>
+					<p class="text-xs text-fg-muted">
+						Bridges, railways, streets, ports, ferries and RORO keep forces and factories supplied. Strikes on routes,
+						hubs and depots lower it.
+					</p>
+				</section>
+			{/if}
+
 			{#if data.warHistory.length > 0}
 				<section class="space-y-3">
 					<h2 class="section-title">War Record</h2>
