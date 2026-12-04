@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
 	import { formatMoney } from "#lib/utils/money.js";
 
-	const { data } = $props();
+	const { data, form } = $props();
+	let originRegionId = $state(data.regions[0]?.id ?? 0);
+	let targetRegionId = $state(data.regions[1]?.id ?? data.regions[0]?.id ?? 0);
+	let cargo = $state(100);
 
 	function factorTone(f: number) {
 		if (f >= 0.9) return "text-emerald-400";
@@ -30,6 +34,17 @@
 			depots.
 		</p>
 	</div>
+
+	{#if form?.error}
+		<div class="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200 animate-rise-in">
+			{form.error}
+		</div>
+	{/if}
+	{#if form?.success}
+		<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200 animate-rise-in">
+			{form.success}
+		</div>
+	{/if}
 
 	{#if !data.authority}
 		<div class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-6 text-sm text-zinc-400">
@@ -146,12 +161,68 @@
 									{/each}
 								</div>
 							{/if}
+							<form method="POST" action="?/repair" use:enhance class="mt-2">
+								<input type="hidden" name="regionId" value={r.id} />
+								<button
+									type="submit"
+									class="rounded-md border border-zinc-600 px-2 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-400 hover:text-zinc-100"
+								>
+									Repair infrastructure
+								</button>
+							</form>
 						</div>
 					{/each}
 				</div>
 			</section>
 
 			<div class="flex flex-col gap-4">
+				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
+					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Dispatch convoy</h2>
+					<form method="POST" action="?/convoy" use:enhance class="space-y-3 text-sm">
+						<label class="block">
+							<span class="mb-1 block text-xs text-zinc-500">Origin</span>
+							<select
+								name="originRegionId"
+								bind:value={originRegionId}
+								class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200"
+							>
+								{#each data.regions as r (r.id)}
+									<option value={r.id}>{r.name} ({Math.round(r.factor * 100)}%)</option>
+								{/each}
+							</select>
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-xs text-zinc-500">Target</span>
+							<select
+								name="targetRegionId"
+								bind:value={targetRegionId}
+								class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200"
+							>
+								{#each data.regions as r (r.id)}
+									<option value={r.id}>{r.name} ({Math.round(r.factor * 100)}%)</option>
+								{/each}
+							</select>
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-xs text-zinc-500">Cargo</span>
+							<input
+								name="cargo"
+								type="number"
+								min="1"
+								max="500"
+								bind:value={cargo}
+								class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200"
+							/>
+						</label>
+						<button
+							type="submit"
+							class="w-full rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-medium text-emerald-200 transition hover:bg-emerald-500/25"
+						>
+							Dispatch convoy
+						</button>
+					</form>
+				</section>
+
 				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Targetable logistics</h2>
 					<ul class="space-y-2 text-sm text-zinc-400">
