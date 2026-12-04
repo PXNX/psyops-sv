@@ -103,9 +103,7 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 		const plants = plantRows.filter((p) => p.stateId === stateId && !p.isUnderConstruction);
 		const total = plants.reduce((s, p) => s + Math.max(0, p.powerOutput), 0);
 		if (total <= 0) continue;
-		const offline = plants
-			.filter((p) => !p.isOperational)
-			.reduce((s, p) => s + Math.max(0, p.powerOutput), 0);
+		const offline = plants.filter((p) => !p.isOperational).reduce((s, p) => s + Math.max(0, p.powerOutput), 0);
 		plantOutageByState.set(stateId, Math.max(0, Math.min(1, offline / total)));
 	}
 
