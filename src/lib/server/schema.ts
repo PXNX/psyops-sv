@@ -4291,6 +4291,9 @@ export const strikeTargetEnum = pgEnum("strike_target", [
 	"fortifications",
 	"air_defence",
 	"radar",
+	"supply_hub",
+	"depot",
+	"port",
 	"units"
 ]);
 export const strikeWeaponEnum = pgEnum("strike_weapon", [

@@ -7,6 +7,14 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-04.1]
+
+### Added
+
+- feat(supply): add logistics and supply page with routes, hubs, depots, ports/ferries/RORO and convoy ledger
+- feat(logistics): make bridges, railways, streets, ports, ferries and RORO matter in supply capacity
+- feat(strike): add supply hub, depot and port/sea-lift strike targets for lowering supply
+
 ## [2026-12-04.0]
 
 ### Added

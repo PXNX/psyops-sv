@@ -16,6 +16,7 @@
 	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentTrophy from "~icons/fluent/trophy-20-regular";
+	import FluentBox from "~icons/fluent/box-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentArrowUp20Filled from "~icons/fluent/arrow-up-20-filled";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
@@ -39,6 +40,7 @@
 		{ href: "/map", icon: FluentMap, label: "Map", mobile: true },
 		{ href: "/intel", icon: FluentEye, label: "Intel" },
 		{ href: "/ops", icon: FluentIncognito, label: "Ops" },
+		{ href: "/supply", icon: FluentBox, label: "Supply" },
 		{ href: "/posts", icon: FluentNews, label: "Posts", mobile: true },
 		{ href: "/chat", icon: FluentChat, label: "Comms" },
 		{ href: "/market", icon: FluentDataTrending, label: "Market" },
