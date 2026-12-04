@@ -7,6 +7,19 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-04.0]
+
+### Added
+
+- feat(intel): damaged, destroyed, and reconstructing building looks in EO/IR/SAR imagery, revealed through intel reports
+- feat(utils): add psyops-utils-rs Rust REST service for DTG formatting
+- test: add unit coverage for war, cron, money, region, url, moderation, game-time, and safe-html helpers
+- test(e2e): add mock-mode API/page smoke script (`bun run test:e2e`)
+
+### Changed
+
+- feat(intel): dim nighttime EO lights after destroyed/non-operational power plants or grid attacks
+
 ## [2026-12-03.6]
 
 ### Added

@@ -1508,9 +1508,37 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const blackout = clamp(input.blackout ?? 0, 0, 1);
 	const powered = clamp(constructed / 24, 0.15, 1) * (1 - blackout);
 	const windowChance = 25 + powered * 55;
+
+	type BuildingState = "ok" | "damaged" | "destroyed" | "reconstructing";
+	const strikeHits = (input.strikes ?? []).filter(
+		(s) => s.hoursBefore >= 0 && s.hoursBefore <= 48 && s.outcome !== "intercepted"
+	);
+	const buildingState = (bi: number, b: { kind: BuildingKind }): BuildingState => {
+		const relevant = strikeHits.filter(
+			(s) =>
+				(s.target === "power_grid" && b.kind === "power") ||
+				(s.target === "industry" && b.kind === "industry") ||
+				(s.target === "hospital" && b.kind === "hospital") ||
+				(s.target === "fortifications" && b.kind === "fortification") ||
+				((s.target === "bridges" || s.target === "logistics") && b.kind === "house")
+		);
+		if (!relevant.length) return "ok";
+		const latest = relevant.reduce((m, s) => Math.min(m, s.hoursBefore), Infinity);
+		const roll = (hash32(input.reportId, bi, 0x51a7) % 100) / 100;
+		const severity = clamp(relevant.length * 0.35 + (1 - clamp(latest / 48)), 0, 1);
+		if (roll > severity * 0.7) return "ok";
+		if (latest > 18 && roll < severity * 0.25) return "reconstructing";
+		if (latest < 8 && roll < severity * 0.45) return "destroyed";
+		return "damaged";
+	};
 	for (const [bi, b] of terrain.buildings.entries()) {
 		const tf = `rotate(${r1(b.rot)} ${r1(b.x)} ${r1(b.y)})`;
-		if (lit && (bi * 7919) % 100 < windowChance) {
+		const state = buildingState(bi, b);
+		const damaged = state === "damaged";
+		const destroyed = state === "destroyed";
+		const reconstructing = state === "reconstructing";
+		const lightScale = destroyed ? 0 : damaged ? 0.25 : reconstructing ? 0.55 : 1;
+		if (lit && lightScale > 0 && (bi * 7919) % 100 < windowChance * lightScale) {
 			const warm = b.tone > 0.7 ? "#cfe3ff" : "#ffd58a";
 			lights.push({
 				k: "circle",
@@ -1518,23 +1546,23 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				y: r1(b.y + b.h / 2),
 				r: b.w > 10 ? 1.4 : 0.85,
 				fill: warm,
-				op: 0.5 + b.tone * 0.35 + powered * 0.1,
+				op: (0.5 + b.tone * 0.35 + powered * 0.1) * lightScale,
 				fx: "glow"
 			});
 			// Larger buildings in dense areas spill a little extra light.
-			if (b.w > 10 && (bi * 3571) % 100 < powered * 60) {
+			if (b.w > 10 && (bi * 3571) % 100 < powered * 60 * lightScale) {
 				lights.push({
 					k: "circle",
 					x: r1(b.x + b.w * 0.3),
 					y: r1(b.y + b.h * 0.6),
 					r: 0.7,
 					fill: warm,
-					op: 0.35 + powered * 0.25,
+					op: (0.35 + powered * 0.25) * lightScale,
 					fx: "glow"
 				});
 			}
 		}
-		if (shadowLen) {
+		if (shadowLen && !destroyed) {
 			features.push({
 				k: "rect",
 				x: r1(b.x + sdx * 2.4),
@@ -1542,11 +1570,11 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				w: r1(b.w),
 				h: r1(b.h),
 				fill: EO.shadow,
-				op: 0.45,
+				op: damaged ? 0.3 : 0.45,
 				tf
 			});
 		}
-		const roofFill =
+		const baseRoof =
 			b.kind === "industry"
 				? P.c("concrete", -0.2)
 				: b.kind === "fortification"
@@ -1556,7 +1584,95 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 						: b.kind === "hospital"
 							? P.c("concrete", 0.35)
 							: P.c("roof", b.tone * 2 - 1);
-		features.push({ k: "rect", x: r1(b.x), y: r1(b.y), w: r1(b.w), h: r1(b.h), fill: roofFill, tf });
+		const roofFill = destroyed ? P.c("scorch", 0.1) : damaged ? P.c("scorch", 0.35) : baseRoof;
+		features.push({
+			k: "rect",
+			x: r1(b.x),
+			y: r1(b.y),
+			w: r1(b.w),
+			h: r1(b.h),
+			fill: roofFill,
+			tf,
+			op: destroyed ? 0.85 : 1
+		});
+
+		if (destroyed) {
+			// Rubble: broken outline and debris, visible in EO/IR/SAR.
+			features.push({
+				k: "path",
+				d: `M${r1(b.x + 1)} ${r1(b.y + 1)}L${r1(b.x + b.w - 1)} ${r1(b.y + b.h - 1)}M${r1(b.x + b.w - 1)} ${r1(b.y + 1)}L${r1(b.x + 1)} ${r1(b.y + b.h - 1)}`,
+				stroke: mode === "ir" ? grey(0.65) : P.c("concrete", -0.5),
+				sw: 0.8,
+				fill: "none",
+				tf,
+				op: 0.8
+			});
+			for (let d = 0; d < 3; d++) {
+				const dx = b.x + 2 + ((bi * 13 + d * 7) % Math.max(2, Math.floor(b.w - 3)));
+				const dy = b.y + 2 + ((bi * 17 + d * 11) % Math.max(2, Math.floor(b.h - 3)));
+				objects.push({ k: "rect", x: r1(dx), y: r1(dy), w: 1.6, h: 1.2, fill: P.c("concrete", -0.2), tf, op: 0.9 });
+			}
+			if (mode === "ir")
+				features.push({
+					k: "rect",
+					x: r1(b.x + 1),
+					y: r1(b.y + 1),
+					w: r1(Math.max(1, b.w - 2)),
+					h: r1(Math.max(1, b.h - 2)),
+					fill: grey(0.55),
+					op: 0.25,
+					tf
+				});
+			if (mode === "sar")
+				features.push({
+					k: "rect",
+					x: r1(b.x - 0.5),
+					y: r1(b.y - 0.5),
+					w: r1(b.w + 1),
+					h: r1(b.h + 1),
+					fill: "none",
+					stroke: grey(0.7),
+					sw: 0.7,
+					tf
+				});
+			continue;
+		}
+		if (damaged) {
+			features.push({
+				k: "path",
+				d: `M${r1(b.x + 1)} ${r1(b.y + b.h * 0.45)}L${r1(b.x + b.w * 0.4)} ${r1(b.y + b.h * 0.3)}L${r1(b.x + b.w - 1)} ${r1(b.y + b.h * 0.7)}`,
+				stroke: mode === "ir" ? grey(0.85) : P.c("scorch", -0.2),
+				sw: 0.9,
+				fill: "none",
+				tf,
+				op: 0.9
+			});
+			if (mode === "sar")
+				features.push({ k: "rect", x: r1(b.x - 0.6), y: r1(b.y), w: 1.2, h: r1(b.h), fill: grey(0.85), tf, op: 0.8 });
+		}
+		if (reconstructing) {
+			// Scaffolding/reconstruction: crane line and frame.
+			features.push({
+				k: "rect",
+				x: r1(b.x - 1),
+				y: r1(b.y - 1),
+				w: r1(b.w + 2),
+				h: r1(b.h + 2),
+				fill: "none",
+				stroke: mode === "ir" ? grey(0.8) : P.c("metal", 0.2),
+				sw: 0.8,
+				dash: "2 2",
+				tf
+			});
+			features.push({
+				k: "path",
+				d: `M${r1(b.x + b.w / 2)} ${r1(b.y - 4)}V${r1(b.y + b.h)}M${r1(b.x + b.w / 2)} ${r1(b.y - 4)}H${r1(b.x + b.w + 4)}`,
+				stroke: mode === "ir" ? grey(0.9) : P.c("metal", 0.4),
+				sw: 0.9,
+				fill: "none",
+				tf
+			});
+		}
 
 		// Kind-specific signatures so EO/IR/SAR imagery can be read like real products.
 		if (mode === "eo") {

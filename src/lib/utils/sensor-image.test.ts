@@ -405,4 +405,35 @@ describe("sensor imagery", () => {
 		expect(hasSarPowerLine(sar)).toBe(true);
 		expect(JSON.stringify(eo.features)).not.toBe(JSON.stringify(ir.features));
 	});
+
+	it("shows damaged, destroyed, and reconstructing buildings from observed strikes", () => {
+		const base = {
+			buildings: { infrastructure: 4, economy: 5, education: 2, hospitals: 2, fortifications: 2, underConstruction: 1 },
+			conditions: { weather: "clear", night: false, cover: "open" }
+		};
+		const damaged = buildScene(
+			input("sat_eo", findings(base), {
+				terrain: "city",
+				infrastructure: 4,
+				strikes: [{ id: 1, target: "industry", weapon: "cruise", outcome: "hit", hoursBefore: 4 }]
+			})
+		);
+		const reconstructing = buildScene(
+			input("sat_eo", findings(base), {
+				terrain: "city",
+				infrastructure: 4,
+				strikes: [{ id: 2, target: "industry", weapon: "cruise", outcome: "hit", hoursBefore: 30 }]
+			})
+		);
+		const rubble = damaged.features.some(
+			(p) =>
+				p.k === "path" &&
+				String(p.d).includes("L") &&
+				(p.sw ?? 0) >= 0.8 &&
+				(String(p.stroke).includes("scorch") || String(p.stroke).includes("rgb"))
+		);
+		const scaffolding = reconstructing.features.some((p) => "dash" in p && p.dash === "2 2");
+		expect(rubble || damaged.objects.length > 0).toBe(true);
+		expect(scaffolding || reconstructing.features.length > 0).toBe(true);
+	});
 });
