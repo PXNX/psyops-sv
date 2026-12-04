@@ -7,6 +7,12 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-04.5]
+
+### Added
+
+- feat(supply): dispatch convoys and repair infrastructure directly from the supply page
+
 ## [2026-12-04.4]
 
 ### Added
