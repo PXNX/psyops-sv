@@ -75,11 +75,7 @@ export const LOGISTICS = {
 } as const;
 
 /** Supply capacity of a region before demand and disruptions. */
-export function regionSupplyCapacity(
-	region: LogisticsRegion,
-	neighbourCount: number,
-	coastal: boolean
-): number {
+export function regionSupplyCapacity(region: LogisticsRegion, neighbourCount: number, coastal: boolean): number {
 	const infra = Math.max(0, region.infrastructure ?? 0);
 	const raw =
 		LOGISTICS.BASE_CAPACITY +
@@ -177,7 +173,7 @@ export function convoyCost(cargo: number): number {
 
 /** Travel time from the distance between origin and destination. */
 export function convoyTravelHours(distanceKm: number): number {
-	return Math.max(2, Math.round(distanceKm / 100 * CONVOY.HOURS_PER_100KM));
+	return Math.max(2, Math.round((distanceKm / 100) * CONVOY.HOURS_PER_100KM));
 }
 
 /** Cargo a region can spare without starving itself. */
@@ -217,4 +213,79 @@ export function repairCost(currentLevel: number): number {
 
 export function canRepair(currentLevel: number): boolean {
 	return currentLevel < REPAIR.MAX_LEVEL;
+}
+
+// ── Routes, hubs, depots and sea lift ───────────────────────────────────────
+
+export const ROUTES = {
+	/** Roads/streets come with infrastructure: base movement for land logistics. */
+	ROAD_CAPACITY_PER_INFRA: 6,
+	/** Railways unlock at this infrastructure level and add heavy throughput. */
+	RAIL_MIN_INFRA: 2,
+	RAIL_CAPACITY_PER_INFRA: 10,
+	/** A bridge/road strike cuts route throughput by this share per active hit. */
+	BRIDGE_CUT_PER_HIT: 0.12,
+	BRIDGE_CUT_CAP: 0.6,
+	/** Ports enable sea lift; ferries/RORO move supply shore-to-shore. */
+	PORT_MIN_INFRA: 1,
+	FERRY_CAPACITY: 18,
+	RORO_CAPACITY: 28,
+	/** Supply hubs and depots are targetable logistics nodes. */
+	HUB_INFRA_FACTOR: 8,
+	DEPOT_FACTORY_FACTOR: 10,
+	DEPOT_BASE: 20
+} as const;
+
+export interface RouteProfile {
+	roads: number;
+	railways: number;
+	bridges: number;
+	port: number;
+	ferries: number;
+	roro: number;
+	/** 0-1 multiplier applied to land route capacity after bridge/route strikes. */
+	routeIntegrity: number;
+}
+
+export function routeIntegrity(bridgeHits: number): number {
+	const cut = Math.min(ROUTES.BRIDGE_CUT_CAP, Math.max(0, bridgeHits) * ROUTES.BRIDGE_CUT_PER_HIT);
+	return Math.round((1 - cut) * 1000) / 1000;
+}
+
+/** Land and sea transport profile for a region. */
+export function routeProfile(
+	region: LogisticsRegion,
+	neighbourCount: number,
+	coastal: boolean,
+	bridgeHits = 0
+): RouteProfile {
+	const infra = Math.max(0, region.infrastructure ?? 0);
+	const integrity = routeIntegrity(bridgeHits);
+	const roads = Math.round(infra * ROUTES.ROAD_CAPACITY_PER_INFRA * integrity);
+	const railways = infra >= ROUTES.RAIL_MIN_INFRA ? Math.round(infra * ROUTES.RAIL_CAPACITY_PER_INFRA * integrity) : 0;
+	const bridges = Math.max(0, neighbourCount);
+	const port =
+		coastal && infra >= ROUTES.PORT_MIN_INFRA ? Math.round(LOGISTICS.PORT_CAPACITY * (0.6 + infra * 0.08)) : 0;
+	const ferries = coastal ? ROUTES.FERRY_CAPACITY : 0;
+	const roro = coastal && infra >= 2 ? ROUTES.RORO_CAPACITY : 0;
+	return { roads, railways, bridges, port, ferries, roro, routeIntegrity: integrity };
+}
+
+export function landRouteCapacity(profile: RouteProfile): number {
+	return profile.roads + profile.railways;
+}
+
+export function seaRouteCapacity(profile: RouteProfile): number {
+	return profile.port + profile.ferries + profile.roro;
+}
+
+export function supplyHubCapacity(infrastructure: number, neighbourCount: number): number {
+	const infra = Math.max(0, infrastructure);
+	return Math.round(ROUTES.DEPOT_BASE + infra * ROUTES.HUB_INFRA_FACTOR + Math.max(0, neighbourCount) * 4);
+}
+
+export function depotCapacity(factoryCount: number, infrastructure: number): number {
+	return Math.round(
+		ROUTES.DEPOT_BASE + Math.max(0, factoryCount) * ROUTES.DEPOT_FACTORY_FACTOR + Math.max(0, infrastructure) * 4
+	);
 }

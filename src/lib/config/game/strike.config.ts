@@ -58,6 +58,9 @@ export type StrikeTarget =
 	| "fortifications"
 	| "air_defence"
 	| "radar"
+	| "supply_hub"
+	| "depot"
+	| "port"
 	| "units";
 
 /** Time-limited effects a strike leaves on the region's owner. */
@@ -123,9 +126,9 @@ export const TARGETS: Record<StrikeTarget, TargetConfig> = {
 		occupants: 250
 	},
 	logistics: {
-		label: "Logistics",
+		label: "Logistics route",
 		tier: "operational",
-		blurb: "Depots and supply routes: the owner's units fight short of supply here and next door for 6 h.",
+		blurb: "Supply routes and convoys: units fight short of supply here and next door for 6 h.",
 		protected: false,
 		kind: "building",
 		effect: { kind: "supply", magnitude: 0.3, hours: 6 },
@@ -135,13 +138,45 @@ export const TARGETS: Record<StrikeTarget, TargetConfig> = {
 	bridges: {
 		label: "Bridges & roads",
 		tier: "operational",
-		blurb: "Knocks down an infrastructure level and slows supply for 12 h.",
+		blurb: "Bridges, roads and streets: knocks down infrastructure and slows land supply for 12 h.",
 		protected: false,
 		kind: "building",
 		stat: "infrastructure",
 		levelsOnHit: 1,
 		effect: { kind: "supply", magnitude: 0.15, hours: 12 },
 		militaryValue: 60,
+		footprintKm2: 6
+	},
+	supply_hub: {
+		label: "Supply hub",
+		tier: "operational",
+		blurb: "A regional supply hub: damages throughput for units and factories for 10 h.",
+		protected: false,
+		kind: "building",
+		effect: { kind: "supply", magnitude: 0.28, hours: 10 },
+		militaryValue: 65,
+		footprintKm2: 5
+	},
+	depot: {
+		label: "Depot",
+		tier: "operational",
+		blurb: "A larger supply depot: heavy local supply disruption for 12 h.",
+		protected: false,
+		kind: "building",
+		effect: { kind: "supply", magnitude: 0.35, hours: 12 },
+		militaryValue: 75,
+		footprintKm2: 7
+	},
+	port: {
+		label: "Port & sea lift",
+		tier: "operational",
+		blurb: "Ports, ferries and RORO sea lift: damages shore-to-shore logistics for 12 h.",
+		protected: false,
+		kind: "building",
+		stat: "infrastructure",
+		levelsOnHit: 1,
+		effect: { kind: "supply", magnitude: 0.22, hours: 12 },
+		militaryValue: 65,
 		footprintKm2: 6
 	},
 	fortifications: {
