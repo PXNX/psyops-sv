@@ -76,6 +76,7 @@ import {
 	regionBudgetSummary,
 	startProgramme
 } from "#lib/server/services/politics/regional-budget.js";
+import { regionSupply } from "#lib/server/services/military/logistics.js";
 import { regionPopulationReport } from "#lib/server/services/population-report.js";
 import { populationHistory } from "#lib/server/services/snapshot-history.js";
 import {
@@ -569,17 +570,26 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	// What this region's civilians can actually get today: food from the land
 	// and imports, power and heat from the grid, water from the local supply.
-	const [civilianNeeds, populationReport, populationTrend, patronage, regionBudget, revolution, pastRevolutions] =
-		await Promise.all([
-			regionCivilianNeeds(db, regionId),
-			regionPopulationReport(db, regionId),
-			populationHistory(regionId),
-			regionCivicSummary(db, regionId, account.id),
-			// The region's own purse; only states hand out a regional share.
-			region.stateId ? regionBudgetSummary(db, regionId, account.id) : null,
-			revolutionView(db, regionId, account.id),
-			revolutionHistory(db, regionId)
-		]);
+	const [
+		civilianNeeds,
+		populationReport,
+		populationTrend,
+		patronage,
+		regionBudget,
+		revolution,
+		pastRevolutions,
+		supply
+	] = await Promise.all([
+		regionCivilianNeeds(db, regionId),
+		regionPopulationReport(db, regionId),
+		populationHistory(regionId),
+		regionCivicSummary(db, regionId, account.id),
+		// The region's own purse; only states hand out a regional share.
+		region.stateId ? regionBudgetSummary(db, regionId, account.id) : null,
+		revolutionView(db, regionId, account.id),
+		revolutionHistory(db, regionId),
+		regionSupply(db, regionId)
+	]);
 
 	const result = {
 		revolution,
@@ -626,6 +636,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					}))
 				}
 			: null,
+		supply: {
+			capacity: supply.capacity,
+			demand: supply.demand,
+			disruption: supply.disruption,
+			factor: supply.factor,
+			reasons: supply.reasons,
+			routes: supply.routes,
+			hub: supply.hub
+		},
 		situation: {
 			conditions: regionConditions(region),
 			isHostileRegion,

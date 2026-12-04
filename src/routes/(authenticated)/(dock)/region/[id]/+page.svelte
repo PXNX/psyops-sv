@@ -421,6 +421,60 @@
 		<StrikePlanner options={data.strike.options} regionName={data.region.name} />
 	{/if}
 
+	{#if data.supply}
+		<div class="panel rounded-sm p-4 animate-rise-in" id="supply">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<p class="section-title">Supply & logistics</p>
+					<p class="text-sm text-fg-muted">Routes, hubs and depots keeping this region supplied.</p>
+				</div>
+				<div class="text-right">
+					<p
+						class="data text-lg {data.supply.factor >= 0.9
+							? 'text-positive-fg'
+							: data.supply.factor >= 0.7
+								? 'text-amber-300'
+								: 'text-hostile-fg'}"
+					>
+						{Math.round(data.supply.factor * 100)}%
+					</p>
+					<p class="text-xs text-fg-muted">{data.supply.capacity} cap / {data.supply.demand} demand</p>
+				</div>
+			</div>
+			<div class="mt-3 h-2 overflow-hidden rounded-full bg-line/40">
+				<div
+					class="h-full progress-shine transition-[width] duration-700 ease-out {data.supply.factor >= 0.9
+						? 'bg-positive'
+						: data.supply.factor >= 0.7
+							? 'bg-amber-400'
+							: 'bg-hostile'}"
+					style:width="{Math.max(4, data.supply.factor * 100)}%"
+				></div>
+			</div>
+			<div class="mt-3 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 lg:grid-cols-4">
+				<div>Roads/streets <span class="data text-fg">{data.supply.routes.roads}</span></div>
+				<div>Railways <span class="data text-fg">{data.supply.routes.railways}</span></div>
+				<div>
+					Route integrity <span class="data {data.supply.routes.routeIntegrity < 1 ? 'text-amber-300' : 'text-fg'}">
+						{Math.round(data.supply.routes.routeIntegrity * 100)}%
+					</span>
+				</div>
+				<div>Sea lift <span class="data text-fg">{data.supply.routes.seaCapacity}</span></div>
+				<div>Supply hub <span class="data text-fg">{data.supply.hub.supplyHub}</span></div>
+				<div>Depot <span class="data text-fg">{data.supply.hub.depot}</span></div>
+			</div>
+			{#if data.supply.reasons.length}
+				<div class="mt-3 flex flex-wrap gap-1.5">
+					{#each data.supply.reasons as reason}
+						<span class="rounded-full border border-line/60 bg-surface-2 px-2 py-0.5 text-[11px] text-fg-muted">
+							{reason}
+						</span>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
+
 	<!-- Travel & entry: entry rule, visa and ticket in one place -->
 	<TravelEntry
 		regionId={data.region.id}

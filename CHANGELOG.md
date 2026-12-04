@@ -7,7 +7,11 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
-## [2026-12-04.3]
+## [2026-12-04.4]
+
+### Added
+
+- feat(logistics): show region and state supply/logistics status with route, hub, depot and blockade indicators
 
 ### Changed
 
