@@ -7,6 +7,8 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-03.6]
+
 ### Added
 
 - feat(region): animated gazetteer with count-up stats and staggered entrance
