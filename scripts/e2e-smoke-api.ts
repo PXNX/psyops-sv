@@ -56,6 +56,7 @@ try {
 		"/training",
 		"/state",
 		"/region",
+		"/supply",
 		"/battle/1"
 	];
 	for (const path of pagePaths) checks.push(await check(path));
