@@ -4,7 +4,7 @@
 // Callers pass only reports the viewer's side may read (sideReports).
 import { and, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import type { Database } from "../../db";
-import { regionEffects, regions, stateEffects, strikes, type IntelReport } from "../../schema";
+import { powerPlants, regionEffects, regions, stateEffects, strikes, type IntelReport } from "../../schema";
 import { regionTerrain } from "#lib/config/index.js";
 import { toImageryInput, type ImageryContext, type ImageryInput } from "#lib/utils/sensor-image.js";
 
@@ -53,7 +53,7 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 	]);
 
 	const stateIds = [...new Set(regionRows.map((r) => r.stateId).filter((id): id is number => id != null))];
-	const [gridEffects, energyEffects] = stateIds.length
+	const [gridEffects, energyEffects, plantRows] = stateIds.length
 		? await Promise.all([
 				db
 					.select({
@@ -85,15 +85,34 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 							gt(regionEffects.expiresAt, windowStart),
 							lte(regionEffects.startsAt, windowEnd)
 						)
-					)
+					),
+				db
+					.select({
+						stateId: powerPlants.stateId,
+						powerOutput: powerPlants.powerOutput,
+						isOperational: powerPlants.isOperational,
+						isUnderConstruction: powerPlants.isUnderConstruction
+					})
+					.from(powerPlants)
+					.where(inArray(powerPlants.stateId, stateIds))
 			])
-		: [[], []];
+		: [[], [], []];
+
+	const plantOutageByState = new Map<number, number>();
+	for (const stateId of stateIds) {
+		const plants = plantRows.filter((p) => p.stateId === stateId && !p.isUnderConstruction);
+		const total = plants.reduce((s, p) => s + Math.max(0, p.powerOutput), 0);
+		if (total <= 0) continue;
+		const offline = plants
+			.filter((p) => !p.isOperational)
+			.reduce((s, p) => s + Math.max(0, p.powerOutput), 0);
+		plantOutageByState.set(stateId, Math.max(0, Math.min(1, offline / total)));
+	}
 
 	const regionById = new Map(regionRows.map((r) => [r.id, r]));
 	const contexts = reports.map((r): [number, ImageryContext] => {
 		const region = regionById.get(r.regionId);
 		const at = r.observedAt.getTime();
-		const atDate = r.observedAt;
 		let blackout = 0;
 		if (region?.stateId) {
 			const gridMag = gridEffects
@@ -107,7 +126,9 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 			for (const mag of energyMags.sort((a, b) => b - a)) {
 				energyPenalty += mag * (1 - energyPenalty);
 			}
-			blackout = Math.max(0, Math.min(1, Math.max(gridMag, energyPenalty)));
+			const plantOutage = plantOutageByState.get(region.stateId) ?? 0;
+			// Destroyed/non-operational power plants or grid attacks darken night lights.
+			blackout = Math.max(0, Math.min(1, Math.max(gridMag, energyPenalty, plantOutage)));
 		}
 		return [
 			r.id,
