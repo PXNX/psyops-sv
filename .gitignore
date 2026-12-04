@@ -28,3 +28,6 @@ sqlite.db
 .mock-files/
 packages/rest-mock/.mock-files/
 packages/rest-mock/dist/.vscode/
+
+# Rust services
+services/*/target/
