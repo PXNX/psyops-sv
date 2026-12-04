@@ -36,8 +36,10 @@
 			You need a state leadership/logistics role to view state supply operations.
 		</div>
 	{:else}
-		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-			<div class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 rise-stagger">
+			<div
+				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
+			>
 				<div class="text-xs tracking-widest text-zinc-500 uppercase">Average supply</div>
 				<div
 					class="mt-2 text-2xl font-semibold {factorTone(data.summary.avgFactor)}"
@@ -46,17 +48,23 @@
 					0%
 				</div>
 			</div>
-			<div class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+			<div
+				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
+			>
 				<div class="text-xs tracking-widest text-zinc-500 uppercase">Vulnerable regions</div>
 				<div class="mt-2 text-2xl font-semibold text-amber-300" use:countUp={data.summary.vulnerable}>0</div>
 				<div class="text-xs text-zinc-500">below 75% supply</div>
 			</div>
-			<div class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+			<div
+				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
+			>
 				<div class="text-xs tracking-widest text-zinc-500 uppercase">Sea lift regions</div>
 				<div class="mt-2 text-2xl font-semibold text-sky-300" use:countUp={data.summary.seaLift}>0</div>
 				<div class="text-xs text-zinc-500">ports / ferries / RORO</div>
 			</div>
-			<div class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+			<div
+				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
+			>
 				<div class="text-xs tracking-widest text-zinc-500 uppercase">Daily demand</div>
 				<div class="mt-2 text-2xl font-semibold text-zinc-100" use:countUp={data.summary.totalDemand}>0</div>
 				<div class="text-xs text-zinc-500">units + factories</div>
@@ -64,19 +72,36 @@
 		</div>
 
 		<div class="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-			<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+			<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 				<div class="mb-3 flex items-center justify-between">
 					<h2 class="text-sm font-semibold tracking-widest text-zinc-300 uppercase">Region supply network</h2>
 					<span class="text-xs text-zinc-500">{data.regions.length} regions</span>
 				</div>
-				<div class="space-y-3">
+				<div class="space-y-3 rise-stagger">
 					{#each data.regions as r (r.id)}
-						<div class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
+						<div
+							class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/60"
+						>
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<div class="flex items-center gap-2">
 									<img src={r.coat} alt="" class="h-6 w-6 rounded-sm object-cover" />
 									<div>
-										<div class="font-medium text-zinc-200">{r.name}</div>
+										<div class="flex items-center gap-2">
+											<div class="font-medium text-zinc-200">{r.name}</div>
+											{#if r.factor < 0.5}
+												<span
+													class="rounded-full border border-red-500/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] tracking-wide text-red-300"
+												>
+													CRITICAL
+												</span>
+											{:else if r.factor < 0.75}
+												<span
+													class="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] tracking-wide text-amber-300"
+												>
+													STRAINED
+												</span>
+											{/if}
+										</div>
 										<div class="text-xs text-zinc-500">{r.terrain} · infra {r.infrastructure}</div>
 									</div>
 								</div>
@@ -86,7 +111,10 @@
 								</div>
 							</div>
 							<div class="mt-2 h-2 overflow-hidden rounded-full bg-zinc-800">
-								<div class="h-full {barTone(r.factor)}" style:width="{Math.max(4, r.factor * 100)}%"></div>
+								<div
+									class="h-full {barTone(r.factor)} progress-shine transition-[width] duration-700 ease-out"
+									style:width="{Math.max(4, r.factor * 100)}%"
+								></div>
 							</div>
 							<div class="mt-2 grid gap-2 text-xs text-zinc-400 sm:grid-cols-2 xl:grid-cols-4">
 								<div><span class="text-zinc-500">Roads/streets:</span> {r.routes.roads}</div>
@@ -124,7 +152,7 @@
 			</section>
 
 			<div class="flex flex-col gap-4">
-				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Targetable logistics</h2>
 					<ul class="space-y-2 text-sm text-zinc-400">
 						<li>
@@ -149,16 +177,18 @@
 					</ul>
 				</section>
 
-				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Recent convoys</h2>
 					{#if data.convoys.length === 0}
 						<div class="text-sm text-zinc-500">No convoy orders yet.</div>
 					{:else}
-						<div class="space-y-2">
+						<div class="space-y-2 rise-stagger">
 							{#each data.convoys as c (c.id)}
-								<div class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3 text-xs">
+								<div
+									class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3 text-xs animate-rise-in transition-all duration-200 hover:border-zinc-700"
+								>
 									<div class="flex items-center justify-between gap-2">
-										<div class="text-zinc-300">#{c.id} · {c.originRegionId} → {c.targetRegionId}</div>
+										<div class="text-zinc-300">#{c.id} · {c.originName} → {c.targetName}</div>
 										<div
 											class={c.outcome === "delivered"
 												? "text-emerald-400"

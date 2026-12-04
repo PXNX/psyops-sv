@@ -7,6 +7,13 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-04.2]
+
+### Added
+
+- feat(supply): polish supply page with animated stats, route bars, critical/strained badges and convoy route names
+- test(logistics): cover route integrity, sea/land lift, and hub/depot helpers
+
 ## [2026-12-04.1]
 
 ### Added
