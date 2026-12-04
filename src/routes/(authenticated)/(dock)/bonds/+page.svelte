@@ -32,16 +32,16 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid gap-2 sm:grid-cols-3">
-		<div class="panel rounded-sm p-3">
+	<div class="grid gap-2 sm:grid-cols-3 rise-stagger">
+		<div class="panel rounded-sm p-3 animate-rise-in transition-all duration-200 hover:border-line-strong">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Outstanding loans</p>
 			<p class="font-mono text-lg font-bold text-fg">{money(data.invested)}</p>
 		</div>
-		<div class="panel rounded-sm p-3">
+		<div class="panel rounded-sm p-3 animate-rise-in transition-all duration-200 hover:border-line-strong">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Interest received</p>
 			<p class="font-mono text-lg font-bold text-positive-fg">{money(data.interest)}</p>
 		</div>
-		<div class="panel rounded-sm p-3">
+		<div class="panel rounded-sm p-3 animate-rise-in transition-all duration-200 hover:border-line-strong">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Coupon range</p>
 			<p class="font-mono text-lg font-bold text-fg">{data.riskRange.min}–{data.riskRange.max}% / year</p>
 		</div>
