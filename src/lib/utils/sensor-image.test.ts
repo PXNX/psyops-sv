@@ -330,4 +330,79 @@ describe("sensor imagery", () => {
 			}
 		});
 	});
+
+	it("scales nighttime EO lights with constructed buildings and dims them on blackout", () => {
+		const night = { weather: "clear", night: true, cover: "open" };
+		const few = buildScene(
+			input(
+				"sat_eo",
+				findings({
+					conditions: night,
+					buildings: {
+						infrastructure: 1,
+						economy: 0,
+						education: 0,
+						hospitals: 0,
+						fortifications: 0,
+						underConstruction: 0
+					}
+				}),
+				{ terrain: "town", infrastructure: 1 }
+			)
+		);
+		const many = buildScene(
+			input(
+				"sat_eo",
+				findings({
+					conditions: night,
+					buildings: {
+						infrastructure: 5,
+						economy: 6,
+						education: 3,
+						hospitals: 2,
+						fortifications: 2,
+						underConstruction: 2
+					}
+				}),
+				{ terrain: "city", infrastructure: 5 }
+			)
+		);
+		const blackedOut = buildScene(
+			input(
+				"sat_eo",
+				findings({
+					conditions: night,
+					buildings: {
+						infrastructure: 5,
+						economy: 6,
+						education: 3,
+						hospitals: 2,
+						fortifications: 2,
+						underConstruction: 2
+					}
+				}),
+				{ terrain: "city", infrastructure: 5, blackout: 0.95 }
+			)
+		);
+		expect(many.lights.length).toBeGreaterThan(few.lights.length);
+		expect(blackedOut.lights.length).toBeLessThan(many.lights.length);
+		expect(few.lights.length).toBeGreaterThan(0);
+	});
+
+	it("renders distinct building signatures across EO, IR and SAR", () => {
+		const b = { infrastructure: 3, economy: 4, education: 2, hospitals: 2, fortifications: 2, underConstruction: 1 };
+		const eo = buildScene(input("sat_eo", findings({ buildings: b }), { terrain: "city", infrastructure: 4 }));
+		const ir = buildScene(input("sat_ir", findings({ buildings: b }), { terrain: "city", infrastructure: 4 }));
+		const sar = buildScene(input("sat_sar", findings({ buildings: b }), { terrain: "city", infrastructure: 4 }));
+		const hasCross = (s: ReturnType<typeof buildScene>) =>
+			s.features.some((p) => p.k === "rect" && p.fill === "#d94a4a");
+		const hasThermalHotspot = (s: ReturnType<typeof buildScene>) =>
+			s.features.some((p) => p.k === "circle" && p.fill === "rgb(250,250,250)" && (p.op ?? 1) > 0.7);
+		const hasSarPowerLine = (s: ReturnType<typeof buildScene>) =>
+			s.features.some((p) => p.k === "path" && p.stroke === "rgb(255,255,255)" && (p.sw ?? 0) >= 0.8);
+		expect(hasCross(eo)).toBe(true);
+		expect(hasThermalHotspot(ir)).toBe(true);
+		expect(hasSarPowerLine(sar)).toBe(true);
+		expect(JSON.stringify(eo.features)).not.toBe(JSON.stringify(ir.features));
+	});
 });

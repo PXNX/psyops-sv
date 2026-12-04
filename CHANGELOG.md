@@ -11,6 +11,7 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Added
 
+- feat(intel): nighttime EO city lights scale with constructed buildings and dim on grid/power blackout; distinct building signatures in EO/IR/SAR
 - feat(region): animated gazetteer with count-up stats and staggered entrance
 - feat(state): animated atlas cards with count-up stats and staggered entrance
 

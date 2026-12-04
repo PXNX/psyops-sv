@@ -63,6 +63,8 @@ export interface ImageryContext {
 	strikes: ImageryStrike[];
 	/** Infrastructure level (public): how built-up the ground looks. */
 	infrastructure?: number | null;
+	/** 0..1 share of night lighting knocked out (damaged grid/power plants). */
+	blackout?: number | null;
 }
 
 export interface ImageryInput extends ImageryContext {
@@ -559,6 +561,8 @@ class Painter {
 
 // ── Terrain ─────────────────────────────────────────────────────────────────
 
+type BuildingKind = "house" | "industry" | "hospital" | "education" | "fortification" | "power";
+
 interface Cell {
 	pts: Pt[];
 	use: "field" | "forest" | "urban" | "park" | "bare" | "rock" | "water" | "sand";
@@ -576,7 +580,7 @@ interface Terrain {
 	roads: Road[];
 	river: { pts: Pt[]; width: number } | null;
 	bridge: Pt | null;
-	buildings: { x: number; y: number; w: number; h: number; rot: number; tone: number }[];
+	buildings: { x: number; y: number; w: number; h: number; rot: number; tone: number; kind: BuildingKind }[];
 	dunes: Pt[][];
 	/** A lake or the sea off one edge: a smooth shoreline over the cell patchwork. */
 	waterbody: Pt[] | null;
@@ -996,7 +1000,20 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 				// Keep the beach clear.
 				if (coast && distToPolyline(mid, coast.pts) < 14 + w / 2) continue;
 				if (roads.some((r) => distToPolyline(p, r.pts) < r.width + 5)) continue;
-				buildings.push({ x: p[0], y: p[1], w, h, rot, tone });
+				const roll = rng();
+				const buildingKind: BuildingKind =
+					roll < 0.58
+						? "house"
+						: roll < 0.74
+							? "industry"
+							: roll < 0.82
+								? "education"
+								: roll < 0.9
+									? "hospital"
+									: roll < 0.96
+										? "power"
+										: "fortification";
+				buildings.push({ x: p[0], y: p[1], w, h, rot, tone, kind: buildingKind });
 			}
 		}
 	}
@@ -1478,19 +1495,45 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 
 	// Settlements: lit windows at night (EO), warm roofs (IR).
 	const lit = mode === "eo" && night;
-	const powered = clamp((f.buildings?.economy ?? input.infrastructure ?? 2) / 3, 0.2, 1);
+	const bldInfo = f.buildings;
+	const constructedBuildings =
+		(bldInfo?.infrastructure ?? 0) +
+		(bldInfo?.economy ?? 0) +
+		(bldInfo?.education ?? 0) +
+		(bldInfo?.hospitals ?? 0) +
+		(bldInfo?.fortifications ?? 0) +
+		(bldInfo?.underConstruction ?? 0);
+	// More constructed buildings => more lights and brighter urban glow.
+	const constructed = bldInfo ? constructedBuildings : (input.infrastructure ?? 2) * 4;
+	const blackout = clamp(input.blackout ?? 0, 0, 1);
+	const powered = clamp(constructed / 24, 0.15, 1) * (1 - blackout);
+	const windowChance = 25 + powered * 55;
 	for (const [bi, b] of terrain.buildings.entries()) {
 		const tf = `rotate(${r1(b.rot)} ${r1(b.x)} ${r1(b.y)})`;
-		if (lit && (bi * 7919) % 100 < 45 * powered)
+		if (lit && (bi * 7919) % 100 < windowChance) {
+			const warm = b.tone > 0.7 ? "#cfe3ff" : "#ffd58a";
 			lights.push({
 				k: "circle",
 				x: r1(b.x + b.w / 2),
 				y: r1(b.y + b.h / 2),
-				r: b.w > 10 ? 1.3 : 0.8,
-				fill: b.tone > 0.7 ? "#cfe3ff" : "#ffd58a",
-				op: 0.55 + b.tone * 0.4,
+				r: b.w > 10 ? 1.4 : 0.85,
+				fill: warm,
+				op: 0.5 + b.tone * 0.35 + powered * 0.1,
 				fx: "glow"
 			});
+			// Larger buildings in dense areas spill a little extra light.
+			if (b.w > 10 && (bi * 3571) % 100 < powered * 60) {
+				lights.push({
+					k: "circle",
+					x: r1(b.x + b.w * 0.3),
+					y: r1(b.y + b.h * 0.6),
+					r: 0.7,
+					fill: warm,
+					op: 0.35 + powered * 0.25,
+					fx: "glow"
+				});
+			}
+		}
 		if (shadowLen) {
 			features.push({
 				k: "rect",
@@ -1503,21 +1546,191 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				tf
 			});
 		}
-		features.push({ k: "rect", x: r1(b.x), y: r1(b.y), w: r1(b.w), h: r1(b.h), fill: P.c("roof", b.tone * 2 - 1), tf });
-		if (mode === "eo" && b.w > 8)
+		const roofFill =
+			b.kind === "industry"
+				? P.c("concrete", -0.2)
+				: b.kind === "fortification"
+					? P.c("concrete", -0.45)
+					: b.kind === "power"
+						? P.c("metal", -0.1)
+						: b.kind === "hospital"
+							? P.c("concrete", 0.35)
+							: P.c("roof", b.tone * 2 - 1);
+		features.push({ k: "rect", x: r1(b.x), y: r1(b.y), w: r1(b.w), h: r1(b.h), fill: roofFill, tf });
+
+		// Kind-specific signatures so EO/IR/SAR imagery can be read like real products.
+		if (mode === "eo") {
+			if (b.kind === "industry") {
+				features.push({
+					k: "rect",
+					x: r1(b.x + b.w - 3),
+					y: r1(b.y - 2),
+					w: 1.8,
+					h: 3.2,
+					fill: P.c("metal", -0.2),
+					tf
+				});
+				features.push({
+					k: "circle",
+					x: r1(b.x + b.w - 2.1),
+					y: r1(b.y - 2.6),
+					r: 1.2,
+					fill: "rgba(120,120,120,0.35)",
+					tf
+				});
+			} else if (b.kind === "hospital") {
+				features.push({
+					k: "rect",
+					x: r1(b.x + b.w / 2 - 0.7),
+					y: r1(b.y + 1.8),
+					w: 1.4,
+					h: b.h - 3.6,
+					fill: "#d94a4a",
+					op: 0.9,
+					tf
+				});
+				features.push({
+					k: "rect",
+					x: r1(b.x + 1.8),
+					y: r1(b.y + b.h / 2 - 0.7),
+					w: b.w - 3.6,
+					h: 1.4,
+					fill: "#d94a4a",
+					op: 0.9,
+					tf
+				});
+			} else if (b.kind === "education") {
+				features.push({
+					k: "rect",
+					x: r1(b.x + 2),
+					y: r1(b.y + 2),
+					w: r1(b.w - 4),
+					h: r1(b.h - 4),
+					fill: "none",
+					stroke: P.c("concrete", 0.5),
+					sw: 0.7,
+					tf
+				});
+			} else if (b.kind === "fortification") {
+				features.push({
+					k: "rect",
+					x: r1(b.x - 0.6),
+					y: r1(b.y - 0.6),
+					w: r1(b.w + 1.2),
+					h: r1(b.h + 1.2),
+					fill: "none",
+					stroke: P.c("dirt", -0.4),
+					sw: 1.2,
+					tf
+				});
+			} else if (b.kind === "power") {
+				features.push({
+					k: "path",
+					d: `M${r1(b.x + 2)} ${r1(b.y + b.h - 2)}L${r1(b.x + b.w / 2)} ${r1(b.y + 2)}L${r1(b.x + b.w - 2)} ${r1(b.y + b.h - 2)}`,
+					fill: "none",
+					stroke: P.c("metal", 0.3),
+					sw: 0.9,
+					tf
+				});
+				features.push({ k: "circle", x: r1(b.x + b.w / 2), y: r1(b.y + b.h / 2), r: 1.4, fill: P.c("metal", 0.1), tf });
+			} else if (b.w > 8) {
+				features.push({
+					k: "path",
+					d: `M${r1(b.x + 1)} ${r1(b.y + b.h - 1.5)}h${r1(b.w - 2)}`,
+					stroke: P.c("concrete", 0.6),
+					sw: 0.8,
+					fill: "none",
+					op: 0.5,
+					tf
+				});
+			}
+		} else if (mode === "ir") {
+			// Thermal signatures: power/industry hot, hospital warm, fortification cooler.
+			const heat =
+				b.kind === "power"
+					? 0.92
+					: b.kind === "industry"
+						? 0.82
+						: b.kind === "hospital"
+							? 0.72
+							: b.kind === "fortification"
+								? 0.38
+								: 0.58;
 			features.push({
-				k: "path",
-				d: `M${r1(b.x + 1)} ${r1(b.y + b.h - 1.5)}h${r1(b.w - 2)}`,
-				stroke: P.c("concrete", 0.6),
-				sw: 0.8,
-				fill: "none",
-				op: 0.5,
+				k: "rect",
+				x: r1(b.x + 1),
+				y: r1(b.y + 1),
+				w: r1(Math.max(1, b.w - 2)),
+				h: r1(Math.max(1, b.h - 2)),
+				fill: grey(heat),
+				op: 0.55,
 				tf
 			});
-		if (mode === "sar") {
+			if (b.kind === "power" || b.kind === "industry") {
+				features.push({
+					k: "circle",
+					x: r1(b.x + b.w * 0.75),
+					y: r1(b.y + b.h * 0.3),
+					r: 1.6,
+					fill: grey(0.98),
+					op: 0.85,
+					tf
+				});
+			}
+		} else if (mode === "sar") {
 			// Double-bounce: bright facade facing the radar (west), shadow behind.
-			features.push({ k: "rect", x: r1(b.x - 1), y: r1(b.y), w: 1.6, h: r1(b.h), fill: grey(1), tf });
+			const front = b.kind === "fortification" || b.kind === "industry" || b.kind === "power" ? 1 : 0.95;
+			features.push({ k: "rect", x: r1(b.x - 1), y: r1(b.y), w: 1.6, h: r1(b.h), fill: grey(front), tf });
 			features.push({ k: "rect", x: r1(b.x + b.w), y: r1(b.y), w: 3, h: r1(b.h), fill: grey(0.02), tf, op: 0.9 });
+			if (b.kind === "power") {
+				features.push({
+					k: "path",
+					d: `M${r1(b.x + 2)} ${r1(b.y + b.h - 2)}L${r1(b.x + b.w / 2)} ${r1(b.y + 2)}L${r1(b.x + b.w - 2)} ${r1(b.y + b.h - 2)}`,
+					fill: "none",
+					stroke: grey(1),
+					sw: 0.8,
+					tf
+				});
+			} else if (b.kind === "hospital") {
+				features.push({
+					k: "path",
+					d: `M${r1(b.x + b.w / 2)} ${r1(b.y + 2)}v${r1(b.h - 4)}M${r1(b.x + 2)} ${r1(b.y + b.h / 2)}h${r1(b.w - 4)}`,
+					stroke: grey(0.85),
+					sw: 0.8,
+					fill: "none",
+					tf
+				});
+			} else if (b.kind === "fortification") {
+				features.push({
+					k: "rect",
+					x: r1(b.x + 1),
+					y: r1(b.y + 1),
+					w: r1(Math.max(1, b.w - 2)),
+					h: r1(Math.max(1, b.h - 2)),
+					fill: "none",
+					stroke: grey(0.75),
+					sw: 0.8,
+					tf
+				});
+			}
+		}
+	}
+	if (lit && terrain.buildings.length > 0 && powered > 0.25) {
+		// A soft urban glow over built-up clusters: more constructed buildings => brighter night view.
+		const glowCount = Math.min(6, Math.max(1, Math.round(powered * 6)));
+		for (let g = 0; g < glowCount; g++) {
+			const idx = Math.floor(((g + 1) * terrain.buildings.length) / (glowCount + 1));
+			const b = terrain.buildings[idx];
+			if (!b) continue;
+			lights.push({
+				k: "circle",
+				x: r1(b.x + b.w / 2),
+				y: r1(b.y + b.h / 2),
+				r: 10 + powered * 14,
+				fill: "#ffdfa8",
+				op: 0.04 + powered * 0.07,
+				fx: "glow"
+			});
 		}
 	}
 	// Trees: shadows, crowns and a sunlit side, three paths for the lot.
