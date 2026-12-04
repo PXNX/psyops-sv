@@ -7,6 +7,12 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-04.3]
+
+### Changed
+
+- feat(ui): subtle engaging polish across supply and bonds with animated cards, hover transitions and clearer status badges
+
 ## [2026-12-04.2]
 
 ### Added
