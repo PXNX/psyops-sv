@@ -7,6 +7,7 @@ use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde_json::{json, Value};
 use tokio_postgres::NoTls;
+use tokio_postgres_rustls::MakeRustlsConnect;
 
 #[derive(Clone, Debug)]
 struct Plan { id: &'static str, label: &'static str, days: i32, stars: i64, ton: f64 }
@@ -66,11 +67,28 @@ fn parse_payload(payload: &str) -> Option<(String, String)> {
 struct PendingTon { plan_id: String, account_id: String, chat_id: i64, user_id: i64, nano: i64, created: u64 }
 struct Bot { cfg: Config, api: String, http: reqwest::Client, db: tokio_postgres::Client, ton_pending: Mutex<HashMap<String, PendingTon>> }
 
+fn db_needs_ssl(url: &str) -> bool {
+    if env_bool("GAME_DB_SSL", false) { return true; }
+    let lower = url.to_lowercase();
+    lower.contains("sslmode=require") || lower.contains("sslmode=verify-ca") || lower.contains("sslmode=verify-full")
+}
+
 impl Bot {
     async fn new(cfg: Config) -> Result<Arc<Self>> {
-        let (db, connection) = tokio_postgres::connect(&cfg.game_database_url, NoTls).await.context("connect GAME_DATABASE_URL")?;
-        tokio::spawn(async move { if let Err(e) = connection.await { tracing::error!(error = %e, "postgres connection error"); } });
         let http = reqwest::Client::builder().timeout(Duration::from_secs(40)).connect_timeout(Duration::from_secs(10)).build()?;
+        let db = if db_needs_ssl(&cfg.game_database_url) {
+            let mut root_store = rustls::RootCertStore::empty();
+            root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+            let tls_config = rustls::ClientConfig::builder().with_root_certificates(root_store).with_no_client_auth();
+            let tls = MakeRustlsConnect::new(tls_config);
+            let (db, connection) = tokio_postgres::connect(&cfg.game_database_url, tls).await.context("connect GAME_DATABASE_URL")?;
+            tokio::spawn(async move { if let Err(e) = connection.await { tracing::error!(error = %e, "postgres connection error"); } });
+            db
+        } else {
+            let (db, connection) = tokio_postgres::connect(&cfg.game_database_url, NoTls).await.context("connect GAME_DATABASE_URL")?;
+            tokio::spawn(async move { if let Err(e) = connection.await { tracing::error!(error = %e, "postgres connection error"); } });
+            db
+        };
         Ok(Arc::new(Self { api: format!("https://api.telegram.org/bot{}", cfg.token), http, db, ton_pending: Mutex::new(HashMap::new()), cfg }))
     }
     async fn call(&self, method: &str, body: &Value) -> Result<Value> {
