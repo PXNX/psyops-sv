@@ -9,7 +9,8 @@ import {
 	convoyLedger,
 	emergencyRationing,
 	launchSupplyConvoy,
-	repairInfrastructure
+	repairInfrastructure,
+	stabilizeCriticalRegions
 } from "#lib/server/services/military/convoys.js";
 import { regionSupply } from "#lib/server/services/military/logistics.js";
 import { getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
@@ -139,6 +140,18 @@ export const actions: Actions = {
 		try {
 			const result = await emergencyRationing(db, regionId, account.id);
 			return { success: result.message, ration: result };
+		} catch (err) {
+			if (err instanceof ConvoyError) return fail(400, { error: err.message });
+			throw err;
+		}
+	},
+	stabilize: async ({ locals }) => {
+		const account = locals.account!;
+		const authority = await convoyAuthority(db, account.id);
+		if (!authority) return fail(403, { error: "You do not have logistics authority." });
+		try {
+			const result = await stabilizeCriticalRegions(db, authority.stateId, account.id, 3);
+			return { success: result.message, stabilize: result };
 		} catch (err) {
 			if (err instanceof ConvoyError) return fail(400, { error: err.message });
 			throw err;

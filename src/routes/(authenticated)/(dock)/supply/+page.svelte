@@ -85,8 +85,11 @@
 		</div>
 	{:else}
 		{#if data.summary.vulnerable > 0}
-			<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100 animate-rise-in">
-				<span class="font-semibold">Logistics warning:</span> {data.summary.vulnerable} region{data.summary.vulnerable === 1 ? '' : 's'} below 75% supply. Convoys, emergency rationing, or repairs can prevent frontline and factory slowdowns.
+			<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100 animate-rise-in flex flex-wrap items-center justify-between gap-3">
+				<div><span class="font-semibold">Logistics warning:</span> {data.summary.vulnerable} region{data.summary.vulnerable === 1 ? '' : 's'} below 75% supply. Convoys, emergency rationing, or repairs can prevent frontline and factory slowdowns.</div>
+				<form method="POST" action="?/stabilize" use:enhance>
+					<button type="submit" class="rounded-md border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25 transition active:scale-[0.99]">Stabilize critical regions</button>
+				</form>
 			</div>
 		{/if}
 		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 rise-stagger">

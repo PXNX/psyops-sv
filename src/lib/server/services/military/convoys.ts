@@ -273,6 +273,13 @@ export interface EmergencyResult {
 	message: string;
 }
 
+export interface StabilizeResult {
+	count: number;
+	totalCost: number;
+	regionIds: number[];
+	message: string;
+}
+
 /** Emergency rationing/airdrop: immediate local supply boost for a critical region. */
 export async function emergencyRationing(db: Database, regionId: number, userId: string, now = new Date()): Promise<EmergencyResult> {
 	const authority = await convoyAuthority(db, userId);
@@ -317,6 +324,24 @@ export async function emergencyRationing(db: Database, regionId: number, userId:
 			message: `Emergency rationing activated in region ${regionId}: +${Math.round(CONVOY.EMERGENCY_BOOST * 100)}% supply for ${CONVOY.EMERGENCY_HOURS}h.`
 		};
 	});
+}
+
+/** Stabilize the most supply-critical own regions with emergency rationing. */
+export async function stabilizeCriticalRegions(db: Database, stateId: number, userId: string, limit = 3, now = new Date()): Promise<StabilizeResult> {
+	const authority = await convoyAuthority(db, userId);
+	if (!authority || authority.stateId !== stateId) throw new ConvoyError("Only the president or economy minister can order emergency rationing.");
+	const stateRegions = await db.select({ id: regions.id }).from(regions).where(eq(regions.stateId, stateId));
+	const scored = await Promise.all(stateRegions.map(async (r) => ({ id: r.id, factor: (await regionSupply(db, r.id, now)).factor })));
+	const targets = scored.filter((r) => r.factor < 0.75).sort((a, b) => a.factor - b.factor).slice(0, Math.max(1, limit));
+	if (targets.length === 0) throw new ConvoyError("No critical regions need emergency rationing right now.");
+	let totalCost = 0;
+	const regionIds: number[] = [];
+	for (const t of targets) {
+		const res = await emergencyRationing(db, t.id, userId, now);
+		totalCost += res.cost;
+		regionIds.push(t.id);
+	}
+	return { count: regionIds.length, totalCost, regionIds, message: `Emergency rationing deployed to ${regionIds.length} critical region${regionIds.length === 1 ? '' : 's'}.` };
 }
 
 /** Convenience for the UI: cost of a convoy of the given size. */
