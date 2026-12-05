@@ -7,6 +7,7 @@ import {
 	ConvoyError,
 	convoyAuthority,
 	convoyLedger,
+	emergencyRationing,
 	launchSupplyConvoy,
 	repairInfrastructure
 } from "#lib/server/services/military/convoys.js";
@@ -114,6 +115,18 @@ export const actions: Actions = {
 		try {
 			const result = await repairInfrastructure(db, regionId, account.id);
 			return { success: result.message, repair: result };
+		} catch (err) {
+			if (err instanceof ConvoyError) return fail(400, { error: err.message });
+			throw err;
+		}
+	},
+	ration: async ({ request, locals }) => {
+		const account = locals.account!;
+		const form = await request.formData();
+		const regionId = parseInt(str(form.get("regionId")));
+		try {
+			const result = await emergencyRationing(db, regionId, account.id);
+			return { success: result.message, ration: result };
 		} catch (err) {
 			if (err instanceof ConvoyError) return fail(400, { error: err.message });
 			throw err;

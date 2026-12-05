@@ -163,7 +163,11 @@ export const CONVOY = {
 	/** Cap on the combined convoy boost. */
 	BOOST_MAX: 0.8,
 	/** A convoy cannot exceed this share of the origin's spare capacity. */
-	ORIGIN_SPARE_SHARE: 0.8
+	ORIGIN_SPARE_SHARE: 0.8,
+	/** Emergency rationing / air drop. */
+	EMERGENCY_COST: 35_000,
+	EMERGENCY_BOOST: 0.18,
+	EMERGENCY_HOURS: 12
 } as const;
 
 /** Treasury cost of a convoy of `cargo` supply units. */
