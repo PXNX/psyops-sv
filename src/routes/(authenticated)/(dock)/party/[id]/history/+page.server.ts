@@ -12,5 +12,5 @@ export const load: PageServerLoad = async ({ params }) => {
 		.from(politicalParties)
 		.where(eq(politicalParties.id, id));
 	if (!party) error(404, "Party not found");
-	return { id, title: party.name, entries: await historyFor(db, "party", id, { oldestFirst: true }) };
+	return { id, title: party.name, entries: await historyFor(db, "party", id) };
 };

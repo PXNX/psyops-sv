@@ -109,7 +109,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			return !!thisMonthAwards && new Date(thisMonthAwards.awardedAt) >= startOfMonth;
 		})(),
 		// The old /history page's timeline lives in the same service record now.
-		historyFor(db, "user", params.id, { oldestFirst: true })
+		historyFor(db, "user", params.id)
 	]);
 
 	// Avatars of the presidents who awarded the medals (display only)
