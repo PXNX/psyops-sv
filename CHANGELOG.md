@@ -7,6 +7,24 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-05.4]
+
+### Added
+
+- feat(admin): add player activity telemetry dashboard with per-user/day game-mode time and hits
+- feat(supply): add one-click stabilize action for critical regions
+- feat(supply): highlight recommended convoy route on flow map
+
+### Changed
+
+- feat(docs): overhaul docs UI with search/filter, TOC, progress, mobile nav, copy-link, and improved reading layout
+- fix(ui): replace emojis with fluent-emoji icon components in key UI surfaces
+
+### Fixed
+
+- fix(ui): remove jump-to-top button from dock layout
+- fix(history): show newest history entries first on history timelines
+
 ## [2026-12-05.3]
 
 ### Added
