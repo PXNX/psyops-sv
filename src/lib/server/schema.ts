@@ -4,6 +4,7 @@ import {
 	bigint,
 	boolean,
 	check,
+	date,
 	decimal,
 	index,
 	integer,
@@ -5197,3 +5198,28 @@ export interface MapSnapshotBloc {
 	color: string;
 	memberStateIds: number[];
 }
+
+// --- ADMIN TELEMETRY ---
+
+/** Aggregated per-user page activity (no raw clickstream, only daily totals). */
+export const userPageActivity = pgTable(
+	"user_page_activity",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		day: date("day").notNull(),
+		pageKey: varchar("page_key", { length: 40 }).notNull(),
+		seconds: integer("seconds").notNull().default(0),
+		hits: integer("hits").notNull().default(0),
+		lastSeenAt: timestamp("last_seen_at").defaultNow().notNull()
+	},
+	(t) => ({
+		uniq: uniqueIndex("uq_user_page_activity").on(t.userId, t.day, t.pageKey),
+		dayIdx: index("idx_user_page_activity_day").on(t.day),
+		pageIdx: index("idx_user_page_activity_page").on(t.pageKey, t.day)
+	})
+);
+
+export type UserPageActivity = typeof userPageActivity.$inferSelect;
