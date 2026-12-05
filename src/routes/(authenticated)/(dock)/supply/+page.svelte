@@ -7,6 +7,19 @@
 	let originRegionId = $state(data.regions[0]?.id ?? 0);
 	let targetRegionId = $state(data.regions[1]?.id ?? data.regions[0]?.id ?? 0);
 	let cargo = $state(100);
+	let nowMs = $state(Date.now());
+
+	$effect(() => {
+		const t = setInterval(() => {
+			nowMs = Date.now();
+		}, 1000);
+		return () => clearInterval(t);
+	});
+
+	const origin = $derived(data.regions.find((r: any) => r.id === Number(originRegionId)));
+	const target = $derived(data.regions.find((r: any) => r.id === Number(targetRegionId)));
+	const estCost = $derived(Math.max(0, Math.floor(Number(cargo) || 0)) * 2500);
+	const canSeaLift = $derived((origin?.routes?.seaCapacity ?? 0) > 0 && (target?.routes?.seaCapacity ?? 0) > 0);
 
 	function factorTone(f: number) {
 		if (f >= 0.9) return "text-emerald-400";
@@ -17,6 +30,26 @@
 		if (f >= 0.9) return "bg-emerald-400";
 		if (f >= 0.7) return "bg-amber-300";
 		return "bg-red-400";
+	}
+	function convoyProgress(createdAt: string, travelHours: number) {
+		const start = new Date(createdAt).getTime();
+		const total = Math.max(1, travelHours) * 3600_000;
+		const p = (nowMs - start) / total;
+		return Math.max(0, Math.min(1, p));
+	}
+	function convoyEta(createdAt: string, travelHours: number) {
+		const end = new Date(createdAt).getTime() + Math.max(1, travelHours) * 3600_000;
+		const remaining = Math.max(0, end - nowMs);
+		const mins = Math.ceil(remaining / 60_000);
+		if (mins <= 0) return "arrived";
+		if (mins < 60) return `${mins}m`;
+		const h = Math.floor(mins / 60);
+		const m = mins % 60;
+		return m ? `${h}h ${m}m` : `${h}h`;
+	}
+	function pickWorstTarget() {
+		const worst = [...data.regions].sort((a: any, b: any) => a.factor - b.factor)[0];
+		if (worst) targetRegionId = worst.id;
 	}
 </script>
 
@@ -161,15 +194,27 @@
 									{/each}
 								</div>
 							{/if}
-							<form method="POST" action="?/repair" use:enhance class="mt-2">
-								<input type="hidden" name="regionId" value={r.id} />
-								<button
-									type="submit"
-									class="rounded-md border border-zinc-600 px-2 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-400 hover:text-zinc-100"
-								>
-									Repair infrastructure
-								</button>
-							</form>
+							<div class="mt-2 flex flex-wrap gap-2">
+								<form method="POST" action="?/repair" use:enhance>
+									<input type="hidden" name="regionId" value={r.id} />
+									<button
+										type="submit"
+										class="rounded-md border border-zinc-600 px-2 py-1 text-[11px] text-zinc-300 transition hover:border-zinc-400 hover:text-zinc-100"
+									>
+										Repair infrastructure
+									</button>
+								</form>
+								<form method="POST" action="?/ration" use:enhance>
+									<input type="hidden" name="regionId" value={r.id} />
+									<button
+										type="submit"
+										class="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200 transition hover:bg-amber-500/20"
+										title="Emergency rationing/airdrop: immediate supply boost"
+									>
+										Emergency rationing
+									</button>
+								</form>
+							</div>
 						</div>
 					{/each}
 				</div>
@@ -177,7 +222,12 @@
 
 			<div class="flex flex-col gap-4">
 				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
-					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Dispatch convoy</h2>
+					<div class="mb-3 flex items-center justify-between gap-2">
+						<h2 class="text-sm font-semibold tracking-widest text-zinc-300 uppercase">Dispatch convoy</h2>
+						<button type="button" class="text-[11px] text-amber-300/90 hover:text-amber-200 transition" onclick={pickWorstTarget}>
+							Prioritize weakest
+						</button>
+					</div>
 					<form method="POST" action="?/convoy" use:enhance class="space-y-3 text-sm">
 						<label class="block">
 							<span class="mb-1 block text-xs text-zinc-500">Origin</span>
@@ -213,10 +263,28 @@
 								bind:value={cargo}
 								class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200"
 							/>
+							<div class="mt-2 flex flex-wrap gap-1.5">
+								{#each [50, 100, 200, 500] as preset}
+									<button
+										type="button"
+										class="rounded-md border px-2 py-1 text-[11px] transition {cargo === preset ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200' : 'border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'}"
+										onclick={() => (cargo = preset)}
+									>
+										{preset}
+									</button>
+								{/each}
+							</div>
 						</label>
+
+						<div class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs text-zinc-400">
+							<div class="flex items-center justify-between"><span>Estimated cost</span><span class="text-zinc-200">{formatMoney(estCost)}</span></div>
+							<div class="mt-1 flex items-center justify-between"><span>Route mode</span><span class={canSeaLift ? 'text-sky-300' : 'text-emerald-300'}>{canSeaLift ? 'Sea lift available' : 'Land corridor'}</span></div>
+							<div class="mt-1 flex items-center justify-between"><span>Target supply</span><span class={target ? factorTone(target.factor) : 'text-zinc-400'}>{target ? `${Math.round(target.factor * 100)}%` : '—'}</span></div>
+						</div>
+
 						<button
 							type="submit"
-							class="w-full rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-medium text-emerald-200 transition hover:bg-emerald-500/25"
+							class="w-full rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-medium text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.99]"
 						>
 							Dispatch convoy
 						</button>
@@ -255,6 +323,8 @@
 					{:else}
 						<div class="space-y-2 rise-stagger">
 							{#each data.convoys as c (c.id)}
+								{@const p = convoyProgress(c.createdAt, c.travelHours)}
+								{@const arrived = p >= 1}
 								<div
 									class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3 text-xs animate-rise-in transition-all duration-200 hover:border-zinc-700"
 								>
@@ -271,7 +341,11 @@
 										</div>
 									</div>
 									<div class="mt-1 text-zinc-500">
-										cargo {c.cargo} · {formatMoney(c.cost)} · {c.interceptionChance}% intercept · {c.travelHours}h
+										cargo {c.cargo} · {formatMoney(c.cost)} · {c.interceptionChance}% intercept · {c.travelHours}h · ETA {convoyEta(c.createdAt, c.travelHours)}
+									</div>
+									<div class="mt-2 h-2 rounded-full bg-zinc-800/90 relative overflow-hidden">
+										<div class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-1000 ease-linear {c.outcome === 'delivered' ? 'bg-emerald-400/70' : c.outcome === 'intercepted' ? 'bg-amber-300/70' : 'bg-red-400/70'}" style:width="{Math.max(4, p * 100)}%"></div>
+										<div class="absolute top-1/2 -translate-y-1/2 h-3 w-3 rounded-full border border-zinc-950 shadow transition-[left] duration-1000 ease-linear {arrived ? 'scale-90 opacity-70' : 'scale-100'} {c.outcome === 'delivered' ? 'bg-emerald-300' : c.outcome === 'intercepted' ? 'bg-amber-200' : 'bg-red-300'}" style:left="calc({Math.max(2, p * 100)}% - 6px)"></div>
 									</div>
 								</div>
 							{/each}

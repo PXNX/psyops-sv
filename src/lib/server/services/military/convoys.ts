@@ -265,5 +265,59 @@ export async function convoyLedger(db: Db, stateId: number, limit = 30) {
 		.limit(limit);
 }
 
+export interface EmergencyResult {
+	regionId: number;
+	cost: number;
+	boost: number;
+	hours: number;
+	message: string;
+}
+
+/** Emergency rationing/airdrop: immediate local supply boost for a critical region. */
+export async function emergencyRationing(db: Database, regionId: number, userId: string, now = new Date()): Promise<EmergencyResult> {
+	const authority = await convoyAuthority(db, userId);
+	if (!authority) throw new ConvoyError("Only the president or economy minister can order emergency rationing.");
+	return db.transaction(async (tx) => {
+		const [region] = await tx.select().from(regions).where(eq(regions.id, regionId)).for("update");
+		if (!region) throw new ConvoyError("That region doesn't exist.");
+		if (region.stateId !== authority.stateId) throw new ConvoyError("You can only support your own regions.");
+		const cost = CONVOY.EMERGENCY_COST;
+		const [treasury] = await tx.select({ balance: stateTreasury.balance }).from(stateTreasury).where(eq(stateTreasury.stateId, authority.stateId)).for("update");
+		if (!treasury || Number(treasury.balance) < cost) throw new ConvoyError(`The treasury needs ${cost.toLocaleString()} for emergency rationing.`);
+
+		await tx.update(stateTreasury).set({
+			balance: sql`${stateTreasury.balance} - ${cost}`,
+			totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`,
+			updatedAt: now
+		}).where(eq(stateTreasury.stateId, authority.stateId));
+
+		await tx.insert(regionEffects).values({
+			regionId,
+			stateId: authority.stateId,
+			kind: "supply_boost",
+			magnitude: -CONVOY.EMERGENCY_BOOST,
+			startsAt: now,
+			expiresAt: new Date(now.getTime() + CONVOY.EMERGENCY_HOURS * HOUR)
+		});
+
+		await tx.insert(governmentBudgetTransactions).values({
+			stateId: authority.stateId,
+			transactionType: "emergency_rationing",
+			amount: cost,
+			balanceAfter: Number(treasury.balance) - cost,
+			description: `Emergency rationing in region ${regionId} (+${Math.round(CONVOY.EMERGENCY_BOOST * 100)}% supply, ${CONVOY.EMERGENCY_HOURS}h)`,
+			authorizedBy: userId
+		});
+
+		return {
+			regionId,
+			cost,
+			boost: CONVOY.EMERGENCY_BOOST,
+			hours: CONVOY.EMERGENCY_HOURS,
+			message: `Emergency rationing activated in region ${regionId}: +${Math.round(CONVOY.EMERGENCY_BOOST * 100)}% supply for ${CONVOY.EMERGENCY_HOURS}h.`
+		};
+	});
+}
+
 /** Convenience for the UI: cost of a convoy of the given size. */
 export const CONVOY_COST = CONVOY.COST_PER_UNIT;
