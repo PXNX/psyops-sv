@@ -8,6 +8,7 @@
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentSend20Filled from "~icons/fluent/send-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
+	import FluentDataUsage20Filled from "~icons/fluent/data-usage-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
@@ -22,6 +23,13 @@
 			icon: FluentPeople20Filled,
 			title: "Users & roles",
 			description: "Find a player, change their role, issue warnings or restrictions, reset flagged content.",
+			badge: 0
+		},
+		{
+			href: "/admin/telemetry",
+			icon: FluentDataUsage20Filled,
+			title: "Player telemetry",
+			description: "See how much time players spend in each game area, daily activity and top users.",
 			badge: 0
 		},
 		{

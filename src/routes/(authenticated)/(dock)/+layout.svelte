@@ -83,6 +83,64 @@
 	function scrollMainToTop() {
 		mainEl?.scrollTo({ top: 0, behavior: "smooth" });
 	}
+
+	function pageKeyFor(pathname: string): string {
+		const seg = pathname.split('/')[1] || '';
+		const map: Record<string, string> = {
+			'': 'overview', map: 'map', intel: 'intel', ops: 'ops', supply: 'supply', posts: 'posts', chat: 'comms',
+			market: 'market', bonds: 'bonds', armaments: 'armaments', civic: 'civic', training: 'training',
+			domains: 'domains', production: 'production', seasons: 'seasons', user: 'profile', admin: 'admin',
+			login: 'auth', welcome: 'other', moderation: 'admin'
+		};
+		return map[seg] ?? 'other';
+	}
+
+	onMount(() => {
+		let last = Date.now();
+		let pending = 0;
+		let current = pageKeyFor(location.pathname);
+		let pendingHits = 1;
+		const flush = async (force = false) => {
+			const nowMs = Date.now();
+			const visible = document.visibilityState === 'visible';
+			if (visible) pending += Math.max(0, Math.round((nowMs - last) / 1000));
+			last = nowMs;
+			const hits = pendingHits;
+			if (!force && pending < 15 && hits <= 0) return;
+			const seconds = Math.min(120, pending);
+			if (seconds <= 0 && hits <= 0) return;
+			pending -= seconds;
+			pendingHits = 0;
+			try {
+				await fetch('/api/telemetry/activity', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					keepalive: true,
+					body: JSON.stringify({ pageKey: current, seconds, hits })
+				});
+			} catch {
+				pending += seconds; // retry later
+				pendingHits += hits;
+			}
+		};
+		const tick = () => { void flush(false); };
+		const onVis = () => { if (document.visibilityState !== 'visible') void flush(true); else last = Date.now(); };
+		const interval = setInterval(tick, 15000);
+		document.addEventListener('visibilitychange', onVis);
+		window.addEventListener('beforeunload', () => { void flush(true); });
+		const unsub = afterNavigate(({ to }) => {
+			void flush(true);
+			current = pageKeyFor(to?.url.pathname ?? location.pathname);
+			pendingHits += 1;
+			last = Date.now();
+		});
+		return () => {
+			clearInterval(interval);
+			document.removeEventListener('visibilitychange', onVis);
+			unsub();
+			void flush(true);
+		};
+	});
 </script>
 
 {#if navigating.to}
