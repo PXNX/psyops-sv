@@ -151,7 +151,13 @@
 								{#each nodes.slice(i + 1) as m (m.id)}
 									{@const health = Math.min(n.factor, m.factor)}
 									{@const sea = n.routes.seaCapacity > 0 && m.routes.seaCapacity > 0}
-									<line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke={sea ? '#38bdf8' : '#34d399'} stroke-opacity={0.08 + health * 0.18} stroke-width={0.35 + health * 0.7} />
+									{@const recommended = data.recommendation && ((n.id === data.recommendation.originRegionId && m.id === data.recommendation.targetRegionId) || (m.id === data.recommendation.originRegionId && n.id === data.recommendation.targetRegionId))}
+									<line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke={recommended ? '#fbbf24' : sea ? '#38bdf8' : '#34d399'} stroke-opacity={recommended ? 0.55 : 0.08 + health * 0.18} stroke-width={recommended ? 1.2 : 0.35 + health * 0.7} stroke-dasharray={recommended ? '1.5 1' : undefined} />
+									{#if recommended}
+										<circle r="1" fill="#fde68a" filter="url(#glow)">
+											<animateMotion dur="1.8s" repeatCount="indefinite" path={`M ${data.recommendation.originRegionId === n.id ? n.x : m.x} ${data.recommendation.originRegionId === n.id ? n.y : m.y} L ${data.recommendation.targetRegionId === n.id ? n.x : m.x} ${data.recommendation.targetRegionId === n.id ? n.y : m.y}`} />
+										</circle>
+									{/if}
 									<circle r={0.7 + health * 0.5} fill={sea ? '#7dd3fc' : '#6ee7b7'} filter="url(#glow)">
 										<animateMotion dur="{Math.max(2.5, 7 - health * 4)}s" repeatCount="indefinite" path={`M ${n.x} ${n.y} L ${m.x} ${m.y}`} />
 									</circle>
