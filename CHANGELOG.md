@@ -7,6 +7,12 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-05.3]
+
+### Added
+
+- feat(supply): add convoy performance stats, vulnerable-region logistics warnings, and one-click dispatch recommendations
+
 ## [2026-12-05.2]
 
 ### Added
