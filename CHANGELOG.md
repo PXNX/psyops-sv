@@ -7,6 +7,14 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-05.2]
+
+### Added
+
+- feat(supply): add convoy ETA/progress tracker, dispatch preview, cargo presets and weakest-target shortcut
+- feat(supply): add emergency rationing action for immediate local supply boosts
+- feat(supply): add animated logistics flow map with health-driven route pulses
+
 ## [2026-12-05.1]
 
 ### Fixed
