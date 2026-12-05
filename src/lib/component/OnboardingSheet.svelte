@@ -11,6 +11,22 @@
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import { buttonClass } from "#lib/component/ui/styles.js";
+	import EmojiWrench from "~icons/fluent-emoji/hammer-and-wrench";
+	import EmojiHelmet from "~icons/fluent-emoji/military-helmet";
+	import EmojiScroll from "~icons/fluent-emoji/scroll";
+	import EmojiHouse from "~icons/fluent-emoji/house";
+	import EmojiNewspaper from "~icons/fluent-emoji/newspaper";
+	import EmojiWorldMap from "~icons/fluent-emoji/world-map";
+	import EmojiSpeech from "~icons/fluent-emoji/speech-balloon";
+	import EmojiClassical from "~icons/fluent-emoji/classical-building";
+	import EmojiMoneyBag from "~icons/fluent-emoji/money-bag";
+	import EmojiFactory from "~icons/fluent-emoji/factory";
+	import EmojiStore from "~icons/fluent-emoji/convenience-store";
+	import EmojiCrossedSwords from "~icons/fluent-emoji/crossed-swords";
+	import EmojiShield from "~icons/fluent-emoji/shield";
+	import EmojiDagger from "~icons/fluent-emoji/dagger";
+	import FluentCheckmark12Filled from "~icons/fluent/checkmark-12-filled";
+	import FluentCircle12Regular from "~icons/fluent/circle-12-regular";
 
 	interface Props {
 		onboardingStep: number;
@@ -232,7 +248,7 @@
 				<div
 					class="size-10 rounded-sm bg-friendly-bg/18 border border-friendly/30 flex items-center justify-center shrink-0"
 				>
-					<span class="text-lg">{step === 4 ? "🔧" : "🪖"}</span>
+					<span class="inline-flex">{#if step === 4}<EmojiWrench class="size-5" />{:else}<EmojiHelmet class="size-5" />{/if}</span>
 				</div>
 				<div class="flex-1 min-w-0">
 					<p class="text-sm font-semibold text-fg">
@@ -322,7 +338,7 @@
 						<div class="text-center space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
 							<div class="flex justify-center">
 								<div class="size-16 rounded-sm bg-primary/12 border border-primary/35 flex items-center justify-center animate-float">
-									<span class="text-3xl">📜</span>
+									<EmojiScroll class="size-8 mx-auto" />
 								</div>
 							</div>
 							<div>
@@ -463,7 +479,7 @@
 						<!-- ── Dashboard tour ── -->
 						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
 							<div class="text-center space-y-3">
-								<span class="text-3xl">🏠</span>
+								<EmojiHouse class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Your Command Center</h2>
 								<p class="text-sm text-fg-soft leading-relaxed">
 									This is your dashboard — broadcasts from your state, quick actions, and an overview of your journey
@@ -473,19 +489,19 @@
 
 							<div class="grid grid-cols-2 gap-2">
 								<div class="panel-muted rounded-sm p-3 text-center">
-									<span class="text-lg">📰</span>
+									<EmojiNewspaper class="size-5" />
 									<p class="text-xs text-fg-muted mt-1">Read news &amp; posts</p>
 								</div>
 								<div class="panel-muted rounded-sm p-3 text-center">
-									<span class="text-lg">🗺️</span>
+									<EmojiWorldMap class="size-5" />
 									<p class="text-xs text-fg-muted mt-1">Explore the map</p>
 								</div>
 								<div class="panel-muted rounded-sm p-3 text-center">
-									<span class="text-lg">💬</span>
+									<EmojiSpeech class="size-5" />
 									<p class="text-xs text-fg-muted mt-1">Chat with players</p>
 								</div>
 								<div class="panel-muted rounded-sm p-3 text-center">
-									<span class="text-lg">🏛️</span>
+									<EmojiClassical class="size-5" />
 									<p class="text-xs text-fg-muted mt-1">Join a party</p>
 								</div>
 							</div>
@@ -505,7 +521,7 @@
 						<!-- ── Production explanation ── -->
 						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
 							<div class="text-center space-y-3">
-								<span class="text-3xl">🔧</span>
+								<EmojiWrench class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Production</h2>
 								<p class="text-sm text-fg-soft leading-relaxed">
 									This is where you earn money and produce goods. Work at a factory to collect wages, buy resources on
@@ -515,21 +531,21 @@
 
 							<div class="space-y-2">
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">💰</span>
+									<EmojiMoneyBag class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Work for Wages</p>
 										<p class="text-xs text-fg-muted">Find a factory job and complete shifts</p>
 									</div>
 								</div>
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">🏭</span>
+									<EmojiFactory class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Produce Goods</p>
 										<p class="text-xs text-fg-muted">Craft weapons from raw materials</p>
 									</div>
 								</div>
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">🏪</span>
+									<EmojiStore class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Trade on the Market</p>
 										<p class="text-xs text-fg-muted">Buy and sell resources &amp; products</p>
@@ -541,7 +557,7 @@
 								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first shift</p>
 								{#each [["Factory job", progress?.hasJob], ["Clocked in", progress?.hasShift], ["Production queued", progress?.hasProduction]] as [label, done] (label)}
 									<div class="flex items-center gap-2 text-xs">
-										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{done ? "✓" : "○"}</span>
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular class="size-4" />{/if}</span>
 										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
 									</div>
 								{/each}
@@ -586,7 +602,7 @@
 						<!-- ── Training explanation ── -->
 						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
 							<div class="text-center space-y-3">
-								<span class="text-3xl">🪖</span>
+								<EmojiHelmet class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Military Training</h2>
 								<p class="text-sm text-fg-soft leading-relaxed">
 									Build your army here. Train infantry, armor, artillery, and more. Your units are essential for
@@ -596,21 +612,21 @@
 
 							<div class="space-y-2">
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">⚔️</span>
+									<EmojiCrossedSwords class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Train Units</p>
 										<p class="text-xs text-fg-muted">Select a unit type and begin training</p>
 									</div>
 								</div>
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">🛡️</span>
+									<EmojiShield class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Manage Your Army</p>
 										<p class="text-xs text-fg-muted">Monitor organization, strength, and supply</p>
 									</div>
 								</div>
 								<div class="flex items-center gap-3 panel-muted rounded-sm p-3">
-									<span class="text-lg">🗡️</span>
+									<EmojiDagger class="size-5" />
 									<div>
 										<p class="text-sm font-medium text-fg">Join Battles</p>
 										<p class="text-xs text-fg-muted">Deploy units in wars to fight for your state</p>
@@ -622,7 +638,7 @@
 								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first formation</p>
 								{#each [["Unit in training", progress?.hasUnit], ["First dispatch written", progress?.hasArticle]] as [label, done] (label)}
 									<div class="flex items-center gap-2 text-xs">
-										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{done ? "✓" : "○"}</span>
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular class="size-4" />{/if}</span>
 										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
 									</div>
 								{/each}

@@ -1,6 +1,7 @@
 <!-- A floating aide-de-camp: a short briefing on what needs attention and a
      "while you were away" digest from the shared activity log. -->
 <script lang="ts">
+	import EmojiHelmet from "~icons/fluent-emoji/military-helmet";
 	import { fly, fade } from "svelte/transition";
 	import FluentChatSparkle20Filled from "~icons/fluent/chat-sparkle-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
@@ -136,7 +137,7 @@
 		<div class="aide-panel panel rounded-sm" transition:fly={{ y: 12, duration: 200 }}>
 			<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-line/15">
 				<div class="flex items-center gap-2">
-					<span class="text-lg" aria-hidden="true">🪖</span>
+					<EmojiHelmet class="size-5" />
 					<h2 class="text-sm font-semibold text-fg">Aide-de-camp</h2>
 				</div>
 				<button

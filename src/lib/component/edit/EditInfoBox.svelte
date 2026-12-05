@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmojiLightBulb from "~icons/fluent-emoji/light-bulb";
 	interface Props {
 		editCost?: number;
 		cooldownHours?: number;
@@ -23,7 +24,7 @@
 {#if displayMessage}
 	<div class="bg-friendly-bg/18 border border-friendly/30 rounded-sm p-4">
 		<p class="text-sm text-friendly-fg">
-			💡 <strong>Note:</strong>
+			<EmojiLightBulb class="size-5 shrink-0" /> <strong>Note:</strong>
 			{displayMessage}
 		</p>
 	</div>

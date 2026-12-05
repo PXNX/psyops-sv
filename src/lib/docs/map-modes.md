@@ -28,7 +28,7 @@ view of the same world.
   shoreline and the hex grid — there are no hex outlines inside it. The hex
   map starts at the EEZ's dashed seaward edge and covers the rest of the sea,
   clipped so no hexes sit on land.
-- Ports (⚓), ships and minefields (✳) sit on their hexes.
+- Ports (anchor icon), ships and minefields (mine icon) sit on their hexes.
 - Clicking a hex opens a panel with coordinates, EEZ owner, port, ships and
   mines, plus a link to the navy console.
 
@@ -84,7 +84,7 @@ bookmarked; if that day has no snapshot, the nearest saved one is shown.
   hexes, about 7° per cell — large enough to pick out individual cells on the
   1400×600 map. The grid lives in the map's own coordinates; `HEX_SIZE = 54` is
   only the radius used by the standalone console helpers. Each cell carries a
-  sea state: ❄ icy at high latitude, ≋ stormy on a rolling six-hour roll.
+  sea state: icy at high latitude, stormy on a rolling six-hour roll.
 - EEZ (`EEZ`): `radiusHexes = 2`. A coastal region's claim is grown from the
   **sampled outline of its actual shoreline**, not from its centroid: the
   nearest coastline owns each water hex. Those two rings form the EEZ band —

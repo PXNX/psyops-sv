@@ -6,6 +6,7 @@
      maths the server resolves with (strike.config.ts), on what your side
      knows; the truth (e.g. unseen air defence) may differ. -->
 <script lang="ts">
+	import EmojiBalance from "~icons/fluent-emoji/balance-scale";
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import { tick } from "svelte";
@@ -383,7 +384,7 @@
 					{#if result.violations.length}
 						<div class="flex flex-wrap gap-1">
 							{#each result.violations as v (v.kind)}
-								<Badge tone="red" size="xs">⚖ {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind} +{v.points}</Badge>
+								<Badge tone="red" size="xs"><EmojiBalance class="size-4 inline-block" /> {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind} +{v.points}</Badge>
 							{/each}
 						</div>
 					{/if}

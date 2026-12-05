@@ -1,5 +1,6 @@
 <!-- Compact commander card: portrait, level, wounds and trait tooltips. -->
 <script lang="ts">
+	import Sparkles from "~icons/fluent-emoji/sparkles";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import {
 		COMMANDER_SYNERGIES,
@@ -43,7 +44,7 @@
 				<span class="trait" title={trait.description}>{trait.label}</span>
 			{/each}
 			{#each synergies as synergy (synergy.id)}
-				<span class="synergy" title="Trait synergy: {synergy.needs.join(' + ')}">{synergy.label} ✦</span>
+				<span class="synergy" title="Trait synergy: {synergy.needs.join(' + ')}">{synergy.label} <Sparkles class="size-3 inline-block align-[-1px]" /></span>
 			{/each}
 		</div>
 		<div class="mt-1 flex items-center gap-1 text-[10px] text-fg-muted">

@@ -2,6 +2,8 @@
 <!-- A state's or bloc's war record: one row per war with the opponent,
      dates, battles fought and a WON / LOST / DRAW stamp. -->
 <script lang="ts">
+	import EmojiCrossedSwords from "~icons/fluent-emoji/crossed-swords";
+	import EmojiShield from "~icons/fluent-emoji/shield";
 	import { formatDate } from "#lib/utils/formatting.js";
 
 	interface War {
@@ -37,7 +39,7 @@
 					class="panel-interactive rounded-sm p-3 flex items-center gap-3"
 					style="--rise-delay: {Math.min(i, 8) * 40}ms"
 				>
-					<span class="text-xl shrink-0" aria-hidden="true">{war.side === "attacker" ? "⚔️" : "🛡️"}</span>
+					<span class="shrink-0" aria-hidden="true">{#if war.side === "attacker"}<EmojiCrossedSwords class="size-6" />{:else}<EmojiShield class="size-6" />{/if}</span>
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-semibold text-fg truncate">
 							{war.side === "attacker" ? "Against" : "Defending against"}
