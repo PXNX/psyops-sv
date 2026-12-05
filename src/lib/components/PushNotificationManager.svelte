@@ -202,7 +202,7 @@
 
 <div class="flex items-center justify-between gap-3 py-2.5">
 	<div class="flex items-center gap-3">
-		<span class="text-lg">📲</span>
+		<span class="text-lg"></span>
 		<div>
 			<p class="text-sm font-medium text-fg-soft">Push Notifications</p>
 			<p class="text-xs text-fg-muted">

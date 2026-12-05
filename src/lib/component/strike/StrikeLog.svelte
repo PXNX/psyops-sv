@@ -3,6 +3,7 @@
      which weapon, the outcome, damage, civilian casualties and any IHL
      violation it was recorded as. Used on region, battle and war pages. -->
 <script lang="ts">
+	import EmojiBalance from "~icons/fluent-emoji/balance-scale";
 	import type { StrikeLogEntry } from "#lib/server/services/military/strike.js";
 	import { Badge } from "#lib/component/ui/index.js";
 	import {
@@ -93,7 +94,7 @@
 					<div class="mt-1 flex flex-wrap gap-1">
 						{#each e.violations as v (v.kind)}
 							<Badge tone={v.severity >= 3 ? "red" : v.severity === 2 ? "orange" : "amber"} size="xs">
-								⚖ {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind}
+								<EmojiBalance class="size-4 inline-block" /> {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind}
 							</Badge>
 						{/each}
 					</div>

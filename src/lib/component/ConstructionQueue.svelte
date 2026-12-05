@@ -1,6 +1,7 @@
 <!-- src/lib/component/ConstructionQueue.svelte -->
 <!-- Buildings under construction across regions, each with live progress. -->
 <script lang="ts">
+	import EmojiConstruction from "~icons/fluent-emoji/construction";
 	import { BUILDING_TEMPLATES, isBuildingType } from "#lib/config/index.js";
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
 	import ConstructionProgress from "./ConstructionProgress.svelte";
@@ -29,7 +30,7 @@
 					class="size-11 shrink-0 rounded-sm bg-primary/12 border border-primary/35 flex items-center justify-center text-2xl"
 					aria-hidden="true"
 				>
-					{template?.icon ?? "🏗️"}
+					{#if template?.icon}{template.icon}{:else}<EmojiConstruction class="size-6" />{/if}
 				</div>
 				<div class="min-w-0 flex-1">
 					<p class="font-bold text-fg truncate">{template?.name ?? item.name}</p>

@@ -27,7 +27,7 @@
 
 			<div class="panel-muted rounded-sm p-6 mb-6 space-y-4">
 				<div class="flex gap-3">
-					<span class="text-2xl">1️⃣</span>
+					<Key1 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Insults</h3>
 						<p class="text-sm text-fg-soft">Do not insult or harass other members.</p>
@@ -35,7 +35,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<span class="text-2xl">2️⃣</span>
+					<Key2 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Spam</h3>
 						<p class="text-sm text-fg-soft">Do not send more than three consecutive messages or forwarded albums.</p>
@@ -43,7 +43,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<span class="text-2xl">3️⃣</span>
+					<Key3 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Pornographic Content</h3>
 						<p class="text-sm text-fg-soft">Pornographic or sexually explicit content is strictly prohibited.</p>
@@ -51,7 +51,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<span class="text-2xl">4️⃣</span>
+					<Key4 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Hate Speech or Illegal Symbols</h3>
 						<p class="text-sm text-fg-soft">
@@ -61,7 +61,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<span class="text-2xl">5️⃣</span>
+					<Key5 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Graphic Violence</h3>
 						<p class="text-sm text-fg-soft">Do not share images of corpses or severely injured persons.</p>
@@ -69,7 +69,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<span class="text-2xl">6️⃣</span>
+					<Key6 class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Privacy Violations</h3>
 						<p class="text-sm text-fg-soft">Do not share private content of other persons without consent.</p>
@@ -78,7 +78,7 @@
 			</div>
 
 			<div class="bg-primary/12 rounded-sm border border-primary/35 p-4 mb-6">
-				<p class="text-sm text-primary-fg font-semibold mb-2">⚠️ Warning System</p>
+				<p class="text-sm text-primary-fg font-semibold mb-2 flex items-center gap-2"><FluentEmojiWarning class="size-4" /> Warning System</p>
 				<p class="text-sm text-fg-soft">
 					If an admin identifies a rule violation, it will be penalized with a warning depending on severity. After
 					three warnings, the next violation will result in a restriction or ban from the chat.

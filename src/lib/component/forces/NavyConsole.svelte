@@ -3,6 +3,7 @@
      below) to inspect it, then move ships, refuel, load cargo, queue hulls and
      repairs at docks, and lay minefields. -->
 <script lang="ts">
+	import EmojiAnchor from "~icons/fluent-emoji/anchor";
 	import { enhance, type SubmitFunction } from "$app/forms";
 	import { page } from "$app/state";
 	import type { FleetPageData } from "#lib/types/fleet-page.js";
@@ -333,7 +334,7 @@
 					{#if selectedPort}
 						{@const blocked = data.blockedPorts[selectedPort.id]}
 						<div class="mt-2 space-y-1 text-xs text-fg-muted">
-							<div class="font-medium text-fg">⚓ {selectedPort.name}</div>
+							<div class="font-medium text-fg flex items-center gap-1.5"><EmojiAnchor class="size-4" /> {selectedPort.name}</div>
 							<div>Fuel: {selectedPort.fuelStock} · Level {selectedPort.level}</div>
 							<div>
 								Cargo: {Object.entries(selectedPort.stock ?? {})

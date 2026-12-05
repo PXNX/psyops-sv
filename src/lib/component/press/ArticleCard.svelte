@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+	import EmojiPage from "~icons/fluent-emoji/page-facing-up";
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
 	import FluentHeart20Regular from "~icons/fluent/heart-20-regular";
 	import FluentChat20Regular from "~icons/fluent/chat-20-regular";
@@ -63,7 +64,7 @@
 			<div class="flex items-center gap-2 min-w-0 text-[11px] text-fg-muted">
 				{#if article.flavour}
 					<span class="relative z-10 shrink-0 rounded-sm border border-primary/25 bg-primary/8 px-1.5 py-0.5 text-primary-fg">
-						{POST_FLAVOURS[article.flavour as PostFlavourId]?.emoji ?? "📄"}
+						{POST_FLAVOURS[article.flavour as PostFlavourId]?.emoji ?? ""}
 						{POST_FLAVOURS[article.flavour as PostFlavourId]?.label ?? "Dispatch"}
 					</span>
 				{/if}

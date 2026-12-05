@@ -5,6 +5,8 @@
      same config the server charges with, so new required materials (extra
      recipe inputs, tools, …) appear automatically. -->
 <script lang="ts">
+	import FluentCheckmark12Filled from "~icons/fluent/checkmark-12-filled";
+	import FluentDismiss12Filled from "~icons/fluent/dismiss-12-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-24-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
@@ -174,9 +176,9 @@
 								/ {req.kind === "money" ? "$" : ""}{req.needed.toLocaleString()}{req.unit ? ` ${req.unit}` : ""}
 							</span>
 							{#if req.hasEnough}
-								<span class="text-positive ml-1" aria-label="enough">✓</span>
+								<span class="text-positive ml-1 inline-flex align-middle" aria-label="enough"><FluentCheckmark12Filled class="size-3.5" /></span>
 							{:else}
-								<span class="text-error ml-1" aria-label="not enough">✗</span>
+								<span class="text-error ml-1 inline-flex align-middle" aria-label="not enough"><FluentDismiss12Filled class="size-3.5" /></span>
 							{/if}
 						</span>
 					{:else}
