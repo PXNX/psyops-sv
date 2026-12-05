@@ -19,7 +19,7 @@ Environment=CONTAINER=true
 Environment=RUST_LOG=info
 Environment=PROFILE_PHOTO=/app/bot/res/profile.png
 
-Exec=/bin/sh -c "apt-get update -qq && apt-get install -y -qq pkg-config ca-certificates >/dev/null && cargo build --release --locked && exec ./target/release/psyops-bot-rs"
+Exec=/bin/sh -c "apt-get update -qq && apt-get install -y -qq pkg-config ca-certificates libssl-dev libssl-dev >/dev/null && cargo build --release --locked && exec ./target/release/psyops-bot-rs"
 
 [Service]
 Restart=always

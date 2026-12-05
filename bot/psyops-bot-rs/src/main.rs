@@ -7,7 +7,7 @@ use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde_json::{json, Value};
 use tokio_postgres::NoTls;
-use tokio_postgres_rustls::MakeRustlsConnect;
+use postgres_native_tls::MakeTlsConnector;
 
 #[derive(Clone, Debug)]
 struct Plan { id: &'static str, label: &'static str, days: i32, stars: i64, ton: f64 }
@@ -70,17 +70,15 @@ struct Bot { cfg: Config, api: String, http: reqwest::Client, db: tokio_postgres
 fn db_needs_ssl(url: &str) -> bool {
     if env_bool("GAME_DB_SSL", false) { return true; }
     let lower = url.to_lowercase();
-    lower.contains("sslmode=require") || lower.contains("sslmode=verify-ca") || lower.contains("sslmode=verify-full")
+    lower.contains("sslmode=require") || lower.contains("sslmode=verify-ca") || lower.contains("sslmode=verify-full") || lower.contains("sslmode=prefer")
 }
 
 impl Bot {
     async fn new(cfg: Config) -> Result<Arc<Self>> {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(40)).connect_timeout(Duration::from_secs(10)).build()?;
         let db = if db_needs_ssl(&cfg.game_database_url) {
-            let mut root_store = rustls::RootCertStore::empty();
-            root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-            let tls_config = rustls::ClientConfig::builder().with_root_certificates(root_store).with_no_client_auth();
-            let tls = MakeRustlsConnect::new(tls_config);
+            let connector = native_tls::TlsConnector::builder().build().context("build tls connector")?;
+            let tls = MakeTlsConnector::new(connector);
             let (db, connection) = tokio_postgres::connect(&cfg.game_database_url, tls).await.context("connect GAME_DATABASE_URL")?;
             tokio::spawn(async move { if let Err(e) = connection.await { tracing::error!(error = %e, "postgres connection error"); } });
             db
