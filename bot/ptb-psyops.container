@@ -1,27 +1,29 @@
 [Unit]
-Description="ptb-psyops (Auth & Premium Purchases)"
-After=local-fs.target
+Description="ptb-psyops (Auth & Premium Purchases, Rust)"
+After=local-fs.target network-online.target
+Wants=network-online.target
 
 [Container]
-# No custom image: the bot is plain python-telegram-bot, installed from
-# bot/bot/requirements.txt at start (same pattern as the other in-repo bots).
-Image=docker.io/library/python:3.13-slim
+# Build and run the Rust bot from the mounted checkout (same pattern as other in-repo Rust bots).
+Image=docker.io/library/rust:1-slim
 AutoUpdate=registry
 ContainerName=ptb-psyops
 LogDriver=journald
-WorkingDir=/app
-Volume=%h/projects/psyops-sv/bot/bot:/app:Z
+WorkingDir=/app/bot/psyops-bot-rs
+Volume=%h/projects/psyops-sv:/app:ro,Z
+Volume=psyops-bot-rs-target:/app/bot/psyops-bot-rs/target:Z
 
 # TELEGRAM, GAME_DATABASE_URL, APP_URL (see bot/.env.example)
 EnvironmentFile=%h/projects/psyops-sv/bot/.env
 Environment=CONTAINER=true
-Environment=PYTHONDONTWRITEBYTECODE=1
-Environment=PYTHONUNBUFFERED=1
+Environment=RUST_LOG=info
+Environment=PROFILE_PHOTO=/app/bot/res/profile.png
 
-Exec=sh -c "pip install --no-cache-dir -r requirements.txt && python -u main.py"
+Exec=/bin/sh -c "apt-get update -qq && apt-get install -y -qq pkg-config ca-certificates >/dev/null && cargo build --release --locked && exec ./target/release/psyops-bot-rs"
 
 [Service]
 Restart=always
+RestartSec=10
 
 [Install]
 WantedBy=default.target

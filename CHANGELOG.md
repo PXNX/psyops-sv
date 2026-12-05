@@ -7,6 +7,16 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-05.0]
+
+### Changed
+
+- refactor(bot): replace the Python Telegram bot with a Rust bot (tokio/reqwest/tokio-postgres) keeping login, premium, Stars/TON, telemetry and admin profile commands
+
+### Added
+
+- test(bot): port core bot payload/plan/DTG/admin parsing tests to Rust
+
 ## [2026-12-04.5]
 
 ### Added

@@ -1,11 +1,11 @@
 services:
   bot:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: ptb-psyops
     restart: unless-stopped
     env_file:
-      - .env # .env is only read with "compose up"
-    volumes:
-      - ./bot:/app/bot
+      - .env
     environment:
       CONTAINER: "true"
