@@ -84,6 +84,11 @@
 			You need a state leadership/logistics role to view state supply operations.
 		</div>
 	{:else}
+		{#if data.summary.vulnerable > 0}
+			<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100 animate-rise-in">
+				<span class="font-semibold">Logistics warning:</span> {data.summary.vulnerable} region{data.summary.vulnerable === 1 ? '' : 's'} below 75% supply. Convoys, emergency rationing, or repairs can prevent frontline and factory slowdowns.
+			</div>
+		{/if}
 		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 rise-stagger">
 			<div
 				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
@@ -290,6 +295,23 @@
 			</section>
 
 			<div class="flex flex-col gap-4">
+				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
+					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Convoy performance</h2>
+					<div class="grid grid-cols-2 gap-2 text-sm">
+						<div class="rounded-lg bg-zinc-900/60 p-2"><div class="text-[11px] text-zinc-500">Delivered</div><div class="text-emerald-400 font-semibold">{data.summary.delivered}</div></div>
+						<div class="rounded-lg bg-zinc-900/60 p-2"><div class="text-[11px] text-zinc-500">Intercepted/Lost</div><div class="text-amber-300 font-semibold">{data.summary.intercepted + data.summary.lost}</div></div>
+						<div class="rounded-lg bg-zinc-900/60 p-2"><div class="text-[11px] text-zinc-500">Cargo delivered</div><div class="text-zinc-100 font-semibold">{data.summary.deliveredCargo}</div></div>
+						<div class="rounded-lg bg-zinc-900/60 p-2"><div class="text-[11px] text-zinc-500">Success rate</div><div class="text-sky-300 font-semibold">{Math.round(data.summary.successRate * 100)}%</div></div>
+					</div>
+								{#if data.recommendation}
+						<div class="mt-3 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs">
+							<div class="text-sky-200 font-medium">Recommended dispatch</div>
+							<div class="mt-1 text-zinc-400">Send surplus from <span class="text-zinc-200">{data.recommendation.originName}</span> to <span class="text-zinc-200">{data.recommendation.targetName}</span> ({Math.round(data.recommendation.targetFactor * 100)}% supply).</div>
+							<button type="button" class="mt-2 rounded-md border border-sky-500/30 px-2 py-1 text-sky-200 hover:bg-sky-500/10 transition" onclick={() => { const rec = data.recommendation; if (!rec) return; originRegionId = rec.originRegionId; targetRegionId = rec.targetRegionId; cargo = Math.max(50, Math.min(200, Math.floor(rec.originSpare || 100))); }}>Apply suggestion</button>
+						</div>
+					{/if}
+				</section>
+
 				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 					<div class="mb-3 flex items-center justify-between gap-2">
 						<h2 class="text-sm font-semibold tracking-widest text-zinc-300 uppercase">Dispatch convoy</h2>
