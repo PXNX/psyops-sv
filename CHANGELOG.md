@@ -7,6 +7,12 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-05.1]
+
+### Fixed
+
+- fix(bot): support TLS Postgres connections for the Rust Telegram bot
+
 ## [2026-12-05.0]
 
 ### Changed
