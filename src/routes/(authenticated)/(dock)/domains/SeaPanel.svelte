@@ -6,9 +6,9 @@
 	import FluentWarning20Regular from "~icons/fluent/warning-20-regular";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
-	import { NAVAL_OPS, NAVAL_OP_KINDS, type NavalOpKind } from "#lib/config/index.js";
+	import { NAVAL_OPS, NAVAL_OP_KINDS, blockadeEffects, type NavalOpKind } from "#lib/config/index.js";
 	import OptionPills from "./OptionPills.svelte";
-	import { humanize, outcomeTone, submitOrder, type Planner, type StateOption } from "./shared";
+	import { hoursLeft, humanize, money, outcomeTone, submitOrder, type Planner, type StateOption } from "./shared";
 
 	let { p, targets }: { p: Planner; targets: StateOption[] } = $props();
 
@@ -17,6 +17,21 @@
 	let region = $state("");
 	const spec = $derived(NAVAL_OPS[kind]);
 	const ready = $derived(spec.needsCoast ? !!region : !!targetState);
+
+	// The server applies the strongest blockade, not the sum, so the headline
+	// impact comes from the worst one.
+	const blockadeImpact = $derived.by(() => {
+		if (!p.blockades.length) return null;
+		const strength = Math.max(...p.blockades.map((b) => b.strength)) / 100;
+		const fx = blockadeEffects(strength);
+		return {
+			strength,
+			trade: Math.round((1 - fx.tradeFactor) * 100),
+			energy: Math.round((1 - fx.energyFactor) * 100),
+			smuggling: Math.round((fx.smugglingFactor - 1) * 100),
+			costPerHour: fx.costPerHour
+		};
+	});
 
 	// The fleet as "3 Frigate · 1 Submarine" rather than every hull by name.
 	const fleetByType = $derived(
@@ -49,11 +64,35 @@
 			</p>
 		</div>
 
-		{#if p.blockades.length}
-			<p class="flex items-center gap-2 py-3 text-xs text-warning">
-				<FluentWarning20Regular class="size-4 shrink-0" />
-				Blockaded by {p.blockades.map((b) => b.blockader).join(", ")} — trade and energy imports are cut.
-			</p>
+		{#if p.blockades.length && blockadeImpact}
+			<div class="space-y-2 py-3">
+				<p class="flex items-center gap-2 text-xs text-warning">
+					<FluentWarning20Regular class="size-4 shrink-0" />
+					Blockaded by {p.blockades.map((b) => b.blockader).join(", ")} — trade and energy imports are cut.
+				</p>
+				<div class="flex flex-wrap gap-1.5 text-[11px]">
+					<Badge tone="amber" size="xs">Trade −{blockadeImpact.trade}%</Badge>
+					<Badge tone="amber" size="xs">Energy −{blockadeImpact.energy}%</Badge>
+					<Badge tone="amber" size="xs">Smuggling interdiction +{blockadeImpact.smuggling}%</Badge>
+					<Badge tone="amber" size="xs">−{money(blockadeImpact.costPerHour)}/h</Badge>
+				</div>
+				<ul class="space-y-1.5">
+					{#each p.blockades as b (b.id)}
+						<li class="flex items-center gap-3 rounded-sm border border-warning/20 bg-warning/5 px-3 py-2">
+							<span class="min-w-0 flex-1 truncate text-xs font-medium text-fg">{b.blockader}</span>
+							<div class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-surface-0">
+								<div
+									class="h-full rounded-full bg-warning transition-[width] duration-700 ease-out"
+									style:width="{Math.min(100, b.strength)}%"
+								></div>
+							</div>
+							<span class="data w-9 shrink-0 text-right text-[11px] text-warning">{b.strength}%</span>
+							<span class="w-14 shrink-0 text-right text-[10px] text-fg-muted">{hoursLeft(b.expiresAt)}h left</span>
+						</li>
+					{/each}
+				</ul>
+				<p class="text-[10px] text-fg-muted">Only the strongest blockade applies at a time.</p>
+			</div>
 		{/if}
 
 		{#if p.roles.naval}
