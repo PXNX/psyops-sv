@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@rstest/core";
 import { eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
-import { stateTreasury, states, userWallets } from "../schema";
+import { stateTreasury, states, userWallets, presidents } from "../schema";
 import { bondCoupons, stateBondOfferings, stateBonds } from "../schema-investments";
 import { INVESTMENTS_CONFIG } from "#lib/config/game/investments.config.js";
 import {
@@ -47,9 +47,13 @@ describe("state bonds", () => {
 
 	beforeAll(async () => {
 		handle = await createMockDb();
-		const [state] = await handle.db.select({ id: states.id }).from(states).limit(1);
-		stateId = state!.id;
-		// Alice is the seeded president; she opens an offering investors can buy.
+		// Alice is the seeded president; use the state she actually governs.
+		const [presidency] = await handle.db
+			.select({ stateId: presidents.stateId })
+			.from(presidents)
+			.where(eq(presidents.userId, "user-1"));
+		stateId = presidency!.stateId;
+		// She opens an offering investors can buy.
 		const offering = await createBondOffering(handle.db, {
 			authorizedBy: "user-1",
 			stateId,
@@ -73,9 +77,9 @@ describe("state bonds", () => {
 	});
 
 	it("rejects a bond below the minimum", async () => {
-		await expect(
-			buyStateBond(handle.db, { userId: "user-1", offeringId, principal: 999, now: t0 })
-		).rejects.toThrow(BondError);
+		await expect(buyStateBond(handle.db, { userId: "user-1", offeringId, principal: 999, now: t0 })).rejects.toThrow(
+			BondError
+		);
 	});
 
 	it("buys a bond, pays coupons and returns the principal at maturity", async () => {

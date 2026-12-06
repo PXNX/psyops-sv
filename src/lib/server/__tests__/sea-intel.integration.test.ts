@@ -24,7 +24,7 @@ import {
 } from "../services/military/sea-intel";
 import { airSupportOf, tickUnitFuel } from "../services/military/fleet";
 import { AirMissionError, launchAirMission, resolveAirMissions } from "../services/military/air-missions";
-import { hexKey } from "#lib/config/index.js";
+import { hexDistance, hexKey, regionHex } from "#lib/config/index.js";
 
 let handle: MockDbHandle;
 let freedonia: number;
@@ -84,9 +84,9 @@ describe("sea reconnaissance", () => {
 
 	it("enforces the per-player cooldown and feeds the fog-of-war picture", async () => {
 		await launchSeaIntel(handle.db, { userId: alice, q: 6, r: 5, sensor: "sonar", now: NOW });
-		await expect(launchSeaIntel(handle.db, { userId: alice, q: 6, r: 5, sensor: "sonar", now: NOW })).rejects.toBeInstanceOf(
-			SeaIntelError
-		);
+		await expect(
+			launchSeaIntel(handle.db, { userId: alice, q: 6, r: 5, sensor: "sonar", now: NOW })
+		).rejects.toBeInstanceOf(SeaIntelError);
 		await handle.db.update(seaIntelMissions).set({
 			completesAt: new Date(NOW.getTime() - 1),
 			status: "completed",
@@ -98,13 +98,21 @@ describe("sea reconnaissance", () => {
 	});
 
 	it("directs a bomber's strategic bombing and enforces role requirements", async () => {
+		// Squadrons fly from an airbase, so station them at one and target the
+		// nearest enemy region within reach.
+		const [home] = await handle.db.select().from(regions).where(eq(regions.stateId, freedonia)).limit(1);
+		await handle.db.update(regions).set({ airbase: 1 }).where(eq(regions.id, home!.id));
+		const baseHex = regionHex(home!);
+		const [target] = (await handle.db.select().from(regions).where(eq(regions.stateId, sylvania))).sort(
+			(a, b) => hexDistance(baseHex, regionHex(a)) - hexDistance(baseHex, regionHex(b))
+		);
 		const [bomber] = await handle.db
 			.insert(militaryUnits)
 			.values({
 				name: "Test bomber",
 				ownerId: alice,
 				stateId: freedonia,
-				regionId: 1,
+				regionId: home!.id,
 				unitType: "bomber",
 				isTraining: false,
 				health: 100,
@@ -117,19 +125,28 @@ describe("sea reconnaissance", () => {
 				name: "Test fighter",
 				ownerId: alice,
 				stateId: freedonia,
-				regionId: 1,
+				regionId: home!.id,
 				unitType: "fighterjet",
 				isTraining: false,
 				health: 100,
 				fuel: 100
 			})
 			.returning();
-		const [target] = await handle.db.select().from(regions).where(eq(regions.stateId, sylvania)).limit(1);
 		await expect(
-			launchAirMission(handle.db, { userId: alice, unitId: fighter!.id, kind: "strategic_bombing", targetRegionId: target!.id })
+			launchAirMission(handle.db, {
+				userId: alice,
+				unitId: fighter!.id,
+				kind: "strategic_bombing",
+				targetRegionId: target!.id
+			})
 		).rejects.toBeInstanceOf(AirMissionError);
 
-		await launchAirMission(handle.db, { userId: alice, unitId: bomber!.id, kind: "strategic_bombing", targetRegionId: target!.id });
+		await launchAirMission(handle.db, {
+			userId: alice,
+			unitId: bomber!.id,
+			kind: "strategic_bombing",
+			targetRegionId: target!.id
+		});
 		await handle.db.execute(sql`update air_missions set completes_at = now() - interval '1 second'`);
 		expect(await resolveAirMissions(handle.db, new Date())).toBe(1);
 		const missions = await handle.db.select().from(airMissions);

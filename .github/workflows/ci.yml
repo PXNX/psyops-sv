@@ -29,11 +29,13 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Prepare SvelteKit
+        # Generates the $app virtual module aliases the server code imports;
+        # without it a fresh checkout can't resolve them in tests.
+        run: bun x svelte-kit sync
+
       - name: Run unit and integration tests
-        # The Svelte rune store test relies on rstest's compiler transform,
-        # which does not run on GitHub runners. It passes locally in both
-        # runtimes; skip only that file in CI.
-        run: bun --bun x rstest run --exclude src/lib/ui/__tests__/toast.test.ts
+        run: bun --bun x rstest run
 
   quality:
     name: typecheck and build

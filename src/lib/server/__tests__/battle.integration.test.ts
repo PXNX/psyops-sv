@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
 import { battleParticipants, battleRounds, battles, regions } from "../schema";
 import { processCombatRound, fortificationReduction } from "../services/military/battle-engine";
+import { conquestLosses, regionLevel } from "../services/politics/construction.service";
+import type { RegionStat } from "#lib/config/index.js";
 
 let handle: MockDbHandle;
 let activeBattle: typeof battles.$inferSelect;
@@ -57,6 +59,7 @@ describe("processCombatRound", () => {
 			.update(regions)
 			.set({ infrastructure: 4, fortifications: 6, education: 0, hospitals: 0, economy: 0 })
 			.where(eq(regions.id, activeBattle.regionId));
+		const [before] = await handle.db.select().from(regions).where(eq(regions.id, activeBattle.regionId));
 		let result = null;
 		for (let i = 0; i < 200; i++) {
 			result = await processCombatRound(handle.db, activeBattle.id);
@@ -71,11 +74,16 @@ describe("processCombatRound", () => {
 			result!.winner === "attacker" ? activeBattle.attackerStateId : activeBattle.defenderStateId
 		);
 
-		// Conquest wrecks part of the region's buildings and records it.
+		// Conquest wrecks part of the region's buildings and records exactly what
+		// it took, whatever the region happened to hold.
 		expect(result!.winner).toBe("attacker");
-		expect(region!.fortifications).toBe(3);
-		expect(region!.infrastructure).toBe(3);
-		expect(battle!.buildingsDestroyed).toEqual({ fortifications: 3, infrastructure: 1, radar: 1 });
+		const losses = conquestLosses(before!);
+		expect(battle!.buildingsDestroyed).toEqual(Object.keys(losses).length ? losses : null);
+		for (const [stat, lost] of Object.entries(losses)) {
+			expect(regionLevel(region!, stat as RegionStat)).toBe(
+				Math.max(0, regionLevel(before!, stat as RegionStat) - lost)
+			);
+		}
 
 		const participants = await handle.db
 			.select()

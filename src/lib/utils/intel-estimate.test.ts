@@ -22,7 +22,8 @@ const base: IntelSignals = {
 	activeAssets: 0,
 	files: [],
 	recon: [],
-	covertOps: []
+	covertOps: [],
+	migration: []
 };
 const key = (stat: string, viewer = 1, target = 2, at = now) => ({
 	viewerStateId: viewer,

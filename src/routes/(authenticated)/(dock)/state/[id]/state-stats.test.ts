@@ -14,7 +14,8 @@ const signals = (relation: IntelSignals["relation"]): IntelSignals => ({
 	activeAssets: 0,
 	files: [],
 	recon: [],
-	covertOps: []
+	covertOps: [],
+	migration: []
 });
 // A stranger (barely any intel), a bloc partner (good intel, still short of
 // confirmed) and the state itself.
