@@ -19,6 +19,7 @@ import {
 } from "#lib/server/services/military/recon.js";
 import { imageryInputs } from "#lib/server/services/military/imagery.js";
 import { getRegionName } from "#lib/utils/formatting.js";
+import { forecastBattle } from "#lib/utils/battle-forecast.js";
 import { battleStrikeModifiers, strikeLog } from "#lib/server/services/military/strike.js";
 import {
 	PREPARATION_HOURS,
@@ -125,6 +126,19 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 	};
 
+	// After-action analysis: project the remaining fight from recent damage.
+	const attackerForces = forces("attacker");
+	const defenderForces = forces("defender");
+	const forecast = forecastBattle(
+		battle.rounds.map((r) => ({
+			number: r.roundNumber,
+			attackerDamage: r.attackerTotalDamage,
+			defenderDamage: r.defenderTotalDamage
+		})),
+		attackerForces.strength,
+		defenderForces.strength
+	);
+
 	// Units the player could still send in, from the region they'd fight from.
 	let deployable: {
 		id: number;
@@ -215,14 +229,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			id: battle.attackerState.id,
 			name: battle.attackerState.name,
 			logo: attackerLogo,
-			...forces("attacker")
+			...attackerForces
 		},
 		defender: {
 			id: battle.defenderState.id,
 			name: battle.defenderState.name,
 			logo: defenderLogo,
-			...forces("defender")
+			...defenderForces
 		},
+		forecast,
 		rounds: battle.rounds.map((r) => ({
 			number: r.roundNumber,
 			attackerDamage: r.attackerTotalDamage,
