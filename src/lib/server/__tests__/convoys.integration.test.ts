@@ -147,6 +147,43 @@ describe("supply convoys", () => {
 			})
 		).rejects.toThrow(ConvoyError);
 	});
+
+	it("heavy escort lowers interception risk and costs more", async () => {
+		await handle.db.insert(navalBlockades).values({
+			blockaderStateId: (await handle.db.select({ id: states.id }).from(states).where(eq(states.id, freedonia)))[0]!.id,
+			targetStateId: freedonia,
+			strength: 100,
+			startsAt: new Date(T.getTime() - HOUR),
+			expiresAt: new Date(T.getTime() + 10 * HOUR)
+		});
+		const base = await launchSupplyConvoy(handle.db, {
+			stateId: freedonia,
+			orderedBy: "user-1",
+			originRegionId: origin,
+			targetRegionId: target,
+			cargo: 100,
+			escort: "none",
+			rng: draws(0.99, 0.5),
+			now: new Date(T.getTime() + 3 * HOUR)
+		});
+		const heavy = await launchSupplyConvoy(handle.db, {
+			stateId: freedonia,
+			orderedBy: "user-1",
+			originRegionId: origin,
+			targetRegionId: target,
+			cargo: 100,
+			escort: "heavy",
+			rng: draws(0.99, 0.5),
+			now: new Date(T.getTime() + 3 * HOUR)
+		});
+		expect(heavy.outcome).toBe("delivered");
+		expect(heavy.escort).toBe("heavy");
+		expect(heavy.interceptionChance).toBeLessThan(base.interceptionChance);
+		expect(heavy.cost).toBeGreaterThan(base.cost);
+		const ledger = await convoyLedger(handle.db, freedonia);
+		expect(ledger[0]!.escortPoints).toBeGreaterThan(ledger[1]!.escortPoints);
+		await handle.db.delete(navalBlockades);
+	});
 });
 
 describe("infrastructure repair", () => {
