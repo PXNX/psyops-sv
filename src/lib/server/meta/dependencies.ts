@@ -65,17 +65,28 @@ function normalizeAuthor(author: any): string | null {
 
 function normalizeUrl(pkg: any): string | null {
 	if (!pkg) return null;
-	if (typeof pkg.homepage === "string" && pkg.homepage) return pkg.homepage;
 	const repo = pkg.repository;
-	let url: string | null = null;
-	if (typeof repo === "string") url = repo;
-	else if (repo && typeof repo === "object" && typeof repo.url === "string") url = repo.url;
-	if (!url) return null;
-	return url
+	let raw: string | null = null;
+	if (typeof pkg.homepage === "string" && pkg.homepage) raw = pkg.homepage;
+	else if (typeof repo === "string") raw = repo;
+	else if (repo && typeof repo === "object" && typeof repo.url === "string") raw = repo.url;
+	if (!raw) return null;
+
+	let url = raw
+		.trim()
 		.replace(/^git\+/, "")
 		.replace(/^git:\/\//, "https://")
-		.replace(/\.git$/, "")
-		.replace(/^git@github\.com:/, "https://github.com/");
+		.replace(/^ssh:\/\/git@([^/]+)\//, "https://$1/")
+		.replace(/^git@([^:]+):/, "https://$1/")
+		.replace(/\.git$/, "");
+
+	// Shorthand forms like "github:owner/repo" or just "owner/repo".
+	const shorthand = url.match(/^(?:(github|gitlab|bitbucket):)?([\w.-]+)\/([\w.-]+)$/);
+	if (shorthand) url = `https://${shorthand[1] ?? "github"}.com/${shorthand[2]}/${shorthand[3]}`;
+
+	// Anything that is not an absolute http(s) URL would render as a relative
+	// link (and break prerendering of the licenses page), so drop it.
+	return /^https?:\/\//i.test(url) ? url : null;
 }
 
 let cached: DependencyData | null = null;
