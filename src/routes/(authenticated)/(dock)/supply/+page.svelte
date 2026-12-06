@@ -363,7 +363,7 @@
 					</div>
 					<form method="POST" action="?/convoy" use:enhance={() => { dispatching = true; return async ({ update }) => { dispatching = false; await update(); }; }} class="space-y-3 text-sm">
 						<label class="block">
-							<span class="mb-1 block text-xs text-zinc-500">Origin</span>
+							<span class="mb-1 flex items-center gap-2 text-xs text-zinc-500">Origin {#if data.recommendation && Number(originRegionId) === data.recommendation.originRegionId}<span class="rounded-full border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-200">recommended</span>{/if}</span>
 							<select
 								name="originRegionId"
 								bind:value={originRegionId}
@@ -375,7 +375,7 @@
 							</select>
 						</label>
 						<label class="block">
-							<span class="mb-1 block text-xs text-zinc-500">Target</span>
+							<span class="mb-1 flex items-center gap-2 text-xs text-zinc-500">Target {#if data.recommendation && Number(targetRegionId) === data.recommendation.targetRegionId}<span class="rounded-full border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-200">recommended</span>{/if}</span>
 							<select
 								name="targetRegionId"
 								bind:value={targetRegionId}
