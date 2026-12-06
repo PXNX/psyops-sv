@@ -7,6 +7,17 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-06.2]
+
+### Added
+
+- feat(supply): add convoy escort packages (none/armed/heavy) with risk/cost tradeoffs and escort visibility
+- feat(supply): preview convoy capacity boost and projected supply impact before dispatch
+
+### Fixed
+
+- fix(home): replace remaining war emoji with fluent-emoji icon
+
 ## [2026-12-06.1]
 
 ### Added
