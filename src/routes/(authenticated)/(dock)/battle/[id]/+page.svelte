@@ -24,6 +24,7 @@
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import BattleIntel from "./BattleIntel.svelte";
+	import BattleAfterAction from "./BattleAfterAction.svelte";
 	import { StrikeLog } from "#lib/component/strike/index.js";
 	import { Conditions } from "#lib/component/tactical/index.js";
 
@@ -643,4 +644,12 @@
 			{/if}
 		{/if}
 	</section>
+
+	<BattleAfterAction
+		forecast={data.forecast}
+		attackers={data.attacker.units}
+		defenders={data.defender.units}
+		rounds={data.rounds}
+		ended={data.battle.phase === "ended"}
+	/>
 </PageContainer>
