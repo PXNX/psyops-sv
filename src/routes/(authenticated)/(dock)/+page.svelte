@@ -32,6 +32,10 @@
 	import { formatDate, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 	import { countUp } from "#lib/utils/count-up.js";
 	import type { PageData } from "./$types";
+	import FluentEmojiPartyPopper from "~icons/fluent-emoji/party-popper";
+	import FluentEmojiBirthdayCake from "~icons/fluent-emoji/birthday-cake";
+	import FluentEmojiWrappedGift from "~icons/fluent-emoji/wrapped-gift";
+	import FluentEmojiRocket from "~icons/fluent-emoji/rocket";
 
 	let { data }: { data: PageData } = $props();
 
@@ -75,6 +79,23 @@
 	});
 
 	const hasUrgentSituation = $derived(situation.some((item) => item.tone === "red"));
+
+	type ReadyAction = { label: string; href: string; detail: string; tone: "red" | "amber" | "blue" | "green" | "neutral" };
+	const readyActions = $derived.by((): ReadyAction[] => {
+		const items: ReadyAction[] = [];
+		if (data.birthdayInfo.uncollectedYears.length > 0)
+			items.push({ label: "Claim birthday gift", href: "#birthday-claim", detail: "reward waiting", tone: "amber" });
+		if (data.ongoingBattles.length > 0)
+			items.push({ label: "Join local battle", href: `/battle/${data.ongoingBattles[0].id}`, detail: "defend or push now", tone: "red" });
+		if (data.personal.unreadInbox > 0)
+			items.push({ label: "Read inbox", href: "/inbox", detail: `${data.personal.unreadInbox} unread`, tone: "blue" });
+		if (!data.personal.party)
+			items.push({ label: "Join a party", href: "/party", detail: "politics needs you", tone: "green" });
+		items.push({ label: "Work & produce", href: "/production", detail: "keep the economy moving", tone: "neutral" });
+		items.push({ label: "Train forces", href: "/training", detail: "build your strength", tone: "neutral" });
+		items.push({ label: "Check market", href: "/market", detail: "trade supplies", tone: "neutral" });
+		return items.slice(0, 4);
+	});
 
 	async function handleTravelComplete() {
 		try {
@@ -187,23 +208,25 @@
 
 	<!-- Birthday Reward Banner -->
 	{#if data.birthdayInfo.uncollectedYears.length > 0}
-		<div class="bg-primary/12 border border-primary/35 rounded-sm p-5">
+		<div id="birthday-claim" class="bg-primary/12 border border-primary/35 rounded-sm p-5 scroll-mt-24">
 			<div class="flex items-start gap-4">
 				<div
-					class="size-12 shrink-0 bg-primary/12 border border-primary/35 rounded-sm flex items-center justify-center text-2xl"
+					class="size-12 shrink-0 bg-primary/12 border border-primary/35 rounded-sm flex items-center justify-center"
 				>
-					🎂
+					<FluentEmojiBirthdayCake class="size-8" />
 				</div>
 				<div class="flex-1 min-w-0">
 					{#if data.birthdayInfo.isBirthday}
-						<h3 class="text-lg font-bold text-primary-fg">
-							🎉 Happy Birthday, {data.account.profile?.name || "friend"}! 🎉
+						<h3 class="text-lg font-bold text-primary-fg inline-flex items-center gap-2 flex-wrap">
+							<FluentEmojiPartyPopper class="size-5" />
+							Happy Birthday, {data.account.profile?.name || "friend"}!
+							<FluentEmojiPartyPopper class="size-5" />
 						</h3>
 						<p class="text-sm text-fg-soft mt-1">
 							Your account turns {data.birthdayInfo.totalYears} today. Here's a gift to celebrate!
 						</p>
 					{:else}
-						<h3 class="text-lg font-bold text-primary-fg">🎁 A birthday gift is waiting!</h3>
+						<h3 class="text-lg font-bold text-primary-fg inline-flex items-center gap-2"><FluentEmojiWrappedGift class="size-5" /> A birthday gift is waiting!</h3>
 						<p class="text-sm text-fg-soft mt-1">
 							{#if data.birthdayInfo.uncollectedYears.length === 1}
 								Your year {data.birthdayInfo.uncollectedYears[0]} anniversary reward is ready to collect.
@@ -238,6 +261,46 @@
 			</div>
 		</div>
 	{/if}
+
+	<!-- Ready actions: quick next moves -->
+	<section class="panel rounded-sm p-4 animate-rise-in" aria-label="Ready actions" style:--rise-delay="70ms">
+		<div class="flex items-center justify-between gap-3 mb-3">
+			<div class="flex items-center gap-2">
+				<FluentEmojiRocket class="size-5" />
+				<div>
+					<h2 class="text-sm font-bold uppercase tracking-wide text-fg">Ready actions</h2>
+					<p class="text-[11px] text-fg-muted">Quick moves that keep your nation and wallet moving.</p>
+				</div>
+			</div>
+			<span class="text-[10px] font-mono text-fg-muted">{readyActions.length} suggestions</span>
+		</div>
+		<div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+			{#each readyActions as action (action.label)}
+				<a
+					href={action.href}
+					class="group relative overflow-hidden rounded-sm border px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg
+						{action.tone === 'red'
+						? 'border-red-500/30 bg-red-500/8 hover:bg-red-500/14'
+						: action.tone === 'amber'
+							? 'border-primary/30 bg-primary/8 hover:bg-primary/14'
+							: action.tone === 'blue'
+								? 'border-friendly/30 bg-friendly/8 hover:bg-friendly/14'
+								: action.tone === 'green'
+									? 'border-green-500/30 bg-green-500/8 hover:bg-green-500/14'
+									: 'border-border/70 bg-surface-1/60 hover:bg-surface-2/70'}"
+				>
+					<div class="flex items-start justify-between gap-2">
+						<div class="min-w-0">
+							<p class="text-sm font-semibold text-fg group-hover:text-primary-fg transition-colors">{action.label}</p>
+							<p class="text-[11px] text-fg-muted mt-0.5">{action.detail}</p>
+						</div>
+						<FluentArrowRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-fg group-hover:translate-x-0.5 transition-all" />
+					</div>
+					<div class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 {action.tone === 'red' ? 'bg-red-400' : action.tone === 'amber' ? 'bg-primary' : action.tone === 'blue' ? 'bg-friendly' : action.tone === 'green' ? 'bg-green-400' : 'bg-fg-muted/40'}"></div>
+				</a>
+			{/each}
+		</div>
+	</section>
 
 	<!-- Your standing at a glance: the numbers worth checking every visit -->
 	<section class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 rise-stagger" aria-label="Your standing">
