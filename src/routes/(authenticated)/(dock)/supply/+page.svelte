@@ -20,6 +20,22 @@
 	const target = $derived(data.regions.find((r: any) => r.id === Number(targetRegionId)));
 	const estCost = $derived(Math.max(0, Math.floor(Number(cargo) || 0)) * 2500);
 	const canSeaLift = $derived((origin?.routes?.seaCapacity ?? 0) > 0 && (target?.routes?.seaCapacity ?? 0) > 0);
+	const networkHealth = $derived.by(() => {
+		const avg = (data?.summary?.avgFactor ?? 0) * 100;
+		const vulnerablePenalty = (data?.summary?.vulnerable ?? 0) * 6;
+		const successPenalty = Math.max(0, 100 - (data?.summary?.successRate ?? 100)) * 0.15;
+		return Math.max(0, Math.min(100, Math.round(avg - vulnerablePenalty - successPenalty)));
+	});
+	function healthTone(score: number) {
+		if (score >= 85) return 'text-emerald-400';
+		if (score >= 65) return 'text-amber-300';
+		return 'text-red-400';
+	}
+	function healthLabel(score: number) {
+		if (score >= 85) return 'stable';
+		if (score >= 65) return 'strained';
+		return 'critical';
+	}
 
 	function factorTone(f: number) {
 		if (f >= 0.9) return "text-emerald-400";
@@ -92,7 +108,19 @@
 				</form>
 			</div>
 		{/if}
-		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 rise-stagger">
+		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 rise-stagger">
+			<div
+				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
+			>
+				<div class="text-xs tracking-widest text-zinc-500 uppercase">Network health</div>
+				<div class="mt-2 flex items-end gap-2">
+					<div class="text-2xl font-semibold {healthTone(networkHealth)}" use:countUp={{ value: networkHealth, format: (n) => `${Math.round(n)}` }}>0</div>
+					<div class="pb-1 text-xs uppercase tracking-wide {healthTone(networkHealth)}">{healthLabel(networkHealth)}</div>
+				</div>
+				<div class="mt-2 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+					<div class="h-full rounded-full transition-all duration-700 {networkHealth >= 85 ? 'bg-emerald-400' : networkHealth >= 65 ? 'bg-amber-300' : 'bg-red-400'}" style:width="{networkHealth}%"></div>
+				</div>
+			</div>
 			<div
 				class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
 			>
@@ -153,9 +181,10 @@
 									{@const sea = n.routes.seaCapacity > 0 && m.routes.seaCapacity > 0}
 									{@const recommended = data.recommendation && ((n.id === data.recommendation.originRegionId && m.id === data.recommendation.targetRegionId) || (m.id === data.recommendation.originRegionId && n.id === data.recommendation.targetRegionId))}
 									<line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke={recommended ? '#fbbf24' : sea ? '#38bdf8' : '#34d399'} stroke-opacity={recommended ? 0.55 : 0.08 + health * 0.18} stroke-width={recommended ? 1.2 : 0.35 + health * 0.7} stroke-dasharray={recommended ? '1.5 1' : undefined} />
-									{#if recommended}
+									{#if recommended && data.recommendation}
+										{@const rec = data.recommendation}
 										<circle r="1" fill="#fde68a" filter="url(#glow)">
-											<animateMotion dur="1.8s" repeatCount="indefinite" path={`M ${data.recommendation.originRegionId === n.id ? n.x : m.x} ${data.recommendation.originRegionId === n.id ? n.y : m.y} L ${data.recommendation.targetRegionId === n.id ? n.x : m.x} ${data.recommendation.targetRegionId === n.id ? n.y : m.y}`} />
+											<animateMotion dur="1.8s" repeatCount="indefinite" path={`M ${rec.originRegionId === n.id ? n.x : m.x} ${rec.originRegionId === n.id ? n.y : m.y} L ${rec.targetRegionId === n.id ? n.x : m.x} ${rec.targetRegionId === n.id ? n.y : m.y}`} />
 										</circle>
 									{/if}
 									<circle r={0.7 + health * 0.5} fill={sea ? '#7dd3fc' : '#6ee7b7'} filter="url(#glow)">
