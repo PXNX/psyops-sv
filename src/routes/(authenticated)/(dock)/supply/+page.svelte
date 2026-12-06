@@ -8,6 +8,8 @@
 	let targetRegionId = $state(data.regions[1]?.id ?? data.regions[0]?.id ?? 0);
 	let cargo = $state(100);
 	let nowMs = $state(Date.now());
+	let dispatching = $state(false);
+	let stabilizing = $state(false);
 
 	$effect(() => {
 		const t = setInterval(() => {
@@ -103,8 +105,10 @@
 		{#if data.summary.vulnerable > 0}
 			<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100 animate-rise-in flex flex-wrap items-center justify-between gap-3">
 				<div><span class="font-semibold">Logistics warning:</span> {data.summary.vulnerable} region{data.summary.vulnerable === 1 ? '' : 's'} below 75% supply. Convoys, emergency rationing, or repairs can prevent frontline and factory slowdowns.</div>
-				<form method="POST" action="?/stabilize" use:enhance>
-					<button type="submit" class="rounded-md border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25 transition active:scale-[0.99]">Stabilize critical regions</button>
+				<form method="POST" action="?/stabilize" use:enhance={() => { stabilizing = true; return async ({ update }) => { stabilizing = false; await update(); }; }}>
+					<button type="submit" disabled={stabilizing} class="rounded-md border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25 transition active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed">
+						{stabilizing ? 'Stabilizing…' : 'Stabilize critical regions'}
+					</button>
 				</form>
 			</div>
 		{/if}
@@ -357,7 +361,7 @@
 							Prioritize weakest
 						</button>
 					</div>
-					<form method="POST" action="?/convoy" use:enhance class="space-y-3 text-sm">
+					<form method="POST" action="?/convoy" use:enhance={() => { dispatching = true; return async ({ update }) => { dispatching = false; await update(); }; }} class="space-y-3 text-sm">
 						<label class="block">
 							<span class="mb-1 block text-xs text-zinc-500">Origin</span>
 							<select
@@ -413,10 +417,18 @@
 
 						<button
 							type="submit"
-							class="w-full rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-medium text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.99]"
+							disabled={dispatching || !originRegionId || !targetRegionId || originRegionId === targetRegionId}
+							class="w-full rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-medium text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
 						>
-							Dispatch convoy
+							{#if dispatching}
+								<span class="inline-flex items-center gap-2"><span class="size-3 rounded-full border-2 border-emerald-200/40 border-t-emerald-200 animate-spin"></span>Dispatching convoy…</span>
+							{:else}
+								Dispatch convoy
+							{/if}
 						</button>
+						{#if originRegionId === targetRegionId}
+							<p class="text-[11px] text-amber-300/90">Pick a different origin and target.</p>
+						{/if}
 					</form>
 				</section>
 
