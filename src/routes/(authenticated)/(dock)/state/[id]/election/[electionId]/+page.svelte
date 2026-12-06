@@ -16,6 +16,7 @@
 	import { onMount } from "svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
+	import ElectionForecast from "#lib/component/civic/ElectionForecast.svelte";
 	import { formatDateTime } from "#lib/utils/formatting.js";
 
 	const { data } = $props();
@@ -317,5 +318,9 @@
 				<p class="mt-1.5 text-center text-[10px] text-fg-muted">Final once cast</p>
 			{/if}
 		</form>
+	{/if}
+
+	{#if data.outlook}
+		<ElectionForecast outlook={data.outlook} />
 	{/if}
 </PageContainer>
