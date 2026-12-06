@@ -7,6 +7,19 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-06.3]
+
+### Added
+
+- feat(elections): add public campaign outlook panel with mood, projected seats and appeal drivers
+- feat(battle): add after-action report with momentum, turning point and outcome projection
+- feat(domains): break down blockade impact in the sea panel with strength and time left
+
+### Fixed
+
+- fix(about): normalize package repository shorthands so the licenses page prerenders again
+- fix(civic): use existing fluent icons in the campaign outlook (the old imports failed the build)
+
 ## [2026-12-06.2]
 
 ### Added
