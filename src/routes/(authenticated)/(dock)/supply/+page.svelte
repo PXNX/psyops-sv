@@ -2,7 +2,7 @@
 	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
 	import { formatMoney } from "#lib/utils/money.js";
-	import { ESCORT_PACKAGES, convoyCost } from "#lib/config/index.js";
+	import { ESCORT_PACKAGES, convoyCost, convoyBoost } from "#lib/config/index.js";
 
 	const { data, form } = $props();
 	let originRegionId = $state(data.regions[0]?.id ?? 0);
@@ -25,6 +25,8 @@
 	const estCost = $derived(convoyCost(Math.max(0, Math.floor(Number(cargo) || 0)), escort));
 	const escortPkg = $derived(ESCORT_PACKAGES[escort]);
 	const canSeaLift = $derived((origin?.routes?.seaCapacity ?? 0) > 0 && (target?.routes?.seaCapacity ?? 0) > 0);
+	const estBoost = $derived(target ? convoyBoost(Math.max(0, Math.floor(Number(cargo) || 0)), target.demand || 0) : 0);
+	const estBoostPct = $derived(Math.round(estBoost * 100));
 	const networkHealth = $derived.by(() => {
 		const avg = (data?.summary?.avgFactor ?? 0) * 100;
 		const vulnerablePenalty = (data?.summary?.vulnerable ?? 0) * 6;
@@ -438,6 +440,16 @@
 							<div class="mt-1 flex items-center justify-between"><span>Route mode</span><span class={canSeaLift ? 'text-sky-300' : 'text-emerald-300'}>{canSeaLift ? 'Sea lift available' : 'Land corridor'}</span></div>
 							<div class="mt-1 flex items-center justify-between"><span>Escort</span><span class="text-zinc-200">{escortPkg.label}{escortPkg.riskReduction > 0 ? ` (-${Math.round(escortPkg.riskReduction * 100)}% risk)` : ''}</span></div>
 							<div class="mt-1 flex items-center justify-between"><span>Target supply</span><span class={target ? factorTone(target.factor) : 'text-zinc-400'}>{target ? `${Math.round(target.factor * 100)}%` : '—'}</span></div>
+							<div class="mt-1 flex items-center justify-between"><span>Estimated boost</span><span class="text-emerald-300">{estBoostPct > 0 ? `+${estBoostPct}% capacity` : '—'}</span></div>
+							{#if target}
+								<div class="mt-2">
+									<div class="flex justify-between text-[10px] text-zinc-500 mb-1"><span>Projected impact</span><span>{Math.round(target.factor * 100)}% → {Math.min(100, Math.round((target.factor + estBoost) * 100))}%</span></div>
+									<div class="h-1.5 rounded-full bg-zinc-800 overflow-hidden flex">
+										<div class="h-full bg-zinc-500/60" style:width="{Math.min(100, target.factor * 100)}%"></div>
+										<div class="h-full bg-emerald-400/80 transition-all duration-300" style:width="{Math.max(0, Math.min(100 - target.factor * 100, estBoost * 100))}%"></div>
+									</div>
+								</div>
+							{/if}
 						</div>
 
 						<button
