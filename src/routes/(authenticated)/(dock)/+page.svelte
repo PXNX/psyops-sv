@@ -36,6 +36,7 @@
 	import FluentEmojiBirthdayCake from "~icons/fluent-emoji/birthday-cake";
 	import FluentEmojiWrappedGift from "~icons/fluent-emoji/wrapped-gift";
 	import FluentEmojiRocket from "~icons/fluent-emoji/rocket";
+	import FluentEmojiCrossedSwords from "~icons/fluent-emoji/crossed-swords";
 
 	let { data }: { data: PageData } = $props();
 
@@ -687,7 +688,7 @@
 										{war.side === "defender" ? "Defending" : "Attacking"}
 									</Badge>
 									{#if war.ongoingBattles > 0}
-										<Badge tone="amber" size="xs">⚔️ <span class="font-mono">{war.ongoingBattles}</span> LIVE</Badge>
+										<Badge tone="amber" size="xs"><span class="inline-flex items-center gap-1"><FluentEmojiCrossedSwords class="size-3.5" /> <span class="font-mono">{war.ongoingBattles}</span> LIVE</span></Badge>
 									{/if}
 								</div>
 								<span class="text-[10px] text-fg-muted">Declared {formatDate(war.declaredAt)}</span>
