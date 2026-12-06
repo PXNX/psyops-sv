@@ -21,6 +21,8 @@ import {
 import {
 	CONVOY,
 	REPAIR,
+	ESCORT_PACKAGES,
+	type EscortPackage,
 	convoyBoost,
 	convoyCost,
 	convoyCargoLimit,
@@ -74,6 +76,7 @@ export interface LaunchConvoyInput {
 	originRegionId: number;
 	targetRegionId: number;
 	cargo: number;
+	escort?: EscortPackage;
 	rng?: () => number;
 	now?: Date;
 }
@@ -85,6 +88,7 @@ export interface ConvoyResult {
 	travelHours: number;
 	cost: number;
 	deliveredCargo: number;
+	escort: EscortPackage;
 	message: string;
 }
 
@@ -114,7 +118,9 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 		if (cargo > limit)
 			throw new ConvoyError(`The origin can spare at most ${limit} supply units; its own units and factories need the rest.`);
 
-		const cost = convoyCost(cargo);
+		const escort = input.escort ?? 'none';
+		const escortPkg = ESCORT_PACKAGES[escort];
+		const cost = convoyCost(cargo, escort);
 		const [treasury] = await tx
 			.select({ balance: stateTreasury.balance })
 			.from(stateTreasury)
@@ -125,7 +131,8 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 
 		const escorts = await seaControlOf(tx, input.stateId);
 		const blockade = await blockadeStrengthOn(tx, input.stateId, now);
-		const chance = convoyInterdictionChance(blockade, escorts);
+		const baseChance = convoyInterdictionChance(blockade, escorts);
+		const chance = Math.round(Math.max(0, Math.min(0.95, baseChance - escortPkg.riskReduction)) * 1000) / 1000;
 		const intercepted = rng() < chance;
 		const outcome: ConvoyResult["outcome"] = intercepted ? (rng() < 0.5 ? "intercepted" : "lost") : "delivered";
 		const travelHours = convoyTravelHours(regionDistanceKm(origin[0], target[0]));
@@ -165,7 +172,7 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 				targetRegionId: input.targetRegionId,
 				orderedBy: input.orderedBy,
 				cargo,
-				escortPoints: escorts,
+				escortPoints: escorts + escortPkg.escortBonus,
 				interceptionChance: Math.round(chance * 100),
 				travelHours,
 				cost,
@@ -178,15 +185,15 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 			transactionType: "supply_convoy",
 			amount: cost,
 			balanceAfter: Number(treasury.balance) - cost,
-			description: `Supply convoy: ${cargo} units to region ${input.targetRegionId} (${outcome})`,
+			description: `Supply convoy (${escortPkg.label.toLowerCase()}): ${cargo} units to region ${input.targetRegionId} (${outcome})`,
 			authorizedBy: input.orderedBy
 		});
 
 		const message =
 			outcome === "delivered"
-				? `Convoy delivered ${cargo} supply units; the region's roads carry more for ${CONVOY.BOOST_HOURS} h.`
-				: `Convoy ${outcome}: the cargo never reached region ${input.targetRegionId}.`;
-		return { convoyId: convoy.id, outcome, interceptionChance: chance, travelHours, cost, deliveredCargo, message };
+				? `Convoy delivered ${cargo} supply units with ${escortPkg.label.toLowerCase()}; the region's roads carry more for ${CONVOY.BOOST_HOURS} h.`
+				: `Convoy ${outcome}: the cargo never reached region ${input.targetRegionId} despite ${escortPkg.label.toLowerCase()}.`;
+		return { convoyId: convoy.id, outcome, interceptionChance: chance, travelHours, cost, deliveredCargo, escort, message };
 	});
 }
 

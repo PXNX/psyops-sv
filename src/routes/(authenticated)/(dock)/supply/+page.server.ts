@@ -12,6 +12,7 @@ import {
 	repairInfrastructure,
 	stabilizeCriticalRegions
 } from "#lib/server/services/military/convoys.js";
+import { ESCORT_PACKAGES, type EscortPackage } from "#lib/config/index.js";
 import { regionSupply } from "#lib/server/services/military/logistics.js";
 import { getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 
@@ -20,7 +21,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const now = new Date();
 	const authority = await convoyAuthority(db, account.id);
 	const stateId = authority?.stateId ?? null;
-	if (!stateId) {
+	if (!stateId || !authority) {
 		return { authority: null, stateId: null, regions: [], convoys: [], summary: null };
 	}
 
@@ -65,6 +66,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		cargo: c.cargo,
 		outcome: c.outcome,
 		interceptionChance: c.interceptionChance,
+		escortPoints: c.escortPoints,
 		travelHours: c.travelHours,
 		cost: c.cost,
 		createdAt: c.createdAt.toISOString()
@@ -107,13 +109,16 @@ export const actions: Actions = {
 		const originRegionId = parseInt(str(form.get("originRegionId")));
 		const targetRegionId = parseInt(str(form.get("targetRegionId")));
 		const cargo = parseInt(str(form.get("cargo")));
+		const escortRaw = str(form.get("escort"));
+		const escort: EscortPackage = escortRaw === 'armed' || escortRaw === 'heavy' ? escortRaw : 'none';
 		try {
 			const result = await launchSupplyConvoy(db, {
 				stateId: authority.stateId,
 				orderedBy: account.id,
 				originRegionId,
 				targetRegionId,
-				cargo
+				cargo,
+				escort
 			});
 			return { success: result.message, convoy: result };
 		} catch (err) {

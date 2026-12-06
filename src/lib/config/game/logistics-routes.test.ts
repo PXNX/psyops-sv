@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@rstest/core";
 import {
+	convoyCost,
 	depotCapacity,
+	ESCORT_PACKAGES,
 	landRouteCapacity,
 	routeIntegrity,
 	routeProfile,
@@ -35,5 +37,12 @@ describe("logistics routes/hubs", () => {
 	it("computes hub and depot capacity", () => {
 		expect(supplyHubCapacity(5, 4)).toBeGreaterThan(supplyHubCapacity(1, 1));
 		expect(depotCapacity(3, 4)).toBeGreaterThan(depotCapacity(0, 1));
+	});
+
+	it("prices convoy escort packages", () => {
+		expect(convoyCost(100, 'none')).toBeLessThan(convoyCost(100, 'armed'));
+		expect(convoyCost(100, 'armed')).toBeLessThan(convoyCost(100, 'heavy'));
+		expect(ESCORT_PACKAGES.heavy.riskReduction).toBeGreaterThan(ESCORT_PACKAGES.armed.riskReduction);
+		expect(ESCORT_PACKAGES.none.riskReduction).toBe(0);
 	});
 });

@@ -170,9 +170,19 @@ export const CONVOY = {
 	EMERGENCY_HOURS: 12
 } as const;
 
+export type EscortPackage = 'none' | 'armed' | 'heavy';
+
+export const ESCORT_PACKAGES: Record<EscortPackage, { label: string; extraCost: number; costMultiplier: number; riskReduction: number; escortBonus: number; description: string }> = {
+	none: { label: 'No escort', extraCost: 0, costMultiplier: 1, riskReduction: 0, escortBonus: 0, description: 'Fastest and cheapest. Relies on existing sea control.' },
+	armed: { label: 'Armed escort', extraCost: 12_000, costMultiplier: 1.15, riskReduction: 0.12, escortBonus: 6, description: 'Armed guards and escort craft reduce interception risk.' },
+	heavy: { label: 'Heavy escort', extraCost: 30_000, costMultiplier: 1.35, riskReduction: 0.24, escortBonus: 14, description: 'Priority naval/air cover for dangerous routes.' }
+};
+
 /** Treasury cost of a convoy of `cargo` supply units. */
-export function convoyCost(cargo: number): number {
-	return CONVOY.BASE_COST + Math.max(0, Math.floor(cargo)) * CONVOY.COST_PER_UNIT;
+export function convoyCost(cargo: number, escort: EscortPackage = 'none'): number {
+	const base = CONVOY.BASE_COST + Math.max(0, Math.floor(cargo)) * CONVOY.COST_PER_UNIT;
+	const pkg = ESCORT_PACKAGES[escort];
+	return Math.round(base * pkg.costMultiplier + pkg.extraCost);
 }
 
 /** Travel time from the distance between origin and destination. */

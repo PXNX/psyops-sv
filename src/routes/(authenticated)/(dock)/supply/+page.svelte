@@ -2,11 +2,13 @@
 	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
 	import { formatMoney } from "#lib/utils/money.js";
+	import { ESCORT_PACKAGES, convoyCost } from "#lib/config/index.js";
 
 	const { data, form } = $props();
 	let originRegionId = $state(data.regions[0]?.id ?? 0);
 	let targetRegionId = $state(data.regions[1]?.id ?? data.regions[0]?.id ?? 0);
 	let cargo = $state(100);
+	let escort = $state<'none' | 'armed' | 'heavy'>('none');
 	let nowMs = $state(Date.now());
 	let dispatching = $state(false);
 	let stabilizing = $state(false);
@@ -20,7 +22,8 @@
 
 	const origin = $derived(data.regions.find((r: any) => r.id === Number(originRegionId)));
 	const target = $derived(data.regions.find((r: any) => r.id === Number(targetRegionId)));
-	const estCost = $derived(Math.max(0, Math.floor(Number(cargo) || 0)) * 2500);
+	const estCost = $derived(convoyCost(Math.max(0, Math.floor(Number(cargo) || 0)), escort));
+	const escortPkg = $derived(ESCORT_PACKAGES[escort]);
 	const canSeaLift = $derived((origin?.routes?.seaCapacity ?? 0) > 0 && (target?.routes?.seaCapacity ?? 0) > 0);
 	const networkHealth = $derived.by(() => {
 		const avg = (data?.summary?.avgFactor ?? 0) * 100;
@@ -409,9 +412,31 @@
 							</div>
 						</label>
 
+						<label class="block">
+							<span class="mb-1 block text-xs text-zinc-500">Escort package</span>
+							<div class="grid gap-2 sm:grid-cols-3">
+								{#each Object.entries(ESCORT_PACKAGES) as [key, pkg] (key)}
+									<button
+										type="button"
+										class="rounded-lg border px-3 py-2 text-left transition {escort === key ? 'border-sky-400/50 bg-sky-500/12 ring-1 ring-sky-400/30' : 'border-zinc-700 bg-zinc-900/60 hover:border-zinc-500'}"
+										onclick={() => (escort = key as 'none' | 'armed' | 'heavy')}
+									>
+										<div class="flex items-center justify-between gap-2">
+											<span class="text-xs font-medium text-zinc-100">{pkg.label}</span>
+											{#if escort === key}<span class="text-[10px] text-sky-300">selected</span>{/if}
+										</div>
+										<div class="mt-1 text-[11px] text-zinc-400">{pkg.description}</div>
+										<div class="mt-2 text-[10px] {pkg.riskReduction > 0 ? 'text-emerald-300' : 'text-zinc-500'}">{pkg.riskReduction > 0 ? `-${Math.round(pkg.riskReduction * 100)}% intercept risk` : 'No extra protection'}</div>
+									</button>
+								{/each}
+							</div>
+							<input type="hidden" name="escort" value={escort} />
+						</label>
+
 						<div class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs text-zinc-400">
 							<div class="flex items-center justify-between"><span>Estimated cost</span><span class="text-zinc-200">{formatMoney(estCost)}</span></div>
 							<div class="mt-1 flex items-center justify-between"><span>Route mode</span><span class={canSeaLift ? 'text-sky-300' : 'text-emerald-300'}>{canSeaLift ? 'Sea lift available' : 'Land corridor'}</span></div>
+							<div class="mt-1 flex items-center justify-between"><span>Escort</span><span class="text-zinc-200">{escortPkg.label}{escortPkg.riskReduction > 0 ? ` (-${Math.round(escortPkg.riskReduction * 100)}% risk)` : ''}</span></div>
 							<div class="mt-1 flex items-center justify-between"><span>Target supply</span><span class={target ? factorTone(target.factor) : 'text-zinc-400'}>{target ? `${Math.round(target.factor * 100)}%` : '—'}</span></div>
 						</div>
 
@@ -482,7 +507,7 @@
 										</div>
 									</div>
 									<div class="mt-1 text-zinc-500">
-										cargo {c.cargo} · {formatMoney(c.cost)} · {c.interceptionChance}% intercept · {c.travelHours}h · ETA {convoyEta(c.createdAt, c.travelHours)}
+										cargo {c.cargo} · {formatMoney(c.cost)} · {c.interceptionChance}% intercept · escort {c.escortPoints} · {c.travelHours}h · ETA {convoyEta(c.createdAt, c.travelHours)}
 									</div>
 									<div class="mt-2 h-2 rounded-full bg-zinc-800/90 relative overflow-hidden">
 										<div class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-1000 ease-linear {c.outcome === 'delivered' ? 'bg-emerald-400/70' : c.outcome === 'intercepted' ? 'bg-amber-300/70' : 'bg-red-400/70'}" style:width="{Math.max(4, p * 100)}%"></div>
