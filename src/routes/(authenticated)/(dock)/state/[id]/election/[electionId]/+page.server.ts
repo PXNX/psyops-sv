@@ -17,6 +17,7 @@ import {
 } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { isMartialLaw } from "#lib/server/services/politics/martial-law.js";
+import { campaignOutlook } from "#lib/server/services/politics/election-scoring.js";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const account = locals.account!;
@@ -144,6 +145,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Turnout is public while voting runs; only the breakdown stays secret.
 	const totalVotes = allVotes.length;
 
+	// Campaign outlook uses public mood signals only — never the secret ballot.
+	// No need to compute it once the real result is out.
+	const outlook = hasEnded ? null : await campaignOutlook(db, parseInt(params.id), election.totalSeats, now);
+
 	return {
 		state: {
 			...state,
@@ -161,7 +166,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		userVote: userVote?.partyId || null,
 		votesByParty,
 		totalVotes,
-		resultsVisible
+		resultsVisible,
+		outlook
 	};
 };
 
