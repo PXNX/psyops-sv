@@ -75,6 +75,14 @@
 				detail: "in your inbox"
 			});
 		}
+		if (data.birthdayInfo.uncollectedYears.length > 0) {
+			items.push({
+				tone: "amber",
+				label: "Birthday gift",
+				href: "#birthday-claim",
+				detail: "reward ready to collect"
+			});
+		}
 		return items;
 	});
 
