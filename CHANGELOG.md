@@ -7,6 +7,18 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-06.0]
+
+### Added
+
+- feat(home): add ready-actions briefing card with context-aware next steps
+- feat(supply): add animated network health score to logistics dashboard
+
+### Fixed
+
+- fix(about): move prerender option to layout module so about routes render correctly
+- fix(home): replace remaining birthday emojis with fluent-emoji icons
+
 ## [2026-12-05.4]
 
 ### Added
