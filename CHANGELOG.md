@@ -7,6 +7,16 @@ entry says when it shipped rather than implying a semver contract.
 
 ## [Unreleased]
 
+## [2026-12-06.1]
+
+### Added
+
+- feat(supply): add dispatch pending states, safeguards, and recommended-route badges in convoy dispatch
+
+### Fixed
+
+- fix(home): surface birthday reward in situation briefing
+
 ## [2026-12-06.0]
 
 ### Added
