@@ -8,8 +8,6 @@
 
 	// One entry per UTC day; the Unreleased heading has nothing to show yet.
 	const releases = $derived(data.releases.filter((r) => r.groups.length > 0));
-	const countChanges = (release: (typeof releases)[number]) =>
-		release.groups.reduce((n, g) => n + g.components.reduce((m, c) => m + c.items.length, 0), 0);
 </script>
 
 <Seo
@@ -47,11 +45,9 @@
 								class="size-3.5 shrink-0 self-center text-fg-muted transition-transform duration-200 group-open:rotate-90"
 							/>
 							<h2 class="font-serif text-xl text-heading">{release.version}</h2>
-							<span
-								class="rounded-full border border-line/20 px-2 py-0.5 text-[10px] uppercase tracking-wider text-fg-muted"
-							>
-								{countChanges(release)} change{countChanges(release) === 1 ? "" : "s"}
-							</span>
+							{#if release.title}
+								<span class="text-sm text-fg-soft">{release.title}</span>
+							{/if}
 							{#if i === 0}<span class="ml-auto text-xs text-primary-fg">latest</span>{/if}
 						</summary>
 

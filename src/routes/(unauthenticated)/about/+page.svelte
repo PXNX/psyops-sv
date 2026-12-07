@@ -28,7 +28,9 @@
 		{
 			href: "/changelog",
 			title: "Changelog",
-			description: "Every release, grouped by features, changes and fixes",
+			description: data.latest
+				? `${data.latest.version}: ${data.latest.title || "latest changes"}`
+				: "Every release, grouped by features, changes and fixes",
 			icon: FluentHistory20Filled,
 			accent: "border-primary/30 bg-primary/12 text-primary-fg",
 			meta: "Releases"

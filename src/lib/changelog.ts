@@ -14,7 +14,8 @@ export interface ChangelogGroup {
 
 export interface ChangelogRelease {
 	version: string;
-	date: string;
+	/** Short human summary of the day, from the heading (`## [2026-12-06] - Supply polish`). */
+	title: string;
 	groups: ChangelogGroup[];
 }
 
@@ -37,7 +38,7 @@ export function parseChangelog(raw: string): ChangelogRelease[] {
 		const versionMatch = line.match(/^## \[(.+?)\](?:\s*-\s*(.+))?$/);
 		if (versionMatch) {
 			if (release) releases.push(release);
-			release = { version: versionMatch[1]!, date: (versionMatch[2] ?? "").trim(), groups: [] };
+			release = { version: versionMatch[1]!, title: (versionMatch[2] ?? "").trim(), groups: [] };
 			group = null;
 			continue;
 		}

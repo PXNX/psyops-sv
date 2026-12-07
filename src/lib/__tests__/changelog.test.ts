@@ -19,8 +19,15 @@ describe("changelog parser", () => {
 	});
 
 	it("hides non-feature and non-fix sections", () => {
-		const raw = ["## [1.0.0]", "### Changed", "- old behaviour", "### Fixed", "- fix(navy): one bug"].join("\n");
+		const raw = [
+			"## [1.0.0] - Big release",
+			"### Changed",
+			"- old behaviour",
+			"### Fixed",
+			"- fix(navy): one bug"
+		].join("\n");
 		const [release] = parseChangelog(raw);
+		expect(release!.title).toBe("Big release");
 		expect(release!.groups.map((g) => g.title)).toEqual(["Fixed"]);
 	});
 });

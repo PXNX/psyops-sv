@@ -6,7 +6,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
-## [2026-12-06]
+## [2026-12-06] - Supply polish, campaign outlook and battle reports
 
 ### Added
 
@@ -28,7 +28,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(about): move prerender option to layout module so about routes render correctly
 - fix(home): replace remaining birthday emojis with fluent-emoji icons
 
-## [2026-12-05]
+## [2026-12-05] - Admin telemetry, convoy advice and supply tooling
 
 ### Added
 
@@ -53,7 +53,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(history): show newest history entries first on history timelines
 - fix(bot): support TLS Postgres connections for the Rust Telegram bot
 
-## [2026-12-04]
+## [2026-12-04] - Supply and logistics overhaul
 
 ### Added
 
@@ -74,7 +74,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(ui): subtle engaging polish across supply and bonds with animated cards, hover transitions and clearer status badges
 - feat(intel): dim nighttime EO lights after destroyed/non-operational power plants or grid attacks
 
-## [2026-12-03]
+## [2026-12-03] - Intel night lights and animated gazetteer pages
 
 ### Added
 
@@ -115,7 +115,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - chore(cron): fire every Vercel schedule hourly; daily/weekly/6-hour jobs keep their cadence through UTC slot guards, with a todo to restore tight schedules off Vercel
 - docs(styleguide): add STYLEGUIDE.md covering config, services, Svelte UI, testing, bot and commit conventions
 
-## [2026-11-23]
+## [2026-11-23] - CI and changelog fixes
 
 ### Fixed
 
@@ -148,7 +148,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(map): multi-select sea hexes and fleet area assignment
 - feat(intel): procedural sea and coastal sensor imagery
 
-## [2026-11-22]
+## [2026-11-22] - Type and data-precision fixes across the domains
 
 ### Fixed
 
@@ -164,7 +164,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(map): coast-anchored EEZ hex sea, union airspace and unified Forces page
 - feat(air): directable bombing, logistic, naval, transport, recon, refuel and support missions
 
-## [2026-11-21]
+## [2026-11-21] - Industry, trade lanes, cabinet and research
 
 ### Added
 
@@ -174,7 +174,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(civilians): conscription, hospital strain and basic-need shortages shape population
 - feat(cyber): realistic intrusions with cascading attack effects
 
-## [2026-07-06]
+## [2026-07-06] - Visas, account deletion and residence tracking
 
 ### Added
 
@@ -198,7 +198,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - Rich text editor stability and build issues
 - Training-related bug fixes
 
-## [2026-06-12]
+## [2026-06-12] - Mobile UI, mock backend and demo data
 
 ### Added
 
@@ -217,7 +217,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - Tailwind v4 build error
 
-## [2026-03-12]
+## [2026-03-12] - Telegram sign-in, subscriptions and push notifications
 
 ### Added
 
@@ -239,7 +239,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - Removed hardcoded Telegram bot token in favour of environment variables
 
-## [2026-03-02]
+## [2026-03-02] - State budgets, transaction history and newspapers
 
 ### Added
 
@@ -254,7 +254,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - Nicer chat interface
 - Require residence to be set
 
-## [2026-02-19]
+## [2026-02-19] - Market chart, trade rework and editor fixes
 
 ### Added
 
@@ -265,7 +265,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - Reworked the trade system
 - Editor page fixes and refinements
 
-## [2024-12-26]
+## [2024-12-26] - Initial release
 
 ### Added
 
