@@ -104,9 +104,11 @@
 				class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 			>
 				{#each airSupport.units as unit}
-					<option value={unit.id}>
-						{AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT]?.label ?? unit.unitType} · {unit.fuel} fuel · {unit.experience}
-						exp
+					{@const craft = AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT]}
+					{@const canFly = craft?.roles.includes(AIR_MISSIONS[airMissionKind].role) ?? false}
+					<option value={unit.id} disabled={!canFly}>
+						{craft?.label ?? unit.unitType} · {getRegionName(unit.regionId)} · {unit.fuel} fuel · {unit.experience}
+						exp{canFly ? "" : " · cannot fly this mission"}
 					</option>
 				{/each}
 			</select>
