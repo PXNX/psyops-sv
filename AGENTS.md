@@ -5,6 +5,7 @@
 - Each commit should build on its own and have a message that says what that feature does, prefixed `feat(<mode>)`, `fix(<mode>)`, `chore(<mode>)`, `docs(<mode>)` or `refactor(<mode>)`.
 - Commit directly onto `main`. Do not create feature branches or pull requests unless asked.
 - Do **not** run `git push` on your own — publishing is handled manually outside this repo, and a push to `main` deploys the web app on Vercel. Push only when the user explicitly asks for it in the conversation.
+- Push in batches, not after every commit: frequent pushes can trip Vercel rate limits and fail CI/deployment. Accumulate a few commits (or one bigger feature) and push once.
 - Never ask a user to type a state or region ID into a free-text/number field. Always pick these from a searchable dropdown (`SearchSelect`) whose options show the name followed by `(#id)`, e.g. `Lower Austria (#4)`. This applies to new forms and when replacing existing numeric ID inputs.
 
 ## Concurrent sessions
