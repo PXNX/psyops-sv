@@ -28,6 +28,7 @@ import {
 	portCandidates,
 	refuelShip,
 	repairShip,
+	setFleetDoctrine,
 	stopShip,
 	toggleFleetSector,
 	transportCargo,
@@ -327,6 +328,20 @@ export const fleetActions: import("@sveltejs/kit").Actions = {
 		try {
 			await disbandFleet(db, locals.account!.id, Number(f.get("fleetId")));
 			return { success: true, message: "Fleet disbanded; its ships are independent again." };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	setFleetDoctrine: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const doctrine = await setFleetDoctrine(
+				db,
+				locals.account!.id,
+				Number(f.get("fleetId")),
+				String(f.get("doctrine") ?? "")
+			);
+			return { success: true, message: `${doctrine.label} doctrine adopted.` };
 		} catch (err) {
 			return fail(400, { error: message(err) });
 		}

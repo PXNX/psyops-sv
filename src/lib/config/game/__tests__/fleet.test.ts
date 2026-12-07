@@ -31,7 +31,14 @@ import {
 	shipRankMix,
 	shipRankProgress,
 	shipXpAward,
-	toggleSector
+	toggleSector,
+	FLEET_DOCTRINES,
+	FLEET_DOCTRINE_IDS,
+	DEFAULT_FLEET_DOCTRINE,
+	DOCTRINE_FIT_BONUS,
+	doctrineFit,
+	doctrineModifiers,
+	fleetDoctrine
 } from "../fleet.config";
 import { isCoastal } from "../naval.config";
 import { AIRCRAFT } from "../aircraft.config";
@@ -306,5 +313,56 @@ describe("air combat strength", () => {
 	});
 	it("without a known base it still projects strength", () => {
 		expect(airCombatStrength("bomber", 100, 100, null, { q: 0, r: 0 })).toBeGreaterThan(0);
+	});
+});
+
+describe("fleet doctrines", () => {
+	it("defines every doctrine consistently", () => {
+		expect(FLEET_DOCTRINE_IDS.length).toBeGreaterThanOrEqual(4);
+		for (const id of FLEET_DOCTRINE_IDS) {
+			const doctrine = FLEET_DOCTRINES[id];
+			expect(doctrine.id).toBe(id);
+			expect(doctrine.label.length).toBeGreaterThan(0);
+			expect(doctrine.favoured.length).toBeGreaterThan(0);
+			expect(doctrine.damage).toBeGreaterThan(0);
+			expect(doctrine.defence).toBeGreaterThan(0);
+			expect(doctrine.repair).toBeGreaterThan(0);
+		}
+	});
+
+	it("falls back to the default for unknown ids", () => {
+		expect(fleetDoctrine(null).id).toBe(DEFAULT_FLEET_DOCTRINE);
+		expect(fleetDoctrine("nonsense").id).toBe(DEFAULT_FLEET_DOCTRINE);
+		expect(fleetDoctrine("wolfpack").id).toBe("wolfpack");
+	});
+
+	it("measures how much of a fleet fits the doctrine", () => {
+		const gunline = FLEET_DOCTRINES.gunline;
+		expect(doctrineFit(gunline, [])).toBe(0);
+		expect(doctrineFit(gunline, ["carrier", "support_ship"])).toBe(0.5);
+		expect(doctrineFit(gunline, ["carrier", "helipad"])).toBe(1);
+		const wolfpack = FLEET_DOCTRINES.wolfpack;
+		expect(doctrineFit(wolfpack, ["torpedo_sub", "vls_sub"])).toBe(1);
+	});
+
+	it("adds a fit bonus on top of the doctrine's base values", () => {
+		const capital = doctrineModifiers("gunline", ["carrier"]);
+		const mixed = doctrineModifiers("gunline", ["carrier", "support_ship"]);
+		const none = doctrineModifiers("gunline", []);
+		expect(none.damage).toBeCloseTo(FLEET_DOCTRINES.gunline.damage, 10);
+		expect(capital.damage).toBeCloseTo(FLEET_DOCTRINES.gunline.damage * (1 + DOCTRINE_FIT_BONUS), 10);
+		expect(mixed.damage).toBeGreaterThan(none.damage);
+		expect(mixed.damage).toBeLessThan(capital.damage);
+	});
+
+	it("keeps the doctrines distinct: punch, staying power and repair", () => {
+		const wolf = doctrineModifiers("wolfpack", ["torpedo_sub"]);
+		const screen = doctrineModifiers("carrier_screen", ["support_ship"]);
+		const guard = doctrineModifiers("coastal_guard", ["support_ship"]);
+		expect(wolf.damage).toBeGreaterThan(screen.damage);
+		expect(wolf.defence).toBeLessThan(screen.defence);
+		expect(screen.defence).toBeGreaterThan(1);
+		expect(guard.repair).toBeGreaterThan(screen.repair);
+		expect(doctrineModifiers(undefined, []).damage).toBeCloseTo(FLEET_DOCTRINES.gunline.damage, 10);
 	});
 });

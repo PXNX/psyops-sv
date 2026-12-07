@@ -36,6 +36,7 @@ import {
 	processFleetTick,
 	refuelShip,
 	repairShip,
+	setFleetDoctrine,
 	toggleFleetSector,
 	transportCargo,
 	upgradePort
@@ -44,6 +45,7 @@ import { CommanderError, assignAirSector, assignAirSupport, formUnitGroup } from
 import { navalLanding } from "../services/military/amphibious";
 import {
 	BEACH_OPS,
+	FLEET_DOCTRINES,
 	GNSS,
 	SHIP_RANKS,
 	SHIP_VETERANCY,
@@ -460,6 +462,69 @@ describe("fleet service", () => {
 		const hours = (job!.completesAt!.getTime() - job!.startsAt!.getTime()) / 3_600_000;
 		// Six hours for a green crew, divided by the crack crew's repair speed.
 		expect(hours).toBe(Math.max(2, Math.round(6 / SHIP_RANKS[4]!.repairSpeed)));
+	});
+
+	it("lets a coastal-guard fleet repair faster than a gunline one", async () => {
+		const repairHoursOf = async (doctrine: "gunline" | "coastal_guard") => {
+			const region = await coastalRegion(freedonia);
+			const p = await buildPort(handle.db, alice, { name: `Port ${doctrine}`, regionId: region.id });
+			await buildDock(handle.db, alice, p.id);
+			const s = await ship(freedonia, "corvette", p.q, p.r, { health: 30 });
+			const fleet = await formFleet(handle.db, alice, { name: `Fleet ${doctrine}`, shipIds: [s.id] });
+			await setFleetDoctrine(handle.db, alice, fleet.id, doctrine);
+			await repairShip(handle.db, alice, s.id);
+			await processFleetTick(handle.db, NOW);
+			const [job] = await handle.db.select().from(fleetDockQueue).where(eq(fleetDockQueue.kind, "repair"));
+			const hours = (job!.completesAt!.getTime() - job!.startsAt!.getTime()) / 3_600_000;
+			await handle.db.delete(fleetEvents);
+			await handle.db.delete(fleetDockQueue);
+			await handle.db.delete(fleetShips);
+			await handle.db.delete(seaDocks);
+			await handle.db.delete(seaPorts);
+			await handle.db.delete(fleets);
+			return hours;
+		};
+		const gunline = await repairHoursOf("gunline");
+		const guard = await repairHoursOf("coastal_guard");
+		expect(gunline).toBe(6);
+		expect(guard).toBe(Math.max(2, Math.round(6 / FLEET_DOCTRINES.coastal_guard.repair)));
+		expect(guard).toBeLessThan(gunline);
+	});
+
+	it("lets a wolfpack hit harder than a coastal guard", async () => {
+		const damageOf = async (doctrine: "wolfpack" | "coastal_guard") => {
+			const attacker = await ship(freedonia, "frigate", 0, 0, { health: 140 });
+			const fleet = await formFleet(handle.db, alice, { name: `Fleet ${doctrine}`, shipIds: [attacker.id] });
+			await setFleetDoctrine(handle.db, alice, fleet.id, doctrine);
+			await ship(sylvania, "corvette", 1, 0, { health: 90 });
+			await processFleetTick(handle.db, NOW, () => 0);
+			const events = await handle.db.select().from(fleetEvents).where(eq(fleetEvents.kind, "fleet_fire"));
+			const mine = events.find((e) => (e.data as { attackerId?: number } | null)?.attackerId === attacker.id);
+			expect(mine).toBeTruthy();
+			const damage = (mine!.data as { damage: number }).damage;
+			await handle.db.delete(fleetEvents);
+			await handle.db.delete(fleetShips);
+			await handle.db.delete(fleets);
+			return damage;
+		};
+		const wolf = await damageOf("wolfpack");
+		const guard = await damageOf("coastal_guard");
+		expect(wolf).toBeGreaterThan(guard);
+	});
+
+	it("changes doctrine only for fleets of your own state", async () => {
+		const s = await ship(freedonia, "frigate", 0, 0);
+		const fleet = await formFleet(handle.db, alice, { name: "Home Fleet", shipIds: [s.id] });
+		expect(fleet.doctrine).toBe("gunline");
+		const def = await setFleetDoctrine(handle.db, alice, fleet.id, "wolfpack");
+		expect(def.id).toBe("wolfpack");
+		const [row] = await handle.db.select().from(fleets).where(eq(fleets.id, fleet.id));
+		expect(row!.doctrine).toBe("wolfpack");
+		const events = await handle.db.select().from(fleetEvents).where(eq(fleetEvents.kind, "fleet_doctrine"));
+		expect(events).toHaveLength(1);
+
+		await expect(setFleetDoctrine(handle.db, alice, fleet.id, "ramming")).rejects.toBeInstanceOf(FleetError);
+		await expect(setFleetDoctrine(handle.db, sylvanCommander, fleet.id, "wolfpack")).rejects.toBeInstanceOf(FleetError);
 	});
 
 	it("awards mission experience to hulls in a beach landing", async () => {

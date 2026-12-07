@@ -41,7 +41,10 @@ import {
 	EMPTY_MILITARY_INDUSTRY,
 	buildCost,
 	constructionHours,
+	DEFAULT_FLEET_DOCTRINE,
+	doctrineModifiers,
 	dockUpgradeCost,
+	FLEET_DOCTRINES,
 	gainCombatExperience,
 	findPath,
 	gnssSpeedFactor,
@@ -70,6 +73,7 @@ import {
 	targetKind,
 	weaponCanTarget,
 	type CargoKind,
+	type FleetDoctrineId,
 	type Hex,
 	type ShipClassDef,
 	type ShipClassId,
@@ -914,14 +918,19 @@ export async function processDockQueues(db: Database, now: Date) {
 				if (def) {
 					hours = Math.max(1, Math.round(constructionHours(job.shipClass!, dock.level) * industryBonus.timeFactor));
 				} else {
-					// Repairs take six hours for a green crew; veteran crews work faster.
+					// Repairs take six hours for a green crew; veteran crews and
+					// a coastal-guard doctrine work faster.
 					const [ship] = job.shipId
 						? await db
-								.select({ experience: fleetShips.experience })
+								.select({ experience: fleetShips.experience, fleetId: fleetShips.fleetId })
 								.from(fleetShips)
 								.where(eq(fleetShips.id, job.shipId))
 						: [];
-					hours = Math.max(2, Math.round(6 / shipRank(ship?.experience ?? 0).repairSpeed));
+					const [fleet] = ship?.fleetId
+						? await db.select({ doctrine: fleets.doctrine }).from(fleets).where(eq(fleets.id, ship.fleetId))
+						: [];
+					const doctrineRepair = doctrineModifiers(fleet?.doctrine).repair;
+					hours = Math.max(2, Math.round(6 / (shipRank(ship?.experience ?? 0).repairSpeed * doctrineRepair)));
 				}
 				await db
 					.update(fleetDockQueue)
@@ -1027,6 +1036,28 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 	const fleetIds = ships.map((s) => s.fleetId ?? 0);
 	const factors = await commanderFactors(db, fleetIds, true);
 	const commandersByFleet = await commanderIdsFor(db, fleetIds, true);
+	// Doctrine: each fleet's drilled way of fighting, with a small bonus when
+	// its hulls fit the role (e.g. submarines in a wolfpack).
+	const doctrineRows = fleetIds.some((id) => id > 0)
+		? await db
+				.select({ id: fleets.id, doctrine: fleets.doctrine })
+				.from(fleets)
+				.where(inArray(fleets.id, [...new Set(fleetIds.filter((id) => id > 0))]))
+		: [];
+	const doctrineByFleet = new Map(doctrineRows.map((row) => [row.id, row.doctrine]));
+	const classesByFleet = new Map<number, ShipClassId[]>();
+	for (const ship of ships) {
+		if (!ship.fleetId) continue;
+		const list = classesByFleet.get(ship.fleetId) ?? [];
+		list.push(ship.shipClass);
+		classesByFleet.set(ship.fleetId, list);
+	}
+	const doctrineCombat = new Map(
+		[...classesByFleet].map(([fleetId, classes]) => [
+			fleetId,
+			doctrineModifiers(doctrineByFleet.get(fleetId) ?? DEFAULT_FLEET_DOCTRINE, classes)
+		])
+	);
 	// Cohesion: a battered formation fights worse than a fresh one.
 	const cohesionTotals = new Map<number, { sum: number; n: number }>();
 	for (const ship of ships) {
@@ -1043,7 +1074,12 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 	const factorFor = (ship: (typeof ships)[number]) => {
 		const base = factors.get(ship.fleetId ?? 0) ?? { attack: 1, defense: 1, speed: 1, intel: 1 };
 		const cohesion = cohesionFor(ship);
-		return { ...base, attack: base.attack * cohesion, defense: base.defense * cohesion };
+		const doctrine = doctrineCombat.get(ship.fleetId ?? 0);
+		return {
+			...base,
+			attack: base.attack * cohesion * (doctrine?.damage ?? 1),
+			defense: base.defense * cohesion * (doctrine?.defence ?? 1)
+		};
 	};
 	const commanderFor = (ship: (typeof ships)[number]) => commandersByFleet.get(ship.fleetId ?? 0) ?? null;
 	const stateIds = [...new Set(ships.map((s) => s.stateId))];
@@ -1570,6 +1606,22 @@ export async function disbandFleet(db: Database, userId: string, fleetId: number
 		await tx.delete(fleetSectors).where(eq(fleetSectors.fleetId, fleetId));
 		await tx.delete(fleets).where(eq(fleets.id, fleetId));
 		await log(tx, authority.stateId, "fleet_disbanded", null, `Fleet ${fleet.name} disbanded.`);
+	});
+}
+
+/** Change a fleet's doctrine. Free, but only for fleets of your own state. */
+export async function setFleetDoctrine(db: Database, userId: string, fleetId: number, doctrine: string) {
+	const authority = await fleetAuthority(db, userId);
+	const id = doctrine as FleetDoctrineId;
+	const def = FLEET_DOCTRINES[id];
+	if (!def) throw new FleetError("Unknown fleet doctrine.");
+	return db.transaction(async (tx) => {
+		const [fleet] = await tx.select().from(fleets).where(eq(fleets.id, fleetId));
+		if (!fleet || fleet.stateId !== authority.stateId) throw new FleetError("That fleet is not yours.");
+		if (fleet.doctrine === id) return def;
+		await tx.update(fleets).set({ doctrine: id, updatedAt: new Date() }).where(eq(fleets.id, fleetId));
+		await log(tx, authority.stateId, "fleet_doctrine", null, `Fleet ${fleet.name} adopted the ${def.label} doctrine.`);
+		return def;
 	});
 }
 

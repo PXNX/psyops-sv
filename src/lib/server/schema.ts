@@ -4567,6 +4567,8 @@ export const shipClassEnum = pgEnum("ship_class", [
 	"tanker"
 ]);
 export const shipStatusEnum = pgEnum("ship_status", ["idle", "moving", "repairing", "sunk"]);
+/** Fleet doctrine from fleet.config.ts. Keep the two lists in sync. */
+export const fleetDoctrineEnum = pgEnum("fleet_doctrine", ["gunline", "carrier_screen", "wolfpack", "coastal_guard"]);
 export const dockQueueKindEnum = pgEnum("dock_queue_kind", ["construct", "repair"]);
 export const dockQueueStatusEnum = pgEnum("dock_queue_status", ["queued", "building", "done", "cancelled"]);
 
@@ -4771,6 +4773,8 @@ export const fleets = pgTable(
 			.references(() => accounts.id, { onDelete: "cascade" }),
 		name: varchar("name", { length: 100 }).notNull(),
 		commanderId: integer("commander_id").references(() => commanders.id, { onDelete: "set null" }),
+		/** How the fleet fights; see FLEET_DOCTRINES in fleet.config.ts. */
+		doctrine: fleetDoctrineEnum("doctrine").default("gunline").notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at").defaultNow().notNull()
 	},

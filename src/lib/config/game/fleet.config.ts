@@ -744,6 +744,113 @@ export function targetKind(id: ShipClassId): TargetKind {
 			: "surface";
 }
 
+// ── Fleet doctrines ────────────────────────────────────────────────────────
+// A fleet fights the way its admiral has drilled it. Doctrines are free to
+// switch and deliberately modest: they tilt a battle rather than decide it,
+// and they reward a fleet composed for the role they describe.
+
+export type FleetDoctrineId = "gunline" | "carrier_screen" | "wolfpack" | "coastal_guard";
+
+export interface FleetDoctrineDef {
+	id: FleetDoctrineId;
+	label: string;
+	tagline: string;
+	blurb: string;
+	tone: "amber" | "blue" | "green" | "red";
+	/** Outgoing damage multiplier. */
+	damage: number;
+	/** Incoming damage divisor: above 1 means tougher. */
+	defence: number;
+	/** Dock repair speed multiplier. */
+	repair: number;
+	/** Hull categories the doctrine is built around. */
+	favoured: ShipCategory[];
+}
+
+export const FLEET_DOCTRINES: Record<FleetDoctrineId, FleetDoctrineDef> = {
+	gunline: {
+		id: "gunline",
+		label: "Gunline",
+		tagline: "Heavy guns, thin screen",
+		blurb:
+			"Concentrate fire from the capital ships. Rewards a battle line of carriers and big hulls, but the screen pays for it.",
+		tone: "amber",
+		damage: 1.08,
+		defence: 0.98,
+		repair: 1,
+		favoured: ["capital"]
+	},
+	carrier_screen: {
+		id: "carrier_screen",
+		label: "Carrier Screen",
+		tagline: "Concentric air defence",
+		blurb:
+			"Escorts form a tight bubble around the flattops: harder to hit and quicker to patch, at the cost of some punch.",
+		tone: "blue",
+		damage: 0.96,
+		defence: 1.1,
+		repair: 1.05,
+		favoured: ["escort"]
+	},
+	wolfpack: {
+		id: "wolfpack",
+		label: "Wolfpack",
+		tagline: "Hunt in packs",
+		blurb: "Submarines and torpedo boats press the attack. More damage out, less staying power in a stand-up fight.",
+		tone: "red",
+		damage: 1.12,
+		defence: 0.92,
+		repair: 0.95,
+		favoured: ["submarine"]
+	},
+	coastal_guard: {
+		id: "coastal_guard",
+		label: "Coastal Guard",
+		tagline: "Defend the littorals",
+		blurb: "Shallow-water defence: tougher in a brawl and much faster in the dock, with no offensive edge.",
+		tone: "green",
+		damage: 0.97,
+		defence: 1.1,
+		repair: 1.3,
+		favoured: ["escort", "civilian"]
+	}
+};
+
+export const FLEET_DOCTRINE_IDS = Object.keys(FLEET_DOCTRINES) as FleetDoctrineId[];
+export const DEFAULT_FLEET_DOCTRINE: FleetDoctrineId = "gunline";
+/** Extra damage/defence a fleet gets when every hull fits the doctrine. */
+export const DOCTRINE_FIT_BONUS = 0.05;
+
+/** Look a doctrine up, falling back to the default for unknown ids. */
+export function fleetDoctrine(id: string | null | undefined): FleetDoctrineDef {
+	return FLEET_DOCTRINES[id as FleetDoctrineId] ?? FLEET_DOCTRINES[DEFAULT_FLEET_DOCTRINE];
+}
+
+/** Share of hulls (0..1) whose category the doctrine is built around. */
+export function doctrineFit(doctrine: FleetDoctrineDef, classes: readonly ShipClassId[]): number {
+	if (!classes.length || !doctrine.favoured.length) return 0;
+	const matching = classes.filter((id) => doctrine.favoured.includes(SHIP_CLASSES[id]?.category)).length;
+	return matching / classes.length;
+}
+
+/**
+ * The multipliers a fleet actually fights with: base doctrine values plus a
+ * small fit bonus for hulls that match its role. `defence` divides incoming
+ * damage, so above 1 is good.
+ */
+export function doctrineModifiers(
+	id: string | null | undefined,
+	classes: readonly ShipClassId[] = []
+): { damage: number; defence: number; repair: number } {
+	const doctrine = fleetDoctrine(id);
+	const fit = doctrineFit(doctrine, classes) * DOCTRINE_FIT_BONUS;
+	return {
+		damage: doctrine.damage * (1 + fit),
+		defence: doctrine.defence * (1 + fit),
+		repair: doctrine.repair
+	};
+}
+
 // ── Exclusive economic zones ────────────────────────────────────────────────
 // Regions are not hexagons: a coastal region has an irregular outline, and its
 // maritime claim is the seawater offshore. Since the world map only stores a

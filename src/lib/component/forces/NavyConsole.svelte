@@ -28,6 +28,9 @@
 		SHIP_CATEGORY_LABEL,
 		SHIP_CATEGORIES,
 		FLEET_WEAPONS,
+		FLEET_DOCTRINES,
+		FLEET_DOCTRINE_IDS,
+		fleetDoctrine,
 		aggregateShipRank,
 		shipRankMix,
 		buildCost,
@@ -748,6 +751,7 @@
 				{#each data.fleets as fleet (fleet.id)}
 					{@const officer = data.officers.find((o) => o.id === fleet.commanderId)}
 					{@const crew = fleetCrew(fleet.id)}
+					{@const doctrine = fleetDoctrine(fleet.doctrine)}
 					<div class="soft-lift mt-2 rounded-sm border border-line/20 p-2">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 truncate text-xs font-medium">{fleet.name}</span>
@@ -761,6 +765,30 @@
 							<ShipRankBadge rank={crew.rank} />
 							<span>{shipRankMix(crew) || "no hulls afloat"}</span>
 						</div>
+						<div class="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-fg-muted">
+							<Badge tone={doctrine.tone} size="xs">{doctrine.label}</Badge>
+							<span class="truncate" title={doctrine.blurb}>{doctrine.tagline}</span>
+						</div>
+						{#if data.canCommand}
+							<form
+								method="POST"
+								action="?/setFleetDoctrine"
+								use:enhance={enhanceForm}
+								class="mt-1 flex min-w-0 items-center gap-1"
+							>
+								<input type="hidden" name="fleetId" value={fleet.id} />
+								<select
+									name="doctrine"
+									class="min-w-0 flex-1 rounded border border-line/30 bg-surface-2 px-1 py-1 text-[11px]"
+									aria-label="Fleet doctrine"
+								>
+									{#each FLEET_DOCTRINE_IDS as id (id)}
+										<option value={id} selected={id === fleet.doctrine}>{FLEET_DOCTRINES[id].label}</option>
+									{/each}
+								</select>
+								<Button type="submit" size="xs" variant="ghost">Doctrine</Button>
+							</form>
+						{/if}
 						{#if officer}
 							<div class="mt-1"><CommanderBadge {officer} size="sm" /></div>
 						{/if}
