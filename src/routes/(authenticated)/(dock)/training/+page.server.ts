@@ -28,6 +28,7 @@ import {
 import { manpowerCheck, regionManpower, reserveManpower } from "#lib/server/services/military/manpower.js";
 import { fleetLoad, fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
+import { SEA_UNIT_ORDER_HINT, isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
 import { commanderActions, commanderPageLoad } from "#lib/server/services/military/commander-page.js";
 import { recordActivity } from "#lib/server/service/aide.js";
 
@@ -64,7 +65,11 @@ const unitTypeNames: Record<string, string> = {
 	artillery: "Artillery Battalion",
 	infantry: "Infantry Battalion",
 	bomber_squadron: "Bomber Squadron",
-	fighter_squadron: "Fighter Squadron"
+	fighter_squadron: "Fighter Squadron",
+	frigate: "Frigate",
+	submarine: "Submarine",
+	carrier: "Aircraft Carrier",
+	landing_ship: "Landing Ship"
 };
 
 function generateUnitName(unitType: string, existingUnits: any[]): string {
@@ -372,7 +377,10 @@ async function deductResources(
 }
 
 /** Shared by the single-unit and the selected-units exercise actions. */
-async function beginExercise(accountId: string, unitId: number): Promise<{ success: boolean; error?: string; message?: string }> {
+async function beginExercise(
+	accountId: string,
+	unitId: number
+): Promise<{ success: boolean; error?: string; message?: string }> {
 	const [unit] = await db
 		.select()
 		.from(militaryUnits)
@@ -452,6 +460,12 @@ export const actions: Actions = {
 
 		if (!template) {
 			return fail(404, { error: "Template not found" });
+		}
+
+		// Sea units are ships: they are ordered at a dock from the Navy console,
+		// never recruited in the drill yard (the Navy tab hides Recruitment).
+		if (!isDrillYardUnit(template)) {
+			return fail(400, { error: SEA_UNIT_ORDER_HINT });
 		}
 
 		// Check if user can afford the unit

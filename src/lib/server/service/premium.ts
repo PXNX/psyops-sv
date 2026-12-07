@@ -27,6 +27,7 @@ import {
 } from "#lib/config/index.js";
 import { aircraftOf, canCoverManpower, manpowerCostOf } from "#lib/config/index.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
+import { isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
 import { reserveManpower, regionManpower } from "#lib/server/services/military/manpower.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
 import { sendSystemNotification } from "#lib/server/service/inbox.js";
@@ -351,6 +352,8 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 	const affordable = Object.values(MILITARY_UNIT_TEMPLATES)
 		.filter(
 			(t) =>
+				// Hulls are commissioned at a dock, never raised by the drill yard.
+				isDrillYardUnit(t) &&
 				(airStation !== null || !aircraftOf(t.unitType)) &&
 				canAffordUnit(t, balance, resourceMap, productMap) &&
 				canCoverManpower(civilians, manpowerCostOf(t.unitType))
