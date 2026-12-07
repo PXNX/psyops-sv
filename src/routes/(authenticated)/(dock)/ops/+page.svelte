@@ -292,8 +292,13 @@
 				</p>
 			{/if}
 		</div>
-		{#if data.authority}
-			<Button variant="secondary" size="sm" href="/ops/network" icon={IconNetwork}>Network</Button>
+		{#if data.state}
+			<div class="flex items-center gap-2">
+				<Button variant="secondary" size="sm" href="/ops/commando" icon={IconTarget}>Kommando</Button>
+				{#if data.authority}
+					<Button variant="secondary" size="sm" href="/ops/network" icon={IconNetwork}>Network</Button>
+				{/if}
+			</div>
 		{/if}
 	</header>
 

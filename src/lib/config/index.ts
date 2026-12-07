@@ -1,6 +1,7 @@
 // Central configuration export point
 export * from "./game/combat.config";
 export * from "./game/military.config";
+export * from "./game/commando.config";
 export * from "./game/exercise.config";
 export * from "./game/war.config";
 export * from "./game/economy.config";

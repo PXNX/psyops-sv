@@ -6,7 +6,7 @@
 // maths there is shared with the client's map.
 //
 // No SvelteKit virtual modules at the top level (tests import this file).
-import { and, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, ne, notLike, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
 	accounts,
@@ -1490,7 +1490,12 @@ export async function loadFleetWorld(db: Database, viewerStateId?: number) {
 			.from(fleetDockQueue)
 			.where(inArray(fleetDockQueue.status, ["queued", "building"]))
 			.orderBy(fleetDockQueue.id),
-		db.select().from(fleetEvents).orderBy(desc(fleetEvents.createdAt)).limit(40),
+		db
+			.select()
+			.from(fleetEvents)
+			.where(notLike(fleetEvents.kind, "commando_%"))
+			.orderBy(desc(fleetEvents.createdAt))
+			.limit(40),
 		viewerStateId ? db.select().from(fleets).where(eq(fleets.stateId, viewerStateId)) : Promise.resolve([])
 	]);
 	const heldHexes = stateFleets.length
@@ -1542,14 +1547,15 @@ export async function loadFleetWorld(db: Database, viewerStateId?: number) {
 	};
 }
 
-/** Recent fleet log for a state (or everyone, for admins). */
+/** Recent fleet log for a state (or everyone, for admins). Kommando missions are not naval events. */
 export async function fleetLedger(db: Db, stateId?: number, limit = 30) {
+	const notCommando = notLike(fleetEvents.kind, "commando_%");
 	return stateId
 		? db
 				.select()
 				.from(fleetEvents)
-				.where(eq(fleetEvents.stateId, stateId))
+				.where(and(eq(fleetEvents.stateId, stateId), notCommando))
 				.orderBy(desc(fleetEvents.createdAt))
 				.limit(limit)
-		: db.select().from(fleetEvents).orderBy(desc(fleetEvents.createdAt)).limit(limit);
+		: db.select().from(fleetEvents).where(notCommando).orderBy(desc(fleetEvents.createdAt)).limit(limit);
 }
