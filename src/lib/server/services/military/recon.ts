@@ -35,8 +35,11 @@ import {
 	INTEL_VALID_HOURS,
 	SENSORS,
 	SENSOR_IDS,
+	EMPTY_MILITARY_INDUSTRY,
 	airDefenceStrength,
 	hash32,
+	missileDefenceBonus,
+	radarCoverageBonus,
 	regionConditions,
 	seededRandom,
 	type SensorId,
@@ -44,6 +47,7 @@ import {
 } from "#lib/config/index.js";
 import { fuseIntel, scanRegion, sideModifiers, uavCoverage, type IntelPicture, type SideModifiers } from "./intel";
 import { c2Degradation, commsInterceptAgainst, deceptionFor, reconDelayFactor } from "./state-effects";
+import { stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -403,6 +407,8 @@ async function observe(
 	// Ground radar no longer flies: any legacy in-progress pass is rendered
 	// and scored as the satellite's SAR sensor.
 	const sensor: SensorId = mission.sensor === "ground_radar" ? "sat_sar" : (mission.sensor as SensorId);
+	// Radar and missile plants of the region's owner sharpen its air defence.
+	const targetIndustry = region?.stateId ? await stateMilitaryIndustry(tx, region.stateId) : EMPTY_MILITARY_INDUSTRY;
 	return scanRegion({
 		sensor,
 		conditions: region
@@ -410,8 +416,8 @@ async function observe(
 			: { weather: "clear", night: false, cover: "open" },
 		hostileUnitTypes: [...units.values()].map((u) => u.unitType),
 		recentlyFired,
-		airDefenceUnits,
-		radarLevels: region?.radar ?? 0,
+		airDefenceUnits: airDefenceUnits + missileDefenceBonus(targetIndustry),
+		radarLevels: (region?.radar ?? 0) + radarCoverageBonus(targetIndustry),
 		owner: { id: owner?.id ?? null, name: owner?.name ?? null },
 		buildings: region
 			? {
@@ -599,13 +605,14 @@ export async function battleIntel(
 		sideOf(db, battle.attackerStateId),
 		sideOf(db, battle.defenderStateId)
 	]);
-	const [attackerPics, defenderPics, regionRows, attackerAtFront] = await Promise.all([
+	const [attackerPics, defenderPics, regionRows, attackerAtFront, defenderIndustry] = await Promise.all([
 		picturesByRegion(db, attackerSide.stateIds, { regionIds: [battle.regionId], now }),
 		picturesByRegion(db, defenderSide.stateIds, { regionIds: [battle.regionId], now }),
 		db.select({ radar: regions.radar }).from(regions).where(eq(regions.id, battle.regionId)),
-		sideBorders(db, attackerSide, battle.regionId)
+		sideBorders(db, attackerSide, battle.regionId),
+		stateMilitaryIndustry(db, battle.defenderStateId)
 	]);
-	const regionRadar = regionRows[0]?.radar ?? 0;
+	const regionRadar = (regionRows[0]?.radar ?? 0) + radarCoverageBonus(defenderIndustry);
 
 	const participantIds = await db
 		.select({ unitId: battleParticipants.unitId })
@@ -640,7 +647,7 @@ export async function battleIntel(
 			picture: attackerPicture,
 			ownArtilleryEngaged: count(engaged.attackers, "artillery") > 0,
 			enemyAirDefenceUnits: airDefenceStrength(
-				count(engaged.defenders, "air_defence") + stationedAA.length,
+				count(engaged.defenders, "air_defence") + stationedAA.length + missileDefenceBonus(defenderIndustry),
 				regionRadar
 			),
 			uavCoverage: uavCoverage(attackerPicture),

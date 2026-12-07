@@ -48,11 +48,14 @@ import {
 	airDefenceStrength,
 	blindedRadar,
 	effectMagnitude,
+	EMPTY_MILITARY_INDUSTRY,
 	hash32,
 	ihlEmbargoFactor,
 	ihlMoraleFactor,
 	levelsDestroyed,
+	missileDefenceBonus,
 	planStrike,
+	radarCoverageBonus,
 	regionAreaKm2,
 	regionConditions,
 	regionPopulation,
@@ -77,6 +80,7 @@ import { STANCE_CONFIG } from "#lib/config/index.js";
 import { adjustCivilianStance, casualtyStancePenalty } from "../politics/civilian-stance.js";
 import { spaceBonuses } from "./space";
 import { reduceRegionPopulation } from "../population";
+import { stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -252,11 +256,12 @@ async function strikeContexts(
 	now: Date,
 	conditions?: (region: RegionRow) => ViewConditions
 ) {
-	const [hostile, pictures, blinded, intercepted] = await Promise.all([
+	const [hostile, pictures, blinded, intercepted, defenceIndustry] = await Promise.all([
 		hostileUnits(db, side, region.id),
 		picturesByRegion(db, side.stateIds, { regionIds: [region.id], now }),
 		region.stateId ? defenceBlindness(db, region.stateId, now) : Promise.resolve(0),
-		region.stateId ? commsInterceptAgainst(db, side.stateIds, region.stateId, now) : Promise.resolve(0)
+		region.stateId ? commsInterceptAgainst(db, side.stateIds, region.stateId, now) : Promise.resolve(0),
+		region.stateId ? stateMilitaryIndustry(db, region.stateId) : Promise.resolve(EMPTY_MILITARY_INDUSTRY)
 	]);
 	const picture = pictures.get(region.id) ?? null;
 	const population = regionPopulation(region);
@@ -273,18 +278,24 @@ async function strikeContexts(
 	};
 	// A spoofed radar network stops cueing the guns: the defender's real
 	// strength is lower, and our picture of it is lower by the same amount.
-	const radar = Math.max(0, (region.radar ?? 0) - blindedRadar(blinded));
+	// Radar and missile plants in the state add coverage and interceptors.
+	const radarPlants = radarCoverageBonus(defenceIndustry);
+	const missileDefence = missileDefenceBonus(defenceIndustry);
+	const radar = Math.max(0, (region.radar ?? 0) + radarPlants - blindedRadar(blinded));
 	const activeAd = hostile.units.filter((u) => u.unitType === "air_defence" && !u.isTraining).length;
 	// Air defence is known from a visual pass that identified unit types, and
 	// radar coverage from any pass that imaged the installations.
 	const knownAdUnits = picture?.unitTypes
 		? (picture.unitTypes.find((t) => t.unitType === "air_defence")?.count ?? 0)
 		: null;
-	const knownRadar = Math.max(0, (picture?.buildings?.radar ?? 0) - blindedRadar(blinded));
-	const knownAd = knownAdUnits === null && knownRadar === 0 ? null : airDefenceStrength(knownAdUnits ?? 0, knownRadar);
+	const knownRadar = Math.max(0, (picture?.buildings?.radar ?? 0) + radarPlants - blindedRadar(blinded));
+	const knownAd =
+		knownAdUnits === null && knownRadar === 0
+			? null
+			: airDefenceStrength((knownAdUnits ?? 0) + missileDefence, knownRadar);
 	const truth: StrikeContext = {
 		...shared,
-		adUnits: airDefenceStrength(activeAd, radar),
+		adUnits: airDefenceStrength(activeAd + missileDefence, radar),
 		enemyUnits: hostile.units.length
 	};
 	// Intercepted traffic is a live order-of-battle feed: the planner sees the

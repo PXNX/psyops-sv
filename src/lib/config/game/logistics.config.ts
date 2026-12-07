@@ -65,6 +65,15 @@ export const LOGISTICS = {
 	/** Daily draw of one factory/fabrication line, on top of its recipe inputs. */
 	FACTORY_DRAW: 12,
 	FAB_DRAW: 22,
+	/** Military plants are heavier than an ordinary line: more rail, fuel and spares. */
+	MILITARY_INDUSTRY_DRAW: {
+		dockyard: 20,
+		aviation_plant: 24,
+		heavy_vehicle_plant: 20,
+		ammunition_plant: 18,
+		missile_plant: 22,
+		radar_plant: 20
+	} as Record<string, number>,
 	/** Supply factor never drops below this: even cut-off troops scavenge. */
 	MIN_FACTOR: 0.25,
 	/** Maximum cut from one active logistics strike (0.8 = 80%). */
@@ -93,7 +102,13 @@ export function regionSupplyCapacity(region: LogisticsRegion, neighbourCount: nu
 export function supplyDemand(unitTypes: string[], factoryTypes: string[]): number {
 	const units = unitTypes.reduce((sum, t) => sum + (LOGISTICS.UNIT_DRAW[t] ?? LOGISTICS.DEFAULT_UNIT_DRAW), 0);
 	const factories = factoryTypes.reduce(
-		(sum, t) => sum + (t === "fabrication" ? LOGISTICS.FAB_DRAW : t === "general" ? 0 : LOGISTICS.FACTORY_DRAW),
+		(sum, t) =>
+			sum +
+			(t === "fabrication"
+				? LOGISTICS.FAB_DRAW
+				: t === "general"
+					? 0
+					: (LOGISTICS.MILITARY_INDUSTRY_DRAW[t] ?? LOGISTICS.FACTORY_DRAW)),
 		0
 	);
 	return units + factories;

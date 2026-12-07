@@ -16,7 +16,7 @@
 	import FluentPersonAdd20Regular from "~icons/fluent/person-add-20-regular";
 	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
-	import { AIRCRAFT_IDS, DOMAIN_UNITS, POPULATION_FLOOR } from "#lib/config/index.js";
+	import { AIRCRAFT_IDS, DOMAIN_UNITS, POPULATION_FLOOR, militaryIndustryGate } from "#lib/config/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import NavyConsole from "#lib/component/forces/NavyConsole.svelte";
 	import AirOperations from "#lib/component/forces/AirOperations.svelte";
@@ -115,6 +115,16 @@
 	);
 	const ready = $derived(branchUnits.filter((u) => !u.isTraining));
 	const branchTemplates = $derived(Object.values(data.templates).filter((t) => t.domain === SERVICE_DOMAIN[view]));
+	// Heaviest formations need the matching plant in the state. The server
+	// enforces the same gate; this only explains it in the office.
+	const industryBlocks = $derived.by(() => {
+		const blocks: Record<string, string> = {};
+		for (const template of branchTemplates) {
+			const gate = militaryIndustryGate(template.unitType, data.militaryIndustry);
+			if (!gate.allowed) blocks[template.unitType] = gate.reason;
+		}
+		return blocks;
+	});
 
 	// Everything in progress, across all services: the rail is a status board.
 	const byCreated = (a: { createdAt: Date | string }, b: { createdAt: Date | string }) =>
@@ -415,12 +425,16 @@
 					</div>
 					<Recruitment
 						templates={branchTemplates}
+						industry={data.militaryIndustry}
 						inventory={data.inventory}
 						manpower={data.availableManpower}
 						{blocked}
-						blockedByUnit={data.commando && !data.commando.allowed
-							? { commando: data.commando.reason ?? "Cannot raise a Kommandoeinheit." }
-							: {}}
+						blockedByUnit={{
+							...(data.commando && !data.commando.allowed
+								? { commando: data.commando.reason ?? "Cannot raise a Kommandoeinheit." }
+								: {}),
+							...industryBlocks
+						}}
 						glow={() => yard}
 					/>
 				</section>

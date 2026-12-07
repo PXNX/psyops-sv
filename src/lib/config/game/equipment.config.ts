@@ -47,15 +47,47 @@ export const FACTORY_EQUIPMENT = {
 	MACHINE_TOOLS: 5,
 	/** Extra, specialized kit for a fabrication line. */
 	FAB_TOOLS: 2,
+	/** A dockyard is a heavy works: more tools, no clean-room kit. */
+	DOCKYARD_TOOLS: 8,
+	/** An aviation plant needs precision tooling and some fab kit. */
+	AVIATION_TOOLS: 10,
+	AVIATION_FAB_TOOLS: 2,
+	/** A heavy vehicle plant is a large assembly works. */
+	HEAVY_VEHICLE_TOOLS: 8,
+	/** An ammunition plant presses and fills shells. */
+	AMMUNITION_TOOLS: 8,
+	/** Missile and radar works need precision tooling and clean-room kit. */
+	PRECISION_TOOLS: 10,
+	PRECISION_FAB_TOOLS: 2,
 	/** Machine tools ground away every N completed shifts. */
 	WEAR_EVERY_SHIFTS: 5,
 	WEAR_PERIOD: 5
 } as const;
 
 export function equipmentForFactory(factoryType: string): { machine_tools: number; fab_equipment?: number } {
-	return factoryType === "fabrication"
-		? { machine_tools: FACTORY_EQUIPMENT.MACHINE_TOOLS, fab_equipment: FACTORY_EQUIPMENT.FAB_TOOLS }
-		: { machine_tools: FACTORY_EQUIPMENT.MACHINE_TOOLS };
+	switch (factoryType) {
+		case "fabrication":
+			return { machine_tools: FACTORY_EQUIPMENT.MACHINE_TOOLS, fab_equipment: FACTORY_EQUIPMENT.FAB_TOOLS };
+		case "dockyard":
+			return { machine_tools: FACTORY_EQUIPMENT.DOCKYARD_TOOLS };
+		case "aviation_plant":
+			return {
+				machine_tools: FACTORY_EQUIPMENT.AVIATION_TOOLS,
+				fab_equipment: FACTORY_EQUIPMENT.AVIATION_FAB_TOOLS
+			};
+		case "heavy_vehicle_plant":
+			return { machine_tools: FACTORY_EQUIPMENT.HEAVY_VEHICLE_TOOLS };
+		case "ammunition_plant":
+			return { machine_tools: FACTORY_EQUIPMENT.AMMUNITION_TOOLS };
+		case "missile_plant":
+		case "radar_plant":
+			return {
+				machine_tools: FACTORY_EQUIPMENT.PRECISION_TOOLS,
+				fab_equipment: FACTORY_EQUIPMENT.PRECISION_FAB_TOOLS
+			};
+		default:
+			return { machine_tools: FACTORY_EQUIPMENT.MACHINE_TOOLS };
+	}
 }
 
 // ── Learning and degradation ────────────────────────────────────────────────

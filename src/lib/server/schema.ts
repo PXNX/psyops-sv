@@ -71,7 +71,15 @@ export const factoryTypeEnum = pgEnum("factory_type", [
 	"armaments",
 	"fabrication",
 	"equipment",
-	"general"
+	"general",
+	// Military industry (military-industry.config.ts): the plants that tie the
+	// economy to the armed forces.
+	"dockyard",
+	"aviation_plant",
+	"heavy_vehicle_plant",
+	"ammunition_plant",
+	"missile_plant",
+	"radar_plant"
 ]);
 export const jobTypeEnum = pgEnum("job_type", ["miner", "refiner", "assembler", "general_worker"]);
 export const visaStatusEnum = pgEnum("visa_status", ["active", "expired", "revoked"]);

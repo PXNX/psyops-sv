@@ -41,6 +41,7 @@ export * from "./game/academy.config";
 export * from "./game/amphibious.config";
 export * from "./game/logistics.config";
 export * from "./game/equipment.config";
+export * from "./game/military-industry.config";
 export * from "./game/trade.config";
 export * from "./game/autonomy.config";
 export * from "./game/infiltration.config";

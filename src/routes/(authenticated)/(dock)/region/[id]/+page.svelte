@@ -633,7 +633,7 @@
 									{factory.name}
 								</p>
 								<p class="text-xs text-fg-muted capitalize truncate">
-									{factory.factoryType} • {factory.company?.name}
+									{factory.factoryType.replaceAll("_", " ")} • {factory.company?.name}
 								</p>
 							</div>
 						</a>

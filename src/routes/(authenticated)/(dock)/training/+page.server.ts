@@ -26,7 +26,10 @@ import {
 	REINFORCE,
 	calculateExerciseExperienceGain,
 	recoveryGain,
-	aircraftOf
+	aircraftOf,
+	adjustUnitIndustry,
+	militaryIndustryGate,
+	EMPTY_MILITARY_INDUSTRY
 } from "#lib/config/index.js";
 import { manpowerCheck, regionManpower, reserveManpower } from "#lib/server/services/military/manpower.js";
 import { SustainmentError, reinforceUnit } from "#lib/server/services/military/sustainment.js";
@@ -36,6 +39,7 @@ import { stationFor } from "#lib/server/services/military/airbases.js";
 import { SEA_UNIT_ORDER_HINT, isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
 import { commandoStatus } from "#lib/server/services/military/special-forces.js";
 import { commanderActions, commanderPageLoad } from "#lib/server/services/military/commander-page.js";
+import { stateMilitaryIndustry } from "#lib/server/services/military/military-industry.js";
 import { recordActivity } from "#lib/server/service/aide.js";
 
 type ResourceType =
@@ -220,6 +224,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// The Kommandoeinheit is capped state-wide and needs a war; the recruitment
 	// office shows why, and the train action checks it again.
 	const commando = residence.stateId ? await commandoStatus(db, residence.stateId) : null;
+	// Every factory in the state's regions counts, whoever owns it. The office
+	// shows the bonus and the gates; the action enforces them again.
+	const militaryIndustry = residence.stateId
+		? await stateMilitaryIndustry(db, residence.stateId)
+		: EMPTY_MILITARY_INDUSTRY;
 
 	return {
 		// The fleet console used to be its own page; it is now the Navy tab.
@@ -248,7 +257,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		inventory,
 		isIndependentRegion,
 		isTraveling,
-		commando
+		commando,
+		militaryIndustry
 	};
 };
 
@@ -364,14 +374,14 @@ async function deductResources(
 	userId: string,
 	template: {
 		currencyCost: number;
-		ironCost: number;
-		steelCost: number;
-		gunpowderCost: number;
-		riflesCost: number;
-		ammunitionCost: number;
-		artilleryCost: number;
-		vehiclesCost: number;
-		explosivesCost: number;
+		ironCost?: number;
+		steelCost?: number;
+		gunpowderCost?: number;
+		riflesCost?: number;
+		ammunitionCost?: number;
+		artilleryCost?: number;
+		vehiclesCost?: number;
+		explosivesCost?: number;
 	}
 ) {
 	// Deduct currency
@@ -416,7 +426,7 @@ async function deductResources(
 	];
 
 	for (const { table, type, amount, typeCol } of deductions) {
-		if (amount === 0) continue;
+		if (!amount) continue;
 
 		await tx
 			.update(table)
@@ -527,8 +537,15 @@ export const actions: Actions = {
 			if (!status.allowed) return fail(400, { error: status.reason ?? "Cannot raise a Kommandoeinheit." });
 		}
 
+		// The heaviest formations need the matching military plant in the state;
+		// a plant also discounts the equipment and shortens the drill.
+		const militaryIndustry = await stateMilitaryIndustry(db, residence.stateId);
+		const industryGate = militaryIndustryGate(template.unitType, militaryIndustry);
+		if (!industryGate.allowed) return fail(400, { error: industryGate.reason });
+		const adjusted = adjustUnitIndustry(template, militaryIndustry);
+
 		// Check if user can afford the unit
-		const availabilityCheck = await checkResourceAvailability(account.id, template);
+		const availabilityCheck = await checkResourceAvailability(account.id, adjusted.template);
 		if (!availabilityCheck.valid) {
 			return fail(400, { error: availabilityCheck.error });
 		}
@@ -559,11 +576,11 @@ export const actions: Actions = {
 
 		try {
 			await db.transaction(async (tx) => {
-				await deductResources(tx, account.id, template);
+				await deductResources(tx, account.id, adjusted.template);
 				await reserveManpower(tx, residence.regionId, manpower.cost);
 
 				const trainingStartedAt = new Date();
-				const trainingCompletesAt = new Date(trainingStartedAt.getTime() + template.trainingDuration * 3600000);
+				const trainingCompletesAt = new Date(trainingStartedAt.getTime() + adjusted.timeHours * 3600000);
 
 				await tx.insert(militaryUnits).values({
 					name: unitName,

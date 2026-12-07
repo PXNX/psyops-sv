@@ -36,6 +36,8 @@
 		portUpgradeCost,
 		seaZoneIds,
 		shipReachHexes,
+		shipIndustryBonus,
+		shipIndustryGate,
 		repairHours,
 		shipRepairCost,
 		type Hex,
@@ -146,8 +148,15 @@
 	const shipOrderCosts = $derived.by(() => {
 		const build = buildCost(orderClass);
 		const dockLevel = myDocks.find((d) => d.id === orderDockId)?.level ?? 1;
-		return { currency: build.money, steel: build.steel, hours: constructionHours(orderClass, dockLevel) };
+		const bonus = shipIndustryBonus(data.militaryIndustry);
+		return {
+			currency: Math.round(build.money * bonus.costFactor),
+			steel: Math.round(build.steel * bonus.costFactor),
+			hours: Math.max(1, Math.round(constructionHours(orderClass, dockLevel) * bonus.timeFactor))
+		};
 	});
+	const shipIndustry = $derived(shipIndustryBonus(data.militaryIndustry));
+	const orderGate = $derived(shipIndustryGate(def(orderClass)?.category ?? "escort", data.militaryIndustry));
 	const repairCosts = $derived.by(() => {
 		if (!selectedShip) return {};
 		const shipClass = selectedShip.shipClass as ShipClassId;
@@ -703,7 +712,15 @@
 								{/each}
 							</select>
 							<ResourceRequirements title="Ship order" compact costs={shipOrderCosts} available={{}} />
-							<Button type="submit" size="sm">Add to queue</Button>
+							{#if shipIndustry.plants > 0}
+								<p class="text-[11px] text-positive-fg">
+									Dockyard base: −{Math.round((1 - shipIndustry.timeFactor) * 100)}% build time and cost.
+								</p>
+							{/if}
+							{#if !orderGate.allowed}
+								<p class="text-[11px] text-warning">{orderGate.reason}</p>
+							{/if}
+							<Button type="submit" size="sm" disabled={!orderGate.allowed}>Add to queue</Button>
 						</form>
 					</section>
 				{/if}

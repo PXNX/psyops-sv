@@ -151,7 +151,7 @@
 					{data.factory.name}
 				</h1>
 				<div class="mt-1 flex flex-wrap items-center gap-2">
-					<Badge tone="purple" class="capitalize">{data.factory.factoryType}</Badge>
+					<Badge tone="purple" class="capitalize">{data.factory.factoryType.replaceAll("_", " ")}</Badge>
 					<Badge tone={data.factory.quality >= 80 ? "green" : "orange"}>
 						Quality {data.factory.quality}% · Efficiency {data.factory.efficiency}%
 					</Badge>

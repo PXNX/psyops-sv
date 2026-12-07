@@ -3,7 +3,14 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
-	import { POPULATION_FLOOR, canCoverManpower, manpowerCostOf, type MilitaryUnitTemplate } from "#lib/config/index.js";
+	import {
+		POPULATION_FLOOR,
+		adjustUnitIndustry,
+		canCoverManpower,
+		manpowerCostOf,
+		type MilitaryIndustryBase,
+		type MilitaryUnitTemplate
+	} from "#lib/config/index.js";
 	import { Button } from "#lib/component/ui/index.js";
 	import FluentPersonAdd20Regular from "~icons/fluent/person-add-20-regular";
 	import ForceSymbol from "./ForceSymbol.svelte";
@@ -11,6 +18,8 @@
 
 	interface Props {
 		templates: MilitaryUnitTemplate[];
+		/** The state's military plants, counted across all owners. */
+		industry: MilitaryIndustryBase;
 		inventory: { currency: number; resources: Record<string, number>; products: Record<string, number> };
 		/** Region population (recruits are drawn from it, down to a floor). */
 		manpower: number;
@@ -21,7 +30,7 @@
 		/** Element to glow when a recruit joins the drill yard. */
 		glow?: () => HTMLElement | undefined;
 	}
-	let { templates, inventory, manpower, blocked, blockedByUnit = {}, glow }: Props = $props();
+	let { templates, industry, inventory, manpower, blocked, blockedByUnit = {}, glow }: Props = $props();
 
 	let pending = $state<string | null>(null);
 
@@ -68,7 +77,8 @@
 
 <ul class="divide-y divide-line/15">
 	{#each templates as t (t.id)}
-		{@const missing = shortfall(t)}
+		{@const adjusted = adjustUnitIndustry(t, industry)}
+		{@const missing = shortfall(adjusted.template)}
 		{@const blockedHere = blockedByUnit[t.unitType] ?? ""}
 		<li
 			class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 md:grid-cols-[auto_13rem_minmax(0,1fr)_auto]"
@@ -79,14 +89,19 @@
 				<p class="data text-[11px] text-fg-muted">
 					<span title="Attack">ATK <span class="text-fg-soft">{t.baseAttack}</span></span>
 					· <span title="Defence">DEF <span class="text-fg-soft">{t.baseDefense}</span></span>
-					· <span title="Time in the drill yard">{t.trainingDuration}h drill</span>
+					· <span title="Time in the drill yard">{adjusted.timeHours}h drill</span>
+					{#if adjusted.bonus.plants > 0}
+						<span class="text-positive-fg" title="State military industry bonus">
+							−{Math.round((1 - adjusted.bonus.timeFactor) * 100)}%
+						</span>
+					{/if}
 				</p>
 				{#if blockedHere}
 					<p class="mt-0.5 text-[11px] text-warning">{blockedHere}</p>
 				{/if}
 			</div>
 			<div class="col-span-full row-start-2 md:col-span-1 md:row-start-auto">
-				<ResourceRequirements inline title="Recruitment cost" costs={costsOf(t)} {available} />
+				<ResourceRequirements inline title="Recruitment cost" costs={costsOf(adjusted.template)} {available} />
 			</div>
 			<form
 				method="POST"

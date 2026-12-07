@@ -4,9 +4,10 @@ import { fail } from "@sveltejs/kit";
 import { db } from "#lib/server/db.js";
 import { viewerSide } from "#lib/server/services/military/recon.js";
 import { airSupportOf } from "#lib/server/services/military/fleet.js";
+import { stateMilitaryIndustry } from "#lib/server/services/military/military-industry.js";
 import { airMissionLedger, launchAirMission, rebaseSquadron } from "#lib/server/services/military/air-missions.js";
 import { airbasesOf } from "#lib/server/services/military/airbases.js";
-import { regionHex } from "#lib/config/index.js";
+import { EMPTY_MILITARY_INDUSTRY, regionHex } from "#lib/config/index.js";
 import { eq } from "drizzle-orm";
 import { regions } from "#lib/server/schema.js";
 import { launchSeaIntel, seaIntelOptions, seaPicture } from "#lib/server/services/military/sea-intel.js";
@@ -77,6 +78,8 @@ export const fleetLoad = async (userId: string) => {
 			: [],
 		myStateId: side?.stateId ?? null,
 		canCommand,
+		/** The state's military plants, counted across all owners. */
+		militaryIndustry: side ? await stateMilitaryIndustry(db, side.stateId) : EMPTY_MILITARY_INDUSTRY,
 		ports: world.ports.map((p) => ({ ...p, createdAt: iso(p.createdAt) })),
 		docks: world.docks.map((d) => ({ ...d, createdAt: iso(d.createdAt) })),
 		ships: world.ships.map((s) => ({

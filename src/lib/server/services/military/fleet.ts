@@ -37,6 +37,7 @@ import {
 	FACILITY,
 	EXERCISE_CONFIG,
 	GNSS,
+	EMPTY_MILITARY_INDUSTRY,
 	buildCost,
 	constructionHours,
 	dockUpgradeCost,
@@ -61,6 +62,8 @@ import {
 	repairHours,
 	roleStrength,
 	shipClass,
+	shipIndustryBonus,
+	shipIndustryGate,
 	shipMoveReach,
 	targetKind,
 	weaponCanTarget,
@@ -76,6 +79,7 @@ import { commanderFactors, commanderIdsFor, awardCommanderExperience, woundComma
 import { resolveSeaIntelMissions } from "./sea-intel";
 import { resolveAirMissions } from "./air-missions";
 import { enemiesOf, sideOf } from "./recon";
+import { militaryIndustryByState, stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -301,7 +305,18 @@ export async function orderShip(db: Database, userId: string, dockId: number, cl
 		const [dock] = await tx.select().from(seaDocks).where(eq(seaDocks.id, dockId));
 		if (!dock || dock.stateId !== authority.stateId)
 			throw new FleetError("You can only order ships at your own docks.");
-		const cost = buildCost(classId);
+		// Capital ships are the heaviest hulls: they need a dockyard in the
+		// state. Every ship gets the dockyard's build discount.
+		const industry = await stateMilitaryIndustry(tx, dock.stateId);
+		const industryGate = shipIndustryGate(def.category, industry);
+		if (!industryGate.allowed) throw new FleetError(industryGate.reason);
+		const industryBonus = shipIndustryBonus(industry);
+		const baseCost = buildCost(classId);
+		const cost = {
+			...baseCost,
+			money: Math.round(baseCost.money * industryBonus.costFactor),
+			steel: Math.round(baseCost.steel * industryBonus.costFactor)
+		};
 		await pay(tx, authority, userId, cost.money, cost.steel, `Building ${def.label}`);
 		const [item] = await tx
 			.insert(fleetDockQueue)
@@ -840,7 +855,15 @@ export async function processDockQueues(db: Database, now: Date) {
 	let constructed = 0;
 	let repaired = 0;
 	const docks = await db.select().from(seaDocks);
+	// One query per state, not one per job: the dockyard bonus applies to the
+	// hull's build time when its slot opens.
+	const industryByState = await militaryIndustryByState(
+		db,
+		docks.map((dock) => dock.stateId)
+	);
 	for (const dock of docks) {
+		const industry = industryByState.get(dock.stateId) ?? EMPTY_MILITARY_INDUSTRY;
+		const industryBonus = shipIndustryBonus(industry);
 		const jobs = await db
 			.select()
 			.from(fleetDockQueue)
@@ -850,7 +873,9 @@ export async function processDockQueues(db: Database, now: Date) {
 		for (const job of jobs) {
 			if (job.status === "queued" && active < dock.level) {
 				const def = job.shipClass ? shipClass(job.shipClass) : undefined;
-				const hours = def ? constructionHours(job.shipClass!, dock.level) : 6;
+				const hours = def
+					? Math.max(1, Math.round(constructionHours(job.shipClass!, dock.level) * industryBonus.timeFactor))
+					: 6;
 				await db
 					.update(fleetDockQueue)
 					.set({ status: "building", startsAt: now, completesAt: new Date(now.getTime() + hours * HOUR) })

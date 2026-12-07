@@ -88,5 +88,17 @@ export type ProductType =
 	| "electronics"
 	| "machine_tools"
 	| "fab_equipment";
-export type FactoryType = "mine" | "refinery" | "armaments" | "fabrication" | "equipment" | "general";
+export type FactoryType =
+	| "mine"
+	| "refinery"
+	| "armaments"
+	| "fabrication"
+	| "equipment"
+	| "general"
+	| "dockyard"
+	| "aviation_plant"
+	| "heavy_vehicle_plant"
+	| "ammunition_plant"
+	| "missile_plant"
+	| "radar_plant";
 export type JobType = "miner" | "refiner" | "assembler" | "general_worker";

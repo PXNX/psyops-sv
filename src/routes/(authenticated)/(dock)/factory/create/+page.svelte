@@ -17,7 +17,12 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button } from "#lib/component/ui/index.js";
-	import { equipmentForFactory, factoryEnergyRequirement } from "#lib/config/index.js";
+	import {
+		MILITARY_INDUSTRY_FACTORY_TYPES,
+		equipmentForFactory,
+		factoryEnergyRequirement,
+		militaryIndustryPlant
+	} from "#lib/config/index.js";
 
 	let { data } = $props();
 
@@ -63,7 +68,20 @@
 			icon: FluentFactory20Filled,
 			desc: "Makes the machine tools and fab kit every plant needs",
 			costs: { currency: data.factoryCost, energy: 100 } as Record<string, number>
-		}
+		},
+		...MILITARY_INDUSTRY_FACTORY_TYPES.map((type) => {
+			const plant = militaryIndustryPlant(type)!;
+			return {
+				value: type,
+				label: plant.label,
+				icon: FluentFactory20Filled,
+				desc: plant.blurb,
+				costs: {
+					currency: Math.round(data.factoryCost * plant.costMultiplier),
+					energy: plant.energyDraw
+				} as Record<string, number>
+			};
+		})
 	]);
 
 	const outputsByType: Record<string, string[]> = {
@@ -71,10 +89,18 @@
 		refinery: ["steel", "gunpowder", "fuel", "enriched_uranium"],
 		armaments: ["rifles", "ammunition", "artillery", "vehicles", "explosives"],
 		fabrication: ["chips", "electronics", "hardware"],
-		equipment: ["machine_tools", "fab_equipment"]
+		equipment: ["machine_tools", "fab_equipment"],
+		dockyard: ["steel", "fuel"],
+		aviation_plant: ["electronics", "hardware"],
+		heavy_vehicle_plant: ["vehicles"],
+		ammunition_plant: ["ammunition", "artillery"],
+		missile_plant: ["artillery", "electronics"],
+		radar_plant: ["electronics", "hardware"]
 	};
 
 	const selectedFactoryTypeData = $derived(factoryTypes.find((t) => t.value === selectedFactoryType));
+	const selectedEquipment = $derived(equipmentForFactory(selectedFactoryType));
+	const maxWorkerPosts = $derived(militaryIndustryPlant(selectedFactoryType)?.maxWorkers ?? 50);
 	const regionResources = $derived(data.region?.resources || []);
 	const isOnCooldown = $derived(data.isOnCooldown);
 	const energyFree = $derived(
@@ -86,7 +112,9 @@
 	);
 	// A fab's grid reservation depends on what it makes: the hardware and
 	// datacenter chain draws several times an ordinary line's share.
-	const energyRequired = $derived(Math.max(selectedFactoryTypeData?.costs.energy ?? 0, factoryEnergyRequirement(selectedOutput)));
+	const energyRequired = $derived(
+		Math.max(selectedFactoryTypeData?.costs.energy ?? 0, factoryEnergyRequirement(selectedOutput))
+	);
 	const hasEnoughEnergy = $derived(!!data.stateEnergy && energyFree >= energyRequired);
 
 	function canMine(resource: string) {
@@ -230,6 +258,7 @@
 							onclick={() => {
 								selectedFactoryType = type.value;
 								selectedOutput = "";
+								maxWorkers = Math.min(maxWorkers, militaryIndustryPlant(type.value)?.maxWorkers ?? 50);
 							}}
 							disabled={isOnCooldown}
 						>
@@ -241,9 +270,9 @@
 				</div>
 				<input type="hidden" name="factoryType" value={selectedFactoryType} />
 				<p class="text-xs text-fg-muted">
-					Requires {data.equipmentRules?.machine_tools ?? 5} machine tools{#if data.equipmentRules?.fab_equipment}
-						and {data.equipmentRules.fab_equipment} fab equipment{/if}. You own
-					{data.userEquipment?.machine_tools ?? 0} machine tools{#if data.equipmentRules?.fab_equipment},
+					Requires {selectedEquipment.machine_tools} machine tools{#if selectedEquipment.fab_equipment}
+						and {selectedEquipment.fab_equipment} fab equipment{/if}. You own
+					{data.userEquipment?.machine_tools ?? 0} machine tools{#if selectedEquipment.fab_equipment},
 						{data.userEquipment?.fab_equipment ?? 0} fab equipment{/if}. Tools wear out every
 					{data.equipmentRules?.wearEvery ?? 5} shifts — build an equipment plant first.
 				</p>
@@ -263,9 +292,9 @@
 							title={minable ? undefined : "No deposit in this region"}
 						>
 							<ResourceIcon name={output} class="size-6 mx-auto" />
-							<span class="block text-[11px] mt-1 truncate {selected ? 'text-primary-fg' : 'text-fg-soft'}"
-								>{goodLabel(output)}</span
-							>
+							<span class="block text-[11px] mt-1 truncate {selected ? 'text-primary-fg' : 'text-fg-soft'}">
+								{goodLabel(output)}
+							</span>
 						</button>
 					{/each}
 				</div>
@@ -286,7 +315,7 @@
 							id="maxWorkers"
 							name="maxWorkers"
 							min="5"
-							max="50"
+							max={maxWorkerPosts}
 							step="5"
 							bind:value={maxWorkers}
 							class="w-full accent-primary cursor-pointer"
@@ -331,9 +360,7 @@
 									needed
 								])
 							),
-							...(selectedFactoryType === "armaments"
-								? { iron: 100, steel: 50, gunpowder: 25 }
-								: {})
+							...(selectedFactoryType === "armaments" ? { iron: 100, steel: 50, gunpowder: 25 } : {})
 						}}
 						available={{ ...availableResources, ...(data.userEquipment ?? {}) }}
 					/>

@@ -13,7 +13,17 @@ import {
 	productInventory,
 	userWallets
 } from "#lib/server/schema.js";
-import { ECONOMY_CONFIG, EQUIPMENT, EQUIPMENT_PRODUCTS, FACTORY_EQUIPMENT, MINEABLE_RESOURCES, equipmentForFactory, factoryEnergyRequirement } from "#lib/config/index.js";
+import {
+	ECONOMY_CONFIG,
+	EQUIPMENT,
+	EQUIPMENT_PRODUCTS,
+	FACTORY_EQUIPMENT,
+	MINEABLE_RESOURCES,
+	equipmentForFactory,
+	factoryCreationCost,
+	factoryEnergyRequirement,
+	militaryIndustryPlant
+} from "#lib/config/index.js";
 import { getRegionName, formatDateTime } from "#lib/utils/formatting.js";
 import { effectiveEnergy } from "#lib/server/services/military/state-effects.js";
 import { withStrikeEnergy } from "#lib/server/services/military/strike.js";
@@ -27,10 +37,25 @@ const OUTPUTS: Record<string, readonly string[]> = {
 	refinery: ["steel", "gunpowder", "fuel", "enriched_uranium"],
 	armaments: ["rifles", "ammunition", "artillery", "vehicles", "explosives"],
 	fabrication: ["chips", "electronics", "hardware"],
-	equipment: EQUIPMENT_PRODUCTS
+	equipment: EQUIPMENT_PRODUCTS,
+	dockyard: ["steel", "fuel"],
+	aviation_plant: ["electronics", "hardware"],
+	heavy_vehicle_plant: ["vehicles"],
+	ammunition_plant: ["ammunition", "artillery"],
+	missile_plant: ["artillery", "electronics"],
+	radar_plant: ["electronics", "hardware"]
 };
 /** Factory types whose output is a manufactured product rather than a resource. */
-const PRODUCT_FACTORY_TYPES = new Set(["armaments", "fabrication", "equipment"]);
+const PRODUCT_FACTORY_TYPES = new Set([
+	"armaments",
+	"fabrication",
+	"equipment",
+	"aviation_plant",
+	"heavy_vehicle_plant",
+	"ammunition_plant",
+	"missile_plant",
+	"radar_plant"
+]);
 const COOLDOWN_DAYS = 7;
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -233,12 +258,19 @@ export const actions: Actions = {
 		// Validation
 		if (!name || name.length > 50) return fail(400, { error: "Give the factory a name (up to 50 characters)." });
 		if (!OUTPUTS[factoryType]?.includes(output)) return fail(400, { error: "Choose what the factory makes." });
-		if (!Number.isInteger(maxWorkers) || maxWorkers < 1 || maxWorkers > 100) {
-			return fail(400, { error: "A factory employs 1 to 100 workers." });
+		const plant = militaryIndustryPlant(factoryType);
+		const maxPosts = plant?.maxWorkers ?? 100;
+		if (!Number.isInteger(maxWorkers) || maxWorkers < 1 || maxWorkers > maxPosts) {
+			return fail(400, {
+				error: plant
+					? `A ${plant.label.toLowerCase()} employs 1 to ${maxPosts} workers.`
+					: "A factory employs 1 to 100 workers."
+			});
 		}
 		if (!Number.isInteger(workerWage) || workerWage < 1 || workerWage > 1_000_000) {
 			return fail(400, { error: "Set a wage of at least $1." });
 		}
+		const factoryCost = factoryCreationCost(factoryType);
 
 		// Check if user owns a company
 		const [company] = await db.select().from(companies).where(eq(companies.ownerId, account.id));
@@ -277,7 +309,7 @@ export const actions: Actions = {
 		// Check balance
 		const [wallet] = await db.select().from(userWallets).where(eq(userWallets.userId, account.id));
 
-		if (!wallet || wallet.balance < FACTORY_COST) {
+		if (!wallet || wallet.balance < factoryCost) {
 			return fail(400, { error: "Insufficient funds" });
 		}
 
@@ -353,8 +385,9 @@ export const actions: Actions = {
 		}
 
 		// Check state energy. Fabs — and the hardware/datacenter chain in
-		// particular — reserve far more of the grid than an ordinary line.
-		const energyRequired = factoryEnergyRequirement(output);
+		// particular — reserve far more of the grid than an ordinary line; the
+		// military plants are heavy industry too.
+		const energyRequired = Math.max(factoryEnergyRequirement(output), plant?.energyDraw ?? 0);
 		const [storedEnergy] = await db.select().from(stateEnergy).where(eq(stateEnergy.stateId, region.stateId));
 		const energy =
 			storedEnergy &&
@@ -376,10 +409,10 @@ export const actions: Actions = {
 			const [paid] = await tx
 				.update(userWallets)
 				.set({
-					balance: sql`${userWallets.balance} - ${FACTORY_COST}`,
+					balance: sql`${userWallets.balance} - ${factoryCost}`,
 					updatedAt: new Date()
 				})
-				.where(and(eq(userWallets.userId, account.id), gte(userWallets.balance, FACTORY_COST)))
+				.where(and(eq(userWallets.userId, account.id), gte(userWallets.balance, factoryCost)))
 				.returning({ id: userWallets.id });
 			if (!paid) return false;
 

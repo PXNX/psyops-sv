@@ -11,11 +11,19 @@ import {
 	regionEffects,
 	states
 } from "../../schema";
-import { AIRCRAFT_IDS, BEACH_OPS, isCoastal } from "#lib/config/index.js";
+import {
+	AIRCRAFT_IDS,
+	BEACH_OPS,
+	EMPTY_MILITARY_INDUSTRY,
+	isCoastal,
+	missileDefenceBonus,
+	radarCoverageBonus
+} from "#lib/config/index.js";
 import { enemiesOf, sideOf } from "./recon";
 import { navalAuthority } from "./naval";
 import { fleetAuthority } from "./fleet";
 import { commanderIdsFor, woundCommander, awardCommanderExperience } from "./commanders";
+import { stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -48,7 +56,9 @@ export async function beachOdds(db: Db, regionId: number) {
 		.select({ unitType: militaryUnits.unitType })
 		.from(militaryUnits)
 		.where(and(eq(militaryUnits.regionId, regionId), eq(militaryUnits.unitType, "air_defence" as never)));
-	const aa = defenders.length + (region.radar ?? 0);
+	const industry = region.stateId ? await stateMilitaryIndustry(db, region.stateId) : EMPTY_MILITARY_INDUSTRY;
+	const aa =
+		defenders.length + (region.radar ?? 0) + radarCoverageBonus(industry) + missileDefenceBonus(industry);
 	const failure = Math.min(
 		0.9,
 		BEACH_OPS.baseFailure + aa * BEACH_OPS.aaFailure + (region.fortifications ?? 0) * BEACH_OPS.fortFailure

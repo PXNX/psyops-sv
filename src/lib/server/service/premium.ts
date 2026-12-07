@@ -23,13 +23,16 @@ import {
 	PRODUCTION_RECIPES,
 	type ProductionType,
 	MILITARY_UNIT_TEMPLATES,
-	type MilitaryUnitTemplate
+	type MilitaryUnitTemplate,
+	adjustUnitIndustry,
+	militaryIndustryGate
 } from "#lib/config/index.js";
 import { aircraftOf, canCoverManpower, manpowerCostOf } from "#lib/config/index.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
 import { commandoStatus } from "#lib/server/services/military/special-forces.js";
 import { reserveManpower, regionManpower } from "#lib/server/services/military/manpower.js";
+import { stateMilitaryIndustry } from "#lib/server/services/military/military-industry.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
 import { sendSystemNotification } from "#lib/server/service/inbox.js";
 import { recordActivity } from "#lib/server/service/aide.js";
@@ -353,35 +356,41 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 	// The Kommandoeinheit is capped state-wide and needs a war, same as in the
 	// drill yard action: automation never bypasses a service-layer rule.
 	const commando = await commandoStatus(db, residence.stateId!);
+	// Military industry: only what the state can actually build, at the same
+	// discounted cost and drill time a player would get.
+	const industry = await stateMilitaryIndustry(db, residence.stateId!);
 	const affordable = Object.values(MILITARY_UNIT_TEMPLATES)
+		.map((template) => adjustUnitIndustry(template, industry))
 		.filter(
-			(t) =>
+			({ template: t }) =>
 				// Hulls are commissioned at a dock, never raised by the drill yard.
 				isDrillYardUnit(t) &&
 				(t.unitType !== "commando" || commando.allowed) &&
+				militaryIndustryGate(t.unitType, industry).allowed &&
 				(airStation !== null || !aircraftOf(t.unitType)) &&
 				canAffordUnit(t, balance, resourceMap, productMap) &&
 				canCoverManpower(civilians, manpowerCostOf(t.unitType))
 		)
-		.sort((a, b) => a.currencyCost - b.currencyCost)[0];
+		.sort((a, b) => a.template.currencyCost - b.template.currencyCost)[0];
 	if (!affordable) return;
+	const affordableUnit = affordable.template;
 
 	const existingUnits = await db
 		.select({ name: militaryUnits.name, unitType: militaryUnits.unitType })
 		.from(militaryUnits)
 		.where(eq(militaryUnits.ownerId, accountId));
-	const unitName = generateUnitName(affordable.unitType, existingUnits);
+	const unitName = generateUnitName(affordableUnit.unitType, existingUnits);
 
 	await db.transaction(async (tx) => {
 		await tx
 			.update(userWallets)
-			.set({ balance: sql`${userWallets.balance} - ${affordable.currencyCost}`, updatedAt: new Date() })
+			.set({ balance: sql`${userWallets.balance} - ${affordableUnit.currencyCost}`, updatedAt: new Date() })
 			.where(eq(userWallets.userId, accountId));
 
 		const resourceDeductions: [ResourceType, number][] = [
-			["iron", affordable.ironCost ?? 0],
-			["steel", affordable.steelCost ?? 0],
-			["gunpowder", affordable.gunpowderCost ?? 0]
+			["iron", affordableUnit.ironCost ?? 0],
+			["steel", affordableUnit.steelCost ?? 0],
+			["gunpowder", affordableUnit.gunpowderCost ?? 0]
 		];
 		for (const [type, amount] of resourceDeductions) {
 			if (amount <= 0) continue;
@@ -392,11 +401,11 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 		}
 
 		const productDeductions: [ProductType, number][] = [
-			["rifles", affordable.riflesCost ?? 0],
-			["ammunition", affordable.ammunitionCost ?? 0],
-			["artillery", affordable.artilleryCost ?? 0],
-			["vehicles", affordable.vehiclesCost ?? 0],
-			["explosives", affordable.explosivesCost ?? 0]
+			["rifles", affordableUnit.riflesCost ?? 0],
+			["ammunition", affordableUnit.ammunitionCost ?? 0],
+			["artillery", affordableUnit.artilleryCost ?? 0],
+			["vehicles", affordableUnit.vehiclesCost ?? 0],
+			["explosives", affordableUnit.explosivesCost ?? 0]
 		];
 		for (const [type, amount] of productDeductions) {
 			if (amount <= 0) continue;
@@ -406,21 +415,21 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 				.where(and(eq(productInventory.userId, accountId), eq(productInventory.productType, type)));
 		}
 
-		await reserveManpower(tx, residence.regionId, manpowerCostOf(affordable.unitType));
+		await reserveManpower(tx, residence.regionId, manpowerCostOf(affordableUnit.unitType));
 
 		const startedAt = new Date();
 		await tx.insert(militaryUnits).values({
 			name: unitName,
 			ownerId: accountId,
 			stateId: residence.stateId!,
-			regionId: aircraftOf(affordable.unitType) ? airStation! : residence.regionId,
-			unitType: affordable.unitType as (typeof militaryUnitTypeEnum.enumValues)[number],
+			regionId: aircraftOf(affordableUnit.unitType) ? airStation! : residence.regionId,
+			unitType: affordableUnit.unitType as (typeof militaryUnitTypeEnum.enumValues)[number],
 			organization: 100,
 			health: 100,
 			supplyLevel: 100,
 			isTraining: true,
 			trainingStartedAt: startedAt,
-			trainingCompletesAt: new Date(startedAt.getTime() + affordable.trainingDuration * 3600000)
+			trainingCompletesAt: new Date(startedAt.getTime() + affordable.timeHours * 3600000)
 		});
 	});
 
