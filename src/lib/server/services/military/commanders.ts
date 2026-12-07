@@ -9,6 +9,7 @@ import {
 	commanderTrainings,
 	fleetShips,
 	fleets,
+	formationTemplates,
 	governmentBudgetTransactions,
 	militaryUnits,
 	regions,
@@ -21,11 +22,15 @@ import {
 	AIRCRAFT_IDS,
 	COMMANDER_TRAITS,
 	DOMAIN_UNITS,
+	FORMATION,
 	airSupportFactor,
 	commanderModifiers,
+	compositionTotal,
 	hexDistance,
 	hexFromLatLon,
 	isAirspaceSectorId,
+	missingFromTemplate,
+	pickReserveUnits,
 	rollCommanderName,
 	rollPortrait,
 	rollTraits,
@@ -284,6 +289,163 @@ export async function assignCommander(
 			.set({ commanderId: target.commanderId, updatedAt: new Date() })
 			.where(eq(unitGroups.id, target.id));
 	}
+}
+
+// ── Formation templates ────────────────────────────────────────────────────
+// A template is a named composition (`{ infantry: 3, armor: 1 }`) that can be
+// stamped onto a formation or used to pull matching units from the reserve.
+// Templates belong to the state; its leadership manages them.
+
+/** A template's composition, cleaned: whole positive counts of units the kind may hold. */
+function cleanComposition(kind: "airgroup" | "division", composition: Record<string, number>) {
+	const allowed = kind === "airgroup" ? AIRCRAFT_IDS : DOMAIN_UNITS.land;
+	const out: Record<string, number> = {};
+	for (const [unitType, raw] of Object.entries(composition ?? {})) {
+		const count = Math.floor(Number(raw));
+		if (!Number.isFinite(count) || count <= 0) continue;
+		if (!(allowed as readonly string[]).includes(unitType))
+			throw new CommanderError(
+				`${unitType} cannot join ${kind === "airgroup" ? "an airgroup" : "a division"} template.`
+			);
+		out[unitType] = count;
+	}
+	const total = compositionTotal(out);
+	if (!total) throw new CommanderError("A template needs at least one unit.");
+	if (total > FORMATION.MAX_UNITS)
+		throw new CommanderError(`A template can hold at most ${FORMATION.MAX_UNITS} units.`);
+	return out;
+}
+
+export async function loadFormationTemplates(db: Db, stateId: number) {
+	return db
+		.select()
+		.from(formationTemplates)
+		.where(eq(formationTemplates.stateId, stateId))
+		.orderBy(formationTemplates.id);
+}
+
+export async function createFormationTemplate(
+	db: Database,
+	userId: string,
+	input: { kind: "airgroup" | "division"; name: string; composition: Record<string, number> }
+) {
+	const authority = await commandAuthority(db, userId);
+	const name = input.name.trim();
+	if (!name) throw new CommanderError("Give the template a name.");
+	const composition = cleanComposition(input.kind, input.composition);
+	const [row] = await db
+		.insert(formationTemplates)
+		.values({
+			stateId: authority.stateId,
+			ownerId: userId,
+			kind: input.kind,
+			name: name.slice(0, 100),
+			composition
+		})
+		.returning();
+	return row!;
+}
+
+export async function deleteFormationTemplate(db: Database, userId: string, templateId: number) {
+	const authority = await commandAuthority(db, userId);
+	const [template] = await db.select().from(formationTemplates).where(eq(formationTemplates.id, templateId));
+	if (!template || template.stateId !== authority.stateId) throw new CommanderError("That template is not yours.");
+	await db.delete(formationTemplates).where(eq(formationTemplates.id, templateId));
+}
+
+/**
+ * Stamp a template onto a formation. `fill` only adds missing units from the
+ * reserve; `replace` first detaches units the template does not call for (or
+ * surplus ones), then fills. Units are unique, so this moves reserve units in
+ * rather than cloning them.
+ */
+export async function applyFormationTemplate(
+	db: Database,
+	userId: string,
+	templateId: number,
+	groupId: number,
+	mode: "fill" | "replace" = "fill"
+) {
+	const authority = await commandAuthority(db, userId);
+	const [template] = await db.select().from(formationTemplates).where(eq(formationTemplates.id, templateId));
+	if (!template || template.stateId !== authority.stateId) throw new CommanderError("That template is not yours.");
+	return db.transaction(async (tx) => {
+		const [group] = await tx.select().from(unitGroups).where(eq(unitGroups.id, groupId));
+		if (!group || group.stateId !== authority.stateId) throw new CommanderError("That formation is not yours.");
+		if (group.kind !== template.kind) throw new CommanderError("That template is for another kind of formation.");
+		let members = await tx.select().from(militaryUnits).where(eq(militaryUnits.groupId, groupId));
+		if (members.some((unit) => unit.ownerId !== userId))
+			throw new CommanderError("That formation holds units that are not yours.");
+		if (mode === "replace") {
+			const wanted: Record<string, number> = {};
+			const keep: number[] = [];
+			for (const unit of members) {
+				const want = template.composition[unit.unitType] ?? 0;
+				const held = wanted[unit.unitType] ?? 0;
+				if (held < want) {
+					keep.push(unit.id);
+					wanted[unit.unitType] = held + 1;
+				}
+			}
+			const detach = members.filter((unit) => !keep.includes(unit.id)).map((unit) => unit.id);
+			if (detach.length) {
+				await tx.update(militaryUnits).set({ groupId: null }).where(inArray(militaryUnits.id, detach));
+				members = members.filter((unit) => keep.includes(unit.id));
+			}
+		}
+		const allowed = group.kind === "airgroup" ? AIRCRAFT_IDS : DOMAIN_UNITS.land;
+		const reserve = await tx
+			.select()
+			.from(militaryUnits)
+			.where(
+				and(
+					eq(militaryUnits.ownerId, userId),
+					eq(militaryUnits.stateId, authority.stateId),
+					isNull(militaryUnits.groupId),
+					eq(militaryUnits.isTraining, false)
+				)
+			)
+			.orderBy(militaryUnits.createdAt);
+		const usable = reserve.filter((unit) => unit.health > 0 && (allowed as readonly string[]).includes(unit.unitType));
+		const picked = pickReserveUnits(template.composition, members, usable, FORMATION.MAX_UNITS);
+		if (picked.length) {
+			await tx
+				.update(militaryUnits)
+				.set({ groupId: group.id })
+				.where(
+					inArray(
+						militaryUnits.id,
+						picked.map((unit) => unit.id)
+					)
+				);
+		}
+		return {
+			group,
+			assigned: picked.length,
+			missing: missingFromTemplate(template.composition, [...members, ...picked])
+		};
+	});
+}
+
+/** Clone a formation's shell (kind, commander, air-support link) under a new
+ *  name. Its units stay where they are: a unit belongs to one formation. */
+export async function duplicateUnitGroup(db: Database, userId: string, groupId: number) {
+	const authority = await commandAuthority(db, userId);
+	const [group] = await db.select().from(unitGroups).where(eq(unitGroups.id, groupId));
+	if (!group || group.stateId !== authority.stateId) throw new CommanderError("That group is not yours.");
+	const [copy] = await db
+		.insert(unitGroups)
+		.values({
+			stateId: authority.stateId,
+			ownerId: userId,
+			kind: group.kind,
+			name: `${group.name} (copy)`.slice(0, 100),
+			commanderId: group.commanderId,
+			supportsGroupId: group.supportsGroupId,
+			airSectorId: group.airSectorId
+		})
+		.returning();
+	return copy!;
 }
 
 // ── Read models / modifiers ────────────────────────────────────────────────

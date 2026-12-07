@@ -4702,6 +4702,31 @@ export const unitGroups = pgTable(
 	})
 );
 
+/** A saved formation template: a named composition of unit types that can be
+ *  stamped onto a formation or used to pull matching units from the reserve. */
+export const formationTemplates = pgTable(
+	"formation_templates",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		stateId: integer("state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		ownerId: text("owner_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		kind: unitGroupKindEnum("kind").notNull(),
+		name: varchar("name", { length: 100 }).notNull(),
+		/** unitType → how many of it the template calls for. */
+		composition: jsonb("composition").$type<Record<string, number>>().notNull().default({}),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at").defaultNow().notNull()
+	},
+	(t) => ({
+		stateIdx: index("idx_formation_template_state").on(t.stateId),
+		ownerIdx: index("idx_formation_template_owner").on(t.ownerId)
+	})
+);
+
 /** The sea area a fleet has been ordered to hold (one row per hex). */
 export const fleetHexes = pgTable(
 	"fleet_hexes",

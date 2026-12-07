@@ -2,7 +2,13 @@
 // the little time maths the roster and drill yard both need.
 import type { SubmitFunction } from "$app/forms";
 import * as m from "#lib/paraglide/messages.js";
-import { AIRCRAFT } from "#lib/config/index.js";
+import {
+	AIRCRAFT,
+	airSupportFactor,
+	commanderModifiers,
+	formationStats,
+	type MilitaryUnitTemplate
+} from "#lib/config/index.js";
 import { toastResult } from "#lib/ui/toast.svelte.js";
 import { celebrate } from "#lib/utils/celebrate.js";
 
@@ -67,4 +73,58 @@ export function timeLeft(now: number, end: Date | string | null): string {
 	const hours = Math.floor(diff / 3600000);
 	const minutes = Math.floor((diff % 3600000) / 60000);
 	return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+type StatsGroup = {
+	id: number;
+	kind: string;
+	commanderId: number | null;
+	supportsGroupId?: number | null;
+};
+type StatsUnit = {
+	unitType: string;
+	groupId: number | null;
+	health: number;
+	organization: number;
+	supplyLevel: number;
+	fuel: number;
+	isTraining: boolean;
+};
+type StatsOfficer = { id: number; traitIds: string[]; experience: number; health: number; alive: boolean };
+
+/**
+ * Aggregate stats for one formation: strength-weighted attack/defence, the
+ * commander's trait multipliers, and air support from the wings attached to a
+ * division. Aircraft count as based with their wing (distance 0) — the
+ * designer's peacetime picture; battle range is checked server-side.
+ */
+export function formationStatsFor(
+	group: StatsGroup,
+	allGroups: StatsGroup[],
+	units: StatsUnit[],
+	officers: StatsOfficer[],
+	templates: Record<string, MilitaryUnitTemplate>
+) {
+	const members = units.filter((u) => u.groupId === group.id);
+	const officer = group.commanderId != null ? officers.find((o) => o.id === group.commanderId) : undefined;
+	const commander = officer
+		? commanderModifiers(officer.traitIds, officer.experience, officer.health, officer.alive)
+		: null;
+	let airSupport = 1;
+	if (group.kind === "division") {
+		const wingIds = new Set(
+			allGroups.filter((g) => g.kind === "airgroup" && g.supportsGroupId === group.id).map((g) => g.id)
+		);
+		const aircraft = units
+			.filter((u) => u.groupId != null && wingIds.has(u.groupId))
+			.map((u) => ({
+				unitType: u.unitType,
+				health: u.health,
+				fuel: u.fuel,
+				isTraining: u.isTraining,
+				distanceHexes: 0
+			}));
+		airSupport = airSupportFactor(aircraft);
+	}
+	return formationStats({ units: members, templates, commander, airSupport });
 }

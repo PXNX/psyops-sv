@@ -36,6 +36,7 @@ export * from "./game/industry.config";
 export * from "./game/datacenter.config";
 export * from "./game/election.config";
 export * from "./game/commander.config";
+export * from "./game/formation.config";
 export * from "./game/academy.config";
 export * from "./game/amphibious.config";
 export * from "./game/logistics.config";

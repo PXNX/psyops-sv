@@ -173,7 +173,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 				.where(eq(militaryUnits.ownerId, account.id))
 				.orderBy(militaryUnits.createdAt),
 			fleetLoad(account.id),
-			commanderPageLoad(account.id).catch(() => ({ officers: [], trainings: [], groups: [], units: [] })),
+			commanderPageLoad(account.id).catch(() => ({
+				officers: [],
+				trainings: [],
+				groups: [],
+				units: [],
+				formationTemplates: []
+			})),
 			// Units deployed in a battle that has not ended do not rest.
 			db
 				.select({ unitId: battleParticipants.unitId })
@@ -213,6 +219,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		commanderTrainings: officerData.trainings,
 		unitGroups: officerData.groups,
 		officerUnits: officerData.units,
+		formationTemplates: officerData.formationTemplates,
 		units: roster,
 		templates: MILITARY_UNIT_TEMPLATES,
 		availableManpower,

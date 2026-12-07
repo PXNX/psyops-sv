@@ -4,14 +4,14 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
-	import { commanderLevel } from "#lib/config/index.js";
+	import { commanderLevel, type MilitaryUnitTemplate } from "#lib/config/index.js";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentDismiss12Filled from "~icons/fluent/dismiss-12-filled";
 	import FluentArrowEnter20Regular from "~icons/fluent/arrow-enter-20-regular";
 	import FluentAirplane20Regular from "~icons/fluent/airplane-20-regular";
 	import ForceSymbol from "./ForceSymbol.svelte";
-	import { act, unitLabel } from "./forces";
+	import { act, formationStatsFor, unitLabel } from "./forces";
 
 	type Officer = {
 		id: number;
@@ -35,6 +35,9 @@
 		unitType: string;
 		groupId: number | null;
 		health: number;
+		organization: number;
+		supplyLevel: number;
+		fuel: number;
 		isTraining: boolean;
 	};
 
@@ -44,13 +47,24 @@
 		/** Every formation of the state, both kinds: air wings ↔ divisions. */
 		allGroups?: Group[];
 		units: Unit[];
+		/** Unit templates, for the aggregate combat stats. */
+		templates: Record<string, MilitaryUnitTemplate>;
 		officers: Officer[];
 		/** Units ticked in the roster. */
 		selected: number[];
 		/** Units that could join but have no formation yet. */
 		unassigned: number;
 	}
-	let { kind, groups, allGroups = [], units, officers, selected = $bindable(), unassigned }: Props = $props();
+	let {
+		kind,
+		groups,
+		allGroups = [],
+		units,
+		templates,
+		officers,
+		selected = $bindable(),
+		unassigned
+	}: Props = $props();
 
 	const divisions = $derived(allGroups.filter((g) => g.kind === "division"));
 	const wingsFor = (divisionId: number) =>
@@ -89,6 +103,7 @@
 	const clear = () => (selected = []);
 	const avgStr = (members: Unit[]) =>
 		members.length ? Math.round(members.reduce((s, u) => s + u.health, 0) / members.length) : null;
+	const statsOf = (group: Group) => formationStatsFor(group, allGroups, units, officers, templates);
 </script>
 
 <div bind:this={root} class="space-y-3">
@@ -124,6 +139,7 @@
 				{#each command.groups as group (group.id)}
 					{@const members = membersOf(group.id)}
 					{@const str = avgStr(members)}
+					{@const stats = statsOf(group)}
 					<li
 						class="relative pl-5 pt-2 before:absolute before:left-0 before:top-[22px] before:h-px before:w-4 before:bg-line/25"
 					>
@@ -138,6 +154,14 @@
 							{#if str != null}<span class="data text-[11px] text-fg-muted" title="Average strength">
 									STR {str}%
 								</span>{/if}
+							{#if members.length}
+								<span
+									class="data hidden text-[11px] text-fg-muted sm:inline"
+									title="Attack · defence · combat width after commander and air support"
+								>
+									ATK {stats.totalAttack} · DEF {stats.totalDefence} · W {stats.combatWidth}
+								</span>
+							{/if}
 							<div class="ml-auto flex flex-wrap items-center gap-1">
 								{#if selected.length}
 									<form

@@ -7,12 +7,17 @@ import { commanders, commanderTrainings, militaryUnits } from "#lib/server/schem
 import { navalAuthority } from "./naval.js";
 import { loadUnitGroups } from "./commanders.js";
 import {
+	applyFormationTemplate,
 	assignAirSector,
 	assignAirSupport,
 	assignCommander,
 	CommanderError,
+	createFormationTemplate,
+	deleteFormationTemplate,
 	disbandUnitGroup,
+	duplicateUnitGroup,
 	formUnitGroup,
+	loadFormationTemplates,
 	resolveCommanderTrainings,
 	setUnitGroup,
 	startCommanderTraining
@@ -104,6 +109,66 @@ export const commanderActions: import("@sveltejs/kit").Actions = {
 		} catch (err) {
 			return fail(400, { error: message(err) });
 		}
+	},
+	saveFormationTemplate: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			let composition: Record<string, number> = {};
+			try {
+				const parsed = JSON.parse(String(f.get("composition") ?? "{}"));
+				if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) composition = parsed;
+			} catch {
+				composition = {};
+			}
+			const template = await createFormationTemplate(db, locals.account!.id, {
+				kind: String(f.get("kind")) === "airgroup" ? "airgroup" : "division",
+				name: String(f.get("name") ?? ""),
+				composition
+			});
+			return { success: true, message: `${template.name} saved.` };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	applyFormationTemplate: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const mode = String(f.get("mode")) === "replace" ? "replace" : "fill";
+			const result = await applyFormationTemplate(
+				db,
+				locals.account!.id,
+				Number(f.get("templateId")),
+				Number(f.get("groupId")),
+				mode
+			);
+			const missing = Object.values(result.missing).reduce((sum, n) => sum + n, 0);
+			return {
+				success: true,
+				message: `${result.assigned} unit${result.assigned === 1 ? "" : "s"} assigned to ${result.group.name}${
+					missing ? `; ${missing} still missing from the reserve` : ""
+				}.`
+			};
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	deleteFormationTemplate: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			await deleteFormationTemplate(db, locals.account!.id, Number(f.get("templateId")));
+			return { success: true, message: "Template deleted." };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	duplicateUnitGroup: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const copy = await duplicateUnitGroup(db, locals.account!.id, Number(f.get("groupId")));
+			return { success: true, message: `${copy.name} formed.` };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
 	}
 };
 
@@ -122,6 +187,7 @@ export async function commanderPageLoad(userId: string) {
 			.orderBy(commanderTrainings.completesAt)
 	]);
 	const groups = stateId ? await loadUnitGroups(db, stateId) : [];
+	const formationTemplates = stateId ? await loadFormationTemplates(db, stateId) : [];
 	const units = await db.select().from(militaryUnits).where(eq(militaryUnits.ownerId, userId));
-	return { officers, trainings, groups, units: units.map((u) => ({ ...u })) };
+	return { officers, trainings, groups, units: units.map((u) => ({ ...u })), formationTemplates };
 }

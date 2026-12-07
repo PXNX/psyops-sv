@@ -14,6 +14,7 @@
 	import FluentFlag20Regular from "~icons/fluent/flag-20-regular";
 	import FluentHatGraduation20Regular from "~icons/fluent/hat-graduation-20-regular";
 	import FluentPersonAdd20Regular from "~icons/fluent/person-add-20-regular";
+	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import { AIRCRAFT_IDS, DOMAIN_UNITS, POPULATION_FLOOR } from "#lib/config/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -24,6 +25,7 @@
 	import StatTile from "./StatTile.svelte";
 	import Roster from "./Roster.svelte";
 	import Formations from "./Formations.svelte";
+	import FormationDesigner from "./FormationDesigner.svelte";
 	import SelectionBar from "./SelectionBar.svelte";
 	import Recruitment from "./Recruitment.svelte";
 	import SideRail from "./SideRail.svelte";
@@ -341,10 +343,32 @@
 							{groups}
 							allGroups={data.unitGroups ?? []}
 							units={data.officerUnits ?? []}
+							templates={data.templates}
 							officers={data.officers ?? []}
 							{unassigned}
 							bind:selected
 						/>
+						<div class="mt-5 border-t border-line/15 pt-4">
+							<div class="mb-3 flex flex-wrap items-center gap-2">
+								<h3 class="section-title">
+									<FluentWrench20Regular class="size-4" />
+									Formation designer
+								</h3>
+								<Badge tone="neutral" size="xs">
+									{(data.formationTemplates ?? []).filter((t) => t.kind === groupKind).length} saved
+								</Badge>
+							</div>
+							<FormationDesigner
+								kind={groupKind}
+								{groups}
+								allGroups={data.unitGroups ?? []}
+								units={data.officerUnits ?? []}
+								templates={data.templates}
+								officers={data.officers ?? []}
+								savedTemplates={data.formationTemplates ?? []}
+								canCommand={data.navy.canCommand}
+							/>
+						</div>
 					</section>
 				{/if}
 
