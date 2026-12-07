@@ -38,6 +38,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(imagery): downward-looking sensor frames no longer show stars or the moon
 - fix(forces): only docks build sea units, not the drill yard
 - fix(air): clearer squadron picker with mission-fit filtering
+- fix(forces): the ships list opens the hull you click, not the first one sharing its port, and marks the selected ship
 
 ## [2026-12-06] - Supply polish, campaign outlook and battle reports
 

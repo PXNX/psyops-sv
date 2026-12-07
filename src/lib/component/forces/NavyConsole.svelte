@@ -216,6 +216,17 @@
 		window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "hex-selected" }));
 	}
 
+	/** Inspecting one hull, not just its hex: several ships can share a port. */
+	function selectShip(ship: (typeof data.ships)[number]) {
+		selectedHex = { q: ship.q, r: ship.r };
+		hexQ = ship.q;
+		hexR = ship.r;
+		moveQ = ship.q;
+		moveR = ship.r;
+		selectedShipId = ship.id;
+		window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "hex-selected" }));
+	}
+
 	function selectHexFromInput() {
 		const q = Number(hexQ);
 		const r = Number(hexR);
@@ -898,8 +909,13 @@
 						{#each myShips as ship}
 							<li>
 								<button
-									class="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-surface-3"
-									onclick={() => hexClicked({ q: ship.q, r: ship.r })}
+									type="button"
+									class="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-surface-3 {selectedShipId ===
+									ship.id
+										? 'bg-surface-3'
+										: ''}"
+									aria-current={selectedShipId === ship.id ? "true" : undefined}
+									onclick={() => selectShip(ship)}
 								>
 									<span class="flex min-w-0 items-center gap-1">
 										<span class="truncate font-medium">{ship.name}</span>
