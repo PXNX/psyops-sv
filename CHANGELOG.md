@@ -30,6 +30,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(battle): animated battle replay - a deterministic tactical screen re-fights each stored round shell by shell with ballistic arcs, impact sparks, camera kick, round banners and live strength bars, plus play/pause, speed, scrubbing and reduced-motion support
 - feat(forces): fleet doctrines - Gunline, Carrier Screen, Wolfpack and Coastal Guard tilt damage, defence and dock repair, with a fit bonus for hulls matching the role and a per-fleet selector in the navy console
 - feat(forces): minesweeping - corvettes clear enemy minefields under their hull, spending fuel and risking a detonation, earning crew experience for the sweep, with friend-or-foe markers on the navy console
+- feat(forces): action replay on the navy console - recent fleet hits involving your state animate as ballistic shells between ship tokens on a tactical screen, with play/pause, replay and reduced-motion support
 
 ### Fixed
 

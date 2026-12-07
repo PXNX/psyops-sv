@@ -8,6 +8,7 @@
 	import { page } from "$app/state";
 	import type { FleetPageData } from "#lib/types/fleet-page.js";
 	import AirOperations from "./AirOperations.svelte";
+	import FleetActionReplay from "./FleetActionReplay.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -984,6 +985,10 @@
 				{/if}
 			</section>
 		</div>
+
+		{#if data.events.length}
+			<FleetActionReplay events={data.events} ships={data.ships} viewerStateId={data.myStateId ?? -1} />
+		{/if}
 
 		{#if activeMoves.length}
 			<p class="mt-3 text-xs text-fg-muted">
