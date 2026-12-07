@@ -1073,7 +1073,9 @@
 
 	/** Show a vessel on water even if its stored hex sits under a land path. */
 	function displayHex(h: { q: number; r: number }) {
-		if (eezByHex.has(hexKey(h))) return h;
+		const key = hexKey(h);
+		// Open-sea hexes are real water too: only land-stored positions snap.
+		if (eezByHex.has(key) || waterHexKeys.has(key)) return h;
 		const nearest = [...eezByHex.keys()].map(parseHexKey).sort((a, b) => hexDistance(a, h) - hexDistance(b, h))[0];
 		return nearest ?? h;
 	}
@@ -1453,6 +1455,8 @@
 		onpointerleave={() => {
 			cursor = null;
 			hoverSectorId = null;
+			hoverHexKey = null;
+			hoverEezId = null;
 		}}
 		role="presentation"
 	>
