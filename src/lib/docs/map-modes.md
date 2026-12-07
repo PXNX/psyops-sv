@@ -77,7 +77,6 @@ bookmarked; if that day has no snapshot, the nearest saved one is shown.
 
 <Mermaid label="Opening a historic map" chart={"sequenceDiagram\nparticipant P as Player\nparticipant M as Map\nP->>M: Click History in the toolbar\nP->>M: Choose a saved day\nM-->>M: Reload with ?history=YYYY-MM-DD\nM-->>P: Regions recoloured by that day's owner"} />
 
-
 ## Deep dive: exact numbers
 
 - Sea grid (`fleet.config.ts`): `HEX_BOUNDS` q **0–49**, r **0–24** = **1,250**
@@ -91,8 +90,8 @@ bookmarked; if that day has no snapshot, the nearest saved one is shown.
   filled with the region's colour but drawn without hex outlines — so the hex
   grid ends at its dashed seaward edge. Everything is painted before the land
   paths, so the real (non-hexagonal) coast clips the band to the shoreline.
-- Airspace (`AIRSPACE`): **4 columns × 3 rows = 12** sectors, labelled
-  LR-A1 … LR-C4. Each sector is drawn as **one union-shaped region**: the
+- Airspace (`AIRSPACE`): **16 columns × 8 rows = 128** sectors, labelled
+  LR-A1 … LR-H16. Each sector is drawn as **one union-shaped region**: the
   hexes it contains (and their EEZs, shown as `H`) plus the land regions above
   them (`R`), not a bounding box.
 - Projection (`src/lib/utils/military.ts`): the map is 1400×600; `latLonToMap`
