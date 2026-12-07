@@ -2,3 +2,6 @@
 package-lock.json
 pnpm-lock.yaml
 bun.lock
+
+# Generated world map data (scripts/build-world-regions.ts) - one long line on purpose
+src/lib/assets/world-regions.geojson
