@@ -1,6 +1,7 @@
 // Military units configuration
 import type { militaryUnitTypeEnum } from "#lib/server/schema.js";
 import type { Domain } from "./domains.config";
+import { manpowerCostOf } from "./manpower.config";
 
 export type MilitaryUnitTemplate = {
 	id: number;
@@ -369,3 +370,64 @@ export const MILITARY_UNIT_TEMPLATES: Record<(typeof militaryUnitTypeEnum.enumVa
 		explosivesCost: 90
 	}
 };
+
+// ── Reinforcement ──────────────────────────────────────────────────────────
+// A battered unit is brought back to strength with fresh recruits and new
+// equipment instead of being disbanded. The cost is a share of its build
+// cost, scaled by how much strength is missing; manpower comes from the
+// region the unit is stationed in (manpower.config.ts).
+export const REINFORCE = {
+	/** Strength a reinforced unit is brought back to. */
+	TARGET_HEALTH: 100,
+	/** Share of the build cost charged for a unit that is fully destroyed. */
+	COST_FACTOR: 0.5,
+	/** Share of the recruit cost drawn from the manpower pool for a fully destroyed unit. */
+	MANPOWER_FACTOR: 0.5
+} as const;
+
+export interface ReinforceCost {
+	/** Strength points restored. */
+	health: number;
+	manpower: number;
+	currency: number;
+	resources: { iron: number; steel: number; gunpowder: number };
+	products: { rifles: number; ammunition: number; artillery: number; vehicles: number; explosives: number };
+}
+
+const EMPTY_REINFORCE_COST: ReinforceCost = {
+	health: 0,
+	manpower: 0,
+	currency: 0,
+	resources: { iron: 0, steel: 0, gunpowder: 0 },
+	products: { rifles: 0, ammunition: 0, artillery: 0, vehicles: 0, explosives: 0 }
+};
+
+/** What it costs to bring a unit of `unitType` from `health` back to full strength. */
+export function reinforceCost(
+	unitType: string,
+	health: number,
+	target: number = REINFORCE.TARGET_HEALTH
+): ReinforceCost {
+	const template = MILITARY_UNIT_TEMPLATES[unitType as keyof typeof MILITARY_UNIT_TEMPLATES];
+	const missing = Math.max(0, Math.min(target, Math.round(target - health)));
+	if (!template || missing <= 0) return { ...EMPTY_REINFORCE_COST };
+	const share = (missing / target) * REINFORCE.COST_FACTOR;
+	const scale = (value: number | undefined) => Math.max(0, Math.ceil((value ?? 0) * share));
+	return {
+		health: missing,
+		manpower: Math.ceil(manpowerCostOf(unitType) * (missing / target) * REINFORCE.MANPOWER_FACTOR),
+		currency: scale(template.currencyCost),
+		resources: {
+			iron: scale(template.ironCost),
+			steel: scale(template.steelCost),
+			gunpowder: scale(template.gunpowderCost)
+		},
+		products: {
+			rifles: scale(template.riflesCost),
+			ammunition: scale(template.ammunitionCost),
+			artillery: scale(template.artilleryCost),
+			vehicles: scale(template.vehiclesCost),
+			explosives: scale(template.explosivesCost)
+		}
+	};
+}

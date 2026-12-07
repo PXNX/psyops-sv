@@ -16,16 +16,20 @@ import {
 	battles,
 	battleParticipants
 } from "#lib/server/schema.js";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
 import { db } from "#lib/server/db.js";
 import {
 	MILITARY_UNIT_TEMPLATES,
 	type MilitaryUnitTemplate,
 	EXERCISE_CONFIG,
+	SUSTAINMENT,
+	REINFORCE,
 	calculateExerciseExperienceGain,
+	recoveryGain,
 	aircraftOf
 } from "#lib/config/index.js";
 import { manpowerCheck, regionManpower, reserveManpower } from "#lib/server/services/military/manpower.js";
+import { SustainmentError, reinforceUnit } from "#lib/server/services/military/sustainment.js";
 import { fleetLoad, fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { SEA_UNIT_ORDER_HINT, isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
@@ -135,37 +139,68 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account!;
 
 	// All lookups are independent; getUserResidence still redirects if there is no residence
-	const [residence, inventory, activeTravel, units, navy, officerData] = await Promise.all([
-		getUserResidence(account.id),
-		getUserInventory(account.id),
-		db.query.userTravels.findFirst({
-			where: and(eq(userTravels.userId, account.id), eq(userTravels.status, "in_progress"))
-		}),
-		db
-			.select({
-				id: militaryUnits.id,
-				name: militaryUnits.name,
-				unitType: militaryUnits.unitType,
-				groupId: militaryUnits.groupId,
-				organization: militaryUnits.organization,
-				health: militaryUnits.health,
-				supplyLevel: militaryUnits.supplyLevel,
-				fuel: militaryUnits.fuel,
-				experience: militaryUnits.experience,
-				isTraining: militaryUnits.isTraining,
-				trainingStartedAt: militaryUnits.trainingStartedAt,
-				trainingCompletesAt: militaryUnits.trainingCompletesAt,
-				isExercising: militaryUnits.isExercising,
-				exerciseStartedAt: militaryUnits.exerciseStartedAt,
-				exerciseCompletesAt: militaryUnits.exerciseCompletesAt,
-				createdAt: militaryUnits.createdAt
-			})
-			.from(militaryUnits)
-			.where(eq(militaryUnits.ownerId, account.id))
-			.orderBy(militaryUnits.createdAt),
-		fleetLoad(account.id),
-		commanderPageLoad(account.id).catch(() => ({ officers: [], trainings: [], groups: [], units: [] }))
-	]);
+	const [residence, inventory, activeTravel, units, navy, officerData, deployedRows, contestedRows] = await Promise.all(
+		[
+			getUserResidence(account.id),
+			getUserInventory(account.id),
+			db.query.userTravels.findFirst({
+				where: and(eq(userTravels.userId, account.id), eq(userTravels.status, "in_progress"))
+			}),
+			db
+				.select({
+					id: militaryUnits.id,
+					name: militaryUnits.name,
+					unitType: militaryUnits.unitType,
+					groupId: militaryUnits.groupId,
+					stateId: militaryUnits.stateId,
+					regionId: militaryUnits.regionId,
+					regionStateId: regions.stateId,
+					organization: militaryUnits.organization,
+					health: militaryUnits.health,
+					supplyLevel: militaryUnits.supplyLevel,
+					fuel: militaryUnits.fuel,
+					experience: militaryUnits.experience,
+					isTraining: militaryUnits.isTraining,
+					trainingStartedAt: militaryUnits.trainingStartedAt,
+					trainingCompletesAt: militaryUnits.trainingCompletesAt,
+					isExercising: militaryUnits.isExercising,
+					exerciseStartedAt: militaryUnits.exerciseStartedAt,
+					exerciseCompletesAt: militaryUnits.exerciseCompletesAt,
+					createdAt: militaryUnits.createdAt
+				})
+				.from(militaryUnits)
+				.leftJoin(regions, eq(militaryUnits.regionId, regions.id))
+				.where(eq(militaryUnits.ownerId, account.id))
+				.orderBy(militaryUnits.createdAt),
+			fleetLoad(account.id),
+			commanderPageLoad(account.id).catch(() => ({ officers: [], trainings: [], groups: [], units: [] })),
+			// Units deployed in a battle that has not ended do not rest.
+			db
+				.select({ unitId: battleParticipants.unitId })
+				.from(battleParticipants)
+				.innerJoin(battles, eq(battleParticipants.battleId, battles.id))
+				.innerJoin(militaryUnits, eq(battleParticipants.unitId, militaryUnits.id))
+				.where(and(eq(militaryUnits.ownerId, account.id), ne(battles.phase, "ended"))),
+			// Regions where a battle is still running: their garrisons are under attack.
+			db.select({ regionId: battles.regionId }).from(battles).where(ne(battles.phase, "ended"))
+		]
+	);
+
+	const deployed = new Set(deployedRows.map((row) => row.unitId));
+	const contested = new Set(contestedRows.map((row) => row.regionId));
+	const roster = units.map((unit) => ({
+		...unit,
+		inBattle: deployed.has(unit.id),
+		underAttack: contested.has(unit.regionId),
+		// What the next sustainment tick restores, or null while the unit cannot rest.
+		recovery:
+			!unit.isTraining && !unit.isExercising && !deployed.has(unit.id) && !contested.has(unit.regionId)
+				? recoveryGain(unit, {
+						hours: SUSTAINMENT.TICK_HOURS,
+						foreign: unit.regionStateId !== unit.stateId
+					})
+				: null
+	}));
 
 	const isIndependentRegion = !residence.stateId;
 	const isTraveling = !!activeTravel;
@@ -178,7 +213,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		commanderTrainings: officerData.trainings,
 		unitGroups: officerData.groups,
 		officerUnits: officerData.units,
-		units,
+		units: roster,
 		templates: MILITARY_UNIT_TEMPLATES,
 		availableManpower,
 		exerciseConfig: EXERCISE_CONFIG,
@@ -618,6 +653,51 @@ export const actions: Actions = {
 		return {
 			success: true,
 			message: `${started} formation${started === 1 ? "" : "s"} sent to exercises${skipped.length ? `; ${skipped.length} skipped` : ""}.`
+		};
+	},
+
+	reinforce: async ({ request, locals }) => {
+		const account = locals.account!;
+		const formData = await request.formData();
+		const unitId = parseInt(formData.get("unitId") as string);
+		if (!unitId) return fail(400, { error: "Missing unit ID" });
+
+		try {
+			const result = await reinforceUnit(db, account.id, unitId);
+			return {
+				success: true,
+				message: `${result.unit.name} reinforced to ${REINFORCE.TARGET_HEALTH}% (+${result.cost.health} strength, ${
+					result.payer === "owner" ? "paid from your wallet" : "paid from the treasury"
+				}).`
+			};
+		} catch (e) {
+			if (e instanceof SustainmentError) return fail(400, { error: e.message });
+			throw e;
+		}
+	},
+
+	bulkReinforce: async ({ request, locals }) => {
+		const account = locals.account!;
+		const formData = await request.formData();
+		const ids = [...new Set(formData.getAll("unitIds").map(Number))].filter((id) => Number.isInteger(id) && id > 0);
+		if (!ids.length) return fail(400, { error: "Select at least one formation" });
+
+		let reinforced = 0;
+		const skipped: string[] = [];
+		for (const id of ids) {
+			try {
+				await reinforceUnit(db, account.id, id);
+				reinforced++;
+			} catch (e) {
+				if (e instanceof SustainmentError) skipped.push(e.message);
+				else throw e;
+			}
+		}
+		if (!reinforced) return fail(400, { error: skipped[0] ?? "No formations could be reinforced" });
+
+		return {
+			success: true,
+			message: `${reinforced} formation${reinforced === 1 ? "" : "s"} reinforced${skipped.length ? `; ${skipped.length} skipped` : ""}.`
 		};
 	},
 

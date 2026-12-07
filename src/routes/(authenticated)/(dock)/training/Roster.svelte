@@ -6,15 +6,17 @@
 	import { enhance } from "$app/forms";
 	import { vanish } from "#lib/utils/motion.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
-	import { getExperienceLevel, type MilitaryUnitTemplate } from "#lib/config/index.js";
+	import { SUSTAINMENT, getExperienceLevel, reinforceCost, type MilitaryUnitTemplate } from "#lib/config/index.js";
 	import { Badge, IconButton, Button } from "#lib/component/ui/index.js";
 	import FluentPeopleTeam20Regular from "~icons/fluent/people-team-20-regular";
 	import FluentDelete20Regular from "~icons/fluent/delete-20-regular";
 	import FluentTimer20Regular from "~icons/fluent/timer-20-regular";
+	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
 	import ForceSymbol from "./ForceSymbol.svelte";
 	import Meter from "./Meter.svelte";
 	import { act, progressBetween, timeLeft, unitLabel } from "./forces";
 
+	type Recovery = { organization: number; health: number; supplyLevel: number };
 	type Unit = {
 		id: number;
 		name: string;
@@ -30,6 +32,12 @@
 		trainingCompletesAt: Date | string | null;
 		isExercising: boolean;
 		exerciseCompletesAt: Date | string | null;
+		/** Deployed in a battle that has not ended. */
+		inBattle?: boolean;
+		/** The unit's region is a battlefield. */
+		underAttack?: boolean;
+		/** What the next sustainment tick restores, or null while it cannot rest. */
+		recovery?: Recovery | null;
 	};
 
 	interface Props {
@@ -65,6 +73,22 @@
 	const exerciseHint = $derived(
 		`${exercise.DURATION_HOURS}h · +${exercise.EXPERIENCE_GAIN} EXP · −${exercise.ORG_COST} ORG · −${exercise.SUPPLY_COST} SUP · wears some equipment`
 	);
+
+	/** "250 rifles, 500 ammunition" for the reinforce tooltip. */
+	function equipmentSummary(cost: ReturnType<typeof reinforceCost>): string {
+		const parts = [...Object.entries(cost.products), ...Object.entries(cost.resources)]
+			.filter(([, amount]) => amount > 0)
+			.map(([good, amount]) => `${amount.toLocaleString()} ${good}`);
+		return parts.length ? parts.join(", ") : "no equipment";
+	}
+
+	function recoveryHint(recovery: Recovery): string {
+		const parts: string[] = [];
+		if (recovery.organization) parts.push(`+${recovery.organization} ORG`);
+		if (recovery.health) parts.push(`+${recovery.health} STR`);
+		if (recovery.supplyLevel) parts.push(`+${recovery.supplyLevel} SUP`);
+		return parts.join(" · ");
+	}
 </script>
 
 {#if units.length}
@@ -88,6 +112,9 @@
 		{@const selectable = !!canGroup?.(unit)}
 		{@const group = unit.groupId ? groupNames.get(unit.groupId) : undefined}
 		{@const lowOrg = unit.organization < exercise.MIN_ORG_TO_START}
+		{@const reinforcement = reinforceCost(unit.unitType, unit.health)}
+		{@const canReinforce = !unit.isTraining && !unit.isExercising && !unit.inBattle && reinforcement.health > 0}
+		{@const restHint = unit.recovery ? recoveryHint(unit.recovery) : ""}
 		<li out:vanish class="{COLS} gap-y-2 py-2.5 {selected.includes(unit.id) ? 'bg-primary/6' : ''}">
 			<span class="flex justify-center">
 				{#if selectable}
@@ -112,6 +139,15 @@
 					{#if group}<span class="flex items-center gap-1 text-fg-soft">
 							<FluentPeopleTeam20Regular class="size-3" />{group}
 						</span>{/if}
+					{#if unit.inBattle}
+						<span class="text-error">In battle</span>
+					{:else if unit.underAttack}
+						<span class="text-warning">Under attack</span>
+					{:else if restHint}
+						<span class="text-positive-fg" title="Regained every {SUSTAINMENT.TICK_HOURS}h while the unit rests">
+							Resting {restHint}
+						</span>
+					{/if}
 				</p>
 			</div>
 
@@ -136,9 +172,30 @@
 			{:else}
 				<div class="order-last col-span-full grid grid-cols-5 gap-3 md:order-none md:contents">
 					<Meter label="EXP" title="Experience" value={unit.experience ?? 0} bar="bg-politics" warnLow={false} />
-					<Meter label="ORG" title="Organisation" value={unit.organization} bar="bg-friendly" />
-					<Meter label="STR" title="Strength" value={unit.health} bar="bg-positive" />
-					<Meter label="SUP" title="Supply" value={unit.supplyLevel} bar="bg-primary" />
+					<Meter
+						label="ORG"
+						title={unit.recovery
+							? `Organisation · resting recovers ${unit.recovery.organization} every ${SUSTAINMENT.TICK_HOURS}h`
+							: "Organisation"}
+						value={unit.organization}
+						bar="bg-friendly"
+					/>
+					<Meter
+						label="STR"
+						title={unit.recovery
+							? `Strength · resting recovers ${unit.recovery.health} every ${SUSTAINMENT.TICK_HOURS}h`
+							: "Strength"}
+						value={unit.health}
+						bar="bg-positive"
+					/>
+					<Meter
+						label="SUP"
+						title={unit.recovery
+							? `Supply · resting recovers ${unit.recovery.supplyLevel} every ${SUSTAINMENT.TICK_HOURS}h`
+							: "Supply"}
+						value={unit.supplyLevel}
+						bar="bg-primary"
+					/>
 					<Meter label="FUEL" title="Fuel" value={unit.fuel ?? 0} bar="bg-accent" />
 				</div>
 			{/if}
@@ -149,6 +206,21 @@
 				{:else if unit.isExercising}
 					<Badge tone="purple" size="xs" icon={FluentTimer20Regular}>{timeLeft(now, unit.exerciseCompletesAt)}</Badge>
 				{:else}
+					{#if canReinforce}
+						<form method="POST" action="?/reinforce" use:enhance={act({ busy: (v) => (busy = v), glow: () => list })}>
+							<input type="hidden" name="unitId" value={unit.id} />
+							<Button
+								type="submit"
+								size="xs"
+								variant="ghost"
+								icon={FluentWrench20Regular}
+								disabled={busy}
+								title={`Reinforce to full strength: ${reinforcement.currency.toLocaleString()} currency · ${reinforcement.manpower.toLocaleString()} manpower · ${equipmentSummary(reinforcement)}`}
+							>
+								Reinforce
+							</Button>
+						</form>
+					{/if}
 					<form method="POST" action="?/startExercise" use:enhance={act({ busy: (v) => (busy = v), glow: () => list })}>
 						<input type="hidden" name="unitId" value={unit.id} />
 						<Button

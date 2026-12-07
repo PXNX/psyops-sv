@@ -42,3 +42,68 @@ export const COMBAT_CONFIG = {
 } as const;
 
 export type TerrainType = keyof typeof COMBAT_CONFIG.TERRAIN_WIDTH_MODIFIERS;
+
+// ── Sustainment ─────────────────────────────────────────────────────────────
+// Resting units recover organisation, strength and supply over time. The
+// daily organisation and strength budgets are the combat constants above,
+// finally put to use: a unit in its home region recovers the full day's worth
+// per day, one resting abroad recovers less. The sustainment cron
+// (services/military/sustainment.ts) runs every TICK_HOURS.
+export const SUSTAINMENT = {
+	/** How often the sustainment tick runs (hours). */
+	TICK_HOURS: 6,
+	/** Organisation regained per day of rest. */
+	ORG_PER_DAY: COMBAT_CONFIG.DAILY_ORG_RECOVERY,
+	/** Strength regained per day of rest. */
+	STRENGTH_PER_DAY: COMBAT_CONFIG.DAILY_STRENGTH_RECOVERY,
+	/** Supply regained per day of rest. */
+	SUPPLY_PER_DAY: 30,
+	/** A unit resting outside its own state recovers this share (no barracks, no depots). */
+	FOREIGN_FACTOR: 0.5,
+	/** Below this supply a unit recovers organisation at the reduced rate. */
+	LOW_SUPPLY_THRESHOLD: 25,
+	LOW_SUPPLY_ORG_FACTOR: 0.5,
+	/** A unit with no supply at all cannot regain strength. */
+	MIN_SUPPLY_TO_HEAL: 1
+} as const;
+
+export interface RestingUnit {
+	organization: number;
+	health: number;
+	supplyLevel: number;
+}
+
+export interface RecoveryOptions {
+	/** Hours of rest to credit. Defaults to one sustainment tick. */
+	hours?: number;
+	/** Resting outside the unit's own state. */
+	foreign?: boolean;
+}
+
+/**
+ * Whole points a resting unit recovers over `hours`. Organisation suffers
+ * when supply is low; strength cannot recover at all with an empty magazine.
+ */
+export function recoveryGain(unit: RestingUnit, options: RecoveryOptions = {}): RestingUnit {
+	const hours = Math.max(0, options.hours ?? SUSTAINMENT.TICK_HOURS);
+	if (hours <= 0) return { organization: 0, health: 0, supplyLevel: 0 };
+	const day = hours / 24;
+	const place = options.foreign ? SUSTAINMENT.FOREIGN_FACTOR : 1;
+	const orgFactor = unit.supplyLevel < SUSTAINMENT.LOW_SUPPLY_THRESHOLD ? SUSTAINMENT.LOW_SUPPLY_ORG_FACTOR : 1;
+	return {
+		organization: Math.round(SUSTAINMENT.ORG_PER_DAY * day * place * orgFactor),
+		health:
+			unit.supplyLevel < SUSTAINMENT.MIN_SUPPLY_TO_HEAL ? 0 : Math.round(SUSTAINMENT.STRENGTH_PER_DAY * day * place),
+		supplyLevel: Math.round(SUSTAINMENT.SUPPLY_PER_DAY * day * place)
+	};
+}
+
+/** A unit's meters after resting `hours`, capped at 100. */
+export function restedUnit(unit: RestingUnit, options: RecoveryOptions = {}): RestingUnit {
+	const gain = recoveryGain(unit, options);
+	return {
+		organization: Math.min(100, unit.organization + gain.organization),
+		health: Math.min(100, unit.health + gain.health),
+		supplyLevel: Math.min(100, unit.supplyLevel + gain.supplyLevel)
+	};
+}

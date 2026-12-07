@@ -38,7 +38,11 @@ export const EXERCISE_CONFIG = {
 	COMBAT_FUEL_COST: 4,
 	SORTIE_FUEL_COST: 12,
 	// Fuel restored per unit each cron tick while the state has a reserve.
-	REFUEL_PER_TICK: 15
+	REFUEL_PER_TICK: 15,
+
+	// A unit on exercise does not rest: sustainment recovery is suspended
+	// while it drills (services/military/sustainment.ts).
+	BLOCKS_RECOVERY: true
 } as const;
 
 // Experience levels ordered from lowest to highest. `min` is the inclusive

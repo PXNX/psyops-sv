@@ -6,6 +6,7 @@
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentArrowEnter20Regular from "~icons/fluent/arrow-enter-20-regular";
 	import FluentDumbbell20Filled from "~icons/fluent/dumbbell-20-filled";
+	import FluentWrench20Filled from "~icons/fluent/wrench-20-filled";
 	import { act } from "./forces";
 
 	interface Props {
@@ -108,10 +109,24 @@
 			<Button type="submit" size="xs" variant="primary" icon={FluentAdd20Filled} disabled={busy}>Form</Button>
 		</form>
 	{/if}
-	<form method="POST" action="?/bulkExercise" use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}>
+	<form
+		method="POST"
+		action="?/bulkExercise"
+		use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
+	>
 		{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
 		<Button type="submit" size="xs" variant="soft-blue" icon={FluentDumbbell20Filled} disabled={busy}>
 			Exercise selected
+		</Button>
+	</form>
+	<form
+		method="POST"
+		action="?/bulkReinforce"
+		use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
+	>
+		{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
+		<Button type="submit" size="xs" variant="soft-emerald" icon={FluentWrench20Filled} disabled={busy}>
+			Reinforce selected
 		</Button>
 	</form>
 	<Button type="button" size="xs" variant="ghost" onclick={() => (selected = [])}>Clear</Button>
