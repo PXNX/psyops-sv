@@ -26,6 +26,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(map): paradrops now drop paratroopers (not any aircraft) and need a ready transport aircraft
 - fix(map): lakes no longer count as coast, so inland water grants no sea hexes, EEZ or ports
 - fix(imagery): downward-looking sensor frames no longer show stars or the moon
 - fix(forces): only docks build sea units, not the drill yard

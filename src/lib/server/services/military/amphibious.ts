@@ -3,14 +3,7 @@
 // air dominance; coastal AA and fortifications raise the chance of failure.
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Database } from "../../db";
-import {
-	fleetEvents,
-	fleetShips,
-	militaryUnits,
-	regions,
-	regionEffects,
-	states
-} from "../../schema";
+import { fleetEvents, fleetShips, militaryUnits, regions, regionEffects, states } from "../../schema";
 import {
 	AIRCRAFT_IDS,
 	BEACH_OPS,
@@ -57,8 +50,7 @@ export async function beachOdds(db: Db, regionId: number) {
 		.from(militaryUnits)
 		.where(and(eq(militaryUnits.regionId, regionId), eq(militaryUnits.unitType, "air_defence" as never)));
 	const industry = region.stateId ? await stateMilitaryIndustry(db, region.stateId) : EMPTY_MILITARY_INDUSTRY;
-	const aa =
-		defenders.length + (region.radar ?? 0) + radarCoverageBonus(industry) + missileDefenceBonus(industry);
+	const aa = defenders.length + (region.radar ?? 0) + radarCoverageBonus(industry) + missileDefenceBonus(industry);
 	const failure = Math.min(
 		0.9,
 		BEACH_OPS.baseFailure + aa * BEACH_OPS.aaFailure + (region.fortifications ?? 0) * BEACH_OPS.fortFailure
@@ -84,7 +76,8 @@ export async function navalLanding(db: Database, userId: string, regionId: numbe
 	const ships = await db.select().from(fleetShips).where(inArray(fleetShips.id, ids));
 	for (const ship of ships) {
 		if (ship.stateId !== authority.stateId) throw new AmphibiousError("One of those ships is not yours.");
-		if (ship.status === "sunk" || ship.status === "repairing") throw new AmphibiousError("Only ready ships can land troops.");
+		if (ship.status === "sunk" || ship.status === "repairing")
+			throw new AmphibiousError("Only ready ships can land troops.");
 	}
 	const success = Math.random() >= odds.failure;
 	return db.transaction(async (tx) => {
@@ -98,7 +91,11 @@ export async function navalLanding(db: Database, userId: string, regionId: numbe
 				startsAt: new Date(),
 				expiresAt: endsAt
 			});
-			const idsForCommanders = await commanderIdsFor(tx, ships.map((s) => s.fleetId ?? 0), true);
+			const idsForCommanders = await commanderIdsFor(
+				tx,
+				ships.map((s) => s.fleetId ?? 0),
+				true
+			);
 			for (const id of idsForCommanders.values()) await awardCommanderExperience(tx, id, 10);
 			await log(tx, authority.stateId, "naval_landing", `Beachhead established in region ${regionId}.`);
 		} else {
@@ -120,18 +117,35 @@ export async function navalLanding(db: Database, userId: string, regionId: numbe
 	});
 }
 
-/** Drop ready airborne units behind a beach. */
+/** Drop ready paratroopers behind a beach. Needs air dominance and airlift. */
 export async function paradrop(db: Database, userId: string, regionId: number, unitIds: number[]) {
 	const authority = await navalAuthority(db, userId);
 	if (!authority) throw new AmphibiousError("Only the president or defence minister can order a paradrop.");
 	const odds = await beachOdds(db, regionId);
 	if (!odds.airReady) throw new AmphibiousError("You need air dominance before a paradrop.");
+	// The jump is flown by the state's airlift: at least one ready transport.
+	const transports = await db
+		.select({ id: militaryUnits.id })
+		.from(militaryUnits)
+		.where(
+			and(
+				eq(militaryUnits.stateId, authority.stateId),
+				eq(militaryUnits.unitType, "transport_aircraft"),
+				eq(militaryUnits.isTraining, false),
+				sql`${militaryUnits.health} > 0`,
+				sql`${militaryUnits.fuel} > 0`
+			)
+		)
+		.limit(1);
+	if (!transports.length) throw new AmphibiousError("A paradrop needs a ready transport aircraft in your state.");
 	const ids = [...new Set(unitIds)].filter((id) => Number.isInteger(id));
 	if (!ids.length) throw new AmphibiousError("Select the airborne units.");
 	const units = await db.select().from(militaryUnits).where(inArray(militaryUnits.id, ids));
 	for (const unit of units) {
-		if (unit.stateId !== authority.stateId || unit.ownerId !== userId) throw new AmphibiousError("One of those units is not yours.");
-		if (unit.isTraining || unit.health <= 0 || unit.fuel <= 0) throw new AmphibiousError("Only ready aircraft can drop.");
+		if (unit.stateId !== authority.stateId || unit.ownerId !== userId)
+			throw new AmphibiousError("One of those units is not yours.");
+		if (unit.unitType !== "paratrooper") throw new AmphibiousError("Only paratroopers can be dropped.");
+		if (unit.isTraining || unit.health <= 0) throw new AmphibiousError("Only ready paratroopers can drop.");
 	}
 	const success = Math.random() >= odds.failure;
 	return db.transaction(async (tx) => {

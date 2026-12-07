@@ -3838,14 +3838,29 @@
 					>
 						<input type="hidden" name="regionId" value={selectedId} />
 						<div class="max-h-16 overflow-y-auto rounded border border-line/20 p-1">
-							{#each data.sea.aircraft.filter((a) => sideStates.has(a.stateId) && a.fuel > 0) as unit (unit.id)}
+							{#each data.sea.paratroopers as unit (unit.id)}
 								<label class="flex items-center gap-1 text-[11px]">
 									<input type="checkbox" name="unitIds" value={unit.id} />
-									{unit.unitType}
+									{unit.name}
 								</label>
+							{:else}
+								<p class="px-1 text-[10px] text-fg-muted">No ready paratroopers.</p>
 							{/each}
 						</div>
-						<Button type="submit" size="xs" variant="ghost" block>Paradrop</Button>
+						<p class="text-[10px] text-fg-muted">
+							{data.sea.transportsReady > 0
+								? `${data.sea.transportsReady} transport aircraft ready.`
+								: "Needs a ready transport aircraft."}
+						</p>
+						<Button
+							type="submit"
+							size="xs"
+							variant="ghost"
+							block
+							disabled={!data.sea.paratroopers.length || data.sea.transportsReady === 0}
+						>
+							Paradrop
+						</Button>
 					</form>
 				</section>
 			{/if}

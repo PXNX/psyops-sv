@@ -621,6 +621,30 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const visibleAircraft = seaFleet.aircraft.filter(
 			(a) => sideIds.has(a.stateId) || (enemyIds.has(a.stateId) && !!sa?.pictures?.[a.regionId])
 		);
+		// A paradrop is flown by the viewer's paratroopers, airlifted by a ready
+		// transport aircraft of the state (amphibious.ts).
+		const paratroopers = locals.account
+			? await db
+					.select({
+						id: militaryUnits.id,
+						name: militaryUnits.name,
+						regionId: militaryUnits.regionId,
+						health: militaryUnits.health
+					})
+					.from(militaryUnits)
+					.where(
+						and(
+							eq(militaryUnits.ownerId, locals.account.id),
+							eq(militaryUnits.unitType, "paratrooper"),
+							eq(militaryUnits.isTraining, false),
+							sql`${militaryUnits.health} > 0`
+						)
+					)
+			: [];
+		const transportsReady = visibleAircraft.filter(
+			(a) =>
+				sideIds.has(a.stateId) && a.unitType === "transport_aircraft" && !a.isTraining && a.fuel > 0 && a.health > 0
+		).length;
 		// Docks and their queues are the owner's business; ports themselves are public.
 		const viewerDocks = seaFleet.docks.filter((d) => sideIds.has(d.stateId));
 		const dockQueue = viewerDocks.length
@@ -692,6 +716,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				intel: seaIntel,
 				sensors: seaSensorOptions.sensors,
 				aircraft: visibleAircraft,
+				paratroopers,
+				transportsReady,
 				ships: visibleSeaShips.map((s) => ({
 					id: s.id,
 					name: s.name,
@@ -816,6 +842,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				intel: {},
 				sensors: [],
 				aircraft: [],
+				paratroopers: [],
+				transportsReady: 0,
 				fleets: [],
 				fleetHexes: [],
 				fleetSectors: [],
@@ -844,6 +872,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				intel: {},
 				sensors: [],
 				aircraft: [],
+				paratroopers: [],
+				transportsReady: 0,
 				ports: [],
 				ships: [],
 				mines: [],
