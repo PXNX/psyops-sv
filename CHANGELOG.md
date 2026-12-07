@@ -42,6 +42,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(forces): only docks build sea units, not the drill yard
 - fix(air): clearer squadron picker with mission-fit filtering
 - fix(forces): the ships list opens the hull you click, not the first one sharing its port, and marks the selected ship
+- fix(map): the strategic view loads MapLibre's worker from a real asset, so regions render instead of a blank screen
+- fix(ui): the war header and the file-upload drop zone no longer nest invalid elements, removing their hydration mismatches
 
 ## [2026-12-06] - Supply polish, campaign outlook and battle reports
 

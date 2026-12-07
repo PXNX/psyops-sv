@@ -143,7 +143,7 @@
 				</span>
 			</div>
 
-			<p
+			<div
 				class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-y border-line/15 py-2 text-xs text-fg-muted"
 			>
 				<span>Declared <span class="font-mono text-fg-soft">{formatDateTime(data.war.declaredAt)}</span></span>
@@ -164,7 +164,7 @@
 					<span>Ended <span class="font-mono text-fg-soft">{formatDateTime(data.war.endedAt)}</span></span>
 					{#if data.war.surrenderedByName}<span>· {data.war.surrenderedByName} gave up</span>{/if}
 				{/if}
-			</p>
+			</div>
 
 			{#if active}
 				<div>

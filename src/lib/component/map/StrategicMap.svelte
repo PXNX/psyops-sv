@@ -64,11 +64,17 @@
 
 		void (async () => {
 			try {
-				const [maplibregl, , geoAsset] = await Promise.all([
+				const [maplibregl, , geoAsset, workerAsset] = await Promise.all([
 					import("maplibre-gl"),
 					import("maplibre-gl/dist/maplibre-gl.css"),
-					import("#lib/assets/world-regions.geojson?url")
+					import("#lib/assets/world-regions.geojson?url"),
+					// MapLibre derives its worker URL from import.meta.url, which
+					// points at a bundled chunk in production and at Vite's
+					// prebundled dep in dev - neither sits next to the worker.
+					// Hand it the real, self-contained worker asset instead.
+					import("maplibre-gl/dist/maplibre-gl-worker.mjs?url")
 				]);
+				maplibregl.setWorkerUrl(workerAsset.default);
 				const response = await fetch(geoAsset.default);
 				if (!response.ok) throw new Error(`world regions: HTTP ${response.status}`);
 				const collection = (await response.json()) as WorldRegionCollection;

@@ -69,6 +69,11 @@
 		dragActive = false;
 	}
 
+	/** Open the hidden picker from the drop zone, unless it is locked. */
+	function openPicker() {
+		if (!disabled && !uploading) fileInput?.click();
+	}
+
 	function processFile(file: File | undefined) {
 		if (!file) return;
 
@@ -240,12 +245,20 @@
 				required
 			/>
 
-			<!-- Drop Zone / Preview Area -->
-			<button
-				type="button"
-				onclick={() => fileInput?.click()}
-				disabled={disabled || uploading}
-				class="group relative w-full overflow-hidden rounded-sm border-2 border-dashed transition-all duration-200 {dragActive
+			<!-- Drop Zone / Preview Area. A div rather than a button: the preview
+			     holds its own Re-crop button and buttons cannot nest. -->
+			<div
+				role="button"
+				tabindex={disabled || uploading ? -1 : 0}
+				aria-disabled={disabled || uploading}
+				onclick={openPicker}
+				onkeydown={(event) => {
+					if (event.key === "Enter" || event.key === " ") {
+						event.preventDefault();
+						openPicker();
+					}
+				}}
+				class="group relative w-full cursor-pointer overflow-hidden rounded-sm border-2 border-dashed transition-all duration-200 {dragActive
 					? 'border-primary bg-primary/10'
 					: croppedDataUrl || selectedFile
 						? 'border-positive/50 bg-positive-bg/10'
@@ -256,6 +269,7 @@
 					? 'hover:bg-primary/10'
 					: ''}"
 				class:opacity-50={uploading || disabled}
+				class:cursor-not-allowed={uploading || disabled}
 			>
 				{#if !croppedDataUrl && !selectedFile}
 					<div class="flex min-h-[140px] flex-col items-center justify-center gap-2 p-4">
@@ -332,7 +346,7 @@
 						</div>
 					</div>
 				{/if}
-			</button>
+			</div>
 		</div>
 	</div>
 	{#if localError}
