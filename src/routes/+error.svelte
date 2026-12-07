@@ -1,12 +1,15 @@
 <!-- src/routes/+error.svelte -->
-<!-- A field report for anything that went wrong: same visual language as the
-     sign-in screen, with the status treated like a case number and the request
-     ID kept prominent for support. -->
+<!-- A field report for anything that went wrong: the same visual language as
+     the sign-in screen, with the status treated like a case number and the
+     request ID kept prominent for support. -->
 <script lang="ts">
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
-	import FluentEmojiEyes from "~icons/fluent-emoji/eyes";
-	import FluentEmojiKnockedOutFace from "~icons/fluent-emoji/knocked-out-face";
+	import FluentEmojiCompass from "~icons/fluent-emoji/compass";
+	import FluentEmojiKey from "~icons/fluent-emoji/key";
+	import FluentEmojiLocked from "~icons/fluent-emoji/locked";
+	import FluentEmojiRadioactive from "~icons/fluent-emoji/radioactive";
+	import FluentEmojiWarning from "~icons/fluent-emoji/warning";
 	import FluentEmojiLeftArrow from "~icons/fluent-emoji/left-arrow";
 	import FluentEmojiEnvelopeWithArrow from "~icons/fluent-emoji/envelope-with-arrow";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
@@ -29,7 +32,7 @@
 		switch (status) {
 			case 404:
 				return {
-					icon: FluentEmojiEyes,
+					icon: FluentEmojiCompass,
 					label: "Nothing at this coordinate",
 					title: "Page not found",
 					text: "The route you followed doesn't lead anywhere. It may have moved, or the link may be out of date.",
@@ -37,7 +40,7 @@
 				};
 			case 401:
 				return {
-					icon: FluentEmojiEyes,
+					icon: FluentEmojiKey,
 					label: "Identification required",
 					title: "Please sign in",
 					text: "This briefing is for signed-in personnel. Sign in with the Telegram bot to continue.",
@@ -45,7 +48,7 @@
 				};
 			case 403:
 				return {
-					icon: FluentEmojiEyes,
+					icon: FluentEmojiLocked,
 					label: "Clearance denied",
 					title: "Access denied",
 					text: page.error?.message || "You don't have permission to open this file.",
@@ -53,7 +56,7 @@
 				};
 			case 500:
 				return {
-					icon: FluentEmojiKnockedOutFace,
+					icon: FluentEmojiRadioactive,
 					label: "Systems offline",
 					title: "Internal error",
 					text: "Something unexpected happened while opening this page. The incident has been logged.",
@@ -61,7 +64,7 @@
 				};
 			default:
 				return {
-					icon: FluentEmojiKnockedOutFace,
+					icon: FluentEmojiWarning,
 					label: "Unexpected result",
 					title: `Error ${status}`,
 					text: page.error?.message || "Something went wrong while loading this page.",
@@ -77,6 +80,28 @@
 		return err.cause ? `${err.stack}\n\nCause: ${err.cause}` : err.stack;
 	});
 
+	/** A stable pseudo case number per path, so a report reads like a file. */
+	const caseNo = $derived.by(() => {
+		let hash = 7;
+		for (const char of page.url.pathname) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+		return `IR-${status}-${hash.toString(16).toUpperCase().padStart(8, "0").slice(0, 6)}`;
+	});
+
+	const tone = $derived.by(() => {
+		if (report.tone === "red")
+			return { text: "text-error", bar: "bg-error/70", dot: "bg-error", ring: "border-error/25" };
+		if (report.tone === "blue")
+			return { text: "text-primary-fg", bar: "bg-primary/70", dot: "bg-primary", ring: "border-primary/25" };
+		return { text: "text-warning", bar: "bg-warning/70", dot: "bg-warning", ring: "border-warning/25" };
+	});
+
+	const shortcuts = [
+		{ label: "Dashboard", href: "/" },
+		{ label: "Map", href: "/map" },
+		{ label: "Forces", href: "/training" },
+		{ label: "Intel", href: "/intel" }
+	];
+
 	let copied = $state(false);
 	async function copyTrace() {
 		if (!trace) return;
@@ -88,10 +113,6 @@
 			copied = false;
 		}
 	}
-
-	const toneClass = $derived(
-		report.tone === "red" ? "text-error" : report.tone === "blue" ? "text-primary-fg" : "text-warning"
-	);
 </script>
 
 <Seo title="Incident report · PsyOps" description="Something went wrong on PsyOps." robots="noindex, nofollow" />
@@ -101,23 +122,35 @@
 
 	<div class="relative z-10 w-full max-w-lg">
 		<div class="panel animate-pop-in relative overflow-hidden rounded-sm">
+			<div class="absolute inset-x-0 top-0 h-0.5 {tone.bar}" aria-hidden="true"></div>
+
 			<!-- Report header -->
 			<div
-				class="flex items-center justify-between border-b border-line/20 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted"
+				class="flex items-center justify-between gap-3 border-b border-line/20 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted"
 			>
-				<span>Incident report</span>
-				<span class="text-fg-faint">PsyOps · Operations</span>
+				<span class="flex min-w-0 items-center gap-2">
+					<span class="inline-block size-1.5 shrink-0 rounded-full {tone.dot} animate-pulse" aria-hidden="true"></span>
+					Incident report
+				</span>
+				<span class="truncate text-fg-faint">{caseNo}</span>
 			</div>
 
 			<div class="px-6 py-8 text-center sm:px-9">
 				<div class="relative mx-auto w-fit">
-					<span class="absolute -inset-4 rounded-full bg-surface-4/40 blur-xl" aria-hidden="true"></span>
+					<span class="absolute -inset-5 rounded-full bg-surface-4/40 blur-xl" aria-hidden="true"></span>
+					<span class="absolute -inset-3 rounded-full border {tone.ring}" aria-hidden="true"></span>
 					<ReportIcon class="relative size-16" />
 				</div>
 
-				<p class="mt-4 font-mono text-[11px] uppercase tracking-[0.28em] {toneClass}">{report.label}</p>
-				<p class="font-mono text-6xl font-black leading-none tracking-tight text-fg/12">{status}</p>
-				<h1 class="-mt-5 font-serif text-3xl font-bold text-fg">{report.title}</h1>
+				<p class="mt-5 font-mono text-[11px] uppercase tracking-[0.28em] {tone.text}">{report.label}</p>
+
+				<div class="relative mt-2 flex items-center justify-center gap-3" aria-hidden="true">
+					<span class="h-px w-10 bg-line/25"></span>
+					<span class="font-mono text-6xl font-black leading-none tracking-tight text-fg/12">{status}</span>
+					<span class="h-px w-10 bg-line/25"></span>
+				</div>
+
+				<h1 class="-mt-4 font-serif text-3xl font-bold text-fg">{report.title}</h1>
 				<p class="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-fg-soft">{report.text}</p>
 
 				{#if status !== 404}
@@ -126,10 +159,20 @@
 					</p>
 				{/if}
 
+				{#if status === 404}
+					<div class="mt-5 flex flex-wrap justify-center gap-1.5">
+						{#each shortcuts as shortcut (shortcut.href)}
+							<Button href={shortcut.href} size="xs" variant="ghost">{shortcut.label}</Button>
+						{/each}
+					</div>
+				{/if}
+
 				{#if page.error?.requestId}
 					<div class="mt-5 rounded-sm border border-line/20 bg-surface-2/60 px-3 py-2.5 text-left">
 						<p class="font-mono text-[10px] uppercase tracking-wide text-fg-muted">Request ID</p>
-						<p class="mt-0.5 select-all font-mono text-xs font-semibold text-fg-body">{page.error.requestId}</p>
+						<p class="mt-0.5 select-all font-mono text-xs font-semibold text-fg-body">
+							{page.error.requestId}
+						</p>
 						<p class="mt-1 text-[11px] text-fg-muted">Please include this when reporting the issue.</p>
 					</div>
 				{/if}
@@ -157,6 +200,8 @@
 						<Button href="/auth/login" variant="primary" size="lg" block icon={FluentArrowRight20Filled}>
 							Sign in with the bot
 						</Button>
+					{:else if status >= 500}
+						<Button variant="primary" size="lg" block onclick={() => location.reload()}>Try again</Button>
 					{:else if canGoBack}
 						<Button variant="primary" size="lg" block icon={FluentEmojiLeftArrow} onclick={() => history.back()}>
 							Go back
@@ -175,6 +220,13 @@
 						Report this incident
 					</Button>
 				</div>
+			</div>
+
+			<div
+				class="flex items-center justify-between gap-3 border-t border-line/20 px-5 py-2 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint"
+			>
+				<span>PsyOps · Operations</span>
+				<span class="truncate">{caseNo}</span>
 			</div>
 		</div>
 	</div>
