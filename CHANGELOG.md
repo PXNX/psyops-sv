@@ -27,6 +27,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(map): optional MapLibre strategic view beside the SVG command map, lazy-loaded and tile-free, with state colours, war shading, tooltips and click-to-select synced to the region panel
 - feat(forces): commander ranks, promotions and medals with citations - awarded automatically for victories, stubborn defences, wounds, covert missions and naval kills, plus presidential commendations on the corps screen
 - feat(forces): naval crew veterancy - ships earn experience and ranks (Green to Crack) from combat, missions and blockade duty, with modest damage, defence and repair bonuses shown on their cards
+- feat(battle): animated battle replay - a deterministic tactical screen re-fights each stored round shell by shell with ballistic arcs, impact sparks, camera kick, round banners and live strength bars, plus play/pause, speed, scrubbing and reduced-motion support
 
 ### Fixed
 

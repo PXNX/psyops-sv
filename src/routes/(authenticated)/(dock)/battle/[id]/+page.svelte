@@ -29,6 +29,7 @@
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import BattleIntel from "./BattleIntel.svelte";
 	import BattleAfterAction from "./BattleAfterAction.svelte";
+	import BattleReplay from "./BattleReplay.svelte";
 	import { StrikeLog } from "#lib/component/strike/index.js";
 	import { Conditions } from "#lib/component/tactical/index.js";
 
@@ -862,6 +863,14 @@
 				<span><span class="text-red-300">■</span> Attackers' damage</span>
 				<span><span class="text-friendly-fg">■</span> Defenders' damage</span>
 			</div>
+
+			<BattleReplay
+				rounds={data.rounds}
+				battleId={data.battle.id}
+				attacker={data.attacker.name}
+				defender={data.defender.name}
+				terrain={data.battle.terrain}
+			/>
 
 			<ul class="divide-y divide-line/10">
 				{#each showAllRounds ? data.rounds : data.rounds.slice(0, 6) as r (r.number)}
