@@ -385,13 +385,17 @@ export const REINFORCE = {
 	MANPOWER_FACTOR: 0.5
 } as const;
 
-export interface ReinforceCost {
-	/** Strength points restored. */
-	health: number;
-	manpower: number;
+/** Currency, resources and equipment one unit action costs. */
+export interface UnitPaymentCost {
 	currency: number;
 	resources: { iron: number; steel: number; gunpowder: number };
 	products: { rifles: number; ammunition: number; artillery: number; vehicles: number; explosives: number };
+}
+
+export interface ReinforceCost extends UnitPaymentCost {
+	/** Strength points restored. */
+	health: number;
+	manpower: number;
 }
 
 const EMPTY_REINFORCE_COST: ReinforceCost = {
@@ -430,4 +434,121 @@ export function reinforceCost(
 			explosives: scale(template.explosivesCost)
 		}
 	};
+}
+
+// ── Modernization ──────────────────────────────────────────────────────────
+// An existing formation can be re-equipped to a better template instead of
+// being disbanded and raised anew: it keeps its experience, its name and its
+// slot in a division or airgroup. The price is the gap between the two
+// templates (the old equipment is traded in, scaled by what is left of the
+// unit), and the crew retrains before the unit is ready again. Sea units are
+// ships, not templates to retrain, and never upgrade.
+
+export const UPGRADE = {
+	/** Share of the template price gap charged for the conversion. */
+	COST_FACTOR: 0.75,
+	/** Retraining takes this share of the target's training duration. */
+	TIME_FACTOR: 0.5,
+	/**
+	 * Share of its experience the formation keeps. Modernization is retraining:
+	 * new equipment, drills and doctrine dilute the old crew's habits, so a
+	 * unit comes out greener than it went in. A flat share is used instead of a
+	 * per-path curve - easy to reason about, and no path is punished for being
+	 * "more different" than another.
+	 */
+	EXPERIENCE_KEPT: 0.7,
+	/** Experience can never exceed this through an upgrade. */
+	MAX_EXPERIENCE: 100
+} as const;
+
+export type UpgradeUnitType = (typeof militaryUnitTypeEnum.enumValues)[number];
+
+/**
+ * Legal modernization paths: which template a unit type can be re-equipped
+ * into. Only same-domain, non-sea conversions are listed and the helpers below
+ * enforce that again, so a bad entry here can never turn a battalion into a
+ * ship or a ship into anything.
+ */
+export const UPGRADE_PATHS: Partial<Record<UpgradeUnitType, readonly UpgradeUnitType[]>> = {
+	// Land: the infantry → mechanized → armour line, an artillery branch and
+	// amphibious training for marines.
+	infantry: ["mechanized", "artillery", "marine"],
+	marine: ["mechanized"],
+	mechanized: ["armor"],
+	// Air: squadrons re-role into the aircraft types the air arm flies.
+	fighter_squadron: ["fighterjet", "close_air_support"],
+	bomber_squadron: ["bomber", "naval_bomber"],
+	transport_aircraft: ["tanker_aircraft"],
+	helicopter: ["close_air_support"]
+};
+
+/** What a unit can be modernized into (empty for ships and terminal types). */
+export function upgradeTargets(unitType: string): UpgradeUnitType[] {
+	const from = MILITARY_UNIT_TEMPLATES[unitType as UpgradeUnitType];
+	const paths = UPGRADE_PATHS[unitType as UpgradeUnitType];
+	if (!from || !paths) return [];
+	return paths.filter((target) => {
+		const to = MILITARY_UNIT_TEMPLATES[target];
+		return !!to && to.domain === from.domain && to.domain !== "sea";
+	});
+}
+
+/** Whether `unitType` may be modernized into `targetType` at all. */
+export function canUpgrade(unitType: string, targetType: string): boolean {
+	return upgradeTargets(unitType).includes(targetType as UpgradeUnitType);
+}
+
+export interface UpgradeCost {
+	from: string;
+	to: string;
+	/** Strength (0-100) the price was scaled by. */
+	health: number;
+	/** Hours the unit spends retraining before it is ready again. */
+	retrainingHours: number;
+	currency: number;
+	resources: { iron: number; steel: number; gunpowder: number };
+	products: { rifles: number; ammunition: number; artillery: number; vehicles: number; explosives: number };
+}
+
+/**
+ * The price of re-equipping a unit of `unitType` (at `health` strength) into
+ * `targetType`: the per-item gap between the two templates, scaled by the
+ * strength the unit still has (a battered unit has less old equipment to
+ * trade in) and by UPGRADE.COST_FACTOR. Null for an illegal path.
+ */
+export function upgradeCost(unitType: string, targetType: string, health: number): UpgradeCost | null {
+	if (!canUpgrade(unitType, targetType)) return null;
+	const from = MILITARY_UNIT_TEMPLATES[unitType as UpgradeUnitType];
+	const to = MILITARY_UNIT_TEMPLATES[targetType as UpgradeUnitType];
+	if (!from || !to) return null;
+	const strength = Math.max(0, Math.min(100, health)) / 100;
+	const price = (target: number | undefined, current: number | undefined) =>
+		Math.max(0, Math.ceil(((target ?? 0) - (current ?? 0) * strength) * UPGRADE.COST_FACTOR));
+	return {
+		from: from.unitType,
+		to: to.unitType,
+		health: Math.round(strength * 100),
+		retrainingHours: Math.max(1, Math.ceil(to.trainingDuration * UPGRADE.TIME_FACTOR)),
+		currency: price(to.currencyCost, from.currencyCost),
+		resources: {
+			iron: price(to.ironCost, from.ironCost),
+			steel: price(to.steelCost, from.steelCost),
+			gunpowder: price(to.gunpowderCost, from.gunpowderCost)
+		},
+		products: {
+			rifles: price(to.riflesCost, from.riflesCost),
+			ammunition: price(to.ammunitionCost, from.ammunitionCost),
+			artillery: price(to.artilleryCost, from.artilleryCost),
+			vehicles: price(to.vehiclesCost, from.vehiclesCost),
+			explosives: price(to.explosivesCost, from.explosivesCost)
+		}
+	};
+}
+
+/**
+ * Experience after modernization: retraining dilutes it, so the unit keeps
+ * UPGRADE.EXPERIENCE_KEPT of what it had (rounded down), never above the cap.
+ */
+export function upgradedExperience(experience: number): number {
+	return Math.min(UPGRADE.MAX_EXPERIENCE, Math.floor(Math.max(0, experience) * UPGRADE.EXPERIENCE_KEPT));
 }

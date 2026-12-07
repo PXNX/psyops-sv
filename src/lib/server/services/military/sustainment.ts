@@ -32,7 +32,8 @@ import {
 	canCoverManpower,
 	reinforceCost,
 	restedUnit,
-	type ReinforceCost
+	type ReinforceCost,
+	type UnitPaymentCost
 } from "#lib/config/index.js";
 import { regionManpower, reserveManpower } from "./manpower";
 
@@ -79,7 +80,8 @@ async function contestedRegionIds(db: Db): Promise<Set<number>> {
 	return new Set(rows.map((row) => row.regionId));
 }
 
-async function unitInActiveBattle(db: Db, unitId: number): Promise<boolean> {
+/** Whether a unit is committed to a battle that has not ended (engaged or held in reserve). */
+export async function unitInActiveBattle(db: Db, unitId: number): Promise<boolean> {
 	const [row] = await db
 		.select({ id: battleParticipants.id })
 		.from(battleParticipants)
@@ -188,7 +190,7 @@ export async function reinforceAuthority(
 	return minister ? "state" : null;
 }
 
-const productsOf = (cost: ReinforceCost) =>
+const productsOf = (cost: UnitPaymentCost) =>
 	[
 		["rifles", cost.products.rifles],
 		["ammunition", cost.products.ammunition],
@@ -197,22 +199,22 @@ const productsOf = (cost: ReinforceCost) =>
 		["explosives", cost.products.explosives]
 	] as const;
 
-const resourcesOf = (cost: ReinforceCost) =>
+const resourcesOf = (cost: UnitPaymentCost) =>
 	[
 		["iron", cost.resources.iron],
 		["steel", cost.resources.steel],
 		["gunpowder", cost.resources.gunpowder]
 	] as const;
 
-/** Take the reinforcement cost from the owner's wallet and personal stockpile. */
-async function chargeOwner(db: Db, userId: string, cost: ReinforceCost): Promise<void> {
+/** Take a unit cost from the owner's wallet and personal stockpile. */
+export async function chargeOwner(db: Db, userId: string, cost: UnitPaymentCost): Promise<void> {
 	const [wallet] = await db
 		.select({ balance: userWallets.balance })
 		.from(userWallets)
 		.where(eq(userWallets.userId, userId))
 		.for("update");
 	if (!wallet || Number(wallet.balance) < cost.currency)
-		throw new SustainmentError(`Your wallet needs ${cost.currency.toLocaleString()} to reinforce this unit.`);
+		throw new SustainmentError(`Your wallet needs ${cost.currency.toLocaleString()} for this order.`);
 
 	for (const [product, needed] of productsOf(cost)) {
 		if (needed <= 0) continue;
@@ -255,15 +257,21 @@ async function chargeOwner(db: Db, userId: string, cost: ReinforceCost): Promise
 	}
 }
 
-/** Take the reinforcement cost from the state treasury and state stockpiles. */
-async function chargeState(db: Db, userId: string, unit: MilitaryUnit, cost: ReinforceCost): Promise<void> {
+/** Take a unit cost from the state treasury and state stockpiles, booking it in the budget ledger. */
+export async function chargeState(
+	db: Db,
+	userId: string,
+	unit: MilitaryUnit,
+	cost: UnitPaymentCost,
+	purpose: string = `Reinforcing ${unit.name}`
+): Promise<void> {
 	const [treasury] = await db
 		.select({ balance: stateTreasury.balance })
 		.from(stateTreasury)
 		.where(eq(stateTreasury.stateId, unit.stateId))
 		.for("update");
 	if (!treasury || Number(treasury.balance) < cost.currency)
-		throw new SustainmentError(`The treasury needs ${cost.currency.toLocaleString()} to reinforce this unit.`);
+		throw new SustainmentError(`The treasury needs ${cost.currency.toLocaleString()} for this order.`);
 
 	for (const [product, needed] of productsOf(cost)) {
 		if (needed <= 0) continue;
@@ -313,7 +321,7 @@ async function chargeState(db: Db, userId: string, unit: MilitaryUnit, cost: Rei
 		transactionType: "military",
 		amount: cost.currency,
 		balanceAfter: Number(treasury.balance) - cost.currency,
-		description: `Reinforcing ${unit.name}`,
+		description: purpose,
 		authorizedBy: userId
 	});
 }

@@ -13,6 +13,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(forces): assign fleets to several sea sectors and wings to one air sector or division from the map
 - feat(forces): resting units recover organization, strength and supply, with a Reinforce action for units and selections
 - feat(forces): formation designer with aggregate stats, reserve fill and saved templates
+- feat(forces): modernize units along upgrade paths, paying the equipment gap and losing some experience to retraining
 - feat(battle): formation-level deployment console with frontage preview, engaged/reserve stances and withdrawal
 - feat(war): war room index with every active conflict, and a commander corps screen with assignments and academy actions
 - feat(map): naval and aerial map modes with named sea zones, task forces, a fleet log and per-sector air superiority

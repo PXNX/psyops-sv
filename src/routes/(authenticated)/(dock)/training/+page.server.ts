@@ -30,6 +30,7 @@ import {
 } from "#lib/config/index.js";
 import { manpowerCheck, regionManpower, reserveManpower } from "#lib/server/services/military/manpower.js";
 import { SustainmentError, reinforceUnit } from "#lib/server/services/military/sustainment.js";
+import { UpgradeError, upgradeUnit } from "#lib/server/services/military/upgrades.js";
 import { fleetLoad, fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { SEA_UNIT_ORDER_HINT, isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
@@ -679,6 +680,28 @@ export const actions: Actions = {
 			};
 		} catch (e) {
 			if (e instanceof SustainmentError) return fail(400, { error: e.message });
+			throw e;
+		}
+	},
+
+	modernizeUnit: async ({ request, locals }) => {
+		const account = locals.account!;
+		const formData = await request.formData();
+		const unitId = parseInt(String(formData.get("unitId") ?? ""));
+		const targetType = String(formData.get("targetType") ?? "");
+		if (!unitId) return fail(400, { error: "Missing unit ID" });
+		if (!targetType) return fail(400, { error: "Missing target unit type" });
+
+		try {
+			const result = await upgradeUnit(db, account.id, unitId, targetType);
+			return {
+				success: true,
+				message: `${result.unit.name} modernized to ${targetType.replace(/_/g, " ")} (${
+					result.payer === "owner" ? "paid from your wallet" : "paid from the treasury"
+				}); retraining for ${result.cost.retrainingHours}h.`
+			};
+		} catch (e) {
+			if (e instanceof UpgradeError) return fail(400, { error: e.message });
 			throw e;
 		}
 	},

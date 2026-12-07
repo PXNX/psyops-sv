@@ -6,12 +6,21 @@
 	import { enhance } from "$app/forms";
 	import { vanish } from "#lib/utils/motion.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
-	import { SUSTAINMENT, getExperienceLevel, reinforceCost, type MilitaryUnitTemplate } from "#lib/config/index.js";
+	import {
+		SUSTAINMENT,
+		UPGRADE,
+		getExperienceLevel,
+		reinforceCost,
+		upgradeCost,
+		upgradeTargets,
+		type MilitaryUnitTemplate
+	} from "#lib/config/index.js";
 	import { Badge, IconButton, Button } from "#lib/component/ui/index.js";
 	import FluentPeopleTeam20Regular from "~icons/fluent/people-team-20-regular";
 	import FluentDelete20Regular from "~icons/fluent/delete-20-regular";
 	import FluentTimer20Regular from "~icons/fluent/timer-20-regular";
 	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
+	import FluentArrowUp20Regular from "~icons/fluent/arrow-up-20-regular";
 	import ForceSymbol from "./ForceSymbol.svelte";
 	import Meter from "./Meter.svelte";
 	import { act, progressBetween, timeLeft, unitLabel } from "./forces";
@@ -63,6 +72,8 @@
 
 	let busy = $state(false);
 	let list = $state<HTMLElement>();
+	/** Id of the unit whose modernization picker is open (one at a time). */
+	let modernizing = $state<number | null>(null);
 
 	const COLS =
 		"grid grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_auto] md:grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_repeat(5,2.75rem)_6.5rem] items-center gap-x-3";
@@ -74,12 +85,19 @@
 		`${exercise.DURATION_HOURS}h · +${exercise.EXPERIENCE_GAIN} EXP · −${exercise.ORG_COST} ORG · −${exercise.SUPPLY_COST} SUP · wears some equipment`
 	);
 
-	/** "250 rifles, 500 ammunition" for the reinforce tooltip. */
-	function equipmentSummary(cost: ReturnType<typeof reinforceCost>): string {
+	/** "250 rifles, 500 ammunition" for the reinforce/upgrade cost lines. */
+	function equipmentSummary(cost: { products: Record<string, number>; resources: Record<string, number> }): string {
 		const parts = [...Object.entries(cost.products), ...Object.entries(cost.resources)]
 			.filter(([, amount]) => amount > 0)
 			.map(([good, amount]) => `${amount.toLocaleString()} ${good}`);
 		return parts.length ? parts.join(", ") : "no equipment";
+	}
+
+	/** Colour a stat delta: green when it helps, red when it hurts. */
+	function deltaClass(delta: number, lowerIsBetter = false): string {
+		const good = lowerIsBetter ? delta < 0 : delta > 0;
+		const bad = lowerIsBetter ? delta > 0 : delta < 0;
+		return good ? "text-positive-fg" : bad ? "text-error" : "text-fg-faint";
 	}
 
 	function recoveryHint(recovery: Recovery): string {
@@ -114,6 +132,9 @@
 		{@const lowOrg = unit.organization < exercise.MIN_ORG_TO_START}
 		{@const reinforcement = reinforceCost(unit.unitType, unit.health)}
 		{@const canReinforce = !unit.isTraining && !unit.isExercising && !unit.inBattle && reinforcement.health > 0}
+		{@const upgradeOptions = tpl ? upgradeTargets(unit.unitType) : []}
+		{@const canModernize =
+			upgradeOptions.length > 0 && !unit.isTraining && !unit.isExercising && !unit.inBattle && unit.health > 0}
 		{@const restHint = unit.recovery ? recoveryHint(unit.recovery) : ""}
 		<li out:vanish class="{COLS} gap-y-2 py-2.5 {selected.includes(unit.id) ? 'bg-primary/6' : ''}">
 			<span class="flex justify-center">
@@ -206,6 +227,19 @@
 				{:else if unit.isExercising}
 					<Badge tone="purple" size="xs" icon={FluentTimer20Regular}>{timeLeft(now, unit.exerciseCompletesAt)}</Badge>
 				{:else}
+					{#if canModernize}
+						<Button
+							type="button"
+							size="xs"
+							variant="ghost"
+							icon={FluentArrowUp20Regular}
+							disabled={busy}
+							title="Re-equip into a better template: keeps the formation slot, retraining costs some experience"
+							onclick={() => (modernizing = modernizing === unit.id ? null : unit.id)}
+						>
+							Modernize
+						</Button>
+					{/if}
 					{#if canReinforce}
 						<form method="POST" action="?/reinforce" use:enhance={act({ busy: (v) => (busy = v), glow: () => list })}>
 							<input type="hidden" name="unitId" value={unit.id} />
@@ -259,6 +293,76 @@
 					/>
 				</form>
 			</div>
+
+			{#if modernizing === unit.id && tpl}
+				<div
+					class="order-last col-span-full rounded-sm border border-primary/25 bg-surface-3/50 p-2.5 animate-soft-in md:order-none"
+				>
+					<div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+						<span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-faint">
+							Modernize {unit.name}
+						</span>
+						<span class="text-[11px] text-fg-muted">
+							Keeps {Math.round(UPGRADE.EXPERIENCE_KEPT * 100)}% of its experience and the formation slot; the unit
+							retrains before it is ready again.
+						</span>
+					</div>
+					<div class="grid gap-2 sm:grid-cols-2">
+						{#each upgradeOptions as option (option)}
+							{@const next = templates[option]}
+							{@const cost = upgradeCost(unit.unitType, option, unit.health)}
+							{#if next && cost}
+								{@const dAtk = next.baseAttack - tpl.baseAttack}
+								{@const dDef = next.baseDefense - tpl.baseDefense}
+								{@const dWidth = next.combatWidth - tpl.combatWidth}
+								<form
+									method="POST"
+									action="?/modernizeUnit"
+									use:confirmSubmit={{
+										title: `Modernize ${unit.name}?`,
+										body: `${unitLabel(unit.unitType)} → ${unitLabel(option)}: ${cost.currency.toLocaleString()} currency, ${equipmentSummary(cost)}, ${cost.retrainingHours}h retraining. The formation slot is kept; retraining costs some experience.`,
+										confirmLabel: "Modernize"
+									}}
+									use:enhance={act({
+										busy: (v) => (busy = v),
+										glow: () => list,
+										after: () => (modernizing = null)
+									})}
+								>
+									<input type="hidden" name="unitId" value={unit.id} />
+									<input type="hidden" name="targetType" value={option} />
+									<button
+										type="submit"
+										disabled={busy}
+										class="group flex w-full items-center gap-2.5 rounded-sm border border-line/20 bg-surface-4/70 px-2.5 py-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/8 disabled:opacity-60"
+									>
+										<ForceSymbol unitType={option} size={22} title={unitLabel(option)} />
+										<span class="min-w-0 flex-1">
+											<span class="flex flex-wrap items-baseline gap-x-2">
+												<span class="truncate text-xs font-medium text-fg">{unitLabel(option)}</span>
+												<span class="data text-[10px] text-fg-faint">
+													ATK {next.baseAttack} · DEF {next.baseDefense} · W {next.combatWidth}
+												</span>
+											</span>
+											<span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px]">
+												<span class={deltaClass(dAtk)}>{dAtk >= 0 ? "+" : ""}{dAtk} ATK</span>
+												<span class={deltaClass(dDef)}>{dDef >= 0 ? "+" : ""}{dDef} DEF</span>
+												<span class={deltaClass(dWidth, true)}>{dWidth >= 0 ? "+" : ""}{dWidth} width</span>
+											</span>
+											<span class="mt-0.5 block text-[10px] text-fg-muted">
+												{cost.currency.toLocaleString()} · {equipmentSummary(cost)} · {cost.retrainingHours}h
+											</span>
+										</span>
+										<FluentArrowUp20Regular
+											class="size-4 shrink-0 text-fg-faint transition-colors group-hover:text-primary-fg"
+										/>
+									</button>
+								</form>
+							{/if}
+						{/each}
+					</div>
+				</div>
+			{/if}
 		</li>
 	{/each}
 </ul>
