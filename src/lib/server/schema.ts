@@ -3058,7 +3058,21 @@ export const stateEditCooldowns = pgTable("state_edit_cooldowns", {
 // Add these enums and tables to your schema.ts file
 
 export const warStatusEnum = pgEnum("war_status", ["active", "ended"]);
-export const warEndReasonEnum = pgEnum("war_end_reason", ["exhaustion", "stalemate", "capitulation", "surrender"]);
+export const warEndReasonEnum = pgEnum("war_end_reason", [
+	"exhaustion",
+	"stalemate",
+	"capitulation",
+	"surrender",
+	"ceasefire"
+]);
+/** A ceasefire offer's lifecycle: one open offer per war at a time. */
+export const warCeasefireStatusEnum = pgEnum("war_ceasefire_status", [
+	"pending",
+	"accepted",
+	"declined",
+	"withdrawn",
+	"expired"
+]);
 export const battleStatusEnum = pgEnum("battle_status", ["ongoing", "attacker_won", "defender_won"]);
 export const surrenderTypeEnum = pgEnum("surrender_type", ["full", "conditional"]);
 
@@ -3226,6 +3240,39 @@ export const warSurrenders = pgTable("war_surrenders", {
 	surrenderedAt: timestamp("surrendered_at").defaultNow().notNull()
 });
 
+// Ceasefire offers: the negotiated way out of a war. One is on the table at a
+// time; the opposing side's president accepts (ending the war), declines or
+// lets it expire, and the proposer can withdraw it.
+export const warCeasefires = pgTable(
+	"war_ceasefires",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		warId: integer("war_id")
+			.notNull()
+			.references(() => wars.id, { onDelete: "cascade" }),
+		/** The state whose president made the offer. */
+		proposedByStateId: integer("proposed_by_state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		proposedBy: text("proposed_by")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		/** The state on the other side that may answer. */
+		targetStateId: integer("target_state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		message: varchar("message", { length: 500 }),
+		status: warCeasefireStatusEnum("status").default("pending").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+		respondedBy: text("responded_by").references(() => accounts.id, { onDelete: "set null" }),
+		respondedAt: timestamp("responded_at")
+	},
+	(t) => ({
+		warIdx: index("idx_war_ceasefire_war").on(t.warId, t.status)
+	})
+);
+
 // Relations
 export const warsRelations = relations(wars, ({ one, many }) => ({
 	attacker: one(states, {
@@ -3314,6 +3361,27 @@ export const warSurrendersRelations = relations(warSurrenders, ({ one }) => ({
 	}),
 	surrenderer: one(accounts, {
 		fields: [warSurrenders.surrenderedBy],
+		references: [accounts.id]
+	})
+}));
+
+export const warCeasefiresRelations = relations(warCeasefires, ({ one }) => ({
+	war: one(wars, {
+		fields: [warCeasefires.warId],
+		references: [wars.id]
+	}),
+	proposerState: one(states, {
+		fields: [warCeasefires.proposedByStateId],
+		references: [states.id],
+		relationName: "ceasefire_proposer"
+	}),
+	targetState: one(states, {
+		fields: [warCeasefires.targetStateId],
+		references: [states.id],
+		relationName: "ceasefire_target"
+	}),
+	responder: one(accounts, {
+		fields: [warCeasefires.respondedBy],
 		references: [accounts.id]
 	})
 }));

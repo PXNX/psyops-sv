@@ -18,13 +18,14 @@ import { warPsyopsExhaustion } from "#lib/server/services/military/state-effects
 import { stateStabilities } from "#lib/server/services/stability.js";
 import { sendNotificationIfEnabled } from "#lib/server/services/push-notification.service.js";
 
-export type WarEndReason = "exhaustion" | "stalemate" | "capitulation" | "surrender";
+export type WarEndReason = "exhaustion" | "stalemate" | "capitulation" | "surrender" | "ceasefire";
 
 export const WAR_END_REASON_LABELS: Record<WarEndReason, string> = {
 	exhaustion: "war exhaustion",
 	stalemate: "stalemate",
 	capitulation: "capitulation",
-	surrender: "surrender"
+	surrender: "surrender",
+	ceasefire: "a negotiated ceasefire"
 };
 
 export interface WarResolutionResult {

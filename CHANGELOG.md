@@ -32,6 +32,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(forces): minesweeping - corvettes clear enemy minefields under their hull, spending fuel and risking a detonation, earning crew experience for the sweep, with friend-or-foe markers on the navy console
 - feat(forces): action replay on the navy console - recent fleet hits involving your state animate as ballistic shells between ship tokens on a tactical screen, with play/pause, replay and reduced-motion support
 - feat(forces): fleet flagships - designate one hull per fleet whose crew standard lifts the whole formation's attack and defence, marked with a star in the roster and managed from the fleet card
+- feat(war): ceasefires - the main belligerents' presidents can offer a 48-hour ceasefire, accept it to end the war in a white peace, decline it (with a cooldown) or withdraw, with notifications and an offer history on the war page
 
 ### Fixed
 

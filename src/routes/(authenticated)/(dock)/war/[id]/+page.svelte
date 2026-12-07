@@ -44,6 +44,11 @@
 	const active = $derived(data.war.status === "active");
 
 	let surrendering = $state(false);
+	let ceasefireBusy = $state(false);
+	const pendingCeasefire = $derived(
+		data.ceasefires.find((c) => c.status === "pending" && new Date(c.expiresAt).getTime() > now) ?? null
+	);
+	const lastCeasefire = $derived(data.ceasefires.find((c) => c.status !== "pending") ?? null);
 </script>
 
 <svelte:head>
@@ -340,6 +345,116 @@
 					{#if s.reason}<p class="mt-1 font-serif text-sm italic text-fg-soft">“{s.reason}”</p>{/if}
 				</blockquote>
 			{/each}
+		</section>
+	{/if}
+
+	<!-- Ceasefire -->
+	{#if active && (data.me.canCeasefire || pendingCeasefire)}
+		<section class="panel rounded-sm p-5 space-y-3">
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="section-title">Ceasefire</h2>
+				{#if pendingCeasefire}<Badge tone="amber" size="xs">Offer open</Badge>{/if}
+			</div>
+
+			{#if pendingCeasefire}
+				<div class="space-y-2 rounded-sm border border-line/20 bg-surface-2/40 p-3">
+					<p class="text-sm text-fg">
+						<span class="font-semibold">{pendingCeasefire.proposedByStateName}</span> offered a ceasefire to
+						<span class="font-semibold">{pendingCeasefire.targetStateName}</span>
+						<span class="font-mono text-xs text-fg-muted">
+							· expires {formatDateTime(pendingCeasefire.expiresAt)}
+						</span>
+					</p>
+					{#if pendingCeasefire.message}
+						<p class="font-serif text-sm italic text-fg-soft">“{pendingCeasefire.message}”</p>
+					{/if}
+					{#if data.me.stateId === pendingCeasefire.targetStateId}
+						<div class="flex flex-wrap gap-2">
+							<form
+								method="POST"
+								action="?/answerCeasefire"
+								use:enhance={() => {
+									ceasefireBusy = true;
+									return async ({ result, update }) => {
+										await update();
+										ceasefireBusy = false;
+										toastResult(result);
+									};
+								}}
+							>
+								<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+								<input type="hidden" name="decision" value="accept" />
+								<Button type="submit" loading={ceasefireBusy}>Accept - end the war</Button>
+							</form>
+							<form
+								method="POST"
+								action="?/answerCeasefire"
+								use:enhance={() => {
+									ceasefireBusy = true;
+									return async ({ result, update }) => {
+										await update();
+										ceasefireBusy = false;
+										toastResult(result);
+									};
+								}}
+							>
+								<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+								<input type="hidden" name="decision" value="decline" />
+								<Button type="submit" variant="ghost" loading={ceasefireBusy}>Decline</Button>
+							</form>
+						</div>
+					{:else if data.me.stateId === pendingCeasefire.proposedByStateId}
+						<form
+							method="POST"
+							action="?/withdrawCeasefire"
+							use:enhance={() => {
+								ceasefireBusy = true;
+								return async ({ result, update }) => {
+									await update();
+									ceasefireBusy = false;
+									toastResult(result);
+								};
+							}}
+						>
+							<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+							<Button type="submit" variant="ghost" loading={ceasefireBusy}>Withdraw offer</Button>
+						</form>
+					{:else}
+						<p class="text-xs text-fg-muted">Only the two main belligerents' presidents can act on this.</p>
+					{/if}
+				</div>
+			{:else if data.me.canCeasefire}
+				<form
+					method="POST"
+					action="?/proposeCeasefire"
+					class="space-y-2"
+					use:enhance={() => {
+						ceasefireBusy = true;
+						return async ({ result, update }) => {
+							await update();
+							ceasefireBusy = false;
+							toastResult(result);
+						};
+					}}
+				>
+					<p class="text-xs text-fg-muted">
+						The offer stays open for {data.ceasefireHours} hours. Accepting ends the war with no territory changing hands.
+					</p>
+					<textarea
+						name="message"
+						rows="2"
+						maxlength="400"
+						placeholder="Why stop now? (optional)"
+						class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
+					<Button type="submit" variant="secondary" loading={ceasefireBusy}>Offer ceasefire</Button>
+				</form>
+			{/if}
+
+			{#if lastCeasefire}
+				<p class="text-xs text-fg-muted">
+					Last offer {lastCeasefire.status} · {formatDateTime(lastCeasefire.createdAt)}
+				</p>
+			{/if}
 		</section>
 	{/if}
 

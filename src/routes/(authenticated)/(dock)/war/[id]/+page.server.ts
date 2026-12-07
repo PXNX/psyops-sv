@@ -14,6 +14,7 @@ import {
 	regions,
 	states,
 	userProfiles,
+	warCeasefires,
 	warSurrenders,
 	wars
 } from "#lib/server/schema.js";
@@ -24,9 +25,20 @@ import {
 	WAR_END_REASON_LABELS,
 	type WarEndReason
 } from "#lib/server/services/military/war-resolution.service.js";
+import {
+	DiplomacyError,
+	answerCeasefire,
+	proposeCeasefire,
+	withdrawCeasefire
+} from "#lib/server/services/military/war-diplomacy.service.js";
+import { sendNotificationIfEnabled } from "#lib/server/services/push-notification.service.js";
 import { WAR_CONFIG, exhaustionAt } from "#lib/config/index.js";
 
 type Side = "attacker" | "defender";
+
+function message(err: unknown) {
+	return err instanceof DiplomacyError || err instanceof Error ? err.message : "Something went wrong.";
+}
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const account = locals.account!;
@@ -134,6 +146,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Every airstrike flown in this war, either way round.
 	const strikes = await strikeLog(db, { warId: war.id }, 25);
 
+	// Ceasefire offers: the newest few, so both sides can see the history.
+	const ceasefires = await db
+		.select()
+		.from(warCeasefires)
+		.where(eq(warCeasefires.warId, warId))
+		.orderBy(desc(warCeasefires.createdAt))
+		.limit(6);
+
 	return {
 		strikes,
 		war: {
@@ -169,10 +189,24 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			battleId: ongoingByRegion.get(r.regionId) ?? null
 		})),
 		surrenders,
+		ceasefires: ceasefires.map((c) => ({
+			id: c.id,
+			status: c.status,
+			message: c.message,
+			proposedByStateId: c.proposedByStateId,
+			targetStateId: c.targetStateId,
+			proposedByStateName: nameOf.get(c.proposedByStateId) ?? "Unknown",
+			targetStateName: nameOf.get(c.targetStateId) ?? "Unknown",
+			createdAt: c.createdAt.toISOString(),
+			expiresAt: c.expiresAt.toISOString()
+		})),
+		ceasefireHours: WAR_CONFIG.CEASEFIRE_HOURS,
 		me: {
 			side: mySide,
+			stateId: myStateId,
 			canSurrender: war.status === "active" && mySide !== null,
-			canAttack: war.status === "active" && mySide === "attacker"
+			canAttack: war.status === "active" && mySide === "attacker",
+			canCeasefire: war.status === "active" && mySide !== null
 		}
 	};
 };
@@ -198,5 +232,53 @@ export const actions: Actions = {
 		const ended = await surrenderWar(warId, stateId, account.id, reason);
 		if (!ended) return fail(400, { error: "This war is already over." });
 		return { success: true, message: "Your state has surrendered. The war is over." };
+	},
+	proposeCeasefire: async ({ request, params, locals }) => {
+		const warId = Number(params.id);
+		const text = String((await request.formData()).get("message") ?? "");
+		try {
+			const { counterpartUserId } = await proposeCeasefire(db, locals.account!.id, warId, text);
+			if (counterpartUserId)
+				await sendNotificationIfEnabled(counterpartUserId, "notifyWarDeclarations", {
+					title: "🕊️ Ceasefire offered",
+					body: "The other side has offered a ceasefire. Answer it on the war page.",
+					icon: "/favicon.png",
+					badge: "/badge.png",
+					data: { url: `/war/${warId}`, tag: `war-${warId}` }
+				});
+			return { success: true, message: "Ceasefire offered." };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	answerCeasefire: async ({ request, params, locals }) => {
+		const form = await request.formData();
+		const accept = String(form.get("decision")) === "accept";
+		const warId = Number(params.id);
+		try {
+			const result = await answerCeasefire(db, locals.account!.id, Number(form.get("proposalId")), accept);
+			if (result.counterpartUserId)
+				await sendNotificationIfEnabled(result.counterpartUserId, "notifyWarDeclarations", {
+					title: result.accepted ? "🕊️ Ceasefire accepted" : "Ceasefire declined",
+					body: result.accepted ? "The war is over." : "The other side declined your ceasefire offer.",
+					icon: "/favicon.png",
+					badge: "/badge.png",
+					data: { url: `/war/${warId}`, tag: `war-${warId}` }
+				});
+			return {
+				success: true,
+				message: result.accepted ? "Ceasefire accepted - the war is over." : "Ceasefire declined."
+			};
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	withdrawCeasefire: async ({ request, locals }) => {
+		try {
+			await withdrawCeasefire(db, locals.account!.id, Number((await request.formData()).get("proposalId")));
+			return { success: true, message: "Ceasefire offer withdrawn." };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
 	}
 };

@@ -11,8 +11,24 @@ export const WAR_CONFIG = {
 	EXHAUSTION_LIMIT: 100,
 
 	// A war with no battle activity for this many days ends as a stalemate.
-	STALEMATE_DAYS: 7
+	STALEMATE_DAYS: 7,
+
+	// A ceasefire offer stays open this long before it expires.
+	CEASEFIRE_HOURS: 48,
+
+	// After a ceasefire is declined, the same war waits this long before
+	// another offer can be made.
+	CEASEFIRE_COOLDOWN_HOURS: 12,
+
+	// Longest statement attached to a ceasefire offer.
+	CEASEFIRE_MESSAGE_MAX: 400
 } as const;
+
+/** Whole hours still left on a ceasefire cooldown (0 when it has passed). */
+export function ceasefireCooldownLeft(declinedAt: Date | null | undefined, now: Date): number {
+	if (!declinedAt) return 0;
+	return Math.max(0, Math.ceil(WAR_CONFIG.CEASEFIRE_COOLDOWN_HOURS - hoursBetween(declinedAt, now)));
+}
 
 /** Hours between two dates, as a fraction. */
 export function hoursBetween(from: Date, to: Date): number {

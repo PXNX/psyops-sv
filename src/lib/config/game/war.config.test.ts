@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@rstest/core";
-import { WAR_CONFIG, accumulateExhaustion, exhaustionAt, hoursBetween, isWarExhausted, isWarStale } from "./war.config";
+import {
+	WAR_CONFIG,
+	accumulateExhaustion,
+	ceasefireCooldownLeft,
+	exhaustionAt,
+	hoursBetween,
+	isWarExhausted,
+	isWarStale
+} from "./war.config";
 
 describe("war.config", () => {
 	it("computes hours between dates", () => {
@@ -7,6 +15,14 @@ describe("war.config", () => {
 		const b = new Date("2026-01-01T03:30:00Z");
 		expect(hoursBetween(a, b)).toBe(3.5);
 		expect(hoursBetween(b, a)).toBe(0);
+	});
+
+	it("counts down the ceasefire cooldown", () => {
+		const now = new Date("2026-01-01T12:00:00Z");
+		expect(ceasefireCooldownLeft(null, now)).toBe(0);
+		expect(ceasefireCooldownLeft(new Date("2026-01-01T00:00:00Z"), now)).toBe(0);
+		expect(ceasefireCooldownLeft(new Date("2026-01-01T06:00:00Z"), now)).toBe(WAR_CONFIG.CEASEFIRE_COOLDOWN_HOURS - 6);
+		expect(ceasefireCooldownLeft(new Date("2026-01-01T11:30:00Z"), now)).toBe(12);
 	});
 
 	it("accumulates exhaustion with cap", () => {
