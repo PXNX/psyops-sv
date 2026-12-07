@@ -50,6 +50,14 @@
 			<Meter label="C2 resilience" value={p.space.comms} tone="bg-secondary" />
 			<Meter label="Early warning" value={p.space.earlyWarning} tone="bg-secondary" />
 		</div>
+		<p class="py-3 text-xs text-fg-muted">
+			<span class="data text-fg">
+				{p.satellites.filter((s) => s.kind === "recon" && s.status !== "destroyed").length}
+			</span>
+			reconnaissance satellite{p.satellites.filter((s) => s.kind === "recon" && s.status !== "destroyed").length === 1
+				? ""
+				: "s"} in orbit. Region recon passes need an operational one; if it is destroyed, launch a replacement below.
+		</p>
 		<div class="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-xs text-fg-muted">
 			<span>GPS accuracy <span class="data text-fg">×{p.space.gps}</span></span>
 			<span>Upkeep <span class="data text-fg">{money(p.space.upkeep)}</span>/day</span>

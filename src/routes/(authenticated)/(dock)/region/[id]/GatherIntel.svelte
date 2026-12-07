@@ -369,6 +369,15 @@
 				</Button>
 			</div>
 		</form>
+
+		{#if cards.some( (c) => c.blocked?.includes("No drone available") ) || cards.some( (c) => c.blocked?.includes("No reconnaissance satellite") )}
+			<p class="text-[11px] text-fg-muted">
+				Missing platform?
+				<a href="/intel#platforms" class="text-primary-fg hover:underline">Buy a recon drone</a>
+				or
+				<a href="/domains#space" class="text-primary-fg hover:underline">launch a reconnaissance satellite</a>.
+			</p>
+		{/if}
 	{/if}
 
 	<!-- When to fly: the next 12 hours -->

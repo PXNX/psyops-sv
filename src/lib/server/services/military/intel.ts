@@ -109,6 +109,10 @@ export interface ScanInput {
 	signalIntel?: number;
 	/** Disinformation planted for the observer over this region (psyops.config.ts). */
 	deception?: Deception | null;
+	/** Chance (0-1) that the target's space defence engages a satellite pass. */
+	satelliteInterceptChance?: number;
+	/** The platform flying the pass is already gone (destroyed or lost en route). */
+	platformLost?: boolean;
 }
 
 /** One sensor pass over a region. */
@@ -130,8 +134,13 @@ export function scanRegion(input: ScanInput): IntelFindings {
 		battle: null
 	};
 
-	// Drones can be shot down; satellites can't. Radar cueing counts towards
-	// the interception chance, so SEAD on the radars opens the airspace.
+	// The platform was lost before the pass could be filed (shot down, or the
+	// satellite flying it was destroyed): nothing comes back.
+	if (input.platformLost) return { ...base, outcome: "intercepted" };
+
+	// Drones can be shot down by air defence; satellites can be engaged by the
+	// target's space defence. Radar cueing counts towards the drone chance, so
+	// SEAD on the radars opens the airspace.
 	let evasion = 1;
 	if (s.platform === "drone") {
 		const interceptChance = droneInterceptChance(airDefenceStrength(input.airDefenceUnits, input.radarLevels ?? 0));
@@ -142,6 +151,9 @@ export function scanRegion(input: ScanInput): IntelFindings {
 		};
 		if (input.rng() < interceptChance) return { ...base, outcome: "intercepted" };
 		evasion = 1 - interceptChance * AD_DRONE_EVASION_PENALTY;
+	} else {
+		const interceptChance = Math.max(0, Math.min(1, input.satelliteInterceptChance ?? 0));
+		if (interceptChance > 0 && input.rng() < interceptChance) return { ...base, outcome: "intercepted" };
 	}
 
 	// Intercepted traffic gives the analyst a second source: detection rises

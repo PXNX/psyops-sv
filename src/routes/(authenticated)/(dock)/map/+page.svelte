@@ -1782,6 +1782,7 @@
 	let launching = $state(false);
 	const chosen = $derived(sa?.sensors?.find((s) => s.id === sensor));
 	const chosenCooldown = $derived(chosen?.cooldownEndsAt ? countdown(chosen.cooldownEndsAt, now) : null);
+	const chosenBlocked = $derived(chosen?.blockedReason ?? null);
 
 	const levelTone = { none: "neutral", low: "amber", medium: "blue", high: "green" } as const;
 	const LABEL: Record<string, string> = {
@@ -3761,14 +3762,28 @@
 							class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
 						>
 							{#each sa.sensors as s (s.id)}
-								<option value={s.id}>{s.short} · ${s.cost.toLocaleString()} · {s.durationMinutes}m</option>
+								<option value={s.id} disabled={!!s.blockedReason}>
+									{s.short} · ${s.cost.toLocaleString()} · {s.durationMinutes}m{s.blockedReason
+										? ` · ${s.blockedReason}`
+										: ""}
+								</option>
 							{/each}
 						</select>
-						<Button type="submit" size="sm" icon={IconRadar} loading={launching} disabled={!!chosenCooldown}>
+						<Button
+							type="submit"
+							size="sm"
+							icon={IconRadar}
+							loading={launching}
+							disabled={!!chosenCooldown || !!chosenBlocked}
+						>
 							{chosenCooldown ?? "Launch"}
 						</Button>
 					</form>
-					{#if chosen}<p class="field-hint">{chosen.label}</p>{/if}
+					{#if chosenBlocked}
+						<p class="field-hint text-hostile-fg">{chosenBlocked}</p>
+					{:else if chosen}
+						<p class="field-hint">{chosen.label}</p>
+					{/if}
 					<p class="text-[10px] text-fg-muted">
 						Satellites reach any enemy region. Fresh UAV passes spot for artillery near the front.
 					</p>

@@ -14,8 +14,10 @@
 		/** Thumbnails shown before the "+N" tile (the viewer still pages through all). */
 		max?: number;
 		now?: Date;
+		/** Print a caption under each frame (contact-sheet style). */
+		captions?: boolean;
 	}
-	let { items, max = 8, now = new Date() }: Props = $props();
+	let { items, max = 8, now = new Date(), captions = false }: Props = $props();
 
 	let open = $state(false);
 	let index = $state(0);
@@ -39,7 +41,7 @@
 	<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 		{#each shown as it, i (it.input.reportId)}
 			{@const outcome = it.input.findings.outcome}
-			<li>
+			<li class={captions ? "flex min-w-0 flex-col gap-1" : ""}>
 				<button
 					type="button"
 					class="group relative block w-full overflow-hidden rounded-sm border border-line/15 bg-black text-left transition-[border-color,transform] duration-200 hover:border-primary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:hover:-translate-y-0.5"
@@ -69,6 +71,18 @@
 						<span class="data shrink-0 text-[10px] text-white/70">{ageLabel(it.input.observedAt, now)}</span>
 					</div>
 				</button>
+				{#if captions}
+					<p
+						class="flex items-baseline justify-between gap-2 px-0.5 font-mono text-[9px] tracking-[0.06em] text-fg-muted uppercase"
+					>
+						<span class="truncate">
+							Fig. {String(i + 1).padStart(2, "0")} · {sensorShort(it.input.sensor)} · {it.regionName}
+						</span>
+						<span class="shrink-0 {outcome === 'ok' ? '' : 'text-warning'}">
+							{outcome === "ok" ? ageLabel(it.input.observedAt, now) : outcome}
+						</span>
+					</p>
+				{/if}
 			</li>
 		{/each}
 		{#if overflow}

@@ -50,6 +50,7 @@
 </script>
 
 <div class="mb-2 flex flex-wrap items-center gap-1 text-xs" role="group" aria-label="Sort reports">
+	<span class="mr-1 font-mono text-[10px] tracking-[0.16em] text-fg-faint uppercase">Case index</span>
 	<IconArrowSort class="size-4 text-fg-faint" aria-hidden="true" />
 	{#each SORTS as s (s.key)}
 		<button
@@ -72,9 +73,9 @@
 		<li id="report-{r.id}">
 			<button
 				type="button"
-				class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-1 py-2.5 text-left transition-colors hover:bg-surface-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_5rem_7rem_3.5rem_1rem] {open
-					? 'bg-surface-5'
-					: ''} {r.fresh ? '' : 'text-fg-muted'}"
+				class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-l-2 px-1 py-2.5 text-left transition-colors hover:bg-surface-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_5rem_7rem_3.5rem_1rem] {open
+					? 'border-primary bg-surface-5'
+					: 'border-transparent'} {r.fresh ? '' : 'text-fg-muted'}"
 				aria-expanded={open}
 				aria-controls="intrep-{r.id}"
 				onclick={() => toggle(r.id)}
@@ -87,9 +88,9 @@
 				<span class="data hidden text-[11px] text-fg-faint sm:block">{reportNo(r.id).replace("INTREP ", "#")}</span>
 				<span class="flex items-center justify-end gap-1.5 text-xs">
 					{#if r.findings.outcome === "intercepted"}
-						<span class="text-hostile-fg">Platform lost</span>
+						<span class="font-mono text-[10px] tracking-wide text-hostile-fg uppercase">Platform lost</span>
 					{:else if r.findings.outcome === "obscured"}
-						<span class="text-warning">No observation</span>
+						<span class="font-mono text-[10px] tracking-wide text-warning uppercase">No observation</span>
 					{:else if n}
 						<UnitBadge affiliation="hostile" size={14} />
 						<span class="data {r.fresh ? 'text-hostile-fg' : ''}">{n}</span>

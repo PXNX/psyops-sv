@@ -41,6 +41,8 @@ import {
 	stateResourceInventory,
 	reconMissions,
 	intelReports,
+	satellites,
+	reconDrones,
 	strikes,
 	seaPorts,
 	seaDocks,
@@ -1154,6 +1156,63 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			expiresAt: new Date(at.getTime() + 24 * hour)
 		});
 	}
+
+	// ============ Recon platforms ============
+	// Owned hardware behind the recon passes: a satellite constellation for
+	// orbital sensors and a drone pool for UAV sorties. One drone is written
+	// off so the "replace a lost platform" flow is visible in mock mode.
+	await db.insert(satellites).values([
+		{
+			stateId: state1!.id,
+			name: "Liberty Eye-1",
+			kind: "recon",
+			orbit: "leo",
+			health: 100,
+			status: "operational",
+			operationalAt: new Date(Date.now() - 30 * 24 * hour)
+		},
+		{
+			stateId: state1!.id,
+			name: "Liberty Eye-2",
+			kind: "recon",
+			orbit: "leo",
+			health: 72,
+			status: "damaged",
+			operationalAt: new Date(Date.now() - 10 * 24 * hour)
+		},
+		{
+			stateId: state2!.id,
+			name: "Sylvanian Watch",
+			kind: "recon",
+			orbit: "leo",
+			health: 100,
+			status: "operational",
+			operationalAt: new Date(Date.now() - 20 * 24 * hour)
+		},
+		{
+			stateId: state3!.id,
+			name: "Bordurian Sentry",
+			kind: "recon",
+			orbit: "leo",
+			health: 100,
+			status: "operational",
+			operationalAt: new Date(Date.now() - 12 * 24 * hour)
+		}
+	]);
+	await db.insert(reconDrones).values([
+		{ stateId: state1!.id, model: "RQ-7 Scout", health: 100, status: "ready", purchasedBy: "user-1" },
+		{ stateId: state1!.id, model: "RQ-7 Scout", health: 100, status: "ready", purchasedBy: "user-1" },
+		{
+			stateId: state1!.id,
+			model: "RQ-7 Scout",
+			health: 0,
+			status: "lost",
+			purchasedBy: "user-1",
+			lostAt: new Date(Date.now() - 2 * hour)
+		},
+		{ stateId: state2!.id, model: "RQ-7 Scout", health: 100, status: "ready", purchasedBy: "user-3" },
+		{ stateId: state3!.id, model: "RQ-7 Scout", health: 100, status: "ready", purchasedBy: "user-4" }
+	]);
 
 	// ============ Fleet at sea ============
 	// Ports sit on the sea hex offshore of a coastal region, so they land in

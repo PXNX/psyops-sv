@@ -16,11 +16,14 @@ import {
 	battles,
 	intelReports,
 	militaryUnits,
+	reconDrones,
 	reconMissions,
 	regionBorders,
 	regions,
 	residences,
+	satellites,
 	stateBuildings,
+	stateSpaceDefence,
 	states,
 	transactionHistory,
 	userWallets,
@@ -33,6 +36,8 @@ import { debitWallet, InsufficientFundsError } from "../../money";
 import {
 	INTEL_RETENTION_DAYS,
 	INTEL_VALID_HOURS,
+	RECON_DRONE,
+	SAT_INTERCEPT_DAMAGE,
 	SENSORS,
 	SENSOR_IDS,
 	EMPTY_MILITARY_INDUSTRY,
@@ -41,6 +46,7 @@ import {
 	missileDefenceBonus,
 	radarCoverageBonus,
 	regionConditions,
+	satelliteInterceptChance,
 	seededRandom,
 	type SensorId,
 	type ViewConditions
@@ -168,6 +174,114 @@ export async function sensorCooldownEndsAt(
 	return last ? new Date(last.launchedAt.getTime() + s.cooldownMinutes * MINUTE) : null;
 }
 
+// ── Owned platforms ─────────────────────────────────────────────────────────
+
+/** A satellite counts for a pass when it is a healthy, launched recon bird. */
+const flyableSatellite = (stateId: number, now: Date) =>
+	and(
+		eq(satellites.stateId, stateId),
+		eq(satellites.kind, "recon"),
+		sql`${satellites.status} <> 'destroyed'`,
+		gt(satellites.health, 0),
+		lte(satellites.operationalAt, now)
+	);
+
+/** Reconnaissance satellites a state can fly a pass with right now. */
+export async function reconSatelliteCount(db: Db, stateId: number, now = new Date()): Promise<number> {
+	const [row] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(satellites)
+		.where(flyableSatellite(stateId, now));
+	return row?.n ?? 0;
+}
+
+/** Drones a state owns with one status. */
+export async function droneCount(db: Db, stateId: number, status: "ready" | "in_flight" | "lost"): Promise<number> {
+	const [row] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(reconDrones)
+		.where(and(eq(reconDrones.stateId, stateId), eq(reconDrones.status, status)));
+	return row?.n ?? 0;
+}
+
+/** Why a sensor has no owned platform to fly on, or null when it has one. */
+export async function platformBlockedReason(
+	db: Db,
+	side: Side,
+	sensor: SensorId,
+	now = new Date()
+): Promise<string | null> {
+	const s = SENSORS[sensor];
+	if (s.platform === "satellite" && !(await reconSatelliteCount(db, side.stateId, now)))
+		return "No reconnaissance satellite";
+	if (s.platform === "drone" && !(await droneCount(db, side.stateId, "ready"))) return "No drone available";
+	return null;
+}
+
+/** The state's recon hardware, for the intel console's platform panel. */
+export async function reconPlatforms(db: Db, stateId: number, now = new Date()) {
+	const [ready, inFlight, lost, operational, destroyed] = await Promise.all([
+		droneCount(db, stateId, "ready"),
+		droneCount(db, stateId, "in_flight"),
+		droneCount(db, stateId, "lost"),
+		reconSatelliteCount(db, stateId, now),
+		db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(satellites)
+			.where(and(eq(satellites.stateId, stateId), eq(satellites.kind, "recon"), eq(satellites.status, "destroyed")))
+			.then((rows) => rows[0]?.n ?? 0)
+	]);
+	return {
+		drones: { ready, inFlight, lost },
+		satellites: { operational, lost: destroyed },
+		droneCost: RECON_DRONE.cost
+	};
+}
+
+/** Buy (or replace) one recon drone for the player's state, paid from their wallet. */
+export async function buyReconDrone(
+	db: Database,
+	input: { userId: string; stateId?: number }
+): Promise<{ droneId: number; cost: number; balanceAfter: number }> {
+	return db.transaction(async (tx) => {
+		const side = input.stateId ? null : await viewerSide(tx, input.userId);
+		const stateId = input.stateId ?? side?.stateId;
+		if (!stateId) throw new ReconError("You need to live in a state to buy a recon drone.");
+		const [wallet] = await tx
+			.select({ userId: userWallets.userId })
+			.from(userWallets)
+			.where(eq(userWallets.userId, input.userId))
+			.for("update");
+		if (!wallet) throw new ReconError("You have no wallet yet.");
+		let balanceAfter: number;
+		try {
+			balanceAfter = await debitWallet(tx, input.userId, RECON_DRONE.cost);
+		} catch (err) {
+			if (err instanceof InsufficientFundsError)
+				throw new ReconError(`A recon drone costs $${RECON_DRONE.cost.toLocaleString()}.`);
+			throw err;
+		}
+		const [drone] = await tx
+			.insert(reconDrones)
+			.values({
+				stateId,
+				model: RECON_DRONE.model,
+				health: RECON_DRONE.health,
+				status: "ready",
+				purchasedBy: input.userId
+			})
+			.returning({ id: reconDrones.id });
+		await tx.insert(transactionHistory).values({
+			userId: input.userId,
+			transactionType: "recon_drone",
+			amount: -RECON_DRONE.cost,
+			balanceAfter,
+			description: `Recon platform: ${RECON_DRONE.model}`
+		});
+		return { droneId: drone!.id, cost: RECON_DRONE.cost, balanceAfter };
+	});
+}
+
 export interface SensorOption {
 	id: SensorId;
 	label: string;
@@ -198,6 +312,8 @@ export async function reconOptions(db: Db, userId: string, regionId: number, now
 		SENSOR_IDS.map(async (id) => {
 			const s = SENSORS[id];
 			const cd = await sensorCooldownEndsAt(db, userId, side, id, now);
+			const platform = await platformBlockedReason(db, side, id, now);
+			const border = s.requiresBorder && !borders ? "Needs a region of yours next door." : null;
 			return {
 				id,
 				label: s.label,
@@ -209,7 +325,7 @@ export async function reconOptions(db: Db, userId: string, regionId: number, now
 				cooldownMinutes: s.cooldownMinutes,
 				cooldownScope: s.cooldownScope,
 				cooldownEndsAt: cd?.toISOString() ?? null,
-				blockedReason: s.requiresBorder && !borders ? "Needs a region of yours next door." : null
+				blockedReason: [platform, border].filter(Boolean).join(" · ") || null
 			};
 		})
 	);
@@ -286,6 +402,34 @@ export async function launchRecon(
 			);
 		}
 
+		// Owned platform: a pass flies on hardware the state actually has.
+		// Drones are reserved for the pass (one airframe per mission); a
+		// satellite can be tasked by several passes at once.
+		let satelliteId: number | null = null;
+		let droneId: number | null = null;
+		if (s.platform === "satellite") {
+			const [sat] = await tx
+				.select({ id: satellites.id })
+				.from(satellites)
+				.where(flyableSatellite(side.stateId, now))
+				.orderBy(desc(satellites.health), satellites.id)
+				.limit(1)
+				.for("update");
+			if (!sat) throw new ReconError("No reconnaissance satellite");
+			satelliteId = sat.id;
+		} else {
+			const [drone] = await tx
+				.select({ id: reconDrones.id })
+				.from(reconDrones)
+				.where(and(eq(reconDrones.stateId, side.stateId), eq(reconDrones.status, "ready")))
+				.orderBy(reconDrones.id)
+				.limit(1)
+				.for("update");
+			if (!drone) throw new ReconError("No drone available");
+			droneId = drone.id;
+			await tx.update(reconDrones).set({ status: "in_flight" }).where(eq(reconDrones.id, droneId));
+		}
+
 		let balanceAfter: number;
 		try {
 			balanceAfter = await debitWallet(tx, input.userId, s.cost);
@@ -303,6 +447,8 @@ export async function launchRecon(
 				targetStateId: region.stateId,
 				sensor: input.sensor,
 				cost: s.cost,
+				satelliteId,
+				droneId,
 				launchedAt: now,
 				// Sensor links jammed by a C2 disruption: the pass takes longer.
 				completesAt: new Date(
@@ -407,6 +553,29 @@ async function observe(
 	// Ground radar no longer flies: any legacy in-progress pass is rendered
 	// and scored as the satellite's SAR sensor.
 	const sensor: SensorId = mission.sensor === "ground_radar" ? "sat_sar" : (mission.sensor as SensorId);
+	// The platform that is flying the pass can already be gone (a drone shot
+	// down, a satellite destroyed by an ASAT strike while en route).
+	let platformLost = false;
+	if (mission.droneId) {
+		const [drone] = await tx
+			.select({ status: reconDrones.status })
+			.from(reconDrones)
+			.where(eq(reconDrones.id, mission.droneId));
+		platformLost = !drone || drone.status === "lost";
+	} else if (mission.satelliteId) {
+		const [sat] = await tx
+			.select({ status: satellites.status, health: satellites.health })
+			.from(satellites)
+			.where(eq(satellites.id, mission.satelliteId));
+		platformLost = !sat || sat.status === "destroyed" || sat.health <= 0;
+	}
+	// Space defence over the target can engage an imaging satellite.
+	const [spaceDefence] = region?.stateId
+		? await tx
+				.select({ level: stateSpaceDefence.level })
+				.from(stateSpaceDefence)
+				.where(eq(stateSpaceDefence.stateId, region.stateId))
+		: [];
 	// Radar and missile plants of the region's owner sharpen its air defence.
 	const targetIndustry = region?.stateId ? await stateMilitaryIndustry(tx, region.stateId) : EMPTY_MILITARY_INDUSTRY;
 	return scanRegion({
@@ -434,6 +603,9 @@ async function observe(
 		rng: opts.rng,
 		degradation: jammed / 100,
 		signalIntel: intercepted,
+		platformLost,
+		satelliteInterceptChance:
+			SENSORS[sensor]?.platform === "satellite" ? satelliteInterceptChance(spaceDefence?.level ?? 0) : 0,
 		// Its own draw, so planted intel doesn't shift the pass's other rolls.
 		deception: planted ? { magnitude: planted, roll: seededRandom(hash32(mission.id, 0xdec0))() } : null
 	});
@@ -448,6 +620,35 @@ export interface ResolveOptions {
 	/** Send the launcher a push notification (default true). */
 	notify?: boolean;
 	limit?: number;
+}
+
+/**
+ * Book a finished pass's platform: a surviving drone returns to the pool, a
+ * lost one is written off, and a satellite hit by space defence takes damage
+ * (destroyed when its health runs out). Must run in the claim transaction.
+ */
+async function settlePlatform(tx: Tx, mission: ReconMission, findings: IntelFindings, now: Date) {
+	const lost = findings.outcome === "intercepted";
+	if (mission.droneId) {
+		await tx
+			.update(reconDrones)
+			.set(lost ? { status: "lost", health: 0, lostAt: now } : { status: "ready" })
+			.where(and(eq(reconDrones.id, mission.droneId), eq(reconDrones.status, "in_flight")));
+	}
+	if (lost && mission.satelliteId) {
+		const [sat] = await tx
+			.select({ health: satellites.health, status: satellites.status })
+			.from(satellites)
+			.where(eq(satellites.id, mission.satelliteId))
+			.for("update");
+		if (sat && sat.status !== "destroyed") {
+			const health = Math.max(0, sat.health - SAT_INTERCEPT_DAMAGE);
+			await tx
+				.update(satellites)
+				.set({ health, status: health <= 0 ? "destroyed" : health < 60 ? "damaged" : "operational" })
+				.where(eq(satellites.id, mission.satelliteId));
+		}
+	}
 }
 
 /**
@@ -476,6 +677,7 @@ export async function resolveReconMissions(db: Database, opts: ResolveOptions = 
 			if (!mission) return null;
 			const rng = opts.rng?.(mission.id) ?? seededRandom(hash32(mission.id, 0x4ec0));
 			const findings = await observe(tx, mission, { rng, conditions: opts.conditions });
+			await settlePlatform(tx, mission, findings, now);
 			const [row] = await tx
 				.insert(intelReports)
 				.values({
@@ -506,7 +708,9 @@ export async function resolveReconMissions(db: Database, opts: ResolveOptions = 
 							title: "Intel report filed",
 							body:
 								r.findings.outcome === "intercepted"
-									? "Your drone was shot down."
+									? SENSORS[r.sensor as SensorId]?.platform === "satellite"
+										? "Your satellite pass was lost."
+										: "Your drone was shot down."
 									: `${SENSORS[r.sensor as SensorId]?.label ?? "Recon"} pass complete.`,
 							icon: "/favicon.png",
 							badge: "/badge.png",

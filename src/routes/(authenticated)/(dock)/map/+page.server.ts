@@ -41,6 +41,7 @@ import {
 	ReconError,
 	enemiesOf,
 	launchRecon,
+	platformBlockedReason,
 	picturesByRegion,
 	resolveReconMissions,
 	sensorCooldownEndsAt,
@@ -156,6 +157,7 @@ async function situation(userId: string) {
 				cost: number;
 				durationMinutes: number;
 				cooldownEndsAt: string | null;
+				blockedReason: string | null;
 			}[]
 		};
 	}
@@ -187,7 +189,8 @@ async function situation(userId: string) {
 				short: SENSORS[id].short,
 				cost: SENSORS[id].cost,
 				durationMinutes: SENSORS[id].durationMinutes,
-				cooldownEndsAt: (await sensorCooldownEndsAt(db, userId, side, id, now))?.toISOString() ?? null
+				cooldownEndsAt: (await sensorCooldownEndsAt(db, userId, side, id, now))?.toISOString() ?? null,
+				blockedReason: await platformBlockedReason(db, side, id, now)
 			}))
 		)
 	]);

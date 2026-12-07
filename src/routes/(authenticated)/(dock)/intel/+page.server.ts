@@ -3,13 +3,17 @@
 // filed, newest first, the current fused picture per region, and the recon
 // passes still in flight.
 import { and, eq, inArray } from "drizzle-orm";
-import type { PageServerLoad } from "./$types";
+import { fail } from "@sveltejs/kit";
+import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
 import { reconMissions, regions, states, userProfiles } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import {
+	buyReconDrone,
+	ReconError,
 	isFresh,
 	picturesByRegion,
+	reconPlatforms,
 	resolveReconMissions,
 	sideReports,
 	viewerSide
@@ -26,17 +30,18 @@ export const load: PageServerLoad = async ({ locals }) => {
 	await resolveReconMissions(db).catch((err) => console.error("Recon resolve failed:", err));
 
 	const side = await viewerSide(db, account.id);
-	if (!side) return { side: null, reports: [], pictures: [], inFlight: [] };
+	if (!side) return { side: null, platforms: null, reports: [], pictures: [], inFlight: [] };
 
 	const now = new Date();
-	const [reports, pictures, inFlight] = await Promise.all([
+	const [reports, pictures, inFlight, platforms] = await Promise.all([
 		sideReports(db, side.stateIds, { limit: 100 }),
 		picturesByRegion(db, side.stateIds, { now }),
 		db
 			.select()
 			.from(reconMissions)
 			.where(and(inArray(reconMissions.stateId, side.stateIds), eq(reconMissions.status, "in_progress")))
-			.orderBy(reconMissions.completesAt)
+			.orderBy(reconMissions.completesAt),
+		reconPlatforms(db, side.stateId, now)
 	]);
 
 	const regionIds = [
@@ -102,6 +107,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		side: { stateId: side.stateId, stateName: stateName.get(side.stateId) ?? null, partners: side.stateIds.length - 1 },
+		platforms,
 		reports: reports.map((r) => ({
 			id: r.id,
 			sensor: r.sensor,
@@ -128,4 +134,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 			completesAt: m.completesAt.toISOString()
 		}))
 	};
+};
+
+export const actions: Actions = {
+	// Buy or replace a recon drone for the player's state (intel platforms are
+	// owned hardware; a lost drone has to be replaced).
+	buyDrone: async ({ locals }) => {
+		try {
+			const result = await buyReconDrone(db, { userId: locals.account!.id });
+			return {
+				success: true,
+				message: `Recon drone ready (paid $${result.cost.toLocaleString()}).`,
+				cost: result.cost
+			};
+		} catch (err) {
+			if (err instanceof ReconError) return fail(400, { error: err.message });
+			throw err;
+		}
+	}
 };

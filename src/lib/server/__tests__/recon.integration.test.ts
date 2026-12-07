@@ -9,17 +9,23 @@ import {
 	battles,
 	intelReports,
 	militaryUnits,
+	reconDrones,
 	reconMissions,
 	regions,
+	satellites,
+	stateSpaceDefence,
 	states,
 	userWallets,
 	type IntelFindings
 } from "../schema";
 import {
 	ReconError,
+	buyReconDrone,
 	launchRecon,
 	pruneIntelReports,
 	picturesByRegion,
+	reconOptions,
+	reconPlatforms,
 	reportForSide,
 	resolveReconMissions,
 	sideOf,
@@ -27,7 +33,14 @@ import {
 } from "../services/military/recon";
 import { fuseIntel, isFresh } from "../services/military/intel";
 import { processCombatRound } from "../services/military/battle-engine";
-import { INTEL_VALID_HOURS, SENSORS, airDefenceStrength, droneInterceptChance } from "#lib/config/index.js";
+import {
+	INTEL_VALID_HOURS,
+	RECON_DRONE,
+	SAT_INTERCEPT_DAMAGE,
+	SENSORS,
+	airDefenceStrength,
+	droneInterceptChance
+} from "#lib/config/index.js";
 
 let handle: MockDbHandle;
 let freedonia: number; // user-1 and user-2 live here; at war with both others
@@ -97,6 +110,8 @@ describe("launching a mission", () => {
 		await handle.db
 			.delete(reconMissions)
 			.where(and(eq(reconMissions.launchedBy, "user-1"), eq(reconMissions.launchedAt, later)));
+		// The deleted mission's drone is released back to the pool.
+		await handle.db.update(reconDrones).set({ status: "ready" }).where(eq(reconDrones.stateId, freedonia));
 		await handle.db.update(userWallets).set({ balance: before }).where(eq(userWallets.userId, "user-1"));
 	});
 
@@ -367,5 +382,159 @@ describe("intel in battle", () => {
 		expect(informed.attackerDamage).toBeGreaterThan(blind.attackerDamage);
 		// The defender had no intel either time, so its damage didn't change.
 		expect(informed.defenderDamage).toBe(blind.defenderDamage);
+	});
+});
+
+describe("owned platforms", () => {
+	// A clock beyond every cooldown the earlier tests left behind.
+	const future = (h = 72) => new Date(Date.now() + h * HOUR);
+	const reset = async () => {
+		await handle.db.delete(reconMissions).where(eq(reconMissions.status, "in_progress"));
+		await handle.db
+			.update(reconDrones)
+			.set({ status: "ready", health: 100, lostAt: null })
+			.where(eq(reconDrones.stateId, freedonia));
+	};
+
+	it("blocks a sensor without its platform, in the options and on launch", async () => {
+		await reset();
+		await handle.db.update(reconDrones).set({ status: "lost" }).where(eq(reconDrones.stateId, freedonia));
+		const options = await reconOptions(handle.db, "user-1", targetRegion, future());
+		expect(options.sensors.find((s) => s.id === "drone_eo")?.blockedReason).toContain("No drone available");
+		await expect(
+			launchRecon(handle.db, { userId: "user-1", regionId: targetRegion, sensor: "drone_eo", now: future() })
+		).rejects.toThrow(/No drone available/);
+
+		await handle.db.delete(satellites).where(and(eq(satellites.stateId, freedonia), eq(satellites.kind, "recon")));
+		const noSats = await reconOptions(handle.db, "user-1", targetRegion, future());
+		expect(noSats.sensors.find((s) => s.id === "sat_eo")?.blockedReason).toContain("No reconnaissance satellite");
+		await expect(
+			launchRecon(handle.db, { userId: "user-1", regionId: targetRegion, sensor: "sat_eo", now: future() })
+		).rejects.toThrow(/No reconnaissance satellite/);
+	});
+
+	it("writes off a drone on interception; a bought replacement restores the pass", async () => {
+		await reset();
+		// Exactly one ready drone, and enough money for a replacement.
+		await handle.db.update(reconDrones).set({ status: "lost" }).where(eq(reconDrones.stateId, freedonia));
+		await handle.db.update(userWallets).set({ balance: 1_000_000 }).where(eq(userWallets.userId, "user-1"));
+		const [mine] = await handle.db
+			.insert(reconDrones)
+			.values({ stateId: freedonia, model: "Test UAV", health: 100, status: "ready", purchasedBy: "user-1" })
+			.returning();
+
+		const now = future();
+		const mission = await launchRecon(handle.db, { userId: "user-1", regionId: targetRegion, sensor: "drone_ir", now });
+		expect(mission.droneId).toBe(mine!.id);
+		// The target region still has the three AA battalions from the test above.
+		const filed = await resolveReconMissions(handle.db, {
+			now: new Date(now.getTime() + HOUR),
+			conditions: clearDay,
+			rng: () => () => 0.1,
+			notify: false
+		});
+		expect(filed[0]!.findings.outcome).toBe("intercepted");
+		const [after] = await handle.db.select().from(reconDrones).where(eq(reconDrones.id, mine!.id));
+		expect(after!.status).toBe("lost");
+
+		await expect(
+			launchRecon(handle.db, {
+				userId: "user-1",
+				regionId: targetRegion,
+				sensor: "drone_eo",
+				now: new Date(now.getTime() + 2 * HOUR)
+			})
+		).rejects.toThrow(/No drone available/);
+
+		const bought = await buyReconDrone(handle.db, { userId: "user-1" });
+		expect(bought.cost).toBe(RECON_DRONE.cost);
+		expect((await reconPlatforms(handle.db, freedonia)).drones.ready).toBe(1);
+		const again = await launchRecon(handle.db, {
+			userId: "user-1",
+			regionId: targetRegion,
+			sensor: "drone_eo",
+			now: new Date(now.getTime() + 3 * HOUR)
+		});
+		expect(again.droneId).toBe(bought.droneId);
+	});
+
+	it("damages then destroys a satellite on interception and needs a replacement", async () => {
+		await reset();
+		await handle.db.delete(satellites).where(and(eq(satellites.stateId, freedonia), eq(satellites.kind, "recon")));
+		const [sat] = await handle.db
+			.insert(satellites)
+			.values({
+				stateId: freedonia,
+				name: "Test Eye",
+				kind: "recon",
+				orbit: "leo",
+				health: 100,
+				status: "operational",
+				operationalAt: new Date(Date.now() - HOUR)
+			})
+			.returning();
+		// The target state's space defence engages the pass.
+		await handle.db
+			.insert(stateSpaceDefence)
+			.values({ stateId: sylvania, level: 4 })
+			.onConflictDoUpdate({ target: stateSpaceDefence.stateId, set: { level: 4 } });
+
+		const base = future(96);
+		const mission = await launchRecon(handle.db, {
+			userId: "user-1",
+			regionId: targetRegion,
+			sensor: "sat_ir",
+			now: base
+		});
+		expect(mission.satelliteId).toBe(sat!.id);
+		const first = await resolveReconMissions(handle.db, {
+			now: new Date(base.getTime() + HOUR),
+			conditions: clearDay,
+			rng: () => () => 0, // below the 20% intercept chance of space defence 4
+			notify: false
+		});
+		expect(first[0]!.findings.outcome).toBe("intercepted");
+		let [after] = await handle.db.select().from(satellites).where(eq(satellites.id, sat!.id));
+		expect(after!.health).toBe(100 - SAT_INTERCEPT_DAMAGE);
+		expect(after!.status).toBe("damaged");
+
+		const base2 = new Date(base.getTime() + 12 * HOUR);
+		await launchRecon(handle.db, { userId: "user-1", regionId: targetRegion, sensor: "sat_sar", now: base2 });
+		await resolveReconMissions(handle.db, {
+			now: new Date(base2.getTime() + HOUR),
+			conditions: clearDay,
+			rng: () => () => 0,
+			notify: false
+		});
+		[after] = await handle.db.select().from(satellites).where(eq(satellites.id, sat!.id));
+		expect(after!.health).toBe(0);
+		expect(after!.status).toBe("destroyed");
+
+		await expect(
+			launchRecon(handle.db, {
+				userId: "user-1",
+				regionId: targetRegion,
+				sensor: "sat_eo",
+				now: new Date(base2.getTime() + 24 * HOUR)
+			})
+		).rejects.toThrow(/No reconnaissance satellite/);
+
+		await handle.db.insert(satellites).values({
+			stateId: freedonia,
+			name: "Test Eye 2",
+			kind: "recon",
+			orbit: "leo",
+			health: 100,
+			status: "operational",
+			operationalAt: new Date(Date.now() - HOUR)
+		});
+		await expect(
+			launchRecon(handle.db, {
+				userId: "user-1",
+				regionId: targetRegion,
+				sensor: "sat_eo",
+				now: new Date(base2.getTime() + 36 * HOUR)
+			})
+		).resolves.toBeTruthy();
 	});
 });

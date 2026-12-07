@@ -191,6 +191,7 @@ export const transactionTypeEnum = pgEnum("transaction_type", [
 	"share_sale",
 	"dividend_payout",
 	"recon_mission",
+	"recon_drone",
 	"official_salary",
 	// Smuggling (services/economy/smuggling.ts)
 	"smuggling_run",
@@ -3899,6 +3900,32 @@ export type Broadcast = typeof broadcasts.$inferSelect;
 // stale (expiresAt). Reports are fused into one picture per region, which
 // also drives targeting in battle. Rules in services/military/recon.ts, all
 // tunables in config/game/recon.config.ts.
+//
+// Platforms are owned hardware: a drone pass needs a ready drone from the
+// state's inventory (a shot-down drone is lost and must be replaced), and a
+// satellite pass needs an operational reconnaissance satellite from the
+// constellation (see the SPACE section).
+export const reconDroneStatusEnum = pgEnum("recon_drone_status", ["ready", "in_flight", "lost"]);
+
+export const reconDrones = pgTable(
+	"recon_drones",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		stateId: integer("state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		model: varchar("model", { length: 60 }).notNull(),
+		health: integer("health").default(100).notNull(),
+		status: reconDroneStatusEnum("status").default("ready").notNull(),
+		purchasedBy: text("purchased_by").references(() => accounts.id, { onDelete: "set null" }),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		lostAt: timestamp("lost_at")
+	},
+	(t) => ({
+		stateIdx: index("idx_recon_drone_state").on(t.stateId, t.status)
+	})
+);
+
 export const reconMissionStatusEnum = pgEnum("recon_mission_status", ["in_progress", "completed"]);
 export const reconSensorEnum = pgEnum("recon_sensor", [
 	"drone_eo",
@@ -3928,6 +3955,9 @@ export const reconMissions = pgTable(
 		targetStateId: integer("target_state_id").references(() => states.id, { onDelete: "set null" }),
 		sensor: reconSensorEnum("sensor").notNull(),
 		cost: integer("cost").notNull(),
+		// The owned platform that flew the pass (null on legacy rows).
+		satelliteId: integer("satellite_id").references(() => satellites.id, { onDelete: "set null" }),
+		droneId: integer("drone_id").references(() => reconDrones.id, { onDelete: "set null" }),
 		status: reconMissionStatusEnum("status").notNull().default("in_progress"),
 		launchedAt: timestamp("launched_at").defaultNow().notNull(),
 		completesAt: timestamp("completes_at").notNull(),
@@ -3943,7 +3973,7 @@ export const reconMissions = pgTable(
 /** What one recon pass saw. Counts may carry an estimation error. */
 export interface IntelFindings {
 	sensor: string;
-	/** "obscured": weather/darkness blinded the sensor; "intercepted": the drone was shot down. */
+	/** "obscured": weather/darkness blinded the sensor; "intercepted": the drone or satellite was lost. */
 	outcome: "ok" | "obscured" | "intercepted";
 	conditions: { weather: string; night: boolean; cover: string };
 	ownerStateId: number | null;
@@ -4007,6 +4037,7 @@ export const intelReports = pgTable(
 	})
 );
 
+export type ReconDrone = typeof reconDrones.$inferSelect;
 export type ReconMission = typeof reconMissions.$inferSelect;
 export type IntelReport = typeof intelReports.$inferSelect;
 

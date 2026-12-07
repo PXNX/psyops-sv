@@ -3,9 +3,12 @@
      picture, the recon imagery and the report archive; passes in flight and
      the sensor table sit in the side rail. -->
 <script lang="ts">
+	import { enhance } from "$app/forms";
+	import { invalidateAll } from "$app/navigation";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { ImageryGallery, type ImageryItem } from "#lib/component/recon/index.js";
+	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { toImageryInput } from "#lib/utils/sensor-image.js";
 	import { SENSORS, type SensorId } from "#lib/config/index.js";
 	import { countdown } from "#lib/utils/military.js";
@@ -16,6 +19,8 @@
 	import IconArchive from "~icons/fluent/archive-20-regular";
 	import IconSend from "~icons/fluent/send-20-regular";
 	import IconNetwork from "~icons/fluent/plug-connected-20-regular";
+	import IconDrone from "~icons/mdi/quadcopter";
+	import IconSatellite from "~icons/mdi/satellite-variant";
 	import RegionWatch from "./RegionWatch.svelte";
 	import ReportArchive from "./ReportArchive.svelte";
 	import { LEVEL_LABEL, pct } from "./labels";
@@ -85,6 +90,14 @@
 			<Button href="/map" variant="secondary" size="sm">Open the map</Button>
 		</section>
 	{:else}
+		<!-- Case-file strip -->
+		<p
+			class="flex flex-wrap items-center justify-between gap-2 border-y border-line/15 px-1 py-1 font-mono text-[10px] tracking-[0.18em] text-fg-faint uppercase"
+		>
+			<span>J2 · Intelligence archive</span>
+			<span>Case files · Eyes only</span>
+		</p>
+
 		<!-- Status strip -->
 		<section
 			class="panel grid grid-cols-2 divide-line/15 sm:grid-cols-4 sm:divide-x [&>div]:px-4 [&>div]:py-3"
@@ -141,9 +154,10 @@
 					<section class="panel p-4">
 						<h2 class="section-title mb-3">
 							<IconImage class="size-4 text-primary-fg" /> Imagery
+							<span class="font-normal text-fg-faint normal-case"> · contact sheet </span>
 							<span class="data font-normal text-fg-faint">{imagery.length}</span>
 						</h2>
-						<ImageryGallery bind:this={gallery} items={imagery} {now} />
+						<ImageryGallery bind:this={gallery} items={imagery} {now} captions />
 					</section>
 				{/if}
 
@@ -171,6 +185,55 @@
 
 			<!-- Side rail -->
 			<aside class="space-y-4">
+				{#if data.platforms}
+					<section id="platforms" class="panel scroll-mt-20 p-4">
+						<h2 class="section-title mb-2"><IconDrone class="size-4 text-primary-fg" /> Recon platforms</h2>
+						<dl class="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1 text-xs">
+							<dt class="col-span-3 mt-1 font-mono text-[10px] tracking-[0.14em] text-fg-faint uppercase first:mt-0">
+								Drones
+							</dt>
+							<dt class="text-fg-muted">Ready</dt>
+							<dd class="data col-span-2 text-right text-fg">{data.platforms.drones.ready}</dd>
+							<dt class="text-fg-muted">In flight</dt>
+							<dd class="data col-span-2 text-right text-fg">{data.platforms.drones.inFlight}</dd>
+							<dt class="text-fg-muted">Written off</dt>
+							<dd class="data col-span-2 text-right {data.platforms.drones.lost ? 'text-hostile-fg' : 'text-fg'}">
+								{data.platforms.drones.lost}
+							</dd>
+							<dt class="col-span-3 mt-2 font-mono text-[10px] tracking-[0.14em] text-fg-faint uppercase">
+								Recon satellites
+							</dt>
+							<dt class="text-fg-muted">Operational</dt>
+							<dd class="data col-span-2 text-right text-fg">{data.platforms.satellites.operational}</dd>
+							<dt class="text-fg-muted">Destroyed</dt>
+							<dd class="data col-span-2 text-right {data.platforms.satellites.lost ? 'text-hostile-fg' : 'text-fg'}">
+								{data.platforms.satellites.lost}
+							</dd>
+						</dl>
+						<form
+							method="POST"
+							action="?/buyDrone"
+							class="mt-3"
+							use:enhance={() =>
+								async ({ result }) => {
+									toastResult(result);
+									if (result.type === "success") await invalidateAll();
+								}}
+						>
+							<Button type="submit" size="xs" variant="secondary" icon={IconDrone}>
+								Buy drone · ${data.platforms.droneCost.toLocaleString()}
+							</Button>
+						</form>
+						<p class="mt-1.5 text-[11px] text-fg-muted">A pass needs a ready drone; a shot-down one is lost.</p>
+						<a
+							href="/domains#space"
+							class="mt-2 inline-flex items-center gap-1.5 text-[11px] text-primary-fg hover:underline"
+						>
+							<IconSatellite class="size-3.5" /> Space overview · launch or replace a satellite
+						</a>
+					</section>
+				{/if}
+
 				<section class="panel p-4">
 					<h2 class="section-title mb-2"><IconRadar class="size-4 text-primary-fg" /> En route</h2>
 					{#if data.inFlight.length}

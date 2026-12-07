@@ -28,17 +28,23 @@
 </script>
 
 <ul class="divide-y divide-line/15">
-	{#each rows as { region, picture } (region.id)}
+	{#each rows as { region, picture }, i (region.id)}
 		{@const blind = UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage === 0)}
 		{@const seen = UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage > 0 && picture.categories[c].count)}
 		{@const usable = picture.sensors.some((s) => s.outcome === "ok")}
-		<li class="group grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,11rem)_8rem_minmax(0,1fr)_auto] sm:items-center">
+		<li
+			class="group animate-rise-in grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,11rem)_8rem_minmax(0,1fr)_auto] sm:items-center"
+			style="--rise-delay: {Math.min(i, 8) * 45}ms"
+		>
 			<!-- Region -->
 			<div class="min-w-0">
 				<a href="/region/{region.id}" class="block truncate font-semibold text-fg hover:text-primary-fg">
 					{region.name}
 				</a>
-				<div class="truncate text-xs text-fg-muted">{region.ownerName ?? "Unclaimed"}</div>
+				<div class="truncate text-xs text-fg-muted">
+					<span class="data text-[10px] text-fg-faint">SITREP-{String(region.id).padStart(3, "0")}</span>
+					· {region.ownerName ?? "Unclaimed"}
+				</div>
 			</div>
 
 			<!-- Confidence -->
@@ -75,8 +81,15 @@
 						<span class="text-xs text-positive-fg">No hostile forces seen</span>
 					{/if}
 					{#if blind.length}
-						<span class="text-[11px] text-fg-faint" title="No fresh pass could see these categories">
-							Blind: {blind.map((c) => CATEGORY_LABEL[c]).join(", ")}
+						<span class="flex flex-wrap items-center gap-1 text-[11px] text-fg-faint">
+							<span class="uppercase tracking-wide">Redacted:</span>
+							{#each blind as c (c)}
+								<span
+									class="inline-block h-2.5 w-9 rounded-[1px] bg-fg-faint/80 align-middle"
+									title="{CATEGORY_LABEL[c]}: not observed"
+									aria-label="{CATEGORY_LABEL[c]}: not observed"
+								></span>
+							{/each}
 						</span>
 					{/if}
 				{/if}

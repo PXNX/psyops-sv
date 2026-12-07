@@ -346,6 +346,32 @@ export function airDefenceStrength(adUnits: number, radarLevels = 0): number {
 	return Math.max(0, adUnits) + Math.max(0, radarLevels) * RADAR_AD_EQUIVALENT;
 }
 
+// ── Owned platforms ─────────────────────────────────────────────────────────
+// A pass is flown by hardware the state owns: a drone from its inventory or a
+// reconnaissance satellite from its constellation. Losing the platform stops
+// that sensor until a replacement is bought or launched.
+
+/** The state's standard recon drone. A pass needs one that is ready. */
+export const RECON_DRONE = {
+	model: "RQ-7 Scout",
+	label: "Recon UAV",
+	cost: 20_000,
+	health: 100
+} as const;
+
+/**
+ * A satellite pass can be engaged by the target state's space defence. Each
+ * level adds this chance (0 at level 0), capped; a hit does heavy damage to
+ * the satellite that flew the pass, so two hits destroy a healthy one.
+ */
+export const SAT_INTERCEPT_PER_DEFENCE_LEVEL = 0.05;
+export const SAT_INTERCEPT_MAX = 0.2;
+export const SAT_INTERCEPT_DAMAGE = 60;
+
+export function satelliteInterceptChance(spaceDefenceLevel: number): number {
+	return Math.min(SAT_INTERCEPT_MAX, Math.max(0, spaceDefenceLevel) * SAT_INTERCEPT_PER_DEFENCE_LEVEL);
+}
+
 // ── Intel lifetime and fusion ───────────────────────────────────────────────
 
 /** Hours a report stays fresh. */

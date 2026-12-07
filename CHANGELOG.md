@@ -22,6 +22,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(forces): paratroopers, mountaineers and a Kraken-inspired Kommandoeinheit, each with a niche (airdrop insertion, terrain bonuses, a wartime cap) and marines kept amphibious
 - feat(battle): paratroopers may deploy from any region of their state when it has air presence over the battle's Luftraum sector; commandos ignore half of fortification protection
 - feat(economy): military-industry factories - dockyards, aviation, heavy-vehicle, ammunition, missile and radar plants - whose state-wide industrial base cuts training/build cost and time, adds radar coverage and air-defence strength, and gates capital ships, jets and armor
+- feat(intel): recon passes now need an owned satellite or drone; platforms lost to interception must be replaced, and the report UI reads like a dossier with stamps, prints and redactions
 
 ### Fixed
 
