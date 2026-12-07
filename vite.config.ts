@@ -92,5 +92,7 @@ export default defineConfig({
 	/*server: {
 		host: true
 	}*/
-	server: { allowedHosts: true }
+	// Fixed dev port so several projects can run side by side without Vite
+	// silently moving to the next free port.
+	server: { allowedHosts: true, port: 5180, strictPort: true }
 });

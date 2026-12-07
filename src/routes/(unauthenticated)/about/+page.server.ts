@@ -4,7 +4,7 @@ import { collectDependencyData } from "#lib/server/meta/dependencies.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => {
-	const { version, licenses, iconSets } = collectDependencyData();
+	const { licenses, iconSets } = collectDependencyData();
 
 	let changelog = "";
 	try {
@@ -14,7 +14,6 @@ export const load: PageServerLoad = async () => {
 	}
 
 	return {
-		version,
 		changelog,
 		licenses,
 		iconSets

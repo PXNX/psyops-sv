@@ -5,11 +5,8 @@
 
 	let { data }: { data: PageData } = $props();
 
-	/** Releases are labelled YYYY-MM-DD.build. */
-	const parts = (version: string) => {
-		const match = version.match(/^(\d{4}-\d{2}-\d{2})\.(\d+)$/);
-		return match ? { date: match[1]!, build: match[2]! } : { date: version, build: null };
-	};
+	// One entry per UTC day; the Unreleased heading has nothing to show yet.
+	const releases = $derived(data.releases.filter((r) => r.groups.length > 0));
 </script>
 
 <Seo
@@ -22,16 +19,14 @@
 		<h1 class="font-serif text-3xl text-heading">Changelog</h1>
 		<p class="mt-1 text-sm text-fg-muted">New features and fixes, grouped by release.</p>
 
-		{#if data.releases.length === 0}
+		{#if releases.length === 0}
 			<p class="mt-8 text-sm text-fg-muted">No changelog available.</p>
 		{:else}
 			<div class="mt-10 space-y-12">
-				{#each data.releases as release, i (release.version)}
-					{@const meta = parts(release.version)}
+				{#each releases as release, i (release.version)}
 					<section>
 						<div class="flex items-baseline gap-3 border-b border-line/20 pb-2">
-							<h2 class="font-serif text-xl text-heading">{meta.date}</h2>
-							<span class="text-xs text-fg-muted">build {meta.build ?? "—"}</span>
+							<h2 class="font-serif text-xl text-heading">{release.version}</h2>
 							{#if i === 0}<span class="ml-auto text-xs text-primary-fg">latest</span>{/if}
 						</div>
 

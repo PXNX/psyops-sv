@@ -2,140 +2,68 @@
 
 All notable changes to PsyOps will be documented in this file.
 
-Releases are labelled by date and build number (`YYYY-MM-DD.build`), so every
-entry says when it shipped rather than implying a semver contract.
+Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day lives under one heading, so the log reads as a history rather than a version scheme.
 
 ## [Unreleased]
 
-## [2026-12-06.3]
+## [2026-12-06]
 
 ### Added
 
 - feat(elections): add public campaign outlook panel with mood, projected seats and appeal drivers
 - feat(battle): add after-action report with momentum, turning point and outcome projection
 - feat(domains): break down blockade impact in the sea panel with strength and time left
-
-### Fixed
-
-- fix(about): normalize package repository shorthands so the licenses page prerenders again
-- fix(civic): use existing fluent icons in the campaign outlook (the old imports failed the build)
-
-## [2026-12-06.2]
-
-### Added
-
 - feat(supply): add convoy escort packages (none/armed/heavy) with risk/cost tradeoffs and escort visibility
 - feat(supply): preview convoy capacity boost and projected supply impact before dispatch
-
-### Fixed
-
-- fix(home): replace remaining war emoji with fluent-emoji icon
-
-## [2026-12-06.1]
-
-### Added
-
 - feat(supply): add dispatch pending states, safeguards, and recommended-route badges in convoy dispatch
-
-### Fixed
-
-- fix(home): surface birthday reward in situation briefing
-
-## [2026-12-06.0]
-
-### Added
-
 - feat(home): add ready-actions briefing card with context-aware next steps
 - feat(supply): add animated network health score to logistics dashboard
 
 ### Fixed
 
+- fix(about): normalize package repository shorthands so the licenses page prerenders again
+- fix(civic): use existing fluent icons in the campaign outlook (the old imports failed the build)
+- fix(home): replace remaining war emoji with fluent-emoji icon
+- fix(home): surface birthday reward in situation briefing
 - fix(about): move prerender option to layout module so about routes render correctly
 - fix(home): replace remaining birthday emojis with fluent-emoji icons
 
-## [2026-12-05.4]
+## [2026-12-05]
 
 ### Added
 
 - feat(admin): add player activity telemetry dashboard with per-user/day game-mode time and hits
 - feat(supply): add one-click stabilize action for critical regions
 - feat(supply): highlight recommended convoy route on flow map
+- feat(supply): add convoy performance stats, vulnerable-region logistics warnings, and one-click dispatch recommendations
+- feat(supply): add convoy ETA/progress tracker, dispatch preview, cargo presets and weakest-target shortcut
+- feat(supply): add emergency rationing action for immediate local supply boosts
+- feat(supply): add animated logistics flow map with health-driven route pulses
+- test(bot): port core bot payload/plan/DTG/admin parsing tests to Rust
 
 ### Changed
 
 - feat(docs): overhaul docs UI with search/filter, TOC, progress, mobile nav, copy-link, and improved reading layout
 - fix(ui): replace emojis with fluent-emoji icon components in key UI surfaces
+- refactor(bot): replace the Python Telegram bot with a Rust bot (tokio/reqwest/tokio-postgres) keeping login, premium, Stars/TON, telemetry and admin profile commands
 
 ### Fixed
 
 - fix(ui): remove jump-to-top button from dock layout
 - fix(history): show newest history entries first on history timelines
-
-## [2026-12-05.3]
-
-### Added
-
-- feat(supply): add convoy performance stats, vulnerable-region logistics warnings, and one-click dispatch recommendations
-
-## [2026-12-05.2]
-
-### Added
-
-- feat(supply): add convoy ETA/progress tracker, dispatch preview, cargo presets and weakest-target shortcut
-- feat(supply): add emergency rationing action for immediate local supply boosts
-- feat(supply): add animated logistics flow map with health-driven route pulses
-
-## [2026-12-05.1]
-
-### Fixed
-
 - fix(bot): support TLS Postgres connections for the Rust Telegram bot
 
-## [2026-12-05.0]
-
-### Changed
-
-- refactor(bot): replace the Python Telegram bot with a Rust bot (tokio/reqwest/tokio-postgres) keeping login, premium, Stars/TON, telemetry and admin profile commands
-
-### Added
-
-- test(bot): port core bot payload/plan/DTG/admin parsing tests to Rust
-
-## [2026-12-04.5]
+## [2026-12-04]
 
 ### Added
 
 - feat(supply): dispatch convoys and repair infrastructure directly from the supply page
-
-## [2026-12-04.4]
-
-### Added
-
 - feat(logistics): show region and state supply/logistics status with route, hub, depot and blockade indicators
-
-### Changed
-
-- feat(ui): subtle engaging polish across supply and bonds with animated cards, hover transitions and clearer status badges
-
-## [2026-12-04.2]
-
-### Added
-
 - feat(supply): polish supply page with animated stats, route bars, critical/strained badges and convoy route names
 - test(logistics): cover route integrity, sea/land lift, and hub/depot helpers
-
-## [2026-12-04.1]
-
-### Added
-
 - feat(supply): add logistics and supply page with routes, hubs, depots, ports/ferries/RORO and convoy ledger
 - feat(logistics): make bridges, railways, streets, ports, ferries and RORO matter in supply capacity
 - feat(strike): add supply hub, depot and port/sea-lift strike targets for lowering supply
-
-## [2026-12-04.0]
-
-### Added
-
 - feat(intel): damaged, destroyed, and reconstructing building looks in EO/IR/SAR imagery, revealed through intel reports
 - feat(utils): add psyops-utils-rs Rust REST service for DTG formatting
 - test: add unit coverage for war, cron, money, region, url, moderation, game-time, and safe-html helpers
@@ -143,52 +71,28 @@ entry says when it shipped rather than implying a semver contract.
 
 ### Changed
 
+- feat(ui): subtle engaging polish across supply and bonds with animated cards, hover transitions and clearer status badges
 - feat(intel): dim nighttime EO lights after destroyed/non-operational power plants or grid attacks
 
-## [2026-12-03.6]
+## [2026-12-03]
 
 ### Added
 
 - feat(intel): nighttime EO city lights scale with constructed buildings and dim on grid/power blackout; distinct building signatures in EO/IR/SAR
 - feat(region): animated gazetteer with count-up stats and staggered entrance
 - feat(state): animated atlas cards with count-up stats and staggered entrance
-
-## [2026-12-03.5]
-
-### Added
-
 - feat(training): animated training progress, polished condition meters, and springy service tabs
-
-## [2026-12-03.4]
-
-### Added
-
 - feat(market): animated wallet and quantity counters for a livelier trading floor
 - feat(battle): animated standing/loss/damage counters for livelier combat readouts
 - feat(battle): shinier gradient strength bars with clearer progress feedback
-
-## [2026-12-03.3]
-
-### Added
-
 - feat(chat): staggered channel and direct message entrance animations
 - feat(inbox): animated entrance for telegrams and compose panel
 - feat(dashboard): always-on world pulse showing wars, battles and states
-
-## [2026-12-03.2]
-
-### Added
-
 - feat(war): critical exhaustion warning when white peace is near
 - feat(dashboard): war cards show live exhaustion bars for at-a-glance war pressure
 - feat(ui): floating scroll-to-top button in the command console
 - feat(war): animated exhaustion bar, staggered front line and battle lists, and stronger active-war visuals
 - feat(dashboard): urgent battle state pulses the situation briefing with alarm styling
-
-## [2026-12-03.1]
-
-### Added
-
 - feat(dashboard): animated situation briefing with live alerts and count-up stats
 - feat(posts): staggered feed entrance animations for a livelier dispatch stream
 - feat(seasons): richer season cards with rank progress, animated scores and featured highlights
@@ -211,26 +115,21 @@ entry says when it shipped rather than implying a semver contract.
 - chore(cron): fire every Vercel schedule hourly; daily/weekly/6-hour jobs keep their cadence through UTC slot guards, with a todo to restore tight schedules off Vercel
 - docs(styleguide): add STYLEGUIDE.md covering config, services, Svelte UI, testing, bot and commit conventions
 
-## [2026-11-23.2]
+## [2026-11-23]
 
 ### Fixed
 
 - fix(ci): run rstest under Bun's runtime and give builds a DATABASE_URL
 - fix(changelog): label releases by date and build number
 - fix(ci): align Bun version with the development toolchain
-
-### Changed
-
-- Bump dependencies to latest; keep TypeScript pinned to 6.0.3
-
-## [2026-11-23.1]
-
-### Fixed
-
 - fix(map): end the hex grid before each coast so the EEZ reads as a band of water between shore and hexes
 - fix(map): clip coastal hexes to the real shoreline and keep regions visible in naval mode
 - fix(mermaid): resolve theme CSS variables to hex so diagrams render with readable colours
 - fix(navy): offset the standalone hex-map viewBox so edge hexes are not clipped
+
+### Changed
+
+- Bump dependencies to latest; keep TypeScript pinned to 6.0.3
 
 ### Added
 
@@ -249,7 +148,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(map): multi-select sea hexes and fleet area assignment
 - feat(intel): procedural sea and coastal sensor imagery
 
-## [2026-11-22.1]
+## [2026-11-22]
 
 ### Fixed
 
@@ -265,7 +164,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(map): coast-anchored EEZ hex sea, union airspace and unified Forces page
 - feat(air): directable bombing, logistic, naval, transport, recon, refuel and support missions
 
-## [2026-11-21.1]
+## [2026-11-21]
 
 ### Added
 
@@ -275,7 +174,7 @@ entry says when it shipped rather than implying a semver contract.
 - feat(civilians): conscription, hospital strain and basic-need shortages shape population
 - feat(cyber): realistic intrusions with cascading attack effects
 
-## [2026-07-06.1]
+## [2026-07-06]
 
 ### Added
 
@@ -299,7 +198,7 @@ entry says when it shipped rather than implying a semver contract.
 - Rich text editor stability and build issues
 - Training-related bug fixes
 
-## [2026-06-12.1]
+## [2026-06-12]
 
 ### Added
 
@@ -318,7 +217,7 @@ entry says when it shipped rather than implying a semver contract.
 
 - Tailwind v4 build error
 
-## [2026-03-12.1]
+## [2026-03-12]
 
 ### Added
 
@@ -340,7 +239,7 @@ entry says when it shipped rather than implying a semver contract.
 
 - Removed hardcoded Telegram bot token in favour of environment variables
 
-## [2026-03-02.1]
+## [2026-03-02]
 
 ### Added
 
@@ -355,7 +254,7 @@ entry says when it shipped rather than implying a semver contract.
 - Nicer chat interface
 - Require residence to be set
 
-## [2026-02-19.1]
+## [2026-02-19]
 
 ### Added
 
@@ -366,7 +265,7 @@ entry says when it shipped rather than implying a semver contract.
 - Reworked the trade system
 - Editor page fixes and refinements
 
-## [2024-12-26.1]
+## [2024-12-26]
 
 ### Added
 

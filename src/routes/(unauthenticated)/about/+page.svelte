@@ -94,7 +94,6 @@
 				<div>
 					<div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
 						<h1 class="font-serif text-4xl text-heading">PsyOps</h1>
-						<Badge tone="blue" size="sm">v{data.version}</Badge>
 					</div>
 					<p class="mt-2 max-w-xl text-sm leading-relaxed text-fg-soft">
 						A global political simulation: build a state, command its forces, shape public opinion and write the story
