@@ -540,4 +540,60 @@ describe("sensor imagery", () => {
 		);
 		expect(dark.lights.length).toBeLessThan(night.lights.length);
 	});
+
+	it("builds denser frames for populous regions, keeps sparse ones empty, and never moves the water", () => {
+		const people = (population: number, populationDensity?: number) =>
+			buildScene(input("sat_eo", findings(), { terrain: "city", infrastructure: 3, population, populationDensity }));
+		const neutral = buildScene(input("sat_eo", findings(), { terrain: "city", infrastructure: 3 }));
+		const dense = people(2_000_000, 900);
+		const sparse = people(20_000, 4);
+		const roofs = (s: ReturnType<typeof buildScene>) => s.features.filter((p) => p.k === "rect").length;
+		expect(roofs(dense)).toBeGreaterThan(roofs(neutral));
+		expect(roofs(sparse)).toBeLessThan(roofs(neutral));
+		expect(dense.features.length).toBeGreaterThan(sparse.features.length);
+		// Without an area, population alone is a sensible density proxy.
+		expect(roofs(people(2_000_000))).toBeGreaterThan(roofs(neutral));
+		// Deterministic per input.
+		expect(JSON.stringify(dense)).toBe(JSON.stringify(people(2_000_000, 900)));
+
+		// Night lights follow population density ...
+		const night = { weather: "clear", night: true, cover: "open" };
+		const lit = (population: number, populationDensity?: number) =>
+			buildScene(
+				input("sat_eo", findings({ conditions: night }), {
+					terrain: "city",
+					infrastructure: 3,
+					population,
+					populationDensity
+				})
+			);
+		expect(lit(2_000_000, 900).lights.length).toBeGreaterThan(lit(20_000, 4).lights.length);
+		// ... and a blackout still wins over density.
+		const blackedOut = buildScene(
+			input("sat_eo", findings({ conditions: night }), {
+				terrain: "city",
+				infrastructure: 3,
+				population: 2_000_000,
+				populationDensity: 900,
+				blackout: 0.98
+			})
+		);
+		expect(blackedOut.lights.length).toBeLessThan(lit(2_000_000, 900).lights.length);
+
+		// The water mask is a property of the region, not of who lives there.
+		const water = (population: number) => {
+			const s = buildScene(
+				input("sat_eo", findings(), {
+					terrain: "lake",
+					infrastructure: 3,
+					population,
+					populationDensity: population / 100
+				})
+			);
+			return s.features
+				.filter((p) => p.k === "path" && p.fill?.startsWith("rgb") && p.d.endsWith("Z"))
+				.map((p) => (p.k === "path" ? p.d : ""));
+		};
+		expect(water(2_000_000)).toEqual(water(20_000));
+	});
 });

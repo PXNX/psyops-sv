@@ -65,6 +65,10 @@ export interface ImageryContext {
 	infrastructure?: number | null;
 	/** 0..1 share of night lighting knocked out (damaged grid/power plants). */
 	blackout?: number | null;
+	/** Civilians in the region (stored or derived), when the caller knows it. */
+	population?: number | null;
+	/** People per km²; the caller derives it from population / region area when it can. */
+	populationDensity?: number | null;
 	/** Optional region outline in normalised frame coordinates (0-1), when a caller already has the real map shape. */
 	shape?: [number, number][] | null;
 }
@@ -580,6 +584,21 @@ function soilOf(kind: Terrain["kind"], lat: number | null, water: boolean, infra
 	return "loam";
 }
 
+/**
+ * How urban a region reads, from people per km²: 1 is neutral (unknown), up to
+ * 1.35 for a metropolis, down to 0.25 for empty country. Frames without
+ * population data render exactly as before.
+ */
+function densityScale(density: number | null): number {
+	if (density == null) return 1;
+	return clamp(0.3 + Math.sqrt(Math.max(0, density) / 400), 0.25, 1.35);
+}
+
+/** Density from an explicit figure, or population over a typical region area. */
+function populationFactor(input: ImageryContext): number {
+	return densityScale(input.populationDensity ?? (input.population != null ? input.population / 5000 : null));
+}
+
 class Painter {
 	constructor(
 		readonly mode: ImageMode,
@@ -655,6 +674,8 @@ interface Terrain {
 	trees: [number, number, number][];
 	/** Piers: root on the shore, tip over the water. */
 	piers: { a: Pt; b: Pt; w: number }[];
+	/** Minor streets in populous regions; purely visual, never part of the water mask. */
+	lanes: Pt[][];
 	/** True where the ground is water (sea, lake, pond, river). */
 	water: (p: Pt) => boolean;
 }
@@ -760,13 +781,23 @@ const MARGIN = 120;
 
 /**
  * A region's ground, the same on every pass. `infrastructure` (0-5, null when
- * unknown) thins or fills the settlements.
+ * unknown) thins or fills the settlements. `populationDensity` (people per km²,
+ * null when unknown) only shapes what sits *on* the ground (blocks, buildings,
+ * harbour, lanes) - never the water mask, so the coast, river and ponds stay a
+ * property of the region whoever lives there.
  */
-function makeTerrain(regionId: number, terrainName: string, infrastructure: number | null = null): Terrain {
+function makeTerrain(
+	regionId: number,
+	terrainName: string,
+	infrastructure: number | null = null,
+	populationDensity: number | null = null
+): Terrain {
 	const rng = seededRandom(hash32(regionId, 0x7e11a1));
 	const kind = TERRAIN_KIND[terrainName] ?? "plains";
 	const built = infrastructure == null ? 1 : clamp(0.35 + infrastructure * 0.25, 0.35, 1.6);
 	const harbour = (infrastructure ?? 1) >= 2;
+	// Dense regions get bigger, closer buildings; empty ones stay empty. 1 = neutral.
+	const popScale = densityScale(populationDensity);
 
 	// A jittered lattice whose quads share corners: a field patchwork.
 	const cw = (FRAME_W + 2 * MARGIN) / COLS;
@@ -1074,10 +1105,21 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 	const buildings: Terrain["buildings"] = [];
 	if (dense || kind === "plains" || kind === "hills" || kind === "fields" || kind === "shore" || kind === "lake") {
 		const rot = range(rng, -12, 12);
-		const step = kind === "city" ? 17 : kind === "town" ? 22 : dense ? 20 : kind === "shore" ? 20 : 30;
-		const cap = Math.round(
-			(kind === "city" ? 220 : kind === "town" ? 110 : dense ? 160 : kind === "shore" ? 70 : 26) * built
+		// More people: tighter grid, more roofs (bounded), bigger downtown blocks.
+		const step =
+			(kind === "city" ? 17 : kind === "town" ? 22 : dense ? 20 : kind === "shore" ? 20 : 30) /
+			clamp(popScale, 0.7, 1.25);
+		const cap = Math.min(
+			420,
+			Math.round(
+				(kind === "city" ? 220 : kind === "town" ? 110 : dense ? 160 : kind === "shore" ? 70 : 26) * built * popScale
+			)
 		);
+		const urbanBias =
+			populationDensity == null ? 0 : clamp(popScale - 0.8, 0, 0.6) * clamp((infrastructure ?? 2) / 4, 0, 1) * 0.25;
+		const t1 = 0.58 - urbanBias;
+		const centre: Pt = [FRAME_W / 2, FRAME_H / 2];
+		const diag = Math.hypot(centre[0], centre[1]);
 		for (let y = 10; y < FRAME_H - 5 && buildings.length < cap; y += step) {
 			for (let x = 10; x < FRAME_W - 5 && buildings.length < cap; x += step) {
 				const p: Pt = [x + range(rng, -3, 3), y + range(rng, -3, 3)];
@@ -1086,9 +1128,13 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 				// Villages along the main road outside cities.
 				const village = kind !== "urban" && distToPolyline(p, roads[0]!.pts) < 22 && rng() < 0.35 * built;
 				if (!urbanCell && !village) continue;
-				const big = rng() < 0.2;
-				const w = big ? range(rng, 12, 17) : range(rng, 6, 11);
-				const h = big ? range(rng, 8, 12) : range(rng, 5, 9);
+				// Downtown: taller, larger blocks towards the middle of a dense region.
+				const downtown = populationDensity == null ? 0 : 1 - dist(p, centre) / diag;
+				const sizeUp =
+					(0.85 + popScale * 0.15) * (1 + (populationDensity == null ? 0 : downtown * (popScale - 0.4) * 0.45));
+				const big = rng() < 0.2 * (0.5 + popScale * 0.5);
+				const w = (big ? range(rng, 12, 17) : range(rng, 6, 11)) * sizeUp;
+				const h = (big ? range(rng, 8, 12) : range(rng, 5, 9)) * sizeUp;
 				const tone = rng();
 				const mid: Pt = [p[0] + w / 2, p[1] + h / 2];
 				if (nearWater(mid, Math.max(w, h) * 0.7 + 3)) continue;
@@ -1097,7 +1143,7 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 				if (roads.some((r) => distToPolyline(p, r.pts) < r.width + 5)) continue;
 				const roll = rng();
 				const buildingKind: BuildingKind =
-					roll < 0.58
+					roll < t1
 						? "house"
 						: roll < 0.74
 							? "industry"
@@ -1164,7 +1210,7 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 	// Piers off a built-up coast or lake shore, reaching out over the water.
 	const piers: Terrain["piers"] = [];
 	if (harbour && coast) {
-		const n = 1 + Math.floor(rng() * 3);
+		const n = 1 + Math.floor(rng() * Math.max(1, Math.round(3 * popScale)));
 		const t0 = range(rng, 0.3, 0.55);
 		for (let k = 0; k < n; k++) {
 			const base = along(coast.pts, t0 + k * 0.07).p;
@@ -1178,6 +1224,24 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 		const ux = (c[0] - base[0]) / d;
 		const uy = (c[1] - base[1]) / d;
 		piers.push({ a: [base[0] - ux * 4, base[1] - uy * 4], b: [base[0] + ux * len, base[1] + uy * len], w: 3.5 });
+	}
+
+	// Minor streets in populous regions. Purely visual: they are kept out of
+	// the roads list, so they never move a pond or a placement.
+	const lanes: Pt[][] = [];
+	if (populationDensity != null && populationDensity > 60) {
+		const n = Math.min(9, Math.round(Math.sqrt(populationDensity / 400) * 3));
+		for (let k = 0; k < n; k++) {
+			const horizontal = rng() < 0.5;
+			const off = range(rng, -20, (horizontal ? FRAME_H : FRAME_W) + 20);
+			const pts: Pt[] = [];
+			for (let s = 0; s <= 5; s++) {
+				const t = s / 5;
+				const wig = Math.sin(t * 5 + k * 1.7) * 14;
+				pts.push(horizontal ? [t * (FRAME_W + 80) - 40, off + wig] : [off + wig, t * (FRAME_H + 80) - 40]);
+			}
+			lanes.push(densify(pts, 4));
+		}
 	}
 
 	return {
@@ -1196,6 +1260,7 @@ function makeTerrain(regionId: number, terrainName: string, infrastructure: numb
 		ponds,
 		trees: keptTrees,
 		piers,
+		lanes,
 		water
 	};
 }
@@ -1297,10 +1362,15 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const hour = localHour(input.lon ?? 0, at);
 	const season = seasonAt(input.lat, at);
 	const snow = snowCover(input.lat, input.terrain, at, weather);
+	// People per km²: explicit when the caller has the region's area, else
+	// population over a typical region area. Null keeps the frame neutral.
+	const density = input.populationDensity ?? (input.population != null ? input.population / 5000 : null);
+	const pop = populationFactor(input);
 	const terrain = makeTerrain(
 		input.regionId,
 		input.terrain,
-		input.infrastructure ?? f.buildings?.infrastructure ?? null
+		input.infrastructure ?? f.buildings?.infrastructure ?? null,
+		density
 	);
 	// Wind: seeded per region and pass window. It slants rain and snow, drifts
 	// clouds and their shadows, and bends smoke.
@@ -1407,9 +1477,26 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			case "forest":
 				ground.push({ k: "path", d, fill: "pat:canopy" });
 				break;
-			case "urban":
+			case "urban": {
 				ground.push({ k: "path", d, fill: P.c("urban", v * 0.5) });
+				// A populous city block carries its own cross streets.
+				if (density != null && pop > 0.95) {
+					const [cx, cy] = centroid(cell.pts);
+					const xs = cell.pts.map((q) => q[0]);
+					const ys = cell.pts.map((q) => q[1]);
+					const hw = (Math.max(...xs) - Math.min(...xs)) * 0.3;
+					const hh = (Math.max(...ys) - Math.min(...ys)) * 0.3;
+					ground.push({
+						k: "path",
+						d: `M${r1(cx - hw)} ${r1(cy)}H${r1(cx + hw)}M${r1(cx)} ${r1(cy - hh)}V${r1(cy + hh)}M${r1(cx - hw * 0.7)} ${r1(cy - hh * 0.7)}L${r1(cx + hw * 0.7)} ${r1(cy + hh * 0.7)}`,
+						stroke: P.c("asphalt", 0.1),
+						sw: 0.9,
+						fill: "none",
+						op: 0.55
+					});
+				}
 				break;
+			}
 			case "park":
 				ground.push({ k: "path", d, fill: P.c("grass", v * 0.5 + 0.1) });
 				break;
@@ -1502,8 +1589,12 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const constructed = bldInfo ? constructedBuildings : (input.infrastructure ?? 2) * 4;
 	const blackout = clamp(input.blackout ?? 0, 0, 1);
 	const powered = clamp(constructed / 24, 0.15, 1) * (1 - blackout);
+	// Denser populations put more lights on the same grid (blackout still wins).
+	const popLight = densityScale(density);
+	// Industry reads strongest where people and infrastructure are both high.
+	const industryHeat = popLight * clamp((input.infrastructure ?? f.buildings?.infrastructure ?? 2) / 4, 0.4, 1.25);
 	// Window light follows the grid: no power, no windows (a few embers at most).
-	const windowChance = powered * 86;
+	const windowChance = powered * 86 * popLight;
 	const waterSurf = mode === "sar" ? grey(0.22) : mode === "ir" ? P.c("water", 0.8) : "#e9eeec";
 	for (const pond of terrain.ponds) {
 		const d = pathOfClosed(pond);
@@ -1604,6 +1695,27 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			fill: mode === "ir" ? grey(0.24) : mode === "sar" ? grey(0.02) : "#aebfc4",
 			op: mode === "eo" ? 0.55 : 0.7
 		});
+	// Minor streets in populous regions, cut where they would run into water.
+	for (const lane of terrain.lanes) {
+		let run: Pt[] = [];
+		const flush = () => {
+			if (run.length >= 2)
+				features.push({
+					k: "path",
+					d: pathOf(run),
+					stroke: P.c("asphalt", 0.12),
+					sw: 1,
+					fill: "none",
+					op: 0.45
+				});
+			run = [];
+		};
+		for (const q of lane) {
+			if (water(q)) flush();
+			else run.push(q);
+		}
+		flush();
+	}
 	if (terrain.junctions.length)
 		features.push({
 			k: "path",
@@ -2200,7 +2312,8 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 					}
 					const c0 = rotPt(b, [b.x + b.w * 0.7, b.y + b.h * 0.25]);
 					stacks.push(`M${r1(c0[0])} ${r1(c0[1])}v-4.5`);
-					if (smoke.length < 8) smoke.push([c0[0] + wx * 4, c0[1] - 6 + wy * 3, 1.5 + b.tone * 1.4]);
+					if (smoke.length < Math.min(10, 2 + Math.round(industryHeat * 5)))
+						smoke.push([c0[0] + wx * 4, c0[1] - 6 + wy * 3, 1.5 + b.tone * 1.4]);
 				}
 			}
 			if (b.w >= 11 && b.h >= 7 && windows < 720) {
@@ -2236,14 +2349,21 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		if (vents.length) features.push({ k: "path", d: vents.join(""), fill: P.c("concrete", 0.35), op: 0.8 });
 		if (stacks.length)
 			features.push({ k: "path", d: stacks.join(""), stroke: P.c("metal", -0.15), sw: 1, fill: "none" });
-		if (smoke.length) features.push({ k: "path", d: blobs(smoke), fill: "#b9b6b0", op: 0.22, fx: "cloud" });
+		if (smoke.length)
+			features.push({
+				k: "path",
+				d: blobs(smoke),
+				fill: "#b9b6b0",
+				op: 0.18 + Math.min(0.2, industryHeat * 0.08),
+				fx: "cloud"
+			});
 		if (hotWin.length) features.push({ k: "path", d: hotWin.join(""), fill: grey(0.92), op: 0.7 });
 		if (warmWin.length) lights.push({ k: "path", d: warmWin.join(""), fill: "#ffd58a", op: 0.85 });
 		if (coolWin.length) lights.push({ k: "path", d: coolWin.join(""), fill: "#cfe3ff", op: 0.8 });
 	}
 	if (lit && terrain.buildings.length > 0 && powered > 0.25) {
 		// A soft urban glow over built-up clusters: more constructed buildings => brighter night view.
-		const glowCount = Math.min(6, Math.max(1, Math.round(powered * 6)));
+		const glowCount = Math.min(8, Math.max(1, Math.round(powered * 6 * popLight)));
 		for (let g = 0; g < glowCount; g++) {
 			const idx = Math.floor(((g + 1) * terrain.buildings.length) / (glowCount + 1));
 			const b = terrain.buildings[idx];
@@ -2252,9 +2372,9 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				k: "circle",
 				x: r1(b.x + b.w / 2),
 				y: r1(b.y + b.h / 2),
-				r: 10 + powered * 14,
+				r: r1(10 + powered * 14 * popLight),
 				fill: "#ffdfa8",
-				op: 0.04 + powered * 0.07,
+				op: (0.04 + powered * 0.07) * popLight,
 				fx: "glow"
 			});
 		}
@@ -2272,7 +2392,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			const step = Math.max(2, Math.round(24 / Math.max(2, spacing)));
 			let n = 0;
 			for (let i = 2; i < road.pts.length - 2; i += step) {
-				if ((hash32(ri, i, 0x1a3) % 100) / 100 > 0.2 + powered * 0.8) continue;
+				if ((hash32(ri, i, 0x1a3) % 100) / 100 > Math.min(0.95, 0.2 + powered * 0.8 * popLight)) continue;
 				const { p, a } = along(road.pts, i / (road.pts.length - 1));
 				const side = n++ % 2 ? 1 : -1;
 				const q: Pt = [
@@ -2288,7 +2408,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 						rx: 7,
 						ry: 4,
 						fill: mode === "ir" ? grey(0.85) : "#ffce7a",
-						op: (mode === "ir" ? 0.04 : 0.06) + powered * 0.07,
+						op: ((mode === "ir" ? 0.04 : 0.06) + powered * 0.07) * popLight,
 						fx: "glow"
 					});
 			}
@@ -3435,17 +3555,30 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 					op: 0.8,
 					fx: mode === "ir" ? "glow" : undefined
 				});
-				if (mode === "eo" && !night)
+				if (mode === "eo" && !night) {
 					effects.push({
 						k: "ellipse",
 						x: r1(t[0] + 10),
 						y: r1(t[1] - 4),
-						rx: 12,
-						ry: 5,
+						rx: r1(12 + industryHeat * 4),
+						ry: r1(5 + industryHeat * 2),
 						fill: "#f2f2ef",
-						op: 0.55,
+						op: 0.4 + Math.min(0.25, industryHeat * 0.15),
 						fx: "cloud"
 					});
+					// A crowded, industrial region puts a second plume over the plant.
+					if (industryHeat > 1.05)
+						effects.push({
+							k: "ellipse",
+							x: r1(t[0] + 22),
+							y: r1(t[1] - 10),
+							rx: 18,
+							ry: 7,
+							fill: "#d8d8d4",
+							op: 0.3,
+							fx: "cloud"
+						});
+				}
 			}
 		}
 		detections.push({

@@ -5,7 +5,7 @@
 import { and, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import type { Database } from "../../db";
 import { powerPlants, regionEffects, regions, stateEffects, strikes, type IntelReport } from "../../schema";
-import { regionTerrain } from "#lib/config/index.js";
+import { regionTerrain, regionAreaKm2, regionPopulation } from "#lib/config/index.js";
 import { toImageryInput, type ImageryContext, type ImageryInput } from "#lib/utils/sensor-image.js";
 
 const HOUR = 3600_000;
@@ -29,7 +29,13 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 				lat: regions.latitude,
 				lon: regions.longitude,
 				terrain: regions.terrain,
-				infrastructure: regions.infrastructure
+				infrastructure: regions.infrastructure,
+				// Population and the land area it sits on: what makes a frame read
+				// as an empty countryside or a dense city.
+				population: regions.population,
+				economy: regions.economy,
+				education: regions.education,
+				hospitals: regions.hospitals
 			})
 			.from(regions)
 			.where(inArray(regions.id, regionIds)),
@@ -111,6 +117,9 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 	const contexts = reports.map((r): [number, ImageryContext] => {
 		const region = regionById.get(r.regionId);
 		const at = r.observedAt.getTime();
+		// Population / area give the frame its density; both are pure derivations.
+		const population = region ? regionPopulation(region) : null;
+		const density = region && population != null ? Math.round((population / regionAreaKm2(region)) * 10) / 10 : null;
 		let blackout = 0;
 		if (region?.stateId) {
 			const gridMag = gridEffects
@@ -146,7 +155,9 @@ export async function imageryContexts(db: Database, reports: Report[]): Promise<
 						hoursBefore: Math.round(((at - s.createdAt.getTime()) / HOUR) * 10) / 10
 					})),
 				infrastructure: region?.infrastructure ?? null,
-				blackout
+				blackout,
+				population,
+				populationDensity: density
 			}
 		];
 	});
