@@ -24,6 +24,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(economy): military-industry factories - dockyards, aviation, heavy-vehicle, ammunition, missile and radar plants - whose state-wide industrial base cuts training/build cost and time, adds radar coverage and air-defence strength, and gates capital ships, jets and armor
 - feat(intel): recon passes now need an owned satellite or drone; platforms lost to interception must be replaced, and the report UI reads like a dossier with stamps, prints and redactions
 - feat(forces): Kommando missions - sabotage factories, knock out radar, raid supply depots and decapitate commanders behind the lines, with odds shaped by the garrison, radar, fortifications and team experience, lost or mauled teams, looted ammunition, a mission ledger and one mission per team at a time
+- feat(map): optional MapLibre strategic view beside the SVG command map, lazy-loaded and tile-free, with state colours, war shading, tooltips and click-to-select synced to the region panel
 
 ### Fixed
 

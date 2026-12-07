@@ -91,6 +91,8 @@
 	import IconNavalMode from "~icons/fluent/vehicle-ship-24-regular";
 	import IconLandMode from "~icons/fluent/map-24-regular";
 	import IconAerialMode from "~icons/fluent/airplane-24-regular";
+	import IconGlobe from "~icons/fluent/globe-20-regular";
+	import { StrategicMap } from "#lib/component/map/index.js";
 	import SensorImage from "#lib/component/recon/SensorImage.svelte";
 	import { buildSeaScene, seaFrameInput, type SeaImageryInput } from "#lib/utils/sea-image.js";
 
@@ -164,6 +166,8 @@
 	type MapMode = "naval" | "land" | "aerial";
 	let mode = $state<MapMode>("naval");
 	let base = $state<Base>("political");
+	/** Optional second rendering of the same data: the MapLibre strategic view. */
+	let strategicOpen = $state(false);
 	let overlays = $state({ friendly: true, hostile: true, battles: true, recon: true, strikes: true, sea: true });
 	let heatOpen = $state(false);
 
@@ -2412,10 +2416,27 @@
 				{/if}
 			</svg>
 		</div>
+
+		{#if strategicOpen}
+			<StrategicMap
+				regionMap={data.regionMap}
+				stateColorMap={data.stateColorMap}
+				states={data.states}
+				{selectedId}
+				ownStateIds={[...sideStates]}
+				warAttackerStateIds={[...(data.warAttackerStateIds ?? [])]}
+				warDefenderStateIds={[...(data.warDefenderStateIds ?? [])]}
+				onselect={openRegion}
+			/>
+		{/if}
 	</div>
 
 	<!-- Left rail: base layers, heatmaps, overlays -->
-	<nav class="panel absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-sm p-1" aria-label="Map layers">
+	<nav
+		class="panel absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-sm p-1"
+		aria-label="Map layers"
+		style:display={strategicOpen ? "none" : undefined}
+	>
 		<div class="mb-1 flex flex-col gap-0.5 border-b border-line/20 pb-1" aria-label="Map mode">
 			<IconButton
 				icon={IconNavalMode}
@@ -3109,6 +3130,18 @@
 	<div class="panel absolute right-2 top-14 z-10 flex flex-col gap-0.5 rounded-sm p-1">
 		<Button
 			size="xs"
+			variant={strategicOpen ? "primary" : "ghost"}
+			icon={IconGlobe}
+			title="Strategic view · the same regions as a MapLibre vector map"
+			class="mb-0.5 whitespace-nowrap"
+			data-testid="strategic-toggle"
+			aria-pressed={strategicOpen}
+			onclick={() => (strategicOpen = !strategicOpen)}
+		>
+			{strategicOpen ? "Command map" : "Strategic view"}
+		</Button>
+		<Button
+			size="xs"
 			variant={data.history?.requested || historyOpen ? "primary" : "ghost"}
 			icon={IconHistory}
 			title="Map history · replay a saved day"
@@ -3130,19 +3163,21 @@
 				Fleet log
 			</Button>
 		{/if}
-		<div class="mx-1 h-px bg-line/20"></div>
-		<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
-		<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
-		{#if data.currentUserRegionId}
-			<IconButton
-				icon={IconMyLocation}
-				label="Locate me"
-				size="sm"
-				shape="square"
-				onclick={() => data.currentUserRegionId && focusRegion(data.currentUserRegionId, false)}
-			/>
+		{#if !strategicOpen}
+			<div class="mx-1 h-px bg-line/20"></div>
+			<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
+			<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
+			{#if data.currentUserRegionId}
+				<IconButton
+					icon={IconMyLocation}
+					label="Locate me"
+					size="sm"
+					shape="square"
+					onclick={() => data.currentUserRegionId && focusRegion(data.currentUserRegionId, false)}
+				/>
+			{/if}
+			<IconButton icon={IconReset} label="Reset view" size="sm" shape="square" onclick={resetView} />
 		{/if}
-		<IconButton icon={IconReset} label="Reset view" size="sm" shape="square" onclick={resetView} />
 	</div>
 
 	{#if data.history?.requested}
@@ -3212,7 +3247,10 @@
 	{/if}
 
 	<!-- Legend -->
-	<div class="panel absolute left-16 bottom-9 z-10 hidden rounded-sm px-2.5 py-1.5 text-[11px] text-fg-soft sm:block">
+	<div
+		class="panel absolute left-16 bottom-9 z-10 hidden rounded-sm px-2.5 py-1.5 text-[11px] text-fg-soft sm:block"
+		style:display={strategicOpen ? "none" : undefined}
+	>
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<span class="inline-flex items-center gap-1 text-fg">
 				{mode === "naval"
@@ -3306,6 +3344,7 @@
 	<!-- Status bar -->
 	<div
 		class="absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-3 border-t border-line/15 bg-base-200/90 px-3 font-mono text-[11px] text-fg-soft"
+		style:display={strategicOpen ? "none" : undefined}
 	>
 		<span class="min-w-0 truncate">
 			{statusCoords ? formatLatLon(statusCoords.lat, statusCoords.lon) : "—"}
