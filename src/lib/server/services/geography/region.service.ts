@@ -117,6 +117,49 @@ export class RegionService {
 	}
 
 	/**
+	 * Get all regions belonging to any of the given states that border a target
+	 * region. Used to offer attacks from your own state or a state in your bloc.
+	 */
+	async getStatesBorderingRegions(
+		stateIds: number[],
+		targetRegionId: number
+	): Promise<Array<{ id: number; name: string; distanceKm: number }>> {
+		if (stateIds.length === 0) return [];
+		const stateRegions = await this.db.query.regions.findMany({
+			where: inArray(regions.stateId, stateIds)
+		});
+		if (stateRegions.length === 0) return [];
+		const stateRegionIds = stateRegions.map((r) => r.id);
+		const borders = await this.db
+			.select({
+				regionId: regionBorders.regionId,
+				neighborId: regionBorders.neighborId,
+				distanceKm: regionBorders.distanceKm
+			})
+			.from(regionBorders)
+			.where(
+				or(
+					and(eq(regionBorders.regionId, targetRegionId), inArray(regionBorders.neighborId, stateRegionIds)),
+					and(eq(regionBorders.neighborId, targetRegionId), inArray(regionBorders.regionId, stateRegionIds))
+				)
+			);
+
+		const result: Array<{ id: number; name: string; distanceKm: number }> = [];
+		for (const border of borders) {
+			const stateRegionId = border.regionId === targetRegionId ? border.neighborId : border.regionId;
+			const region = stateRegions.find((r) => r.id === stateRegionId);
+			if (region) {
+				result.push({
+					id: region.id,
+					name: getRegionName(region.id),
+					distanceKm: Number(border.distanceKm)
+				});
+			}
+		}
+		return result;
+	}
+
+	/**
 	 * Calculate distance between any two regions (not just adjacent)
 	 * Uses Haversine formula for great-circle distance
 	 */
