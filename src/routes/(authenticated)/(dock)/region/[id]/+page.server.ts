@@ -4,7 +4,6 @@ import { db } from "#lib/server/db.js";
 import {
 	regions,
 	residences,
-	states,
 	governors,
 	factories,
 	userVisas,
@@ -462,14 +461,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 						);
 
 						if (attackableWars.length > 0) {
-							// Attack from our own state or an ally in the same bloc.
-							const factionStateIds = presidentBlocId
-								? (await db.select({ id: states.id }).from(states).where(eq(states.blocId, presidentBlocId))).map(
-										(s) => s.id
-									)
-								: [presidentStateId];
-							if (!factionStateIds.includes(presidentStateId)) factionStateIds.push(presidentStateId);
-							borderingRegionsForAttack = await regionService.getStatesBorderingRegions(factionStateIds, regionId);
+							borderingRegionsForAttack = await regionService.getStateBorderingRegions(presidentStateId, regionId);
 						}
 					}
 				}
@@ -1298,16 +1290,11 @@ export const actions: Actions = {
 		}
 
 		const attackingRegion = await db.query.regions.findFirst({
-			where: eq(regions.id, attackFromRegionId),
-			with: { state: true }
+			where: eq(regions.id, attackFromRegionId)
 		});
 
-		// The staging region must be ours or belong to a state in our bloc.
-		const originBlocId = attackingRegion?.state?.blocId ?? null;
-		const originAllowed =
-			attackingRegion?.stateId === presidentStateId || (presidentBlocId !== null && originBlocId === presidentBlocId);
-		if (!originAllowed) {
-			return fail(403, { error: "Selected region must belong to your state or a state in your bloc" });
+		if (attackingRegion?.stateId !== presidentStateId) {
+			return fail(403, { error: "Selected region does not belong to your state" });
 		}
 
 		const regionService = getContext().services.region;
