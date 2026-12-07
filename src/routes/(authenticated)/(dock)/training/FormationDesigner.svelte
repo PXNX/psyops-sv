@@ -15,6 +15,7 @@
 		missingFromTemplate,
 		type MilitaryUnitTemplate
 	} from "#lib/config/index.js";
+	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import { Badge, Button, IconButton, SearchSelect } from "#lib/component/ui/index.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
@@ -273,8 +274,10 @@
 							</select>
 						</form>
 						{#if commander}
-							<p class="text-[11px] text-fg-muted">
-								{commander.name} · ATK ×{commanderMods?.attack.toFixed(2)} · DEF ×{commanderMods?.defense.toFixed(2)}
+							<p class="flex flex-wrap items-center gap-1 text-[11px] text-fg-muted">
+								{commander.name}
+								<CommanderRankBadge experience={commander.experience} size="xs" />
+								· ATK ×{commanderMods?.attack.toFixed(2)} · DEF ×{commanderMods?.defense.toFixed(2)}
 							</p>
 						{/if}
 					</div>

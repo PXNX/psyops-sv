@@ -41,7 +41,7 @@ import {
 	type CommandoMissionKind,
 	type CommandoOdds
 } from "#lib/config/index.js";
-import { awardCommanderExperience, commanderIdsFor, woundCommander } from "./commanders";
+import { awardCommanderExperience, awardCommanderMedal, commanderIdsFor, woundCommander } from "./commanders";
 import { enemiesOf, sideOf, type Side } from "./recon";
 import { hasCasusBelli } from "./state-effects";
 import { strikeAuthority, warAgainst } from "./strike";
@@ -574,6 +574,17 @@ export async function launchMission(db: Database, input: LaunchMissionInput): Pr
 				.set({ experience: sql`${militaryUnits.experience} + ${COMMANDO.UNIT_XP_SUCCESS}`, updatedAt: now })
 				.where(eq(militaryUnits.id, unit.id));
 			await awardCommanderExperience(tx, commanderId, COMMANDO.COMMANDER_XP_SUCCESS);
+			if (commanderId) {
+				await awardCommanderMedal(tx, {
+					commanderId,
+					medal: "covert",
+					citation: `Led a successful ${spec.label.toLowerCase()} against ${targetState.name}.`,
+					eventKey: `mission:${unit.id}:${now.getTime()}`,
+					warId,
+					missionRef: `mission:${input.kind}:unit:${unit.id}:region:${region.id}`,
+					now
+				});
+			}
 		} else {
 			if (roll.lost) {
 				damage = unit.health;

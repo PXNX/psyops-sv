@@ -682,7 +682,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const commanderIds = viewerFleets.map((f) => f.commanderId).filter((id): id is number => id != null);
 		const fleetCommanders = commanderIds.length
 			? await db
-					.select({ id: commanders.id, name: commanders.name, portrait: commanders.portrait })
+					.select({
+						id: commanders.id,
+						name: commanders.name,
+						portrait: commanders.portrait,
+						experience: commanders.experience
+					})
 					.from(commanders)
 					.where(inArray(commanders.id, commanderIds))
 			: [];

@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
+	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import { commanderLevel, type MilitaryUnitTemplate } from "#lib/config/index.js";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
@@ -124,6 +125,7 @@
 					<span class="text-sm font-medium text-heading">
 						{command.officer.name}{command.officer.alive ? "" : " †"}
 					</span>
+					<CommanderRankBadge experience={command.officer.experience} size="xs" />
 					<span class="data text-[10px] text-fg-faint">L{commanderLevel(command.officer.experience)}</span>
 				{:else}
 					<span

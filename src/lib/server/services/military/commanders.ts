@@ -2,10 +2,11 @@
 // Officers, the academy that graduates them, and the airgroups/divisions they
 // command. Grouped units feed their commander's trait modifiers into combat
 // and missions; the academy is paid from the state treasury and takes a day.
-import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
 	commanders,
+	commanderMedals,
 	commanderTrainings,
 	fleetShips,
 	fleets,
@@ -20,8 +21,13 @@ import {
 import {
 	ACADEMY,
 	AIRCRAFT_IDS,
+	COMMENDABLE_MEDALS,
+	COMMANDER_MEDALS,
+	COMMANDER_MEDAL_RULES,
 	COMMANDER_TRAITS,
 	DOMAIN_UNITS,
+	commanderMedalsFor,
+	type CommanderMedalId,
 	FORMATION,
 	airSupportFactor,
 	commanderModifiers,
@@ -592,6 +598,15 @@ export async function woundCommander(db: Db, commanderId: number | null | undefi
 		.update(commanders)
 		.set({ health, alive: health > 0 })
 		.where(eq(commanders.id, commanderId));
+	// A grave wound earns the Wound Badge once; the event key keeps it unique.
+	if (commanderMedalsFor({ healthAfterWound: health }).length) {
+		await insertCommanderMedal(db, officer, {
+			commanderId,
+			medal: "valor",
+			citation: "Wounded in action and carried on.",
+			eventKey: "wound:grave"
+		});
+	}
 }
 
 /** Experience accrues slowly; ten levels cap out at a tiny performance bonus. */
@@ -601,4 +616,189 @@ export async function awardCommanderExperience(db: Db, commanderId: number | nul
 		.update(commanders)
 		.set({ experience: sql`${commanders.experience} + ${xp}` })
 		.where(eq(commanders.id, commanderId));
+}
+
+// ── Medals ─────────────────────────────────────────────────────────────────
+
+export interface AwardCommanderMedalInput {
+	commanderId: number;
+	medal: CommanderMedalId;
+	citation: string;
+	/** Stable identity of the event: the unique index makes repeats no-ops. */
+	eventKey: string;
+	warId?: number | null;
+	battleId?: number | null;
+	missionRef?: string | null;
+	awardedBy?: string | null;
+	now?: Date;
+}
+
+/** Insert one decoration for a known officer, granting its small XP reward. */
+async function insertCommanderMedal(
+	db: Db,
+	officer: { id: number; stateId: number },
+	input: AwardCommanderMedalInput
+): Promise<boolean> {
+	const medal = COMMANDER_MEDALS[input.medal];
+	if (!medal) return false;
+	const [row] = await db
+		.insert(commanderMedals)
+		.values({
+			commanderId: officer.id,
+			stateId: officer.stateId,
+			medal: input.medal,
+			citation: input.citation.slice(0, 500),
+			warId: input.warId ?? null,
+			battleId: input.battleId ?? null,
+			missionRef: input.missionRef?.slice(0, 160) ?? null,
+			eventKey: input.eventKey.slice(0, 160),
+			awardedBy: input.awardedBy ?? null,
+			awardedAt: input.now ?? new Date()
+		})
+		.onConflictDoNothing({ target: [commanderMedals.commanderId, commanderMedals.eventKey] })
+		.returning({ id: commanderMedals.id });
+	if (!row) return false;
+	if (medal.xp > 0) await awardCommanderExperience(db, officer.id, medal.xp);
+	return true;
+}
+
+/** Award a decoration by commander id; dead or unknown commanders earn none. */
+export async function awardCommanderMedal(db: Db, input: AwardCommanderMedalInput): Promise<boolean> {
+	const [officer] = await db
+		.select({ id: commanders.id, stateId: commanders.stateId, alive: commanders.alive })
+		.from(commanders)
+		.where(eq(commanders.id, input.commanderId));
+	if (!officer || !officer.alive) return false;
+	return insertCommanderMedal(db, officer, input);
+}
+
+export interface BattleMedalInput {
+	battleId: number;
+	warId: number | null;
+	regionId: number;
+	rounds: number;
+	winner: "attacker" | "defender";
+	attackerCommanderIds: number[];
+	defenderCommanderIds: number[];
+	now?: Date;
+}
+
+/**
+ * Decorations when a battle ends: every victory earns a Victory Cross (the
+ * fifth also the Laurel of Command), and a long lost battle earns the losers'
+ * commanders the Steadfast Shield. One victory count query for the whole
+ * battle keeps this cheap at the end of combat.
+ */
+export async function awardBattleOutcomeMedals(db: Db, input: BattleMedalInput): Promise<{ awarded: number }> {
+	const winnerIds = [
+		...new Set(input.winner === "attacker" ? input.attackerCommanderIds : input.defenderCommanderIds)
+	].filter((id) => Number.isInteger(id) && id > 0);
+	const loserIds = [
+		...new Set(input.winner === "attacker" ? input.defenderCommanderIds : input.attackerCommanderIds)
+	].filter((id) => Number.isInteger(id) && id > 0);
+	if (!winnerIds.length && !loserIds.length) return { awarded: 0 };
+	const living = await db
+		.select({ id: commanders.id, alive: commanders.alive })
+		.from(commanders)
+		.where(inArray(commanders.id, [...new Set([...winnerIds, ...loserIds])]));
+	const alive = new Set(living.filter((row) => row.alive).map((row) => row.id));
+	const previous = winnerIds.length
+		? await db
+				.select({ commanderId: commanderMedals.commanderId, n: count() })
+				.from(commanderMedals)
+				.where(and(inArray(commanderMedals.commanderId, winnerIds), eq(commanderMedals.medal, "victory")))
+				.groupBy(commanderMedals.commanderId)
+		: [];
+	const victoriesSoFar = new Map(previous.map((row) => [row.commanderId, Number(row.n)]));
+	const now = input.now ?? new Date();
+	let awarded = 0;
+	for (const commanderId of winnerIds) {
+		if (!alive.has(commanderId)) continue;
+		const victories = (victoriesSoFar.get(commanderId) ?? 0) + 1;
+		for (const medal of commanderMedalsFor({ outcome: "victory", victories })) {
+			const won = await awardCommanderMedal(db, {
+				commanderId,
+				medal,
+				citation:
+					medal === "laurel"
+						? `Five victories in the field; the fifth at region #${input.regionId}.`
+						: `Victory at region #${input.regionId}.`,
+				eventKey: `battle:${input.battleId}:${medal}`,
+				warId: input.warId,
+				battleId: input.battleId,
+				now
+			});
+			if (won) awarded++;
+		}
+	}
+	for (const commanderId of loserIds) {
+		if (!alive.has(commanderId)) continue;
+		for (const medal of commanderMedalsFor({ outcome: "defeat", rounds: input.rounds })) {
+			const won = await awardCommanderMedal(db, {
+				commanderId,
+				medal,
+				citation: `Held the line for ${input.rounds} rounds at region #${input.regionId}.`,
+				eventKey: `battle:${input.battleId}:${medal}`,
+				warId: input.warId,
+				battleId: input.battleId,
+				now
+			});
+			if (won) awarded++;
+		}
+	}
+	return { awarded };
+}
+
+/**
+ * A personal commendation from the president or defence minister: authority
+ * checked, one per commander per cooldown window, with the commander row
+ * locked so two requests cannot both slip past it.
+ */
+export async function commendCommander(
+	db: Database,
+	userId: string,
+	input: { commanderId: number; citation: string; medal?: CommanderMedalId; now?: Date }
+): Promise<{ commanderName: string; medal: CommanderMedalId; xp: number }> {
+	const authority = await commandAuthority(db, userId);
+	const medal = input.medal ?? "commendation";
+	if (!COMMENDABLE_MEDALS.includes(medal)) throw new CommanderError("That decoration cannot be handed out personally.");
+	const citation = input.citation.trim();
+	if (
+		citation.length < COMMANDER_MEDAL_RULES.commendationCitationMin ||
+		citation.length > COMMANDER_MEDAL_RULES.commendationCitationMax
+	) {
+		throw new CommanderError(
+			`A citation must be ${COMMANDER_MEDAL_RULES.commendationCitationMin}–${COMMANDER_MEDAL_RULES.commendationCitationMax} characters.`
+		);
+	}
+	const now = input.now ?? new Date();
+	return db.transaction(async (tx) => {
+		const [officer] = await tx.select().from(commanders).where(eq(commanders.id, input.commanderId)).for("update");
+		if (!officer || officer.stateId !== authority.stateId)
+			throw new CommanderError("That commander is not in your state's corps.");
+		if (!officer.alive) throw new CommanderError("A fallen commander cannot be commended.");
+		const [last] = await tx
+			.select({ awardedAt: commanderMedals.awardedAt })
+			.from(commanderMedals)
+			.where(and(eq(commanderMedals.commanderId, officer.id), inArray(commanderMedals.medal, COMMENDABLE_MEDALS)))
+			.orderBy(desc(commanderMedals.awardedAt))
+			.limit(1);
+		const cooldownMs = COMMANDER_MEDAL_RULES.commendationCooldownDays * 24 * 3_600_000;
+		if (last) {
+			const readyAt = new Date(last.awardedAt.getTime() + cooldownMs);
+			if (readyAt > now) {
+				const days = Math.max(1, Math.ceil((readyAt.getTime() - now.getTime()) / (24 * 3_600_000)));
+				throw new CommanderError(`${officer.name} can be commended again in ${days} day${days === 1 ? "" : "s"}.`);
+			}
+		}
+		await insertCommanderMedal(tx, officer, {
+			commanderId: officer.id,
+			medal,
+			citation,
+			eventKey: `commend:${officer.id}:${now.getTime()}`,
+			awardedBy: userId,
+			now
+		});
+		return { commanderName: officer.name, medal, xp: COMMANDER_MEDALS[medal].xp };
+	});
 }

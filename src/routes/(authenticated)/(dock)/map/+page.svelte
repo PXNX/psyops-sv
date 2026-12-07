@@ -20,6 +20,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import Tutorial from "#lib/component/Tutorial.svelte";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
+	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
 	import {
 		AttackArrow,
@@ -2687,10 +2688,14 @@
 					onclick={() => (selectedFleetId = null)}
 				/>
 			</div>
-			<div class="mt-1 text-fg-muted">
-				{selectedFleet.commander ? `Commander ${selectedFleet.commander.name}` : "No commander"} · {selectedFleet.ships
-					.length}
-				ship{selectedFleet.ships.length === 1 ? "" : "s"}
+			<div class="mt-1 flex flex-wrap items-center gap-1 text-fg-muted">
+				{#if selectedFleet.commander}
+					<span>Commander {selectedFleet.commander.name}</span>
+					<CommanderRankBadge experience={selectedFleet.commander.experience} size="xs" />
+				{:else}
+					<span>No commander</span>
+				{/if}
+				<span>· {selectedFleet.ships.length} ship{selectedFleet.ships.length === 1 ? "" : "s"}</span>
 			</div>
 			<div class="mt-1 flex items-center justify-between">
 				<span class="text-fg-muted">Hull strength</span>

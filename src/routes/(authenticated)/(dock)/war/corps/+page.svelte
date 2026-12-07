@@ -9,11 +9,19 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
+	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { formatDate } from "#lib/utils/formatting.js";
-	import { COMMANDER_MAX_LEVEL } from "#lib/config/index.js";
+	import {
+		COMMANDER_MAX_LEVEL,
+		COMMANDER_MEDALS,
+		COMMANDER_MEDAL_RULES,
+		commanderMedalRibbon,
+		type CommanderMedalId
+	} from "#lib/config/index.js";
+	import FluentRibbonStar20Filled from "~icons/fluent/ribbon-star-20-filled";
 	import FluentHatGraduation20Regular from "~icons/fluent/hat-graduation-20-regular";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
@@ -32,8 +40,12 @@
 
 	let trainingBusy = $state(false);
 	let assignBusy = $state(false);
+	let commendBusy = $state(false);
 	let target = $state("");
 	let commanderId = $state("");
+
+	const medalInfo = (id: string) => COMMANDER_MEDALS[id as CommanderMedalId] ?? null;
+	const medalCount = $derived(data.officers.reduce((sum, officer) => sum + officer.medals.length, 0));
 
 	function act(setBusy: (busy: boolean) => void, after?: () => void): SubmitFunction {
 		return () => {
@@ -209,7 +221,7 @@
 			<h2 class="section-title">
 				<FluentPerson20Filled class="size-4" /> Commanders
 				<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-					{data.officers.length} on the rolls
+					{data.officers.length} on the rolls · {medalCount} decorations
 				</span>
 			</h2>
 			{#if data.officers.length}
@@ -221,6 +233,7 @@
 								<div class="min-w-0 flex-1">
 									<div class="flex flex-wrap items-center gap-1.5">
 										<p class="truncate font-semibold text-fg">{officer.name}{officer.alive ? "" : " †"}</p>
+										<CommanderRankBadge rank={officer.rank} size="xs" />
 										<Badge tone={officer.alive ? "neutral" : "red"} size="xs">
 											L{officer.progress.level}
 										</Badge>
@@ -235,20 +248,27 @@
 							</div>
 
 							<div>
-								<div class="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-fg-muted">
-									<span>Experience</span>
-									<span class="font-mono text-fg-body">
-										{officer.progress.level >= COMMANDER_MAX_LEVEL
-											? "MAX"
-											: `${officer.progress.into} / ${officer.progress.needed} XP`}
+								<div class="mb-1 flex justify-between gap-2 text-[10px] uppercase tracking-wide text-fg-muted">
+									<span>Promotion</span>
+									<span class="truncate font-mono text-fg-body">
+										{#if officer.promotion.next}
+											{officer.promotion.into} / {officer.promotion.needed} XP → {officer.promotion.next.label}
+										{:else}
+											{officer.rank.label} · highest rank
+										{/if}
 									</span>
 								</div>
 								<div class="h-1.5 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
 									<div
 										class="h-full rounded-full bg-gradient-to-r from-primary to-friendly transition-[width] duration-700"
-										style:width="{officer.progress.percent}%"
+										style:width="{officer.promotion.percent}%"
 									></div>
 								</div>
+								<p class="mt-1 text-[10px] text-fg-faint">
+									{officer.progress.level >= COMMANDER_MAX_LEVEL
+										? "Maximum experience reached."
+										: `${officer.progress.into} / ${officer.progress.needed} XP in level ${officer.progress.level}.`}
+								</p>
 							</div>
 
 							<div class="flex items-center gap-2 text-[11px] text-fg-muted">
@@ -275,6 +295,46 @@
 								{/each}
 							</div>
 
+							<!-- Decorations: ribbons with the citation on hover, and a list for touch. -->
+							<div class="space-y-1.5 border-t border-line/10 pt-2">
+								<div class="flex flex-wrap items-center gap-1.5">
+									{#each officer.medals as medal, i (medal.id)}
+										{@const info = medalInfo(medal.medal)}
+										<span
+											class="medal-ribbon"
+											style:background={commanderMedalRibbon(medal.medal)}
+											style:animation-delay="{Math.min(i, 8) * 45}ms"
+											role="img"
+											aria-label="{info?.label ?? medal.medal}: {medal.citation}"
+											title="{info?.label ?? medal.medal} · {formatDate(medal.awardedAt)}: {medal.citation}"
+										></span>
+									{:else}
+										<span class="text-[10px] text-fg-faint">No decorations</span>
+									{/each}
+								</div>
+								{#if officer.medals.length}
+									<details class="group">
+										<summary class="cursor-pointer list-none text-[10px] text-fg-muted transition-colors hover:text-fg">
+											Citations ({officer.medals.length})
+										</summary>
+										<ul class="mt-1 space-y-1">
+											{#each officer.medals as medal (medal.id)}
+												{@const info = medalInfo(medal.medal)}
+												<li class="rounded-sm border border-line/15 bg-surface-1/60 px-2 py-1 text-[10px] leading-snug">
+													<span class="font-semibold text-fg-soft">{info?.label ?? medal.medal}</span>
+													<span class="text-fg-faint">
+														· {formatDate(medal.awardedAt)}
+														{medal.battleId ? ` · battle #${medal.battleId}` : ""}
+														{medal.missionRef ? ` · ${medal.missionRef}` : ""}
+													</span>
+													<p class="text-fg-muted">{medal.citation}</p>
+												</li>
+											{/each}
+										</ul>
+									</details>
+								{/if}
+							</div>
+
 							<div class="flex flex-wrap gap-1 border-t border-line/10 pt-2">
 								{#each officer.posts as post (post.kind + post.id)}
 									<Badge tone="blue" size="xs">{post.name} · {post.kind}</Badge>
@@ -282,6 +342,48 @@
 									<Badge tone="neutral" size="xs">Unassigned</Badge>
 								{/each}
 							</div>
+
+							<!-- Personal commendation: one per commander per week. -->
+							{#if data.canCommend && officer.alive}
+								{#if officer.nextCommendationAt && new Date(officer.nextCommendationAt) > new Date(now)}
+									<p class="text-[10px] text-fg-faint">
+										Next commendation possible {formatDate(officer.nextCommendationAt)}
+									</p>
+								{:else}
+									<details class="group border-t border-line/10 pt-2">
+										<summary
+											class="flex cursor-pointer list-none items-center gap-1 text-[10px] text-fg-muted transition-colors hover:text-fg"
+										>
+											<FluentRibbonStar20Filled class="size-3" /> Commend this commander
+										</summary>
+										<form
+											method="POST"
+											action="?/commend"
+											use:enhance={act((busy) => (commendBusy = busy))}
+											class="mt-1.5 space-y-1.5"
+										>
+											<input type="hidden" name="commanderId" value={officer.id} />
+											<textarea
+												name="citation"
+												rows="2"
+												required
+												minlength={COMMANDER_MEDAL_RULES.commendationCitationMin}
+												maxlength={COMMANDER_MEDAL_RULES.commendationCitationMax}
+												placeholder="Citation: what did they do?"
+												class="field-control w-full px-2 py-1.5 text-xs"></textarea>
+											<Button
+												type="submit"
+												size="xs"
+												variant="soft-purple"
+												icon={FluentRibbonStar20Filled}
+												loading={commendBusy}
+											>
+												Award Order of Merit
+											</Button>
+										</form>
+									</details>
+								{/if}
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -389,3 +491,42 @@
 		</section>
 	{/if}
 </PageContainer>
+
+<style>
+	/* A ribbon as worn on a uniform: the stripe colours come from the medal
+	   config, the metal frame and reveal live here. */
+	.medal-ribbon {
+		display: inline-block;
+		height: 1rem;
+		width: 1.9rem;
+		border: 1px solid rgb(0 0 0 / 0.45);
+		border-radius: 1px;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.08),
+			0 1px 2px rgb(0 0 0 / 0.35);
+		animation: ribbon-reveal 420ms cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+		transition:
+			transform 150ms ease,
+			box-shadow 150ms ease;
+	}
+
+	.medal-ribbon:hover {
+		transform: translateY(-1px) scale(1.08);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.14),
+			0 2px 5px rgb(0 0 0 / 0.45);
+	}
+
+	@keyframes ribbon-reveal {
+		from {
+			opacity: 0;
+			transform: scaleX(0.2);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.medal-ribbon {
+			animation: none;
+		}
+	}
+</style>

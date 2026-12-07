@@ -75,7 +75,13 @@ import {
 } from "#lib/config/index.js";
 import { navalAuthority } from "./naval";
 import { airbasesOf } from "./airbases";
-import { commanderFactors, commanderIdsFor, awardCommanderExperience, woundCommander } from "./commanders";
+import {
+	commanderFactors,
+	commanderIdsFor,
+	awardCommanderExperience,
+	awardCommanderMedal,
+	woundCommander
+} from "./commanders";
 import { resolveSeaIntelMissions } from "./sea-intel";
 import { resolveAirMissions } from "./air-missions";
 import { enemiesOf, sideOf } from "./recon";
@@ -1018,6 +1024,8 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 
 	// Accumulate damage so ships in the same tick cannot "double die" cleanly.
 	const damage = new Map<number, number>();
+	// Which fleets hit a ship, so the one that sinks it can be decorated.
+	const dealers = new Map<number, Set<number>>();
 	const attackers = [...ships];
 	for (const attacker of attackers) {
 		const attackerDef = shipClass(attacker.shipClass);
@@ -1076,6 +1084,11 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 				Math.round((FLEET_WEAPONS[best.weapon].damage * (factorFor(attacker)?.attack ?? 1)) / defense)
 			);
 			damage.set(best.target.id, (damage.get(best.target.id) ?? 0) + dealt);
+			if (attacker.fleetId) {
+				const set = dealers.get(best.target.id) ?? new Set<number>();
+				set.add(attacker.fleetId);
+				dealers.set(best.target.id, set);
+			}
 			await awardCommanderExperience(db, commanderFor(attacker), 4);
 			hits++;
 			await log(
@@ -1104,6 +1117,18 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 				.where(eq(fleetShips.id, shipId));
 			await log(db, ship.stateId, "ship_sunk", { q: ship.q, r: ship.r }, `${ship.name} was sunk in combat.`);
 			await woundCommander(db, commandersByFleet.get(ship.fleetId ?? 0), 25);
+			for (const fleetId of dealers.get(shipId) ?? []) {
+				const commanderId = commandersByFleet.get(fleetId);
+				if (!commanderId) continue;
+				await awardCommanderMedal(db, {
+					commanderId,
+					medal: "sea",
+					citation: `${ship.name} was sunk under their command.`,
+					eventKey: `fleet-kill:${fleetId}:${shipId}`,
+					missionRef: `fleet:${fleetId}:ship:${shipId}`,
+					now
+				});
+			}
 			sunk++;
 		} else {
 			await db.update(fleetShips).set({ health, updatedAt: now }).where(eq(fleetShips.id, shipId));

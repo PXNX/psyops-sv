@@ -37,7 +37,13 @@ import { battleIntel, type BattleIntel } from "./recon";
 import { unitIntelFactor, type SideModifiers } from "./intel";
 import { battlePsyops } from "./state-effects";
 import { battleStrikeModifiers, type BattleStrikeModifiers } from "./strike";
-import { airSupportFactors, commanderFactors, commanderIdsFor, woundCommander } from "./commanders";
+import {
+	airSupportFactors,
+	awardBattleOutcomeMedals,
+	commanderFactors,
+	commanderIdsFor,
+	woundCommander
+} from "./commanders";
 
 /** Frontage per terrain: how much combat width each side may put in the line. */
 export const TERRAIN_DATA = {
@@ -295,6 +301,28 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 					buildingsDestroyed
 				})
 				.where(eq(battles.id, battleId));
+			// Decorations for the officers who fought: the victory count is one
+			// grouped query, and each award is an idempotent insert.
+			const commandersOf = async (side: "attacker" | "defender") => {
+				const groupIds = [
+					...new Set(
+						battle.participants
+							.filter((p) => p.side === side)
+							.map((p) => p.unit.groupId)
+							.filter((id): id is number => id != null)
+					)
+				];
+				return groupIds.length ? [...(await commanderIdsFor(tx, groupIds)).values()] : [];
+			};
+			await awardBattleOutcomeMedals(tx, {
+				battleId,
+				warId: battle.warId,
+				regionId: battle.regionId,
+				rounds: roundNumber,
+				winner,
+				attackerCommanderIds: await commandersOf("attacker"),
+				defenderCommanderIds: await commandersOf("defender")
+			});
 			return {
 				roundNumber,
 				attackerDamage,

@@ -4690,6 +4690,74 @@ export const commanderTrainings = pgTable(
 	})
 );
 
+export const commanderMedalEnum = pgEnum("commander_medal", [
+	"victory",
+	"laurel",
+	"steadfast",
+	"valor",
+	"covert",
+	"sea",
+	"commendation"
+]);
+
+/**
+ * A decoration worn by one commander. Automatic awards carry a stable
+ * `eventKey` (battle, mission, action) and the unique index makes awarding the
+ * same event twice a no-op; personal commendations name the account that gave
+ * them. `warId` / `battleId` / `missionRef` say what it was earned for.
+ */
+export const commanderMedals = pgTable(
+	"commander_medals",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		commanderId: integer("commander_id")
+			.notNull()
+			.references(() => commanders.id, { onDelete: "cascade" }),
+		stateId: integer("state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		medal: commanderMedalEnum("medal").notNull(),
+		citation: text("citation").notNull(),
+		warId: integer("war_id").references(() => wars.id, { onDelete: "set null" }),
+		battleId: integer("battle_id").references(() => battles.id, { onDelete: "set null" }),
+		/** Free-form reference such as `mission:commando:unit-12` or `fleet-kill:3:88`. */
+		missionRef: varchar("mission_ref", { length: 160 }),
+		eventKey: varchar("event_key", { length: 160 }).notNull(),
+		/** Null for automatic awards; the president/minister for commendations. */
+		awardedBy: text("awarded_by").references(() => accounts.id, { onDelete: "set null" }),
+		awardedAt: timestamp("awarded_at").defaultNow().notNull()
+	},
+	(t) => ({
+		commanderIdx: index("idx_commander_medal_commander").on(t.commanderId),
+		stateIdx: index("idx_commander_medal_state").on(t.stateId),
+		eventIdx: uniqueIndex("uq_commander_medal_event").on(t.commanderId, t.eventKey)
+	})
+);
+
+export const commanderMedalsRelations = relations(commanderMedals, ({ one }) => ({
+	commander: one(commanders, {
+		fields: [commanderMedals.commanderId],
+		references: [commanders.id]
+	}),
+	state: one(states, {
+		fields: [commanderMedals.stateId],
+		references: [states.id]
+	}),
+	war: one(wars, {
+		fields: [commanderMedals.warId],
+		references: [wars.id]
+	}),
+	battle: one(battles, {
+		fields: [commanderMedals.battleId],
+		references: [battles.id]
+	}),
+	awardedByUser: one(accounts, {
+		fields: [commanderMedals.awardedBy],
+		references: [accounts.id],
+		relationName: "commander_medal_awarder"
+	})
+}));
+
 /** A named group of ships that can be ordered to hold an area of the sea. */
 export const fleets = pgTable(
 	"fleets",
