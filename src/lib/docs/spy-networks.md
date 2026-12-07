@@ -10,8 +10,6 @@ category: "Updates & deep dives"
   import DocArt from "../component/docs/DocArt.svelte";
 </script>
 
-# Spy networks
-
 The `/ops/network` console is the hands-on layer under cyber operations and
 psyops. You plant an asset inside a target, then use it to probe sites, watch
 cameras, copy files and cover its tracks before the heat burns it.

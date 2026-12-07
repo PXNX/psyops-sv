@@ -11,8 +11,6 @@ category: "Conflict & forces"
 
 </script>
 
-# Conflict — armies, battles and wars
-
 Land, sea, air, space and cyber all interact. This guide covers the land and
 war layer; sea and air have their own tutorials.
 

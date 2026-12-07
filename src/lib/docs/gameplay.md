@@ -11,8 +11,6 @@ category: "Getting started"
   import Mermaid from "../component/Mermaid.svelte";
 </script>
 
-# Gameplay overview
-
 <DocPhoto src="/images/docs/five-domains.webp" alt="The five domains of warfare" label="Land, sea, air, space and cyber shape the same war." />
 
 Psyops is a game about inherited power. You start with money from a late relative

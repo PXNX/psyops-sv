@@ -11,8 +11,6 @@ category: "Politics & state"
 
 </script>
 
-# Politics — parties, elections and laws
-
 Politics decides who levies taxes, declares war and funds research. This guide
 takes you from ordinary member to cabinet.
 

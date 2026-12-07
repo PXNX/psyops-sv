@@ -11,8 +11,6 @@ category: "Everyday life & economy"
 
 </script>
 
-# Community — chat, posts and newspapers
-
 Politics and economics happen between people. This guide shows how to
 coordinate and spread news.
 

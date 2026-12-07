@@ -12,8 +12,6 @@ category: "Conflict & forces"
 
 </script>
 
-# Naval warfare — ships, ports and docks
-
 The **Navy** tab of [Forces](/training) (`/training?view=navy`) is the command centre for everything that
 happens on the water. The ocean is divided into a hexagonal grid. Each move
 takes hours and burns fuel; the fleet cron advances every leg every 15 minutes.

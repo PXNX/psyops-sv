@@ -10,8 +10,6 @@ category: "Updates & deep dives"
   import DocArt from "../component/docs/DocArt.svelte";
 </script>
 
-# Public office
-
 Parliament controls two powerful levers: how much its own members are paid, and
 whether elections happen at all. Both are ordinary proposal types, so they go
 through the same bill workflow as taxes and construction.

@@ -12,8 +12,6 @@ category: "Everyday life & economy"
 
 </script>
 
-# Economy — money, factories and market
-
 Money fuels almost every decision. This guide shows how to earn it, invest it
 in production and sell the output on the market.
 

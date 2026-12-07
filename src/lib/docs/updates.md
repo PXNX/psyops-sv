@@ -10,8 +10,6 @@ category: "Updates & deep dives"
   import DocArt from "../component/docs/DocArt.svelte";
 </script>
 
-# What's new — a field guide to the latest systems
-
 This guide pulls together the systems added and rebuilt across the game. Each
 section says **what changed**, **where to find it** and **which rules decide the
 numbers**. The exact values always live in the config modules named below.

@@ -10,8 +10,6 @@ category: "Updates & deep dives"
   import DocArt from "../component/docs/DocArt.svelte";
 </script>
 
-# The state desk
-
 A state's dossier used to put everything on one page. It now keeps the cover,
 government and key figures on the front page and links four detailed ledgers:
 **Residents**, **Civilians**, **Debt** and **Power rating**. Each one has its

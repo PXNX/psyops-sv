@@ -11,8 +11,6 @@ category: "Everyday life & economy"
 
 </script>
 
-# Society — regions, residence and supply
-
 Every number in a state represents people. This guide covers regions, residence,
 travel, population and satisfaction.
 

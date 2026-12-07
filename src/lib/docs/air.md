@@ -12,8 +12,6 @@ category: "Conflict & forces"
 
 </script>
 
-# Air power and missions
-
 Aircraft are trained under **Forces** (`/training`) and controlled in the navy
 console under **Air operations**. Every squadron has a role, burns fuel and
 gains experience.

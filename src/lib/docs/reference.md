@@ -9,8 +9,6 @@ category: "Reference"
   import Mermaid from "../component/Mermaid.svelte";
 </script>
 
-# Reference — where the rules live
-
 Every number quoted in these tutorials comes from a config file in
 `src/lib/config/`. The client and the server import the **same** modules, so a
 value shown in the UI is the value the resolver uses. When a guide and the game

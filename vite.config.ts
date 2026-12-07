@@ -12,7 +12,9 @@ export default defineConfig({
 	plugins: [
 		// mdsvex 1.x is a Vite plugin (not a preprocessor): it compiles .md into
 		// Svelte components and serves the ?metadata modules the docs nav uses.
-		mdsvex({ extensions: [".md", ".svx"] }),
+		// heading_ids gives every heading a stable GitHub-style id at build time,
+		// so docs anchors and the table of contents work without JavaScript.
+		mdsvex({ extensions: [".md", ".svx"], heading_ids: true }),
 		paraglideVitePlugin({
 			project: "./project.inlang",
 			outdir: "./src/lib/paraglide",

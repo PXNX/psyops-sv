@@ -11,8 +11,6 @@ category: "Conflict & forces"
 
 </script>
 
-# Map and airspace
-
 The [map](/map) has three modes in the top-left corner. Each shows a different
 view of the same world.
 

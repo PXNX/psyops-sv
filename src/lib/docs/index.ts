@@ -7,21 +7,33 @@ export interface DocMeta {
 	description?: string;
 	/** Sort order in the docs navigation. Lower comes first. */
 	order: number;
-	/** Navigation group; docs without one land in "Weitere Themen". */
+	/** Navigation group; docs without one land in "More topics". */
 	category?: string;
+	/** Second- and third-level heading text, used by docs search. */
+	headings: string[];
+}
+
+export interface DocStats {
+	/** Words in the guide body (frontmatter and script blocks excluded). */
+	words: number;
+	/** Estimated reading time in minutes. */
+	minutes: number;
+	/** Number of second-level sections. */
+	sections: number;
 }
 
 export interface LoadedDoc {
 	component: Component;
 	metadata: Record<string, unknown>;
 	meta: DocMeta;
+	stats: DocStats;
 }
 
-// Eagerly read only the frontmatter of every markdown doc so the navigation
-// and index page can be built without loading the full page components.
-// Reading the raw text keeps this independent of mdsvex's query-module API,
-// which has changed between versions (and made the docs nav empty at build,
-// leaving its prerenderable slug routes with no links to crawl).
+// Eagerly read the raw markdown of every doc so the navigation, index and
+// search can be built without loading the full page components. Reading the
+// raw text keeps this independent of mdsvex's query-module API, which has
+// changed between versions (and made the docs nav empty at build, leaving its
+// prerenderable slug routes with no links to crawl).
 const rawModules = import.meta.glob<string>("./*.md", { eager: true, query: "?raw", import: "default" });
 
 function parseFrontmatter(raw: string): Record<string, unknown> {
@@ -41,8 +53,9 @@ function parseFrontmatter(raw: string): Record<string, unknown> {
 	return meta;
 }
 
-const metaModules = Object.fromEntries(
-	Object.entries(rawModules).map(([path, raw]) => [path, parseFrontmatter(raw)])
+// Raw markdown by slug, for small build-time stats (reading time, sections).
+const rawTexts: Record<string, string> = Object.fromEntries(
+	Object.entries(rawModules).map(([path, raw]) => [slugFromPath(path), raw])
 );
 
 // Lazily import the actual components; only the requested doc is loaded.
@@ -55,7 +68,24 @@ function slugFromPath(path: string): string {
 	return path.replace(/^\.\//, "").replace(/\.md$/, "").replace(/\?.*$/, "");
 }
 
-function toMeta(path: string, raw: Record<string, unknown> | undefined): DocMeta {
+/** Strip the inline markdown that headings can carry, for search and lists. */
+function plainHeading(line: string): string {
+	return line
+		.replace(/`([^`]+)`/g, "$1")
+		.replace(/\*\*([^*]+)\*\*/g, "$1")
+		.replace(/\*([^*]+)\*/g, "$1")
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+		.replace(/<[^>]+>/g, "")
+		.replace(/&[a-z]+;/gi, " ")
+		.trim();
+}
+
+function headingsFromRaw(raw: string): string[] {
+	const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---/, "").replace(/<script[\s\S]*?<\/script>/gi, "");
+	return [...body.matchAll(/^#{2,3} (.+)$/gm)].map((match) => plainHeading(match[1]!)).filter(Boolean);
+}
+
+function toMeta(path: string, raw: Record<string, unknown> | undefined, markdown: string): DocMeta {
 	const m = raw ?? {};
 	const slug = slugFromPath(path);
 	return {
@@ -63,20 +93,21 @@ function toMeta(path: string, raw: Record<string, unknown> | undefined): DocMeta
 		title: typeof m.title === "string" ? m.title : slug,
 		description: typeof m.description === "string" ? m.description : undefined,
 		order: typeof m.order === "number" ? m.order : 999,
-		category: typeof m.category === "string" ? m.category : undefined
+		category: typeof m.category === "string" ? m.category : undefined,
+		headings: headingsFromRaw(markdown)
 	};
 }
 
 /** All docs, sorted by `order` then title. */
-export const docs: DocMeta[] = Object.entries(metaModules)
-	.map(([path, meta]) => toMeta(path, meta))
+export const docs: DocMeta[] = Object.entries(rawModules)
+	.map(([path, markdown]) => toMeta(path, parseFrontmatter(markdown), markdown))
 	.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 
 /** Docs grouped by category, in `order`, for the index and sidebar. */
 export function groupedDocs(all: DocMeta[] = docs): { category: string; items: DocMeta[] }[] {
 	const groups = new Map<string, DocMeta[]>();
 	for (const doc of all) {
-		const category = doc.category ?? "Weitere Themen";
+		const category = doc.category ?? "More topics";
 		const list = groups.get(category) ?? [];
 		list.push(doc);
 		groups.set(category, list);
@@ -86,6 +117,15 @@ export function groupedDocs(all: DocMeta[] = docs): { category: string; items: D
 
 export function getDocMeta(slug: string): DocMeta | undefined {
 	return docs.find((d) => d.slug === slug);
+}
+
+/** Reading stats for a guide, derived from its raw markdown at build time. */
+export function docStats(slug: string): DocStats {
+	const raw = rawTexts[slug] ?? "";
+	const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---/, "").replace(/<script[\s\S]*?<\/script>/gi, "");
+	const words = body.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+	const sections = body.match(/^## /gm)?.length ?? 0;
+	return { words, minutes: Math.max(1, Math.round(words / 220)), sections };
 }
 
 /** Load a single doc component by slug, or return `null` if it does not exist. */
@@ -98,6 +138,7 @@ export async function loadDoc(slug: string): Promise<LoadedDoc | null> {
 	return {
 		component: mod.default,
 		metadata: mod.metadata ?? {},
-		meta
+		meta,
+		stats: docStats(slug)
 	};
 }

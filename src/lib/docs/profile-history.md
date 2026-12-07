@@ -10,8 +10,6 @@ category: "Updates & deep dives"
   import DocArt from "../component/docs/DocArt.svelte";
 </script>
 
-# Profiles and history
-
 Two small but useful changes: the numbers on a personnel file now link to pages
 that explain them, and the world map can be replayed day by day.
 

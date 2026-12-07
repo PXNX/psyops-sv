@@ -16,6 +16,8 @@
 		/** Override the canonical path; defaults to the current path. */
 		path?: string;
 		robots?: string;
+		/** Public origin (e.g. "https://example.com") when it is known at build time. */
+		origin?: string;
 	}
 
 	let {
@@ -25,13 +27,25 @@
 		imageAlt = "PsyOps – a global political simulation",
 		type = "website",
 		path,
-		robots = "index, follow"
+		robots = "index, follow",
+		origin
 	}: Props = $props();
 
 	const SITE_NAME = "PsyOps";
 
-	const canonical = $derived(new URL(path ?? page.url.pathname, page.url.origin).href);
-	const absoluteImage = $derived(new URL(image, page.url.origin).href);
+	// Prerendered pages are rendered with a placeholder origin. Emit relative
+	// URLs in that case instead of baking the placeholder into the HTML; pass
+	// `origin` (or set it at the call site) once the public URL is known.
+	const base = $derived(origin ?? (page.url.host === "sveltekit-prerender" ? "" : page.url.origin));
+
+	function resolveUrl(value: string): string {
+		if (/^https?:\/\//i.test(value)) return value;
+		if (!base) return value.startsWith("/") ? value : `/${value}`;
+		return new URL(value, base).href;
+	}
+
+	const canonical = $derived(resolveUrl(path ?? page.url.pathname));
+	const absoluteImage = $derived(resolveUrl(image));
 </script>
 
 <svelte:head>

@@ -12,8 +12,6 @@ category: "Conflict & forces"
 
 </script>
 
-# Intelligence — recon, cyber and cover
-
 Whoever sees the enemy first wins. This guide links ground reconnaissance, sea
 intel, cyber operations and tradecraft.
 
