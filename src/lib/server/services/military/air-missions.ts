@@ -68,7 +68,8 @@ export async function launchAirMission(db: Database, input: LaunchAirMissionInpu
 	return db.transaction(async (tx) => {
 		const [unit] = await tx.select().from(militaryUnits).where(eq(militaryUnits.id, input.unitId));
 		if (!unit || unit.stateId !== leader.stateId) throw new AirMissionError("That squadron is not yours.");
-		if (unit.isTraining || unit.health <= 0) throw new AirMissionError("That squadron is not ready to fly.");
+		if (unit.isTraining || unit.isExercising || unit.health <= 0)
+			throw new AirMissionError("That squadron is not ready to fly.");
 		if (unit.ownerId !== input.userId && leader.role !== "president")
 			throw new AirMissionError("Only its commander or the president may task this squadron.");
 		const spec = aircraft(unit.unitType);
@@ -147,6 +148,8 @@ export async function rebaseSquadron(db: Database, userId: string, unitId: numbe
 		if (!spec) throw new AirMissionError("Only aircraft are stationed at airbases.");
 		if (unit.ownerId !== userId && leader.role !== "president")
 			throw new AirMissionError("Only its commander or the president may rebase this squadron.");
+		if (unit.isTraining || unit.isExercising)
+			throw new AirMissionError("The squadron is training or exercising; rebase it once it is back.");
 		if (unit.regionId === regionId) throw new AirMissionError("The squadron is already stationed there.");
 		const [active] = await tx
 			.select({ id: airMissions.id })
