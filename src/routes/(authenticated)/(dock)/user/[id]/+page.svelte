@@ -2,7 +2,7 @@
 <!-- A citizen's personnel file: photo, name and roles, key/value fields,
      then the companies and newspapers they hold. -->
 <script lang="ts">
-	import { tick } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -57,7 +57,7 @@
 	let showActionsSheet = $state(false);
 	let showGiftPremiumModal = $state(false);
 	let showEditProfileSheet = $state(false);
-	let giftPremiumPlanId = $state(data.premiumPlans?.[0]?.id ?? "monthly");
+	let giftPremiumPlanId = $state(untrack(() => data.premiumPlans?.[0]?.id ?? "monthly"));
 	let isGiftingPremium = $state(false);
 	let giftPremiumError = $state<string | null>(null);
 	let selectedMinistry = $state("");
@@ -970,8 +970,9 @@
 				{/if}
 
 				<div>
-					<label class="field-label">Select Ministry</label>
+					<label class="field-label" for="appoint-ministry">Select Ministry</label>
 					<select
+						id="appoint-ministry"
 						name="ministry"
 						class="field-control rounded-sm px-3 py-2.5 w-full"
 						bind:value={selectedMinistry}
@@ -1058,8 +1059,9 @@
 				{/if}
 
 				<div>
-					<label class="field-label">Select Role</label>
+					<label class="field-label" for="appoint-bloc-role">Select Role</label>
 					<select
+						id="appoint-bloc-role"
 						name="role"
 						class="field-control rounded-sm px-3 py-2.5 w-full"
 						bind:value={selectedBlocRole}
@@ -1149,8 +1151,9 @@
 				{/if}
 
 				<div>
-					<label class="field-label">Duration</label>
+					<label class="field-label" for="gift-premium-plan">Duration</label>
 					<select
+						id="gift-premium-plan"
 						name="planId"
 						class="field-control rounded-sm px-3 py-2.5 w-full"
 						bind:value={giftPremiumPlanId}

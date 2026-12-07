@@ -1,6 +1,7 @@
 <!-- The aviation console: task ready squadrons with air missions. Shared by
      the Aviation tab of the Forces page and the (redirected) fleet console. -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance, type SubmitFunction } from "$app/forms";
 	import {
 		AIRCRAFT,
@@ -47,7 +48,7 @@
 		divisions = []
 	}: Props = $props();
 
-	let airUnitId = $state<number | undefined>(airSupport.units.length ? airSupport.units[0]!.id : undefined);
+	let airUnitId = $state<number | undefined>(untrack(() => airSupport.units[0]?.id));
 	let airMissionKind = $state<(typeof AIR_MISSION_IDS)[number]>("strategic_bombing");
 	let airTargetRegion = $state<string | undefined>(undefined);
 	let rebaseTo = $state<string | undefined>(undefined);
@@ -56,10 +57,19 @@
 
 	// Wing deployment: one target at a time, sector or division.
 	let deployMode = $state<"sector" | "division">("sector");
-	const firstWing = airGroups[0];
-	let deployWing = $state<string | undefined>(firstWing ? String(firstWing.id) : undefined);
+	let deployWing = $state<string | undefined>(undefined);
 	let deploySector = $state<string | undefined>(undefined);
 	let deployDivision = $state<string | undefined>(undefined);
+	// The pickers follow the data: after a reload, drop selections that no
+	// longer exist and fall back to the first available option.
+	$effect(() => {
+		if (airSupport.units.some((u) => u.id === airUnitId)) return;
+		airUnitId = airSupport.units[0]?.id;
+	});
+	$effect(() => {
+		if (airGroups.some((g) => String(g.id) === deployWing)) return;
+		deployWing = airGroups[0] ? String(airGroups[0].id) : undefined;
+	});
 	const sectorItems = airspaceSectorIds().map((id) => ({
 		id,
 		name: id,
@@ -136,7 +146,7 @@
 			use:enhance={enhanceForm}
 			data-tutorial="air-ops"
 			class="mt-3 space-y-2"
-			onclick={() => window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "air-panel-open" }))}
+			onfocusin={() => window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "air-panel-open" }))}
 		>
 			<select
 				name="unitId"

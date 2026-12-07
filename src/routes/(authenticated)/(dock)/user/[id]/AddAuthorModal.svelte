@@ -66,8 +66,9 @@
 				</div>
 			{:else}
 				<div>
-					<label class="field-label">Select Newspaper</label>
+					<label class="field-label" for="add-author-newspaper">Select Newspaper</label>
 					<select
+						id="add-author-newspaper"
 						name="newspaperId"
 						class="field-control rounded-sm px-3 py-2.5 w-full"
 						bind:value={selectedNewspaper}
@@ -84,8 +85,9 @@
 				</div>
 
 				<div>
-					<label class="field-label">Rank</label>
+					<label class="field-label" for="add-author-rank">Rank</label>
 					<select
+						id="add-author-rank"
 						name="rank"
 						class="field-control rounded-sm px-3 py-2.5 w-full"
 						bind:value={selectedRank}

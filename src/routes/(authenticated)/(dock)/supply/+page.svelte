@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
 	import { formatMoney } from "#lib/utils/money.js";
 	import { ESCORT_PACKAGES, convoyCost, convoyBoost } from "#lib/config/index.js";
 
 	const { data, form } = $props();
-	let originRegionId = $state(data.regions[0]?.id ?? 0);
-	let targetRegionId = $state(data.regions[1]?.id ?? data.regions[0]?.id ?? 0);
+	let originRegionId = $state(untrack(() => data.regions[0]?.id ?? 0));
+	let targetRegionId = $state(untrack(() => data.regions[1]?.id ?? data.regions[0]?.id ?? 0));
 	let cargo = $state(100);
 	let escort = $state<'none' | 'armed' | 'heavy'>('none');
 	let nowMs = $state(Date.now());

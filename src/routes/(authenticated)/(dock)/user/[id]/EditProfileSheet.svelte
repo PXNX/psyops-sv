@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/user/[id]/EditProfileSheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
@@ -35,19 +36,22 @@
 		cooldownEndsAt: string | null;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(updateProfileSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(updateProfileSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
-	let previewUrl = $state<string | null>(currentLogo);
+	let previewUrl = $state<string | null>(untrack(() => currentLogo));
 	let dragActive = $state(false);
 	let fileInput: HTMLInputElement;
 	let showCropper = $state(false);
@@ -140,7 +144,7 @@
 		}
 	}
 
-	const canEdit = !isOnCooldown && canAfford;
+	const canEdit = $derived(!isOnCooldown && canAfford);
 
 	const dropzoneClass = $derived(
 		[
@@ -184,7 +188,14 @@
 					<h2 class="text-sm font-semibold text-fg">Profile Picture</h2>
 				</div>
 
-				<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+				<div
+					class="relative"
+					role="group"
+					aria-label="Profile picture upload"
+					ondrop={handleDrop}
+					ondragover={handleDragOver}
+					ondragleave={handleDragLeave}
+				>
 					<input
 						bind:this={fileInput}
 						type="file"
@@ -230,7 +241,7 @@
 										loading="lazy"
 										decoding="async"
 										src={previewUrl}
-										alt="Profile picture preview"
+										alt="Selected avatar"
 										class="size-28 object-cover rounded-full"
 									/>
 								</div>

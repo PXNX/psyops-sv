@@ -32,8 +32,8 @@
 		class: className = ""
 	}: Props = $props();
 
-	const avatarSize = { xs: "size-5", sm: "size-8", md: "size-11" }[size];
-	const nameSize = { xs: "text-sm", sm: "text-sm", md: "text-base" }[size];
+	const avatarSize = $derived({ xs: "size-5", sm: "size-8", md: "size-11" }[size]);
+	const nameSize = $derived({ xs: "text-sm", sm: "text-sm", md: "text-base" }[size]);
 	const label = $derived(name?.trim() || "Unknown");
 </script>
 

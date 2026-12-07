@@ -50,7 +50,7 @@
 	let search: HTMLInputElement | undefined = $state();
 	let list: HTMLUListElement | undefined = $state();
 
-	const listId = `${id ?? "search-select"}-list`;
+	const listId = $derived(`${id ?? "search-select"}-list`);
 	const selected = $derived(items.find((i) => String(i.id) === value) ?? null);
 	const filtered = $derived.by(() => {
 		const q = query.trim().toLocaleLowerCase();

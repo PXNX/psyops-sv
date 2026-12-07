@@ -45,6 +45,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(forces): the ships list opens the hull you click, not the first one sharing its port, and marks the selected ship
 - fix(map): the strategic view loads MapLibre's worker from a real asset, so regions render instead of a blank screen
 - fix(ui): the war header and the file-upload drop zone no longer nest invalid elements, removing their hydration mismatches
+- fix(ui): reactive pickers and selections - air squadron and wing choices, supply routes, the premium gift plan, search-select ids and user link sizes now follow reloaded data
+- fix(ui): form labels tied to their controls on the user, author and premium forms, and the image cropper's overlay canvas is a proper element
 
 ## [2026-12-06] - Supply polish, campaign outlook and battle reports
 

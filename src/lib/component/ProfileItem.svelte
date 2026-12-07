@@ -48,6 +48,7 @@
 	{href}
 	{onclick}
 	type={tag === "button" ? "button" : undefined}
+	role={interactive ? (href ? "link" : "button") : undefined}
 	class="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors {interactive
 		? 'hover:bg-surface-5'
 		: ''}"

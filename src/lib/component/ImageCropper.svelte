@@ -290,7 +290,7 @@
 				style="display: block; width: 100%; height: 100%;"
 				onmousedown={handleStart}
 				ontouchstart={handleStart}
-			/>
+			></canvas>
 		</div>
 
 		<div class="modal-action">
