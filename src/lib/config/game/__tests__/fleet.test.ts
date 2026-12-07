@@ -181,6 +181,8 @@ describe("ship crew veterancy", () => {
 		expect(shipXpAward("damage_dealt", 10_000)).toBe(SHIP_VETERANCY.maxDamageDealt);
 		expect(shipXpAward("damage_taken", 0)).toBe(0);
 		expect(shipXpAward("mission_success")).toBeGreaterThan(shipXpAward("mission_failure"));
+		expect(shipXpAward("minesweeping")).toBe(SHIP_VETERANCY.minesweeping);
+		expect(shipXpAward("minesweeping")).toBeGreaterThan(shipXpAward("minelaying"));
 		expect(gainShipExperience(SHIP_XP_CAP - 1, 100)).toBe(SHIP_XP_CAP);
 		expect(gainShipExperience(10, -5)).toBe(10);
 		expect(gainShipExperience(10, 5)).toBe(15);

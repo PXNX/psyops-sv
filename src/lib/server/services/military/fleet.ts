@@ -30,6 +30,7 @@ import {
 } from "../../schema";
 import {
 	MINEFIELD,
+	MINESWEEPING,
 	SHIP_CLASSES,
 	AIRCRAFT,
 	AIRCRAFT_IDS,
@@ -762,6 +763,78 @@ export async function layMines(db: Database, userId: string, shipId: number) {
 		);
 		await awardShipExperience(tx, { shipId: ship.id, event: "minelaying" });
 		return mine;
+	});
+}
+
+/**
+ * Clear an enemy minefield at the ship's hex. Corvettes sweep; the field
+ * costs fuel and may detonate, and a clean sweep earns crew experience.
+ */
+export async function sweepMines(db: Database, userId: string, shipId: number, rng: () => number = Math.random) {
+	const authority = await fleetAuthority(db, userId);
+	return db.transaction(async (tx) => {
+		const [ship] = await tx.select().from(fleetShips).where(eq(fleetShips.id, shipId));
+		if (!ship || ship.stateId !== authority.stateId) throw new FleetError("That is not one of your ships.");
+		const def = shipClass(ship.shipClass);
+		if (!def?.minesweeper) throw new FleetError("Only corvettes carry minesweeping gear.");
+		if (ship.status === "sunk" || ship.status === "moving" || ship.status === "repairing")
+			throw new FleetError("The ship must be idle to sweep mines.");
+		if (ship.health < MINESWEEPING.minHealth) throw new FleetError("The ship is too damaged to sweep mines.");
+		if (ship.fuel < MINESWEEPING.fuelCost) throw new FleetError("Not enough fuel to sweep mines.");
+
+		const side = await sideOf(tx, authority.stateId);
+		const fields = await tx
+			.select()
+			.from(navalMines)
+			.where(and(eq(navalMines.q, ship.q), eq(navalMines.r, ship.r)));
+		const hostile = fields.filter((field) => !side.stateIds.includes(field.stateId));
+		hostile.sort((a, b) => b.strength - a.strength);
+		const field = hostile[0];
+		if (!field) throw new FleetError("No enemy minefield at this hex.");
+
+		const now = new Date();
+		const detonated = rng() < MINESWEEPING.detonationChance;
+		const [minHit, maxHit] = MINESWEEPING.detonationDamage;
+		const mineHit = detonated ? minHit + Math.floor(rng() * (maxHit - minHit + 1)) : 0;
+		const health = Math.max(0, ship.health - mineHit);
+		const sunk = health <= 0;
+
+		await tx
+			.update(fleetShips)
+			.set({
+				fuel: Math.max(0, ship.fuel - MINESWEEPING.fuelCost),
+				health,
+				status: sunk ? "sunk" : ship.status,
+				orderPath: sunk ? [] : ship.orderPath,
+				legArrivesAt: sunk ? null : ship.legArrivesAt,
+				updatedAt: now
+			})
+			.where(eq(fleetShips.id, ship.id));
+
+		const remaining = Math.max(0, field.strength - MINESWEEPING.strengthPerSweep);
+		if (remaining === 0) await tx.delete(navalMines).where(eq(navalMines.id, field.id));
+		else await tx.update(navalMines).set({ strength: remaining }).where(eq(navalMines.id, field.id));
+
+		await log(
+			tx,
+			authority.stateId,
+			"mineswept",
+			{ q: ship.q, r: ship.r },
+			sunk
+				? `${ship.name} struck a mine while sweeping ${ship.q},${ship.r} and was lost.`
+				: `${ship.name} cleared mine strength at ${ship.q},${ship.r}${mineHit ? ` and took ${mineHit} damage` : ""}.`
+		);
+		await awardShipExperience(tx, [
+			{ shipId: ship.id, event: "minesweeping" },
+			...(mineHit ? [{ shipId: ship.id, event: "damage_taken" as const, magnitude: mineHit }] : [])
+		]);
+		return {
+			cleared: field.strength - remaining,
+			remaining,
+			mineHit,
+			sunk,
+			shipName: ship.name
+		};
 	});
 }
 

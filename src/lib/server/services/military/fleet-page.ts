@@ -30,6 +30,7 @@ import {
 	repairShip,
 	setFleetDoctrine,
 	stopShip,
+	sweepMines,
 	toggleFleetSector,
 	transportCargo,
 	transferFuel,
@@ -342,6 +343,20 @@ export const fleetActions: import("@sveltejs/kit").Actions = {
 				String(f.get("doctrine") ?? "")
 			);
 			return { success: true, message: `${doctrine.label} doctrine adopted.` };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	sweepMines: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const result = await sweepMines(db, locals.account!.id, Number(f.get("shipId")));
+			return {
+				success: true,
+				message: result.sunk
+					? `${result.shipName} struck a mine and was lost.`
+					: `${result.shipName} cleared mine strength${result.mineHit ? ` and took ${result.mineHit} damage` : ""}${result.remaining ? ` · ${result.remaining} left` : " · field cleared"}.`
+			};
 		} catch (err) {
 			return fail(400, { error: message(err) });
 		}

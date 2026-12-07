@@ -30,6 +30,7 @@
 		FLEET_WEAPONS,
 		FLEET_DOCTRINES,
 		FLEET_DOCTRINE_IDS,
+		MINESWEEPING,
 		fleetDoctrine,
 		aggregateShipRank,
 		shipRankMix,
@@ -442,6 +443,14 @@
 							{minesAt(selectedHex).length} minefield(s) · strength {minesAt(selectedHex)
 								.map((m) => m.strength)
 								.join(", ")}
+							{#if minesAt(selectedHex).some((m) => m.stateId === data.myStateId)}
+								<span class="text-fg-muted">
+									· {minesAt(selectedHex).filter((m) => m.stateId === data.myStateId).length} yours
+								</span>
+							{/if}
+							{#if minesAt(selectedHex).some((m) => m.stateId !== data.myStateId)}
+								<span class="text-warning">· enemy</span>
+							{/if}
 						</div>
 					{/if}
 				</section>
@@ -627,6 +636,12 @@
 										<Button type="submit" size="sm" variant="ghost">Lay mines</Button>
 									</form>
 								{/if}
+								{#if shipDef?.minesweeper && selectedShip.status === "idle" && minesAt(selectedShip).some((m) => m.stateId !== data.myStateId)}
+									<form method="POST" action="?/sweepMines" use:enhance={enhanceForm}>
+										<input type="hidden" name="shipId" value={selectedShip.id} />
+										<Button type="submit" size="sm" variant="ghost">Sweep mines</Button>
+									</form>
+								{/if}
 							</div>
 							{#if moveOutOfRange && shipDef}
 								<p class="mt-2 text-[11px] text-error" role="status">
@@ -646,6 +661,14 @@
 								{/if}
 								{#if shipDef?.minelayer && selectedShip.status === "idle"}
 									<ResourceRequirements title="Lay mines" compact costs={mineCosts} available={{}} />
+								{/if}
+								{#if shipDef?.minesweeper && selectedShip.status === "idle"}
+									<ResourceRequirements
+										title="Sweep mines"
+										compact
+										costs={{ fuel: MINESWEEPING.fuelCost }}
+										available={{}}
+									/>
 								{/if}
 							</div>
 							{#if shipDef?.cargo.kind && selectedPort && selectedPort.stateId === data.myStateId}

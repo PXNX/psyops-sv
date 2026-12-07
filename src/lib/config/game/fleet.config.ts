@@ -416,6 +416,8 @@ export interface ShipClassDef {
 	fuelTransfer: boolean;
 	/** Can lay mines (frigates and submarines). */
 	minelayer: boolean;
+	/** Can clear enemy minefields (corvettes). */
+	minesweeper?: boolean;
 	weapons: WeaponId[];
 	build: { money: number; steel: number; hours: number };
 	/** Treasury upkeep per day while afloat. */
@@ -534,6 +536,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
 		spotting: 1,
 		fuelTransfer: false,
 		minelayer: false,
+		minesweeper: true,
 		weapons: ["light_guns"],
 		build: { money: 320_000, steel: 320, hours: 8 },
 		upkeep: 900
@@ -1320,6 +1323,20 @@ export const MINEFIELD = {
 	SUPPORT_REPAIR: 2
 } as const;
 
+/** Clearing enemy minefields: corvettes sweep, the sea bites back. */
+export const MINESWEEPING = {
+	/** Mine strength removed from one enemy field per sweep. */
+	strengthPerSweep: 60,
+	/** Fuel spent by the sweeping hull. */
+	fuelCost: 8,
+	/** Chance the field detonates while being swept. */
+	detonationChance: 0.25,
+	/** Damage range when it does. */
+	detonationDamage: [12, 40] as const,
+	/** Hull health needed to attempt a sweep. */
+	minHealth: 40
+} as const;
+
 // ── Crew veterancy ──────────────────────────────────────────────────────────
 // A hull is only as good as the crew that sails it. Ships earn experience from
 // combat (dealing and taking damage, kills), from missions that bring them home
@@ -1417,6 +1434,8 @@ export const SHIP_VETERANCY = {
 	missionFailure: 8,
 	/** Laying a minefield. */
 	minelaying: 12,
+	/** Clearing an enemy minefield. */
+	minesweeping: 18,
 	/** One hour on blockade station. */
 	blockadeDuty: 4
 } as const;
@@ -1429,6 +1448,7 @@ export type ShipXpEvent =
 	| "mission_success"
 	| "mission_failure"
 	| "minelaying"
+	| "minesweeping"
 	| "blockade_duty";
 
 /**
@@ -1452,6 +1472,8 @@ export function shipXpAward(event: ShipXpEvent, magnitude = 0): number {
 			return SHIP_VETERANCY.missionFailure;
 		case "minelaying":
 			return SHIP_VETERANCY.minelaying;
+		case "minesweeping":
+			return SHIP_VETERANCY.minesweeping;
 		case "blockade_duty":
 			return SHIP_VETERANCY.blockadeDuty;
 	}

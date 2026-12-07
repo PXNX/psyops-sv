@@ -37,6 +37,7 @@ import {
 	refuelShip,
 	repairShip,
 	setFleetDoctrine,
+	sweepMines,
 	toggleFleetSector,
 	transportCargo,
 	upgradePort
@@ -46,6 +47,7 @@ import { navalLanding } from "../services/military/amphibious";
 import {
 	BEACH_OPS,
 	FLEET_DOCTRINES,
+	MINESWEEPING,
 	GNSS,
 	SHIP_RANKS,
 	SHIP_VETERANCY,
@@ -449,6 +451,61 @@ describe("fleet service", () => {
 		await processFleetTick(handle.db, NOW);
 		fresh = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, miner.id)))[0]!;
 		expect(fresh.experience).toBe(SHIP_VETERANCY.minelaying + SHIP_VETERANCY.blockadeDuty);
+	});
+
+	it("sweeps an enemy minefield, spending fuel and earning experience", async () => {
+		const sweeper = await ship(freedonia, "corvette", 3, 3, { fuel: 50 });
+		await handle.db.insert(navalMines).values({
+			stateId: sylvania,
+			q: 3,
+			r: 3,
+			strength: 100,
+			expiresAt: new Date(NOW.getTime() + 3_600_000)
+		});
+		const result = await sweepMines(handle.db, alice, sweeper.id, () => 0.99); // no detonation
+		expect(result.cleared).toBe(MINESWEEPING.strengthPerSweep);
+		expect(result.remaining).toBe(100 - MINESWEEPING.strengthPerSweep);
+		expect(result.mineHit).toBe(0);
+		expect(result.sunk).toBe(false);
+		const [fresh] = await handle.db.select().from(fleetShips).where(eq(fleetShips.id, sweeper.id));
+		expect(fresh!.fuel).toBe(50 - MINESWEEPING.fuelCost);
+		expect(fresh!.experience).toBe(SHIP_VETERANCY.minesweeping);
+		const [field] = await handle.db.select().from(navalMines);
+		expect(field!.strength).toBe(100 - MINESWEEPING.strengthPerSweep);
+	});
+
+	it("takes damage when a minefield detonates during the sweep", async () => {
+		const sweeper = await ship(freedonia, "corvette", 3, 3, { fuel: 50, health: 90 });
+		await handle.db.insert(navalMines).values({
+			stateId: sylvania,
+			q: 3,
+			r: 3,
+			strength: 40,
+			expiresAt: new Date(NOW.getTime() + 3_600_000)
+		});
+		const result = await sweepMines(handle.db, alice, sweeper.id, () => 0); // detonates, minimum damage
+		const hit = MINESWEEPING.detonationDamage[0];
+		expect(result.mineHit).toBe(hit);
+		expect(result.remaining).toBe(0);
+		expect(await handle.db.select().from(navalMines)).toHaveLength(0); // spent field removed
+		const [fresh] = await handle.db.select().from(fleetShips).where(eq(fleetShips.id, sweeper.id));
+		expect(fresh!.health).toBe(90 - hit);
+		expect(fresh!.experience).toBe(SHIP_VETERANCY.minesweeping + shipXpAward("damage_taken", hit));
+	});
+
+	it("refuses non-sweepers, friendly mines and empty water", async () => {
+		const frigate = await ship(freedonia, "frigate", 3, 3);
+		await expect(sweepMines(handle.db, alice, frigate.id)).rejects.toBeInstanceOf(FleetError);
+		const corvette = await ship(freedonia, "corvette", 4, 4);
+		await expect(sweepMines(handle.db, alice, corvette.id)).rejects.toBeInstanceOf(FleetError);
+		await handle.db.insert(navalMines).values({
+			stateId: freedonia,
+			q: 4,
+			r: 4,
+			strength: 100,
+			expiresAt: new Date(NOW.getTime() + 3_600_000)
+		});
+		await expect(sweepMines(handle.db, alice, corvette.id)).rejects.toBeInstanceOf(FleetError);
 	});
 
 	it("lets veteran crews repair faster at the dock", async () => {
