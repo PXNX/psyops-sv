@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Seo from "#lib/component/Seo.svelte";
+	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
@@ -19,7 +20,9 @@
 <PageContainer maxWidth="3xl" class="py-12">
 	<div class="animate-soft-in">
 		<h1 class="font-serif text-3xl text-heading">Changelog</h1>
-		<p class="mt-1 text-sm text-fg-muted">New features and fixes, one entry per day.</p>
+		<p class="mt-1 text-sm text-fg-muted">
+			New features and fixes, one entry per day. Folded entries show just the date.
+		</p>
 
 		{#if releases.length === 0}
 			<p class="mt-8 text-sm text-fg-muted">No changelog available.</p>
@@ -27,13 +30,22 @@
 			<!-- A timeline rail: each day is a dot, newest at the top. -->
 			<div class="relative mt-10 before:absolute before:inset-y-2 before:left-[5px] before:w-px before:bg-line/25">
 				{#each releases as release, i (release.version)}
-					<section class="animate-rise-in relative pb-10 pl-7 last:pb-0" style="--rise-delay: {Math.min(i, 10) * 40}ms">
+					<details
+						open={i === 0}
+						class="group animate-rise-in relative pb-6 pl-7 last:pb-0"
+						style="--rise-delay: {Math.min(i, 10) * 40}ms"
+					>
 						<span
 							class="absolute left-0 top-1.5 size-[11px] rounded-full border-2 border-surface-1 {i === 0
 								? 'bg-primary shadow-[0_0_8px_var(--color-primary)]'
 								: 'bg-line'}"
 						></span>
-						<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line/20 pb-2">
+						<summary
+							class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line/20 pb-2 [&::-webkit-details-marker]:hidden"
+						>
+							<FluentChevronRight20Filled
+								class="size-3.5 shrink-0 self-center text-fg-muted transition-transform duration-200 group-open:rotate-90"
+							/>
 							<h2 class="font-serif text-xl text-heading">{release.version}</h2>
 							<span
 								class="rounded-full border border-line/20 px-2 py-0.5 text-[10px] uppercase tracking-wider text-fg-muted"
@@ -41,7 +53,7 @@
 								{countChanges(release)} change{countChanges(release) === 1 ? "" : "s"}
 							</span>
 							{#if i === 0}<span class="ml-auto text-xs text-primary-fg">latest</span>{/if}
-						</div>
+						</summary>
 
 						<div class="mt-4 space-y-5">
 							{#each release.groups as group (group.title)}
@@ -67,7 +79,7 @@
 								</div>
 							{/each}
 						</div>
-					</section>
+					</details>
 				{/each}
 			</div>
 		{/if}
