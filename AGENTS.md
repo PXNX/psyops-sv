@@ -1,8 +1,20 @@
 # Workflow
 
 - Whenever `src/lib/server/schema.ts` changes, apply it to the database with `bun --smol x drizzle-kit push` (non-interactive; only prompts/blocks on destructive/data-loss changes, which need manual review).
-- When a task is finished, commit the changes with `git commit`. Do **not** run `git push` on your own — publishing is handled manually outside this repo, and a push to `main` deploys the web app on Vercel. Push only when the user explicitly asks for it in the conversation.
+- Commit your own changes yourself, feature by feature: as soon as one self-contained piece of work is done (a new module, a route, a wired-up UI, a test), commit it before starting the next. Do not collect a whole task into one big commit at the end, and do not leave finished work uncommitted.
+- Each commit should build on its own and have a message that says what that feature does, prefixed `feat(<mode>)`, `fix(<mode>)`, `chore(<mode>)`, `docs(<mode>)` or `refactor(<mode>)`.
+- Commit directly onto `main`. Do not create feature branches or pull requests unless asked.
+- Do **not** run `git push` on your own — publishing is handled manually outside this repo, and a push to `main` deploys the web app on Vercel. Push only when the user explicitly asks for it in the conversation.
 - Never ask a user to type a state or region ID into a free-text/number field. Always pick these from a searchable dropdown (`SearchSelect`) whose options show the name followed by `(#id)`, e.g. `Lower Austria (#4)`. This applies to new forms and when replacing existing numeric ID inputs.
+
+## Concurrent sessions
+
+Other agent sessions may be working in this same checkout at the same time and may edit the same files you are editing.
+
+- Only commit your own changes. Stage files (or hunks) explicitly, e.g. `git add <file>` or `git add -p`, never `git add -A` / `git add .` / `git commit -a`.
+- Before committing, review `git diff --staged` and make sure every staged line is yours. If a file contains both your edits and someone else's, stage only your hunks.
+- Do not revert, reformat, stash, or "clean up" changes you did not make (no `git stash`, `git checkout -- <file>`, `git restore`, or `git reset --hard` on files touched by others).
+- If an unexpected change blocks your work (e.g. breaks the build), mention it to the user instead of fixing or discarding it yourself.
 
 # Tooling & memory
 
