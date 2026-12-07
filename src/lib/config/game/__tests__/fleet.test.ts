@@ -3,8 +3,11 @@ import { describe, expect, it } from "@rstest/core";
 import {
 	HEX_BOUNDS,
 	SEA_ZONES,
+	classifyCoastRings,
+	coastRingsFromPath,
 	forceHullStrength,
 	hullStrength,
+	inInlandWater,
 	portBlockadedByMines,
 	seaZoneCentre,
 	seaZoneHexes,
@@ -12,6 +15,7 @@ import {
 	seaZoneName,
 	seaZoneOf
 } from "../fleet.config";
+import { isCoastal } from "../naval.config";
 import { AIRCRAFT } from "../aircraft.config";
 import { airCombatStrength } from "../range.config";
 
@@ -75,6 +79,84 @@ describe("port blockade", () => {
 	});
 	it("ignores mines further away", () => {
 		expect(portBlockadedByMines(port, [{ q: 13, r: 10, stateId: 2 }], [1])).toBe(false);
+	});
+});
+
+describe("coast rings", () => {
+	// A mainland outline with a lake hole inside it, an island in that lake,
+	// and a separate island off the coast.
+	const mainland = [
+		{ x: 0, y: 0 },
+		{ x: 20, y: 0 },
+		{ x: 20, y: 20 },
+		{ x: 0, y: 20 }
+	];
+	const lake = [
+		{ x: 6, y: 6 },
+		{ x: 12, y: 6 },
+		{ x: 12, y: 12 },
+		{ x: 6, y: 12 }
+	];
+	const lakeIsland = [
+		{ x: 8, y: 8 },
+		{ x: 10, y: 8 },
+		{ x: 10, y: 10 },
+		{ x: 8, y: 10 }
+	];
+	const seaIsland = [
+		{ x: 30, y: 0 },
+		{ x: 32, y: 0 },
+		{ x: 32, y: 2 },
+		{ x: 30, y: 2 }
+	];
+
+	it("treats a ring contained in the outline as inland water, not coast", () => {
+		const { sea, inland } = classifyCoastRings([mainland, lake]);
+		expect(sea).toEqual([mainland]);
+		expect(inland).toEqual([lake]);
+	});
+
+	it("keeps separate outlines and sea islands as coast", () => {
+		const { sea, inland } = classifyCoastRings([mainland, lake, seaIsland]);
+		expect(sea).toContainEqual(mainland);
+		expect(sea).toContainEqual(seaIsland);
+		expect(inland).toEqual([lake]);
+	});
+
+	it("does not count an island in a lake as sea coast", () => {
+		const { sea, inland } = classifyCoastRings([mainland, lake, lakeIsland]);
+		expect(sea).toEqual([mainland]);
+		expect(inland).toEqual([lake]);
+	});
+
+	it("recognises lake water by point", () => {
+		const { inland } = classifyCoastRings([mainland, lake]);
+		expect(inInlandWater({ x: 9, y: 9 }, inland)).toBe(true);
+		expect(inInlandWater({ x: 18, y: 18 }, inland)).toBe(false);
+	});
+
+	it("parses a region path: a lake subpath is not coast", () => {
+		const { sea, inland } = coastRingsFromPath("M0 0L20 0L20 20L0 20ZM6 6L12 6L12 12L6 12Z");
+		expect(sea.length).toBe(1);
+		expect(inland.length).toBe(1);
+		expect(inInlandWater({ x: 9, y: 9 }, inland)).toBe(true);
+	});
+
+	it("leaves a plain coast with no inland water", () => {
+		const { rings, sea, inland } = coastRingsFromPath("M0 0L20 0L20 20L0 20Z");
+		expect(rings).toBe(1);
+		expect(sea.length).toBe(1);
+		expect(inland).toEqual([]);
+	});
+});
+
+describe("coastal regions", () => {
+	it("does not count a lake shore as coastal", () => {
+		expect(isCoastal({ id: 1, terrain: "lake" })).toBe(false);
+		expect(isCoastal({ id: 1, terrain: "lakes" })).toBe(false);
+	});
+	it("counts a sea coast as coastal", () => {
+		expect(isCoastal({ id: 1, terrain: "shore" })).toBe(true);
 	});
 });
 

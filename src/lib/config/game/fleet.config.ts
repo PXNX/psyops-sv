@@ -12,6 +12,7 @@
 // reaches three hexes, a blockade is a ring of mines around a port.
 
 import { latLonToMap, mapToLatLon } from "../../utils/military.js";
+import { parsePath, pointInRing, ringNesting, type Pt } from "../../utils/svg-path.js";
 
 // ── Hex grid ────────────────────────────────────────────────────────────────
 
@@ -774,6 +775,49 @@ export function portHexForRegion(region: GeoRegion, allRegions: GeoRegion[], tak
 		(a, b) => hexDistance(a, centre) - hexDistance(b, centre) || a.q - b.q || a.r - b.r
 	);
 	return candidates.find((h) => !taken.has(hexKey(h))) ?? null;
+}
+
+// ── Coastline rings ────────────────────────────────────────────────────────
+// A region's map outline is a set of rings: its land plus every ring nested in
+// it. A nested ring is a hole in the land - inland water such as a lake or an
+// inland sea - and a ring nested in that is an island, and so on. Only the
+// outermost rings face open water, so only they are coast: inland water must
+// never grow an EEZ, a port or a coastal flag.
+
+/** A point in world-map SVG units. */
+export type MapPoint = Pt;
+
+export interface CoastRings {
+	/** How many valid rings the outline had. */
+	rings: number;
+	/** Outermost rings: coast that faces the open sea (and its islands). */
+	sea: MapPoint[][];
+	/** Odd-depth rings: inland water (lakes, inland seas), never a coast. */
+	inland: MapPoint[][];
+}
+
+/**
+ * Split a region path's rings by nesting. A ring contained in another ring of
+ * the same path is a hole in the land: odd depth is water, even depth is land
+ * inside that water (an island in a lake).
+ */
+export function classifyCoastRings(rings: MapPoint[][]): CoastRings {
+	const { depth } = ringNesting(rings);
+	return {
+		rings: rings.length,
+		sea: rings.filter((_, i) => depth[i] === 0),
+		inland: rings.filter((_, i) => depth[i]! % 2 === 1)
+	};
+}
+
+/** Parse one region outline and split it into sea coast and inland water. */
+export function coastRingsFromPath(d: string): CoastRings {
+	return classifyCoastRings(parsePath(d).filter((ring) => ring.length >= 3));
+}
+
+/** Whether a map point falls in one of the inland water rings. */
+export function inInlandWater(p: MapPoint, rings: MapPoint[][]): boolean {
+	return rings.some((ring) => pointInRing(p, ring));
 }
 
 // ── Airspace (Luftraum) ─────────────────────────────────────────────────────

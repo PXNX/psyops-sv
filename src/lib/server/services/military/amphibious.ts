@@ -11,7 +11,7 @@ import {
 	regionEffects,
 	states
 } from "../../schema";
-import { AIRCRAFT_IDS, BEACH_OPS } from "#lib/config/index.js";
+import { AIRCRAFT_IDS, BEACH_OPS, isCoastal } from "#lib/config/index.js";
 import { enemiesOf, sideOf } from "./recon";
 import { navalAuthority } from "./naval";
 import { fleetAuthority } from "./fleet";
@@ -30,7 +30,7 @@ async function log(db: Db, stateId: number, kind: string, message: string) {
 export async function beachOdds(db: Db, regionId: number) {
 	const [region] = await db.select().from(regions).where(eq(regions.id, regionId));
 	if (!region) throw new AmphibiousError("That region does not exist.");
-	const coastal = region.terrain === "shore";
+	const coastal = isCoastal(region);
 	const side = await sideOf(db, region.stateId ?? 0);
 	const enemies = await enemiesOf(db, side);
 	// Nearby shipping is the sea balance; ready aircraft based in the region

@@ -117,9 +117,22 @@ export const SEA_CONTROL_POINTS: Record<string, number> = {
 	landing_ship: 1
 };
 
-/** A region is coastal when its terrain is shore (derived deterministically). */
+/**
+ * Terrains that are water but not sea: a lake shore is not a coast. Regions on
+ * an inland lake must never be treated as maritime, even when their label
+ * mentions a shore.
+ */
+export const INLAND_WATER_TERRAINS = ["lake", "lakes"] as const;
+
+export function isInlandWaterTerrain(terrain: string | null | undefined): boolean {
+	return terrain != null && (INLAND_WATER_TERRAINS as readonly string[]).includes(terrain);
+}
+
+/** A region is coastal when its terrain is a sea shore (derived deterministically). */
 export function isCoastal(region: { id: number; terrain?: string | null; infrastructure?: number | null }): boolean {
-	return regionTerrain(region) === "shore";
+	const terrain = regionTerrain(region);
+	if (isInlandWaterTerrain(terrain)) return false;
+	return terrain === "shore";
 }
 
 /** Sea control a fleet of hulls provides. */

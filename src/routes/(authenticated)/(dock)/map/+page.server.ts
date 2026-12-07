@@ -43,7 +43,15 @@ import {
 	sensorCooldownEndsAt,
 	viewerSide
 } from "#lib/server/services/military/recon.js";
-import { AIRCRAFT_IDS, SENSORS, SENSOR_IDS, UNIT_CATEGORIES, regionCover, type SensorId } from "#lib/config/index.js";
+import {
+	AIRCRAFT_IDS,
+	SENSORS,
+	SENSOR_IDS,
+	UNIT_CATEGORIES,
+	isCoastal,
+	regionCover,
+	type SensorId
+} from "#lib/config/index.js";
 import { listSnapshots } from "#lib/server/services/world-snapshots.js";
 
 type FriendlyForce = { total: number; mine: number; ally: boolean; byType: Record<string, number> };
@@ -692,7 +700,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					longitude: Number(r.longitude)
 				})),
 				coastalRegions: allRegions
-					.filter((r) => r.terrain === "shore" && r.stateId)
+					.filter((r) => isCoastal(r) && r.stateId)
 					.map((r) => ({
 						id: r.id,
 						stateId: r.stateId!,

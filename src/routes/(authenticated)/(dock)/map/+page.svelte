@@ -36,6 +36,7 @@
 		SHIP_CLASSES,
 		airCombatStrength,
 		airspaceSectorOf,
+		coastRingsFromPath,
 		eezHexes,
 		forceHullStrength,
 		hexFromLatLon,
@@ -43,6 +44,7 @@
 		hexDistance,
 		hexesInRange,
 		hexToMap,
+		inInlandWater,
 		mapHexSize,
 		mapToHex,
 		hexPolygonMap,
@@ -61,7 +63,8 @@
 		regionConditions,
 		weatherAt,
 		seaConditionAt,
-		SEA_CONDITION_LABEL
+		SEA_CONDITION_LABEL,
+		type MapPoint
 	} from "#lib/config/index.js";
 	import IconSearch from "~icons/fluent/search-20-regular";
 	import IconZoomIn from "~icons/fluent/zoom-in-20-regular";
@@ -213,8 +216,10 @@
 	});
 	/** Hexes whose centre falls inside a land path — filled in once the SVG mounts. */
 	let landHexKeys = $state<Set<string>>(new Set());
-	/** Hexes with at least one water sample: coastal hexes count too. */
+	/** Hexes with at least one open-sea sample: coastal hexes count too. */
 	let waterHexKeys = $state<Set<string>>(new Set());
+	/** Coastal regions whose outline has no ring facing the open sea. */
+	let lakeOnlyRegionIds = $state<Set<number>>(new Set());
 	/** Outline samples of each coastal region, in world-map units. */
 	let coastlines = $state<
 		{ regionId: number; stateId: number; color: string; d: string; points: { x: number; y: number }[] }[]
@@ -251,12 +256,15 @@
 	const sa = $derived(data.sa);
 	const sideStates = $derived(new Set(sa?.side?.stateIds ?? []));
 	const enemyStates = $derived(new Set(sa?.enemyStateIds ?? []));
-	const coastalIds = $derived(new Set(data.sea.coastalRegions.map((r) => r.id)));
+	/** Coastal regions, minus the ones whose only water is an inland lake. */
+	const coastalIds = $derived(
+		new Set(data.sea.coastalRegions.filter((r) => !lakeOnlyRegionIds.has(r.id)).map((r) => r.id))
+	);
 	/** Every region on the shore, owned or not: the ones naval mode deals with. */
 	const shoreIds = $derived(
 		new Set(
 			Object.entries(data.regionMap)
-				.filter(([, r]) => r.terrain === "shore")
+				.filter(([id, r]) => r.terrain === "shore" && !lakeOnlyRegionIds.has(Number(id)))
 				.map(([id]) => Number(id))
 		)
 	);
@@ -451,6 +459,16 @@
 		if (x !== t.x || y !== t.y) instance.moveTo(x, y);
 	}
 
+	/** Subsample outlines to about `budget` points, spread over all rings. */
+	function sampleRings(rings: MapPoint[][], budget: number): MapPoint[] {
+		const total = rings.reduce((sum, ring) => sum + ring.length, 0);
+		if (!total) return [];
+		const step = Math.max(1, Math.floor(total / budget));
+		const out: MapPoint[] = [];
+		for (const ring of rings) for (let i = 0; i < ring.length; i += step) out.push(ring[i]!);
+		return out;
+	}
+
 	function initPanzoom(node: HTMLElement) {
 		sceneEl = node;
 		colorRegions(node);
@@ -483,6 +501,31 @@
 			}
 			return false;
 		};
+
+		// Classify every outline by ring nesting. Rings contained in another
+		// ring of the same path are holes in the land: inland water (a lake or
+		// inland sea), not coast. Sampling them as coast would grow an EEZ,
+		// a port and a "coastal" flag around a lake.
+		const inland: MapPoint[][] = [];
+		const seaRingsById = new Map<number, MapPoint[][]>();
+		const lakeOnly = new Set<number>();
+		for (const [id, el] of pathById) {
+			const d = regionPathD.get(id) ?? "";
+			const coastal = coastalIds.has(id);
+			// A single-ring outline cannot contain a hole; skip the parse unless
+			// its coast rings are needed.
+			if (!coastal && (d.match(/[Mm]/g)?.length ?? 0) < 2) continue;
+			const { rings: ringCount, sea, inland: holes } = coastRingsFromPath(d);
+			if (holes.length) inland.push(...holes);
+			if (!coastal || !ringCount) continue;
+			seaRingsById.set(id, sea);
+			if (!sea.length) lakeOnly.add(id);
+		}
+		lakeOnlyRegionIds = lakeOnly;
+
+		/** Water that is not land and not an enclosed lake. */
+		const isSea = (x: number, y: number) => !isLand(x, y) && !inInlandWater({ x, y }, inland);
+
 		const land = new Set<string>();
 		const water = new Set<string>();
 		const radius = mapHexSize() * 0.7;
@@ -491,10 +534,10 @@
 				const key = hexKey({ q, r });
 				const centre = hexToMap({ q, r });
 				if (isLand(centre.x, centre.y)) land.add(key);
-				let wet = !land.has(key);
+				let wet = isSea(centre.x, centre.y);
 				for (let i = 0; i < 6 && !wet; i++) {
 					const a = ((60 * i - 30) * Math.PI) / 180;
-					if (!isLand(centre.x + radius * Math.cos(a), centre.y + radius * Math.sin(a))) wet = true;
+					if (isSea(centre.x + radius * Math.cos(a), centre.y + radius * Math.sin(a))) wet = true;
 				}
 				if (wet) water.add(key);
 			}
@@ -502,31 +545,28 @@
 		landHexKeys = land;
 		waterHexKeys = water;
 
-		// Sample the actual outline of each coastal region. EEZs grow out from
-		// these points, so an irregular coast produces an irregular EEZ and
-		// neighbouring claims meet at the coast instead of at a centroid.
-		coastlines = data.sea.coastalRegions.map((region) => {
-			const path = pathById.get(region.id);
-			const points: { x: number; y: number }[] = [];
-			if (path) {
-				const length = path.getTotalLength();
-				const step = Math.max(3, length / 120);
-				for (let d = 0; d <= length; d += step) {
-					const p = path.getPointAtLength(d);
-					points.push({ x: p.x, y: p.y });
-				}
-			}
+		// Sample the open-sea outline of each coastal region. EEZs grow out
+		// from these points, so an irregular coast produces an irregular EEZ
+		// and neighbouring claims meet at the coast instead of at a centroid.
+		// Inland water rings are left out: a lake is not a coast.
+		coastlines = data.sea.coastalRegions.flatMap((region) => {
+			const rings = seaRingsById.get(region.id);
+			const points = sampleRings(rings ?? [], 120);
 			if (!points.length) {
-				const centre = hexToMap(hexFromLatLon(region.latitude, region.longitude));
-				points.push(centre);
+				// Not in the SVG: fall back to the centroid. In the SVG but
+				// with no sea-facing ring: lake-only, so not coastal at all.
+				if (rings) return [];
+				points.push(hexToMap(hexFromLatLon(region.latitude, region.longitude)));
 			}
-			return {
-				regionId: region.id,
-				stateId: region.stateId,
-				color: data.stateColorMap[region.stateId] ?? "#38bdf8",
-				d: path?.getAttribute("d") ?? "",
-				points
-			};
+			return [
+				{
+					regionId: region.id,
+					stateId: region.stateId,
+					color: data.stateColorMap[region.stateId] ?? "#38bdf8",
+					d: regionPathD.get(region.id) ?? "",
+					points
+				}
+			];
 		});
 		seaGeometryReady = true;
 
