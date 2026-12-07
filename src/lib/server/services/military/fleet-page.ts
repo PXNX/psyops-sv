@@ -29,6 +29,7 @@ import {
 	refuelShip,
 	repairShip,
 	setFleetDoctrine,
+	setFlagship,
 	stopShip,
 	sweepMines,
 	toggleFleetSector,
@@ -357,6 +358,21 @@ export const fleetActions: import("@sveltejs/kit").Actions = {
 					? `${result.shipName} struck a mine and was lost.`
 					: `${result.shipName} cleared mine strength${result.mineHit ? ` and took ${result.mineHit} damage` : ""}${result.remaining ? ` · ${result.remaining} left` : " · field cleared"}.`
 			};
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	setFlagship: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const raw = Number(f.get("shipId"));
+			const ship = await setFlagship(
+				db,
+				locals.account!.id,
+				Number(f.get("fleetId")),
+				Number.isInteger(raw) && raw > 0 ? raw : null
+			);
+			return { success: true, message: ship ? `${ship.name} flies the flag.` : "Flagship cleared." };
 		} catch (err) {
 			return fail(400, { error: message(err) });
 		}

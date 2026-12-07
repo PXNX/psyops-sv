@@ -38,6 +38,7 @@ import {
 	FLEET_WEAPONS,
 	FACILITY,
 	EXERCISE_CONFIG,
+	flagshipBonus,
 	GNSS,
 	EMPTY_MILITARY_INDUSTRY,
 	buildCost,
@@ -1113,7 +1114,7 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 	// its hulls fit the role (e.g. submarines in a wolfpack).
 	const doctrineRows = fleetIds.some((id) => id > 0)
 		? await db
-				.select({ id: fleets.id, doctrine: fleets.doctrine })
+				.select({ id: fleets.id, doctrine: fleets.doctrine, flagshipId: fleets.flagshipId })
 				.from(fleets)
 				.where(inArray(fleets.id, [...new Set(fleetIds.filter((id) => id > 0))]))
 		: [];
@@ -1131,6 +1132,15 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 			doctrineModifiers(doctrineByFleet.get(fleetId) ?? DEFAULT_FLEET_DOCTRINE, classes)
 		])
 	);
+	// The flagship's crew sets the standard for the whole formation.
+	const shipById = new Map(ships.map((ship) => [ship.id, ship]));
+	const flagshipByFleet = new Map(doctrineRows.map((row) => [row.id, row.flagshipId]));
+	const flagshipCombat = new Map<number, { damage: number; defence: number }>();
+	for (const fleetId of classesByFleet.keys()) {
+		const flagshipId = flagshipByFleet.get(fleetId);
+		const flagship = flagshipId != null ? shipById.get(flagshipId) : null;
+		if (flagship) flagshipCombat.set(fleetId, flagshipBonus(flagship.experience));
+	}
 	// Cohesion: a battered formation fights worse than a fresh one.
 	const cohesionTotals = new Map<number, { sum: number; n: number }>();
 	for (const ship of ships) {
@@ -1148,10 +1158,11 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 		const base = factors.get(ship.fleetId ?? 0) ?? { attack: 1, defense: 1, speed: 1, intel: 1 };
 		const cohesion = cohesionFor(ship);
 		const doctrine = doctrineCombat.get(ship.fleetId ?? 0);
+		const flag = flagshipCombat.get(ship.fleetId ?? 0);
 		return {
 			...base,
-			attack: base.attack * cohesion * (doctrine?.damage ?? 1),
-			defense: base.defense * cohesion * (doctrine?.defence ?? 1)
+			attack: base.attack * cohesion * (doctrine?.damage ?? 1) * (flag?.damage ?? 1),
+			defense: base.defense * cohesion * (doctrine?.defence ?? 1) * (flag?.defence ?? 1)
 		};
 	};
 	const commanderFor = (ship: (typeof ships)[number]) => commandersByFleet.get(ship.fleetId ?? 0) ?? null;
@@ -1695,6 +1706,32 @@ export async function setFleetDoctrine(db: Database, userId: string, fleetId: nu
 		await tx.update(fleets).set({ doctrine: id, updatedAt: new Date() }).where(eq(fleets.id, fleetId));
 		await log(tx, authority.stateId, "fleet_doctrine", null, `Fleet ${fleet.name} adopted the ${def.label} doctrine.`);
 		return def;
+	});
+}
+
+/** Give a fleet a flagship (or clear it with null). The hull must be in it. */
+export async function setFlagship(db: Database, userId: string, fleetId: number, shipId: number | null) {
+	const authority = await fleetAuthority(db, userId);
+	return db.transaction(async (tx) => {
+		const [fleet] = await tx.select().from(fleets).where(eq(fleets.id, fleetId));
+		if (!fleet || fleet.stateId !== authority.stateId) throw new FleetError("That fleet is not yours.");
+		if (shipId == null) {
+			await tx.update(fleets).set({ flagshipId: null, updatedAt: new Date() }).where(eq(fleets.id, fleetId));
+			await log(tx, authority.stateId, "flagship_cleared", null, `${fleet.name} lowered its flag.`);
+			return null;
+		}
+		const [ship] = await tx.select().from(fleetShips).where(eq(fleetShips.id, shipId));
+		if (!ship || ship.fleetId !== fleetId) throw new FleetError("That ship is not in this fleet.");
+		if (ship.status === "sunk") throw new FleetError("A sunk ship cannot fly the flag.");
+		await tx.update(fleets).set({ flagshipId: shipId, updatedAt: new Date() }).where(eq(fleets.id, fleetId));
+		await log(
+			tx,
+			authority.stateId,
+			"flagship_set",
+			{ q: ship.q, r: ship.r },
+			`${ship.name} is now the flagship of ${fleet.name}.`
+		);
+		return ship;
 	});
 }
 

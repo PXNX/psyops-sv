@@ -23,6 +23,7 @@
 	import FluentMap from "~icons/fluent/map-24-regular";
 	import FluentClock from "~icons/fluent/clock-24-filled";
 	import FluentWarning from "~icons/fluent/warning-20-filled";
+	import FluentStar from "~icons/fluent/star-20-filled";
 	import {
 		HEX_BOUNDS,
 		SHIP_CLASSES,
@@ -654,6 +655,17 @@
 										<Button type="submit" size="sm" variant="ghost">Sweep mines</Button>
 									</form>
 								{/if}
+								{#if selectedShip.fleetId}
+									<form method="POST" action="?/setFlagship" use:enhance={enhanceForm}>
+										<input type="hidden" name="fleetId" value={selectedShip.fleetId} />
+										<input type="hidden" name="shipId" value={selectedShip.id} />
+										<Button type="submit" size="sm" variant="ghost">
+											{data.fleets.find((f) => f.id === selectedShip.fleetId)?.flagshipId === selectedShip.id
+												? "Flagship ★"
+												: "Set flagship"}
+										</Button>
+									</form>
+								{/if}
 							</div>
 							{#if moveOutOfRange && shipDef}
 								<p class="mt-2 text-[11px] text-error" role="status">
@@ -787,6 +799,7 @@
 					{@const officer = data.officers.find((o) => o.id === fleet.commanderId)}
 					{@const crew = fleetCrew(fleet.id)}
 					{@const doctrine = fleetDoctrine(fleet.doctrine)}
+					{@const flagship = myShips.find((s) => s.id === fleet.flagshipId)}
 					<div class="soft-lift mt-2 rounded-sm border border-line/20 p-2">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 truncate text-xs font-medium">{fleet.name}</span>
@@ -824,6 +837,20 @@
 								<Button type="submit" size="xs" variant="ghost">Doctrine</Button>
 							</form>
 						{/if}
+						<div class="mt-1 flex min-w-0 items-center gap-1 text-[10px] text-fg-muted">
+							<FluentStar class="size-3 shrink-0 {flagship ? 'text-warning' : 'opacity-40'}" />
+							{#if flagship}
+								<span class="truncate">Flagship · {flagship.name}</span>
+								{#if data.canCommand}
+									<form method="POST" action="?/setFlagship" use:enhance={enhanceForm} class="ml-auto shrink-0">
+										<input type="hidden" name="fleetId" value={fleet.id} />
+										<button type="submit" class="text-[10px] text-fg-muted hover:text-fg">Lower</button>
+									</form>
+								{/if}
+							{:else}
+								<span class="truncate">No flagship</span>
+							{/if}
+						</div>
 						{#if officer}
 							<div class="mt-1"><CommanderBadge {officer} size="sm" /></div>
 						{/if}
@@ -921,6 +948,9 @@
 									<span class="flex min-w-0 items-center gap-1">
 										<span class="truncate font-medium">{ship.name}</span>
 										<ShipRankBadge experience={ship.experience} showLabel={false} />
+										{#if data.fleets.some((f) => f.flagshipId === ship.id)}
+											<FluentStar class="size-3 shrink-0 text-warning" />
+										{/if}
 										<span class="shrink-0 text-fg-muted">· {ship.q},{ship.r}</span>
 									</span>
 									<span class="text-fg-muted">{ship.status} · {ship.health}hp · {ship.fuel}fuel</span>

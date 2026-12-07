@@ -37,6 +37,7 @@ import {
 	refuelShip,
 	repairShip,
 	setFleetDoctrine,
+	setFlagship,
 	sweepMines,
 	toggleFleetSector,
 	transportCargo,
@@ -582,6 +583,65 @@ describe("fleet service", () => {
 
 		await expect(setFleetDoctrine(handle.db, alice, fleet.id, "ramming")).rejects.toBeInstanceOf(FleetError);
 		await expect(setFleetDoctrine(handle.db, sylvanCommander, fleet.id, "wolfpack")).rejects.toBeInstanceOf(FleetError);
+	});
+
+	it("sets, moves and clears a fleet's flagship", async () => {
+		const a = await ship(freedonia, "frigate", 0, 0);
+		const b = await ship(freedonia, "corvette", 0, 1);
+		const fleet = await formFleet(handle.db, alice, { name: "Flag Fleet", shipIds: [a.id, b.id] });
+		expect(fleet.flagshipId).toBeNull();
+
+		const first = await setFlagship(handle.db, alice, fleet.id, a.id);
+		expect(first?.id).toBe(a.id);
+		let [row] = await handle.db.select().from(fleets).where(eq(fleets.id, fleet.id));
+		expect(row!.flagshipId).toBe(a.id);
+
+		await setFlagship(handle.db, alice, fleet.id, b.id);
+		[row] = await handle.db.select().from(fleets).where(eq(fleets.id, fleet.id));
+		expect(row!.flagshipId).toBe(b.id);
+
+		expect(await setFlagship(handle.db, alice, fleet.id, null)).toBeNull();
+		[row] = await handle.db.select().from(fleets).where(eq(fleets.id, fleet.id));
+		expect(row!.flagshipId).toBeNull();
+		const events = await handle.db.select().from(fleetEvents);
+		expect(events.filter((e) => e.kind === "flagship_set")).toHaveLength(2);
+		expect(events.filter((e) => e.kind === "flagship_cleared")).toHaveLength(1);
+	});
+
+	it("refuses flagships outside the fleet or the state", async () => {
+		const a = await ship(freedonia, "frigate", 0, 0);
+		const loner = await ship(freedonia, "corvette", 1, 1);
+		const fleet = await formFleet(handle.db, alice, { name: "Flag Fleet", shipIds: [a.id] });
+		await expect(setFlagship(handle.db, alice, fleet.id, loner.id)).rejects.toBeInstanceOf(FleetError);
+		await expect(setFlagship(handle.db, sylvanCommander, fleet.id, a.id)).rejects.toBeInstanceOf(FleetError);
+	});
+
+	it("lets a crack flagship sharpen the whole fleet", async () => {
+		const damageOf = async (flagshipXp: number | null) => {
+			const attacker = await ship(freedonia, "frigate", 0, 0, { health: 140 });
+			const fleet = await formFleet(handle.db, alice, { name: "Line", shipIds: [attacker.id] });
+			if (flagshipXp != null) {
+				const flag = await ship(freedonia, "support_ship", 10, 10, {
+					fleetId: fleet.id,
+					health: 110,
+					experience: flagshipXp
+				});
+				await setFlagship(handle.db, alice, fleet.id, flag.id);
+			}
+			await ship(sylvania, "corvette", 1, 0, { health: 90 });
+			await processFleetTick(handle.db, NOW, () => 0);
+			const events = await handle.db.select().from(fleetEvents).where(eq(fleetEvents.kind, "fleet_fire"));
+			const mine = events.find((e) => (e.data as { attackerId?: number } | null)?.attackerId === attacker.id);
+			expect(mine).toBeTruthy();
+			const damage = (mine!.data as { damage: number }).damage;
+			await handle.db.delete(fleetEvents);
+			await handle.db.delete(fleetShips);
+			await handle.db.delete(fleets);
+			return damage;
+		};
+		const plain = await damageOf(null);
+		const crack = await damageOf(SHIP_RANKS[4]!.minXp);
+		expect(crack).toBeGreaterThan(plain);
 	});
 
 	it("awards mission experience to hulls in a beach landing", async () => {

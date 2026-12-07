@@ -34,11 +34,13 @@ import {
 	toggleSector,
 	FLEET_DOCTRINES,
 	FLEET_DOCTRINE_IDS,
+	FLAGSHIP,
 	DEFAULT_FLEET_DOCTRINE,
 	DOCTRINE_FIT_BONUS,
 	doctrineFit,
 	doctrineModifiers,
-	fleetDoctrine
+	fleetDoctrine,
+	flagshipBonus
 } from "../fleet.config";
 import { isCoastal } from "../naval.config";
 import { AIRCRAFT } from "../aircraft.config";
@@ -366,5 +368,26 @@ describe("fleet doctrines", () => {
 		expect(screen.defence).toBeGreaterThan(1);
 		expect(guard.repair).toBeGreaterThan(screen.repair);
 		expect(doctrineModifiers(undefined, []).damage).toBeCloseTo(FLEET_DOCTRINES.gunline.damage, 10);
+	});
+});
+
+describe("flagship", () => {
+	it("passes half the flagship crew's edge to the fleet", () => {
+		const green = flagshipBonus(SHIP_RANKS[0]!.minXp);
+		expect(green.damage).toBe(1);
+		expect(green.defence).toBeCloseTo(1 + FLAGSHIP.cohesion, 10);
+		const crack = flagshipBonus(SHIP_RANKS[4]!.minXp);
+		expect(crack.damage).toBeCloseTo(1 + (SHIP_RANKS[4]!.damage - 1) * FLAGSHIP.crewShare, 10);
+		expect(crack.defence).toBeCloseTo(1 + (SHIP_RANKS[4]!.defence - 1) * FLAGSHIP.crewShare + FLAGSHIP.cohesion, 10);
+	});
+
+	it("grows with the flagship's experience", () => {
+		const bonuses = SHIP_RANKS.map((rank) => flagshipBonus(rank.minXp));
+		for (let i = 1; i < bonuses.length; i++) {
+			expect(bonuses[i]!.damage).toBeGreaterThanOrEqual(bonuses[i - 1]!.damage);
+			expect(bonuses[i]!.defence).toBeGreaterThanOrEqual(bonuses[i - 1]!.defence);
+		}
+		expect(bonuses.at(-1)!.damage).toBeGreaterThan(bonuses[0]!.damage);
+		expect(bonuses.at(-1)!.defence).toBeGreaterThan(bonuses[0]!.defence);
 	});
 });

@@ -4773,6 +4773,8 @@ export const fleets = pgTable(
 			.references(() => accounts.id, { onDelete: "cascade" }),
 		name: varchar("name", { length: 100 }).notNull(),
 		commanderId: integer("commander_id").references(() => commanders.id, { onDelete: "set null" }),
+		/** The hull whose crew sets the fleet's standard; one per fleet. */
+		flagshipId: integer("flagship_id").references(() => fleetShips.id, { onDelete: "set null" }),
 		/** How the fleet fights; see FLEET_DOCTRINES in fleet.config.ts. */
 		doctrine: fleetDoctrineEnum("doctrine").default("gunline").notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),

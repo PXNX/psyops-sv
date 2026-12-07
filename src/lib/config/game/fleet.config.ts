@@ -854,6 +854,27 @@ export function doctrineModifiers(
 	};
 }
 
+// ── Flagship ───────────────────────────────────────────────────────────────
+// One hull per fleet flies the admiral's flag. Its crew is the fleet's
+// standard: a share of its veteran bonuses reaches every ship, and the
+// formation fights with a little more cohesion just for having it.
+
+export const FLAGSHIP = {
+	/** Share of the flagship crew's rank bonus passed to the whole fleet. */
+	crewShare: 0.5,
+	/** Flat defence bonus while a fleet has a flagship. */
+	cohesion: 0.03
+} as const;
+
+/** Fleet-wide attack/defence multipliers from the flagship's crew rank. */
+export function flagshipBonus(flagshipExperience: number): { damage: number; defence: number } {
+	const rank = shipRank(flagshipExperience);
+	return {
+		damage: 1 + (rank.damage - 1) * FLAGSHIP.crewShare,
+		defence: 1 + (rank.defence - 1) * FLAGSHIP.crewShare + FLAGSHIP.cohesion
+	};
+}
+
 // ── Exclusive economic zones ────────────────────────────────────────────────
 // Regions are not hexagons: a coastal region has an irregular outline, and its
 // maritime claim is the seawater offshore. Since the world map only stores a
