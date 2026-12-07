@@ -469,11 +469,13 @@ describe("sensor imagery", () => {
 		expect(JSON.stringify(rain.ground)).not.toBe(JSON.stringify(at("clear").ground));
 	});
 
-	it("puts stars and a moon over clear EO nights, and none under cloud, in IR or in SAR", () => {
+	it("washes clear EO nights with moonlight but never draws stars or a moon", () => {
 		const night = { weather: "clear", night: true, cover: "open" };
 		const eo = buildScene(input("sat_eo", findings({ conditions: night })));
-		expect(eo.sky.length).toBeGreaterThan(3);
-		expect(eo.sky.some((p) => p.k === "circle" && p.fill === "#eef3ff")).toBe(true);
+		// A downward-looking frame shows the Earth: only a cool wash, no bodies.
+		expect(eo.sky).toHaveLength(1);
+		expect(eo.sky.every((p) => p.k === "rect")).toBe(true);
+		expect(eo.sky.some((p) => p.k === "circle" || (p.k === "path" && p.d))).toBe(false);
 		expect(buildScene(input("sat_eo", findings({ conditions: { ...night, weather: "cloudy" } }))).sky).toHaveLength(0);
 		expect(buildScene(input("sat_ir", findings({ conditions: night }))).sky).toHaveLength(0);
 		expect(buildScene(input("sat_sar", findings({ conditions: night }))).sky).toHaveLength(0);

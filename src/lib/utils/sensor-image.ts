@@ -185,7 +185,7 @@ export interface Scene {
 	atmosphere: Prim[];
 	/** World coordinates, drawn above the darkness (headlights, fire glow at night). */
 	lights: Prim[];
-	/** Frame coordinates above the darkness: stars, moon, moonlight wash. */
+	/** Frame coordinates above the darkness: moonlight wash (no celestial bodies). */
 	sky: Prim[];
 	detections: Detection[];
 	tone: {
@@ -3961,28 +3961,10 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		if (rim.length)
 			features.push({ k: "path", d: rim.join(""), stroke: tint.color, sw: 0.55, fill: "none", op: tint.op * 0.7 });
 	}
-	// Night sky: stars and the moon over clear EO passes.
-	if (night && mode === "eo" && weather === "clear") {
-		const nr = seededRandom(hash32(input.regionId, 0x57a2));
-		const stars = (n: number, r: number) => {
-			const cs: [number, number, number][] = [];
-			for (let k = 0; k < n; k++)
-				cs.push([range(nr, 6, FRAME_W - 6), range(nr, 18, FRAME_H * 0.85), r * range(nr, 0.6, 1.4)]);
-			return blobs(cs);
-		};
-		sky.push({ k: "path", d: stars(80, 0.45), fill: "#b9c6e0", op: 0.45 });
-		sky.push({ k: "path", d: stars(36, 0.7), fill: "#d8e2f4", op: 0.7 });
-		sky.push({ k: "path", d: stars(12, 1.05), fill: "#ffffff", op: 0.95 });
-		const moonX = r1(70 + ((hour % 12) / 12) * (FRAME_W - 140));
-		const moonY = r1(46 + (hash32(input.regionId, 0x3004) % 46));
-		sky.push({ k: "circle", x: moonX, y: moonY, r: 30, fill: "#b8c8ee", op: 0.05, fx: "glow" });
-		sky.push({ k: "circle", x: moonX, y: moonY, r: 13, fill: "#c9d6f2", op: 0.12, fx: "glow" });
-		sky.push({ k: "circle", x: moonX, y: moonY, r: 5.4, fill: "#eef3ff", op: 0.95 });
-		sky.push({ k: "circle", x: moonX - 1.5, y: moonY - 0.9, r: 1.1, fill: "#c3cde3", op: 0.55 });
-		sky.push({ k: "circle", x: moonX + 1.7, y: moonY + 1.3, r: 0.8, fill: "#c3cde3", op: 0.45 });
-		// Moonlight lifts and cools the shadows a touch.
+	// Moonlight wash over clear EO nights: a cool lift on the shadows. No
+	// celestial bodies - a downward-looking sensor frame shows the Earth.
+	if (night && mode === "eo" && weather === "clear")
 		sky.push({ k: "rect", x: 0, y: 0, w: FRAME_W, h: FRAME_H, fill: "#7d90ba", op: 0.06 });
-	}
 	if (snow > 0.3)
 		notes.push(
 			mode === "ir" ? "Snow: cold ground, warm targets stand out" : "Snow cover: tracks and vehicles stand out"
