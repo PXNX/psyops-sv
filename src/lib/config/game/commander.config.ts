@@ -79,9 +79,53 @@ export const COMMANDER_SYNERGIES: {
 ];
 
 export const COMMANDER_MAX_LEVEL = 10;
-/** 100 experience per level, up to level 10. */
+/** Experience per level, up to level 10. */
+export const COMMANDER_XP_PER_LEVEL = 100;
+
 export function commanderLevel(experience: number): number {
-	return Math.max(0, Math.min(COMMANDER_MAX_LEVEL, Math.floor(Math.max(0, experience) / 100)));
+	return Math.max(
+		0,
+		Math.min(COMMANDER_MAX_LEVEL, Math.floor(Math.max(0, experience) / COMMANDER_XP_PER_LEVEL))
+	);
+}
+
+/** Progress within the current level, for roster bars. */
+export function commanderProgress(experience: number): {
+	level: number;
+	into: number;
+	needed: number;
+	percent: number;
+} {
+	const xp = Math.max(0, Math.floor(experience));
+	const level = commanderLevel(xp);
+	if (level >= COMMANDER_MAX_LEVEL) return { level, into: 0, needed: 0, percent: 100 };
+	const into = xp % COMMANDER_XP_PER_LEVEL;
+	return { level, into, needed: COMMANDER_XP_PER_LEVEL, percent: (into / COMMANDER_XP_PER_LEVEL) * 100 };
+}
+
+/** Header aggregates for the officer corps: who is left, how seasoned, posted or hurt. */
+export function corpsSummary(
+	officers: { experience: number; health: number; alive: boolean; assigned: boolean }[]
+): {
+	total: number;
+	alive: number;
+	averageLevel: number;
+	assigned: number;
+	unassigned: number;
+	wounded: number;
+	killed: number;
+} {
+	const alive = officers.filter((o) => o.alive);
+	const levels = alive.reduce((sum, o) => sum + commanderLevel(o.experience), 0);
+	return {
+		total: officers.length,
+		alive: alive.length,
+		averageLevel: alive.length ? Math.round((levels / alive.length) * 10) / 10 : 0,
+		assigned: alive.filter((o) => o.assigned).length,
+		unassigned: alive.filter((o) => !o.assigned).length,
+		wounded: alive.filter((o) => o.health < 100).length,
+		killed: officers.filter((o) => !o.alive).length
+	};
 }
 
 /** Multipliers applied by traits, ten small experience levels and wounds. */

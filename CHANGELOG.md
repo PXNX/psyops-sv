@@ -14,6 +14,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(forces): resting units recover organization, strength and supply, with a Reinforce action for units and selections
 - feat(forces): formation designer with aggregate stats, reserve fill and saved templates
 - feat(battle): formation-level deployment console with frontage preview, engaged/reserve stances and withdrawal
+- feat(war): war room index with every active conflict, and a commander corps screen with assignments and academy actions
 - feat(map): naval and aerial map modes with named sea zones, task forces, a fleet log and per-sector air superiority
 - feat(imagery): population density now shapes urban density in sensor frames
 - feat(site): docs and about pages with search, table of contents, breadcrumbs and cross-links

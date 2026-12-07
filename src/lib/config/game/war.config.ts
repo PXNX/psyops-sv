@@ -55,3 +55,47 @@ export function isWarExhausted(exhaustion: number, limit: number = WAR_CONFIG.EX
 export function isWarStale(lastActivityAt: Date, now: Date, staleDays: number = WAR_CONFIG.STALEMATE_DAYS): boolean {
 	return now.getTime() - lastActivityAt.getTime() >= staleDays * 24 * 60 * 60 * 1000;
 }
+
+/** The belligerent fields a war list needs to decide whose war it is. */
+export interface WarSides {
+	attackerId: number;
+	defenderId: number;
+	attackerBlocId: number | null;
+	defenderBlocId: number | null;
+}
+
+/** A viewer's side: their state plus its bloc partners. */
+export interface WarSide {
+	stateId: number;
+	blocId: number | null;
+	stateIds: number[];
+}
+
+/** Which side of `war` the viewer is on, or null when they are a bystander. */
+export function warSideFor(war: WarSides, side: WarSide): "attacker" | "defender" | null {
+	const onAttacker =
+		side.stateIds.includes(war.attackerId) || (side.blocId !== null && war.attackerBlocId === side.blocId);
+	const onDefender =
+		side.stateIds.includes(war.defenderId) || (side.blocId !== null && war.defenderBlocId === side.blocId);
+	if (onAttacker) return "attacker";
+	if (onDefender) return "defender";
+	return null;
+}
+
+export function warInvolvesSide(war: WarSides, side: WarSide): boolean {
+	return warSideFor(war, side) !== null;
+}
+
+/** The viewer's wars first, then everyone else's, newest declaration first. */
+export function orderWarsForSide<T extends WarSides & { declaredAt: Date | string }>(
+	wars: T[],
+	side: WarSide | null
+): T[] {
+	if (!side) return [...wars];
+	return [...wars].sort((a, b) => {
+		const mineA = warInvolvesSide(a, side) ? 1 : 0;
+		const mineB = warInvolvesSide(b, side) ? 1 : 0;
+		if (mineA !== mineB) return mineB - mineA;
+		return new Date(b.declaredAt).getTime() - new Date(a.declaredAt).getTime();
+	});
+}
