@@ -21,6 +21,8 @@
 	import Tutorial from "#lib/component/Tutorial.svelte";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
 	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
+	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
+	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
 	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
 	import {
 		AttackArrow,
@@ -35,6 +37,8 @@
 		EEZ,
 		HEX_BOUNDS,
 		SHIP_CLASSES,
+		aggregateShipRank,
+		shipRankMix,
 		airCombatStrength,
 		airspaceSectorOf,
 		coastRingsFromPath,
@@ -2662,6 +2666,14 @@
 					</Badge>
 				</div>
 			</div>
+			{#if selectedShip.experience != null}
+				<ShipRankMeter
+					experience={selectedShip.experience}
+					kills={selectedShip.kills}
+					compact
+					class="mt-2 border-t border-line/20 pt-2"
+				/>
+			{/if}
 			<div class="mt-2 border-t border-line/20 pt-2 text-fg-muted">
 				Hex {selectedShip.q},{selectedShip.r} · {seaZoneName(seaZoneOf(selectedShip))}
 			</div>
@@ -2676,6 +2688,9 @@
 
 	<!-- Selected task force -->
 	{#if selectedFleet}
+		{@const crew = aggregateShipRank(
+			selectedFleet.ships.map((s) => s.experience).filter((xp): xp is number => xp != null)
+		)}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h3 class="font-semibold text-heading">{selectedFleet.name}</h3>
@@ -2701,6 +2716,10 @@
 				<span class="text-fg-muted">Hull strength</span>
 				<span class="data">{selectedFleet.strength.toLocaleString()}</span>
 			</div>
+			<div class="mt-1 flex flex-wrap items-center gap-1 text-fg-muted">
+				<ShipRankBadge rank={crew.rank} />
+				<span class="text-[10px]">{shipRankMix(crew) || "No hulls afloat"}</span>
+			</div>
 			<div class="mt-1 flex items-center justify-between">
 				<span class="text-fg-muted">Held hexes</span>
 				<span class="data">{selectedFleet.hexes.length}</span>
@@ -2720,6 +2739,9 @@
 							>
 								<span class="data w-7 shrink-0 text-fg-muted">{ship.short}</span>
 								<span class="min-w-0 flex-1 truncate">{ship.name ?? ship.label}</span>
+								{#if ship.experience != null}
+									<ShipRankBadge experience={ship.experience} showLabel={false} />
+								{/if}
 								<span class="data text-fg-muted">{ship.health}%</span>
 							</button>
 						{/each}

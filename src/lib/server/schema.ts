@@ -4894,6 +4894,10 @@ export const fleetShips = pgTable(
 		r: integer("r").notNull(),
 		health: integer("health").default(100).notNull(),
 		fuel: integer("fuel").default(0).notNull(),
+		/** Crew experience from combat, missions and blockade duty (see SHIP_RANKS). */
+		experience: integer("experience").default(0).notNull(),
+		/** Enemy hulls this ship has sunk in combat. */
+		kills: integer("kills").default(0).notNull(),
 		/** Cargo carried, if the hull has a hold (container/vehicle/fuel). */
 		cargoType: varchar("cargo_type", { length: 40 }),
 		cargoAmount: integer("cargo_amount").default(0).notNull(),

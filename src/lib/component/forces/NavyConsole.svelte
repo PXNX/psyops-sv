@@ -13,6 +13,8 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Tutorial from "#lib/component/Tutorial.svelte";
 	import CommanderBadge from "#lib/component/CommanderBadge.svelte";
+	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
+	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
 
 	import { Button, Badge } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
@@ -26,6 +28,8 @@
 		SHIP_CATEGORY_LABEL,
 		SHIP_CATEGORIES,
 		FLEET_WEAPONS,
+		aggregateShipRank,
+		shipRankMix,
 		buildCost,
 		constructionHours,
 		dockUpgradeCost,
@@ -170,6 +174,9 @@
 	const myShips = $derived(data.ships.filter((s) => s.stateId === data.myStateId && s.status !== "sunk"));
 	const myPorts = $derived(data.ports.filter((p) => p.stateId === data.myStateId));
 	const myDocks = $derived(data.docks.filter((d) => d.stateId === data.myStateId));
+	/** Crew quality of a task force: aggregate rank plus the rank mix. */
+	const fleetCrew = (fleetId: number) =>
+		aggregateShipRank(myShips.filter((s) => s.fleetId === fleetId).map((s) => s.experience));
 	const selectedShip = $derived(data.ships.find((s) => s.id === selectedShipId) ?? null);
 	// Ships sail only as far as their fuel carries them; a route is at least
 	// the straight hex distance, so beyond that the order would be refused.
@@ -553,6 +560,11 @@
 								</div>
 							{/if}
 						</div>
+						<ShipRankMeter
+							experience={selectedShip.experience}
+							kills={selectedShip.kills}
+							class="mt-2 border-t border-line/15 pt-2"
+						/>
 						{#if data.canCommand && selectedShip.status !== "sunk"}
 							<div class="mt-3 flex flex-wrap gap-2">
 								<form
@@ -735,6 +747,7 @@
 				</h2>
 				{#each data.fleets as fleet (fleet.id)}
 					{@const officer = data.officers.find((o) => o.id === fleet.commanderId)}
+					{@const crew = fleetCrew(fleet.id)}
 					<div class="soft-lift mt-2 rounded-sm border border-line/20 p-2">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 truncate text-xs font-medium">{fleet.name}</span>
@@ -743,6 +756,10 @@
 									(h) => h.fleetId === fleet.id
 								).length} hexes · {data.fleetSectors.filter((x) => x.fleetId === fleet.id).length} sectors
 							</span>
+						</div>
+						<div class="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-fg-muted">
+							<ShipRankBadge rank={crew.rank} />
+							<span>{shipRankMix(crew) || "no hulls afloat"}</span>
 						</div>
 						{#if officer}
 							<div class="mt-1"><CommanderBadge {officer} size="sm" /></div>
@@ -833,8 +850,10 @@
 									class="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-surface-3"
 									onclick={() => hexClicked({ q: ship.q, r: ship.r })}
 								>
-									<span>
-										<span class="font-medium">{ship.name}</span> <span class="text-fg-muted">· {ship.q},{ship.r}</span>
+									<span class="flex min-w-0 items-center gap-1">
+										<span class="truncate font-medium">{ship.name}</span>
+										<ShipRankBadge experience={ship.experience} showLabel={false} />
+										<span class="shrink-0 text-fg-muted">· {ship.q},{ship.r}</span>
 									</span>
 									<span class="text-fg-muted">{ship.status} · {ship.health}hp · {ship.fuel}fuel</span>
 								</button>

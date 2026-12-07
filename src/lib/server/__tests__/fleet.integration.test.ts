@@ -10,6 +10,7 @@ import {
 	fleetSectors,
 	fleetShips,
 	fleets,
+	navalBlockades,
 	navalMines,
 	militaryUnits,
 	regions,
@@ -40,8 +41,13 @@ import {
 	upgradePort
 } from "../services/military/fleet";
 import { CommanderError, assignAirSector, assignAirSupport, formUnitGroup } from "../services/military/commanders";
+import { navalLanding } from "../services/military/amphibious";
 import {
+	BEACH_OPS,
 	GNSS,
+	SHIP_RANKS,
+	SHIP_VETERANCY,
+	SHIP_XP_CAP,
 	findPath,
 	gnssAccuracyPenalty,
 	gnssSpeedFactor,
@@ -50,6 +56,7 @@ import {
 	hexKey,
 	hexNeighbors,
 	inBounds,
+	shipXpAward,
 	type Hex
 } from "#lib/config/index.js";
 
@@ -93,6 +100,7 @@ async function reset() {
 	await handle.db.delete(seaDocks);
 	await handle.db.delete(seaPorts);
 	await handle.db.delete(navalMines);
+	await handle.db.delete(navalBlockades);
 	await handle.db.delete(fleetSectors);
 	await handle.db.delete(fleets);
 	await handle.db.delete(unitGroups);
@@ -382,6 +390,96 @@ describe("fleet service", () => {
 		expect(enemy.health).toBeLessThan(90);
 		const hits = await handle.db.select().from(fleetEvents).where(eq(fleetEvents.kind, "fleet_fire"));
 		expect(hits.length).toBeGreaterThan(0);
+	});
+
+	it("awards crew experience in combat, counts kills and caps XP", async () => {
+		const attacker = await ship(freedonia, "frigate", 0, 0, { health: 140 });
+		const target = await ship(sylvania, "corvette", 1, 0, { health: 10 });
+		await processFleetTick(handle.db, NOW, () => 0); // every shot hits
+
+		const fresh = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, attacker.id)))[0]!;
+		expect(fresh.experience).toBeGreaterThan(0);
+		expect(fresh.kills).toBe(1);
+		const wreck = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, target.id)))[0]!;
+		expect(wreck.status).toBe("sunk");
+		// The crew under fire learns too, even if the hull is lost.
+		expect(wreck.experience).toBeGreaterThan(0);
+
+		// A near-cap crew never overshoots.
+		await handle.db
+			.update(fleetShips)
+			.set({ experience: SHIP_XP_CAP - 1 })
+			.where(eq(fleetShips.id, attacker.id));
+		await layMines(handle.db, alice, attacker.id);
+		const capped = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, attacker.id)))[0]!;
+		expect(capped.experience).toBe(SHIP_XP_CAP);
+	});
+
+	it("lets veteran crews hit harder than green ones", async () => {
+		const damageOf = async (experience: number) => {
+			const attacker = await ship(freedonia, "frigate", 0, 0, { health: 140, experience });
+			await ship(sylvania, "corvette", 1, 0, { health: 90 });
+			await processFleetTick(handle.db, NOW, () => 0);
+			const events = await handle.db.select().from(fleetEvents).where(eq(fleetEvents.kind, "fleet_fire"));
+			const mine = events.find((e) => (e.data as { attackerId?: number } | null)?.attackerId === attacker.id);
+			expect(mine).toBeTruthy();
+			return (mine!.data as { damage: number }).damage;
+		};
+		const green = await damageOf(0);
+		await handle.db.delete(fleetEvents);
+		await handle.db.delete(fleetShips);
+		const crack = await damageOf(SHIP_RANKS[4]!.minXp);
+		expect(crack).toBeGreaterThan(green);
+	});
+
+	it("awards mission experience for minelaying and blockade duty", async () => {
+		const miner = await ship(freedonia, "frigate", 0, 0);
+		await layMines(handle.db, alice, miner.id);
+		let fresh = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, miner.id)))[0]!;
+		expect(fresh.experience).toBe(SHIP_VETERANCY.minelaying);
+
+		await handle.db.insert(navalBlockades).values({
+			blockaderStateId: freedonia,
+			targetStateId: sylvania,
+			strength: 60,
+			expiresAt: new Date(NOW.getTime() + 24 * 3_600_000)
+		});
+		await processFleetTick(handle.db, NOW);
+		fresh = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, miner.id)))[0]!;
+		expect(fresh.experience).toBe(SHIP_VETERANCY.minelaying + SHIP_VETERANCY.blockadeDuty);
+	});
+
+	it("lets veteran crews repair faster at the dock", async () => {
+		const region = await coastalRegion(freedonia);
+		const p = await buildPort(handle.db, alice, { name: "Vet Port", regionId: region.id });
+		await buildDock(handle.db, alice, p.id);
+		const s = await ship(freedonia, "corvette", p.q, p.r, { health: 30, experience: SHIP_RANKS[4]!.minXp });
+		await repairShip(handle.db, alice, s.id);
+		await processFleetTick(handle.db, NOW);
+		const [job] = await handle.db.select().from(fleetDockQueue).where(eq(fleetDockQueue.kind, "repair"));
+		const hours = (job!.completesAt!.getTime() - job!.startsAt!.getTime()) / 3_600_000;
+		// Six hours for a green crew, divided by the crack crew's repair speed.
+		expect(hours).toBe(Math.max(2, Math.round(6 / SHIP_RANKS[4]!.repairSpeed)));
+	});
+
+	it("awards mission experience to hulls in a beach landing", async () => {
+		const region = await coastalRegion(freedonia);
+		const a = await ship(freedonia, "frigate", 0, 0);
+		const b = await ship(freedonia, "corvette", 0, 1);
+		const won = await navalLanding(handle.db, alice, region.id, [a.id, b.id], () => 1);
+		expect(won.success).toBe(true);
+		for (const id of [a.id, b.id]) {
+			const row = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, id)))[0]!;
+			expect(row.experience).toBe(SHIP_VETERANCY.missionSuccess);
+		}
+
+		const c = await ship(freedonia, "frigate", 0, 2);
+		const lost = await navalLanding(handle.db, alice, region.id, [c.id], () => 0);
+		expect(lost.success).toBe(false);
+		const row = (await handle.db.select().from(fleetShips).where(eq(fleetShips.id, c.id)))[0]!;
+		expect(row.experience).toBe(
+			SHIP_VETERANCY.missionFailure + shipXpAward("damage_taken", BEACH_OPS.failedLandingDamage)
+		);
 	});
 
 	it("reports blockaded ports in the map snapshot", async () => {

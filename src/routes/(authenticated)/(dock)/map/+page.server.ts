@@ -734,6 +734,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					health: s.health,
 					// Fuel is the hull's own business; an enemy contact shows none.
 					fuel: sideIds.has(s.stateId) ? s.fuel : null,
+					// Crew quality is only known for your own side's hulls.
+					experience: sideIds.has(s.stateId) ? s.experience : null,
+					kills: sideIds.has(s.stateId) ? s.kills : null,
 					status: s.status
 				})),
 				mines: seaFleet.mines.map((m) => ({ id: m.id, stateId: m.stateId, q: m.q, r: m.r, strength: m.strength })),

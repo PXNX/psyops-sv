@@ -1212,3 +1212,214 @@ export const MINEFIELD = {
 	/** Damage a support ship can absorb for a neighbour per tick. */
 	SUPPORT_REPAIR: 2
 } as const;
+
+// ── Crew veterancy ──────────────────────────────────────────────────────────
+// A hull is only as good as the crew that sails it. Ships earn experience from
+// combat (dealing and taking damage, kills), from missions that bring them home
+// and from blockade duty; the rank that follows is a modest multiplier, not a
+// new stat block. Like commander ranks it is derived from experience alone, so
+// nothing needs to be stored per promotion - only the XP and kill count on the
+// ship row.
+
+export type ShipRankId = "green" | "seasoned" | "veteran" | "elite" | "crack";
+
+/** Badge tones for a rank (a subset of the shared Badge tones). */
+export type ShipRankTone = "neutral" | "blue" | "cyan" | "amber" | "orange";
+
+export interface ShipRankDef {
+	id: ShipRankId;
+	label: string;
+	/** Inclusive experience needed to hold this rank. */
+	minXp: number;
+	/** Chevrons drawn as the rank's insignia. */
+	chevrons: number;
+	tone: ShipRankTone;
+	/** Multiplier on damage the ship deals. */
+	damage: number;
+	/** Multiplier on the ship's effective defence (divides incoming damage). */
+	defence: number;
+	/** Multiplier on repair work done by the docks. */
+	repairSpeed: number;
+}
+
+/**
+ * The rank ladder. Modifiers stay in the single digits per tier: a crack crew
+ * is noticeably better than a green one, never a different ship.
+ */
+export const SHIP_RANKS: ShipRankDef[] = [
+	{ id: "green", label: "Green", minXp: 0, chevrons: 1, tone: "neutral", damage: 1, defence: 1, repairSpeed: 1 },
+	{
+		id: "seasoned",
+		label: "Seasoned",
+		minXp: 100,
+		chevrons: 2,
+		tone: "blue",
+		damage: 1.03,
+		defence: 1.02,
+		repairSpeed: 1.05
+	},
+	{
+		id: "veteran",
+		label: "Veteran",
+		minXp: 300,
+		chevrons: 3,
+		tone: "cyan",
+		damage: 1.06,
+		defence: 1.04,
+		repairSpeed: 1.1
+	},
+	{
+		id: "elite",
+		label: "Elite",
+		minXp: 700,
+		chevrons: 4,
+		tone: "amber",
+		damage: 1.1,
+		defence: 1.07,
+		repairSpeed: 1.18
+	},
+	{
+		id: "crack",
+		label: "Crack",
+		minXp: 1500,
+		chevrons: 5,
+		tone: "orange",
+		damage: 1.14,
+		defence: 1.1,
+		repairSpeed: 1.25
+	}
+];
+
+/** Experience a ship can hold at most. */
+export const SHIP_XP_CAP = 2500;
+
+/** What each kind of service is worth, before rank modifiers. */
+export const SHIP_VETERANCY = {
+	/** XP per point of damage dealt, and the most one hit can earn. */
+	damageDealtPerPoint: 0.5,
+	maxDamageDealt: 30,
+	/** XP per point of damage taken, and the most one hit can earn. */
+	damageTakenPerPoint: 0.35,
+	maxDamageTaken: 20,
+	/** A confirmed kill. */
+	kill: 40,
+	/** Coming through an engagement that actually involved the ship. */
+	battleSurvived: 15,
+	/** A mission that succeeded / was attempted but failed. */
+	missionSuccess: 30,
+	missionFailure: 8,
+	/** Laying a minefield. */
+	minelaying: 12,
+	/** One hour on blockade station. */
+	blockadeDuty: 4
+} as const;
+
+export type ShipXpEvent =
+	| "damage_dealt"
+	| "damage_taken"
+	| "kill"
+	| "battle_survived"
+	| "mission_success"
+	| "mission_failure"
+	| "minelaying"
+	| "blockade_duty";
+
+/**
+ * XP for one event. `magnitude` is the damage involved for the damage events
+ * and is ignored otherwise. Pure, so the award table is testable on its own.
+ */
+export function shipXpAward(event: ShipXpEvent, magnitude = 0): number {
+	const amount = Math.max(0, magnitude);
+	switch (event) {
+		case "damage_dealt":
+			return Math.min(SHIP_VETERANCY.maxDamageDealt, Math.round(amount * SHIP_VETERANCY.damageDealtPerPoint));
+		case "damage_taken":
+			return Math.min(SHIP_VETERANCY.maxDamageTaken, Math.round(amount * SHIP_VETERANCY.damageTakenPerPoint));
+		case "kill":
+			return SHIP_VETERANCY.kill;
+		case "battle_survived":
+			return SHIP_VETERANCY.battleSurvived;
+		case "mission_success":
+			return SHIP_VETERANCY.missionSuccess;
+		case "mission_failure":
+			return SHIP_VETERANCY.missionFailure;
+		case "minelaying":
+			return SHIP_VETERANCY.minelaying;
+		case "blockade_duty":
+			return SHIP_VETERANCY.blockadeDuty;
+	}
+}
+
+/** Experience after an award, never below zero and never above the cap. */
+export function gainShipExperience(current: number, amount: number): number {
+	const xp = Number.isFinite(current) ? Math.max(0, Math.floor(current)) : 0;
+	const gain = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+	return Math.min(SHIP_XP_CAP, xp + gain);
+}
+
+/** The rank held at an experience value (clamped to the ladder). */
+export function shipRank(experience: number): ShipRankDef {
+	const xp = Number.isFinite(experience) ? Math.max(0, Math.floor(experience)) : 0;
+	let rank = SHIP_RANKS[0]!;
+	for (const candidate of SHIP_RANKS) if (xp >= candidate.minXp) rank = candidate;
+	return rank;
+}
+
+/** The next rank up, or null for a crack crew at the top of the ladder. */
+export function nextShipRank(experience: number): ShipRankDef | null {
+	const xp = Number.isFinite(experience) ? Math.max(0, Math.floor(experience)) : 0;
+	return SHIP_RANKS.find((rank) => rank.minXp > xp) ?? null;
+}
+
+/** Progress from the current rank towards the next one. */
+export function shipRankProgress(experience: number): {
+	rank: ShipRankDef;
+	next: ShipRankDef | null;
+	into: number;
+	needed: number;
+	percent: number;
+} {
+	const xp = Math.min(SHIP_XP_CAP, Number.isFinite(experience) ? Math.max(0, Math.floor(experience)) : 0);
+	const rank = shipRank(xp);
+	const next = nextShipRank(xp);
+	if (!next) return { rank, next: null, into: xp - rank.minXp, needed: 0, percent: 100 };
+	const into = xp - rank.minXp;
+	const needed = next.minXp - rank.minXp;
+	return { rank, next, into, needed, percent: Math.min(100, (into / needed) * 100) };
+}
+
+/** The combat and repair multipliers a ship's crew brings. */
+export function shipRankModifiers(experience: number): { damage: number; defence: number; repairSpeed: number } {
+	const rank = shipRank(experience);
+	return { damage: rank.damage, defence: rank.defence, repairSpeed: rank.repairSpeed };
+}
+
+export interface ShipRankAggregate {
+	/** Rank of the group's average experience. */
+	rank: ShipRankDef;
+	averageXp: number;
+	/** Number of ships counted. */
+	total: number;
+	/** How many ships hold each rank. */
+	counts: Record<ShipRankId, number>;
+}
+
+/** Aggregate rank and rank mix of a group of ships (a task force, a fleet). */
+export function aggregateShipRank(xpValues: readonly number[]): ShipRankAggregate {
+	const counts = Object.fromEntries(SHIP_RANKS.map((rank) => [rank.id, 0])) as Record<ShipRankId, number>;
+	let sum = 0;
+	for (const value of xpValues) {
+		const xp = Math.min(SHIP_XP_CAP, Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
+		sum += xp;
+		counts[shipRank(xp).id]++;
+	}
+	const averageXp = xpValues.length ? Math.round(sum / xpValues.length) : 0;
+	return { rank: shipRank(averageXp), averageXp, total: xpValues.length, counts };
+}
+
+/** A one-line rank mix for a group, e.g. "2 Veteran · 1 Seasoned". */
+export function shipRankMix(aggregate: ShipRankAggregate): string {
+	return SHIP_RANKS.filter((rank) => aggregate.counts[rank.id] > 0)
+		.map((rank) => `${aggregate.counts[rank.id]} ${rank.label}`)
+		.join(" · ");
+}

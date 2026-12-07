@@ -4,6 +4,10 @@ import {
 	HEX_BOUNDS,
 	SEA_ZONES,
 	AIRSPACE,
+	SHIP_RANKS,
+	SHIP_VETERANCY,
+	SHIP_XP_CAP,
+	aggregateShipRank,
 	airspaceSectorCentre,
 	airspaceSectorHexes,
 	airspaceSectorIds,
@@ -11,16 +15,22 @@ import {
 	classifyCoastRings,
 	coastRingsFromPath,
 	forceHullStrength,
+	gainShipExperience,
 	hullStrength,
 	inInlandWater,
 	isAirspaceSectorId,
 	isSeaZoneId,
+	nextShipRank,
 	portBlockadedByMines,
 	seaZoneCentre,
 	seaZoneHexes,
 	seaZoneIds,
 	seaZoneName,
 	seaZoneOf,
+	shipRank,
+	shipRankMix,
+	shipRankProgress,
+	shipXpAward,
 	toggleSector
 } from "../fleet.config";
 import { isCoastal } from "../naval.config";
@@ -112,6 +122,79 @@ describe("hull strength", () => {
 			{ shipClass: "not_a_ship", health: 100 }
 		]);
 		expect(force).toBe(hullStrength("frigate", 100) + hullStrength("corvette", 50));
+	});
+});
+
+describe("ship crew veterancy", () => {
+	it("moves up the rank ladder at its thresholds", () => {
+		expect(shipRank(0).id).toBe("green");
+		expect(shipRank(SHIP_RANKS[1]!.minXp - 1).id).toBe("green");
+		expect(shipRank(SHIP_RANKS[1]!.minXp).id).toBe("seasoned");
+		expect(shipRank(SHIP_RANKS[2]!.minXp).id).toBe("veteran");
+		expect(shipRank(SHIP_RANKS[3]!.minXp).id).toBe("elite");
+		expect(shipRank(SHIP_RANKS[4]!.minXp).id).toBe("crack");
+		expect(shipRank(SHIP_XP_CAP).id).toBe("crack");
+		expect(shipRank(-50).id).toBe("green");
+	});
+
+	it("ladders monotonically: more XP never lowers the rank or its bonuses", () => {
+		let previous = shipRank(0);
+		for (let xp = 0; xp <= SHIP_XP_CAP; xp += 25) {
+			const rank = shipRank(xp);
+			expect(rank.minXp).toBeGreaterThanOrEqual(previous.minXp);
+			expect(rank.damage).toBeGreaterThanOrEqual(previous.damage);
+			expect(rank.defence).toBeGreaterThanOrEqual(previous.defence);
+			expect(rank.repairSpeed).toBeGreaterThanOrEqual(previous.repairSpeed);
+			previous = rank;
+		}
+	});
+
+	it("reports progress to the next rank and stops at the top", () => {
+		const start = shipRankProgress(0);
+		expect(start.rank.id).toBe("green");
+		expect(start.next?.id).toBe("seasoned");
+		expect(start.into).toBe(0);
+		expect(start.percent).toBe(0);
+
+		const halfway = shipRankProgress(SHIP_RANKS[1]!.minXp / 2);
+		expect(halfway.into).toBe(SHIP_RANKS[1]!.minXp / 2);
+		expect(halfway.needed).toBe(SHIP_RANKS[1]!.minXp);
+		expect(halfway.percent).toBeCloseTo(50, 5);
+
+		const top = shipRankProgress(SHIP_XP_CAP);
+		expect(top.next).toBeNull();
+		expect(top.percent).toBe(100);
+		expect(nextShipRank(SHIP_XP_CAP)).toBeNull();
+		expect(nextShipRank(0)?.id).toBe("seasoned");
+	});
+
+	it("awards XP by event and caps it", () => {
+		expect(shipXpAward("kill")).toBeGreaterThan(0);
+		expect(shipXpAward("damage_dealt", 10)).toBeGreaterThan(0);
+		expect(shipXpAward("damage_dealt", 10_000)).toBe(SHIP_VETERANCY.maxDamageDealt);
+		expect(shipXpAward("damage_taken", 0)).toBe(0);
+		expect(shipXpAward("mission_success")).toBeGreaterThan(shipXpAward("mission_failure"));
+		expect(gainShipExperience(SHIP_XP_CAP - 1, 100)).toBe(SHIP_XP_CAP);
+		expect(gainShipExperience(10, -5)).toBe(10);
+		expect(gainShipExperience(10, 5)).toBe(15);
+	});
+
+	it("aggregates a group's rank and mix", () => {
+		const empty = aggregateShipRank([]);
+		expect(empty.total).toBe(0);
+		expect(empty.rank.id).toBe("green");
+
+		const group = aggregateShipRank([0, SHIP_RANKS[2]!.minXp, SHIP_RANKS[2]!.minXp, SHIP_XP_CAP]);
+		expect(group.total).toBe(4);
+		expect(group.counts.green).toBe(1);
+		expect(group.counts.veteran).toBe(2);
+		expect(group.counts.crack).toBe(1);
+		expect(shipRankMix(group)).toContain("2 Veteran");
+		expect(shipRankMix(group)).toContain("1 Crack");
+		expect(shipRankMix(empty)).toBe("");
+
+		// The aggregate rank follows the average, not the best ship.
+		expect(aggregateShipRank([0, 0, 0, 100]).rank.id).toBe("green");
 	});
 });
 

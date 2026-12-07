@@ -6,7 +6,7 @@
 // maths there is shared with the client's map.
 //
 // No SvelteKit virtual modules at the top level (tests import this file).
-import { and, desc, eq, inArray, lte, ne, notLike, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, ne, notLike, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
 	accounts,
@@ -18,6 +18,7 @@ import {
 	fleetEvents,
 	fleetShips,
 	governmentBudgetTransactions,
+	navalBlockades,
 	navalMines,
 	presidents,
 	regions,
@@ -65,6 +66,7 @@ import {
 	shipIndustryBonus,
 	shipIndustryGate,
 	shipMoveReach,
+	shipRank,
 	targetKind,
 	weaponCanTarget,
 	type CargoKind,
@@ -84,6 +86,7 @@ import {
 } from "./commanders";
 import { resolveSeaIntelMissions } from "./sea-intel";
 import { resolveAirMissions } from "./air-missions";
+import { awardShipExperience, type ShipXpEntry } from "./ship-veterancy";
 import { enemiesOf, sideOf } from "./recon";
 import { militaryIndustryByState, stateMilitaryIndustry } from "./military-industry";
 
@@ -753,6 +756,7 @@ export async function layMines(db: Database, userId: string, shipId: number) {
 			{ q: ship.q, r: ship.r },
 			`${ship.name} laid mines at ${ship.q},${ship.r}.`
 		);
+		await awardShipExperience(tx, { shipId: ship.id, event: "minelaying" });
 		return mine;
 	});
 }
@@ -765,6 +769,26 @@ export async function isPortBlockaded(db: Db, port: { q: number; r: number; stat
 }
 
 // ── Cron processing ────────────────────────────────────────────────────────
+
+/**
+ * Crews on blockade station learn the sea. Every ship afloat for a state that
+ * is running an active blockade earns a small XP trickle each tick.
+ */
+async function awardBlockadeDuty(db: Database, now: Date): Promise<void> {
+	const blockaders = await db
+		.select({ stateId: navalBlockades.blockaderStateId })
+		.from(navalBlockades)
+		.where(gt(navalBlockades.expiresAt, now));
+	if (!blockaders.length) return;
+	const states = new Set(blockaders.map((b) => b.stateId));
+	const ships = await db
+		.select({ id: fleetShips.id, stateId: fleetShips.stateId, status: fleetShips.status })
+		.from(fleetShips);
+	const entries = ships
+		.filter((s) => states.has(s.stateId) && s.status !== "sunk" && s.status !== "repairing")
+		.map((s) => ({ shipId: s.id, event: "blockade_duty" as const }));
+	await awardShipExperience(db, entries);
+}
 
 /** Advance every ship one leg of its order when the leg timer expires. */
 export async function advanceMovements(db: Database, now: Date, rng: () => number = Math.random) {
@@ -820,14 +844,20 @@ export async function advanceMovements(db: Database, now: Date, rng: () => numbe
 			def.moveHours * gnssSpeedFactor(jam.strength) * seaSpeedAt(nextHex.q, nextHex.r, hexToLatLon(nextHex).lat, now);
 		let health = ship.health;
 		let finalStatus: "moving" | "idle" | "sunk" = rest.length ? "moving" : "idle";
+		let mineHit = 0;
 		if (hostileMine) {
-			const damage = mineDamage(hostileMine.strength, def.category === "civilian");
-			health = Math.max(0, health - damage);
+			const raw = mineDamage(hostileMine.strength, def.category === "civilian");
+			// A veteran crew keeps the hull together better, the same defence
+			// multiplier combat uses.
+			mineHit = Math.max(1, Math.round(raw / shipRank(ship.experience).defence));
+			health = Math.max(0, health - mineHit);
 			await db
 				.update(navalMines)
 				.set({ strength: hostileMine.strength - MINEFIELD.DETONATION_COST })
 				.where(eq(navalMines.id, hostileMine.id));
-			await log(db, ship.stateId, "mine_hit", next, `${ship.name} struck a mine for ${damage} damage.`, { damage });
+			await log(db, ship.stateId, "mine_hit", next, `${ship.name} struck a mine for ${mineHit} damage.`, {
+				damage: mineHit
+			});
 		}
 		if (health <= 0) {
 			finalStatus = "sunk";
@@ -850,6 +880,7 @@ export async function advanceMovements(db: Database, now: Date, rng: () => numbe
 				updatedAt: now
 			})
 			.where(eq(fleetShips.id, ship.id));
+		if (mineHit > 0) await awardShipExperience(db, { shipId: ship.id, event: "damage_taken", magnitude: mineHit });
 	}
 	// Remove spent minefields.
 	await db.delete(navalMines).where(lte(navalMines.strength, 0));
@@ -879,9 +910,19 @@ export async function processDockQueues(db: Database, now: Date) {
 		for (const job of jobs) {
 			if (job.status === "queued" && active < dock.level) {
 				const def = job.shipClass ? shipClass(job.shipClass) : undefined;
-				const hours = def
-					? Math.max(1, Math.round(constructionHours(job.shipClass!, dock.level) * industryBonus.timeFactor))
-					: 6;
+				let hours: number;
+				if (def) {
+					hours = Math.max(1, Math.round(constructionHours(job.shipClass!, dock.level) * industryBonus.timeFactor));
+				} else {
+					// Repairs take six hours for a green crew; veteran crews work faster.
+					const [ship] = job.shipId
+						? await db
+								.select({ experience: fleetShips.experience })
+								.from(fleetShips)
+								.where(eq(fleetShips.id, job.shipId))
+						: [];
+					hours = Math.max(2, Math.round(6 / shipRank(ship?.experience ?? 0).repairSpeed));
+				}
 				await db
 					.update(fleetDockQueue)
 					.set({ status: "building", startsAt: now, completesAt: new Date(now.getTime() + hours * HOUR) })
@@ -1026,10 +1067,17 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 	const damage = new Map<number, number>();
 	// Which fleets hit a ship, so the one that sinks it can be decorated.
 	const dealers = new Map<number, Set<number>>();
+	// Which hull landed the blow that sinks a ship, for the kill counter.
+	const killers = new Map<number, number>();
+	// Ships that took part in an engagement, for the survival award.
+	const participants = new Set<number>();
+	// Crew experience earned this tick, applied in one pass at the end.
+	const xpAwards: ShipXpEntry[] = [];
 	const attackers = [...ships];
 	for (const attacker of attackers) {
 		const attackerDef = shipClass(attacker.shipClass);
 		if (!attackerDef?.weapons.length || attacker.health <= 0) continue;
+		const crewAttack = shipRank(attacker.experience).damage;
 		const jam = (await gnssJammingAt(db, { q: attacker.q, r: attacker.r }, attacker.stateId)).strength;
 		let best: { target: (typeof ships)[number]; damage: number; weapon: WeaponId } | null = null;
 		for (const target of ships) {
@@ -1047,6 +1095,7 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 				const expected =
 					weapon.damage *
 					offense *
+					crewAttack *
 					hitChance(
 						weaponId,
 						distance,
@@ -1063,6 +1112,8 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 		}
 		if (!best) continue;
 		engagements++;
+		participants.add(attacker.id);
+		participants.add(best.target.id);
 		const targetDef = shipClass(best.target.shipClass)!;
 		const distance = hexDistance(attacker, best.target);
 		const detected = subDetected(attackerDef, targetDef, distance);
@@ -1078,12 +1129,18 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 			jam
 		);
 		if (rng() < chance) {
-			const defense = factorFor(best.target)?.defense ?? 1;
+			const defense = (factorFor(best.target)?.defense ?? 1) * shipRank(best.target.experience).defence;
 			const dealt = Math.max(
 				1,
-				Math.round((FLEET_WEAPONS[best.weapon].damage * (factorFor(attacker)?.attack ?? 1)) / defense)
+				Math.round((FLEET_WEAPONS[best.weapon].damage * (factorFor(attacker)?.attack ?? 1) * crewAttack) / defense)
 			);
 			damage.set(best.target.id, (damage.get(best.target.id) ?? 0) + dealt);
+			xpAwards.push(
+				{ shipId: attacker.id, event: "damage_dealt", magnitude: dealt },
+				{ shipId: best.target.id, event: "damage_taken", magnitude: dealt }
+			);
+			if (!killers.has(best.target.id) && (damage.get(best.target.id) ?? 0) >= best.target.health)
+				killers.set(best.target.id, attacker.id);
 			if (attacker.fleetId) {
 				const set = dealers.get(best.target.id) ?? new Set<number>();
 				set.add(attacker.fleetId);
@@ -1106,17 +1163,27 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 		}
 	}
 
+	const sunkIds = new Set<number>();
 	for (const [shipId, dealt] of damage) {
 		const [ship] = await db.select().from(fleetShips).where(eq(fleetShips.id, shipId));
 		if (!ship) continue;
 		const health = Math.max(0, ship.health - dealt);
 		if (health <= 0) {
+			sunkIds.add(shipId);
 			await db
 				.update(fleetShips)
 				.set({ health: 0, status: "sunk", orderPath: [], legArrivesAt: null, updatedAt: now })
 				.where(eq(fleetShips.id, shipId));
 			await log(db, ship.stateId, "ship_sunk", { q: ship.q, r: ship.r }, `${ship.name} was sunk in combat.`);
 			await woundCommander(db, commandersByFleet.get(ship.fleetId ?? 0), 25);
+			const killerId = killers.get(shipId);
+			if (killerId) {
+				await db
+					.update(fleetShips)
+					.set({ kills: sql`${fleetShips.kills} + 1`, updatedAt: now })
+					.where(eq(fleetShips.id, killerId));
+				xpAwards.push({ shipId: killerId, event: "kill" });
+			}
 			for (const fleetId of dealers.get(shipId) ?? []) {
 				const commanderId = commandersByFleet.get(fleetId);
 				if (!commanderId) continue;
@@ -1134,6 +1201,9 @@ export async function resolveCombats(db: Database, now: Date, rng: () => number 
 			await db.update(fleetShips).set({ health, updatedAt: now }).where(eq(fleetShips.id, shipId));
 		}
 	}
+	// A crew that comes through a real engagement learns from it.
+	for (const shipId of participants) if (!sunkIds.has(shipId)) xpAwards.push({ shipId, event: "battle_survived" });
+	await awardShipExperience(db, xpAwards);
 	return { engagements, hits, sunk };
 }
 
@@ -1216,7 +1286,7 @@ export async function resolveAirAtSea(db: Database, now: Date, rng: () => number
 		const chance = Math.max(0.15, Math.min(0.95, 0.7 + attackerAir / 500 - defenderAir / 400 - targetDef.aa / 200));
 		strikes++;
 		if (rng() >= chance) continue;
-		const damage = Math.max(5, Math.round(strikePower / 8));
+		const damage = Math.max(5, Math.round(strikePower / 8 / shipRank(target.experience).defence));
 		const health = Math.max(0, target.health - damage);
 		await db
 			.update(fleetShips)
@@ -1228,6 +1298,7 @@ export async function resolveAirAtSea(db: Database, now: Date, rng: () => number
 				updatedAt: now
 			})
 			.where(eq(fleetShips.id, target.id));
+		await awardShipExperience(db, { shipId: target.id, event: "damage_taken", magnitude: damage });
 		hits++;
 		await log(
 			db,
@@ -1343,6 +1414,7 @@ export async function processFleetTick(
 	const combat = await resolveCombats(db, now, rng);
 	const seaIntelResolved = await resolveSeaIntelMissions(db, now, rng);
 	const air = await resolveAirAtSea(db, now, rng);
+	await awardBlockadeDuty(db, now);
 	const ports = await tickPorts(db, now);
 	const unitFuel = await tickUnitFuel(db);
 	const airMissionsResolved = await resolveAirMissions(db, now, rng);

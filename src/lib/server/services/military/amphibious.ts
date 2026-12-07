@@ -16,6 +16,7 @@ import { enemiesOf, sideOf } from "./recon";
 import { navalAuthority } from "./naval";
 import { fleetAuthority } from "./fleet";
 import { commanderIdsFor, woundCommander, awardCommanderExperience } from "./commanders";
+import { awardShipExperience } from "./ship-veterancy";
 import { stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -66,7 +67,13 @@ export async function beachOdds(db: Db, regionId: number) {
 }
 
 /** Sail selected hulls onto a beach and storm it. */
-export async function navalLanding(db: Database, userId: string, regionId: number, shipIds: number[]) {
+export async function navalLanding(
+	db: Database,
+	userId: string,
+	regionId: number,
+	shipIds: number[],
+	rng: () => number = Math.random
+) {
 	const authority = await fleetAuthority(db, userId);
 	const odds = await beachOdds(db, regionId);
 	if (!odds.coastal) throw new AmphibiousError("Landings need a coastal region.");
@@ -79,7 +86,7 @@ export async function navalLanding(db: Database, userId: string, regionId: numbe
 		if (ship.status === "sunk" || ship.status === "repairing")
 			throw new AmphibiousError("Only ready ships can land troops.");
 	}
-	const success = Math.random() >= odds.failure;
+	const success = rng() >= odds.failure;
 	return db.transaction(async (tx) => {
 		const endsAt = new Date(Date.now() + BEACH_OPS.beachheadHours * 3_600_000);
 		if (success) {
@@ -97,20 +104,30 @@ export async function navalLanding(db: Database, userId: string, regionId: numbe
 				true
 			);
 			for (const id of idsForCommanders.values()) await awardCommanderExperience(tx, id, 10);
+			await awardShipExperience(
+				tx,
+				ships.map((ship) => ({ shipId: ship.id, event: "mission_success" as const }))
+			);
 			await log(tx, authority.stateId, "naval_landing", `Beachhead established in region ${regionId}.`);
 		} else {
+			const xp: { shipId: number; event: "mission_failure" | "damage_taken"; magnitude?: number }[] = [];
 			for (const ship of ships) {
 				const health = Math.max(0, ship.health - BEACH_OPS.failedLandingDamage);
 				await tx
 					.update(fleetShips)
 					.set({ health, status: health <= 0 ? "sunk" : ship.status, updatedAt: new Date() })
 					.where(eq(fleetShips.id, ship.id));
+				xp.push(
+					{ shipId: ship.id, event: "mission_failure" },
+					{ shipId: ship.id, event: "damage_taken", magnitude: BEACH_OPS.failedLandingDamage }
+				);
 				const fleetId = ship.fleetId;
 				if (fleetId) {
 					const commanders = await commanderIdsFor(tx, [fleetId], true);
 					await woundCommander(tx, commanders.get(fleetId), 20);
 				}
 			}
+			await awardShipExperience(tx, xp);
 			await log(tx, authority.stateId, "naval_landing_failed", `Landing at region ${regionId} was repulsed.`);
 		}
 		return { success, failure: odds.failure };
