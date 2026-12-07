@@ -14,6 +14,9 @@ import { POPULATION_FLOOR } from "./population.config";
 export const UNIT_MANPOWER_COST: Record<string, number> = {
 	infantry: 8_000,
 	marine: 7_000,
+	mountaineer: 7_000,
+	paratrooper: 7_000,
+	commando: 4_000,
 	mechanized: 6_000,
 	armor: 5_000,
 	artillery: 5_000,

@@ -597,6 +597,20 @@
 						</a>{#if i < data.me.deployFromRegionNames.length - 1}<span>,</span>{/if}
 					{/each}
 				</p>
+				{#if data.me.airdropRegionIds.length}
+					<p class="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-fg-muted">
+						<FluentAirplane20Regular class="size-3.5 shrink-0" />
+						<span>
+							Paratroopers may airdrop from any of your state's
+							{data.me.airdropRegionIds.length} regions — the front line doesn't stop them.
+						</span>
+					</p>
+				{:else if data.me.airdropReason}
+					<p class="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-fg-faint">
+						<FluentAirplane20Regular class="size-3.5 shrink-0" />
+						<span>{data.me.airdropReason}</span>
+					</p>
+				{/if}
 
 				{#if data.me.deployable.length === 0}
 					<p class="text-sm text-fg-soft">

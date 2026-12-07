@@ -26,6 +26,9 @@ export const CATEGORY_LABEL: Record<string, string> = {
 const TYPE_LABEL: Record<string, string> = {
 	...CATEGORY_LABEL,
 	marine: "Marines",
+	paratrooper: "Paratroopers",
+	mountaineer: "Mountaineers",
+	commando: "Kommandoeinheit",
 	armor: "Armour",
 	mechanized: "Mechanised",
 	air_defence: "Air defence",

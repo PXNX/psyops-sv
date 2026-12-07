@@ -16,10 +16,12 @@
 		manpower: number;
 		/** Why recruiting is blocked, or "" when it is not. */
 		blocked: string;
+		/** Per-unit-type blocks on top of that (unitType → reason). */
+		blockedByUnit?: Record<string, string>;
 		/** Element to glow when a recruit joins the drill yard. */
 		glow?: () => HTMLElement | undefined;
 	}
-	let { templates, inventory, manpower, blocked, glow }: Props = $props();
+	let { templates, inventory, manpower, blocked, blockedByUnit = {}, glow }: Props = $props();
 
 	let pending = $state<string | null>(null);
 
@@ -67,6 +69,7 @@
 <ul class="divide-y divide-line/15">
 	{#each templates as t (t.id)}
 		{@const missing = shortfall(t)}
+		{@const blockedHere = blockedByUnit[t.unitType] ?? ""}
 		<li
 			class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 md:grid-cols-[auto_13rem_minmax(0,1fr)_auto]"
 		>
@@ -78,6 +81,9 @@
 					· <span title="Defence">DEF <span class="text-fg-soft">{t.baseDefense}</span></span>
 					· <span title="Time in the drill yard">{t.trainingDuration}h drill</span>
 				</p>
+				{#if blockedHere}
+					<p class="mt-0.5 text-[11px] text-warning">{blockedHere}</p>
+				{/if}
 			</div>
 			<div class="col-span-full row-start-2 md:col-span-1 md:row-start-auto">
 				<ResourceRequirements inline title="Recruitment cost" costs={costsOf(t)} {available} />
@@ -92,11 +98,11 @@
 				<Button
 					type="submit"
 					size="sm"
-					variant={missing || blocked ? "ghost" : "secondary"}
+					variant={missing || blocked || blockedHere ? "ghost" : "secondary"}
 					icon={FluentPersonAdd20Regular}
-					disabled={!!blocked || !!missing || pending !== null}
+					disabled={!!blocked || !!blockedHere || !!missing || pending !== null}
 					loading={pending === t.unitType}
-					title={blocked || missing || `Recruit ${unitLabel(t.unitType)}`}
+					title={blocked || blockedHere || missing || `Recruit ${unitLabel(t.unitType)}`}
 				>
 					Recruit
 				</Button>

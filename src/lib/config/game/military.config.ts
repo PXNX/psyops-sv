@@ -368,10 +368,109 @@ export const MILITARY_UNIT_TEMPLATES: Record<(typeof militaryUnitTypeEnum.enumVa
 		artilleryCost: 0,
 		vehiclesCost: 8,
 		explosivesCost: 90
+	},
+	// ── Special forces (SPECIAL_FORCES below) ───────────────────────────────
+	// Elite light infantry. Each is a land unit (it forms divisions and takes
+	// ground), but each has a niche no line battalion has.
+	paratrooper: {
+		id: 20,
+		unitType: "paratrooper" as const,
+		domain: "land",
+		baseAttack: 30,
+		baseDefense: 24,
+		combatWidth: 2,
+		trainingDuration: 12,
+		currencyCost: 130000,
+		ironCost: 30,
+		steelCost: 120,
+		gunpowderCost: 100,
+		riflesCost: 500,
+		ammunitionCost: 1400,
+		artilleryCost: 0,
+		vehiclesCost: 5,
+		explosivesCost: 120
+	},
+	mountaineer: {
+		id: 21,
+		unitType: "mountaineer" as const,
+		domain: "land",
+		baseAttack: 24,
+		baseDefense: 30,
+		combatWidth: 2,
+		trainingDuration: 10,
+		currencyCost: 110000,
+		ironCost: 25,
+		steelCost: 100,
+		gunpowderCost: 90,
+		riflesCost: 450,
+		ammunitionCost: 1100,
+		artilleryCost: 0,
+		vehiclesCost: 5,
+		explosivesCost: 80
+	},
+	commando: {
+		id: 22,
+		unitType: "commando" as const,
+		domain: "land",
+		baseAttack: 54,
+		baseDefense: 26,
+		combatWidth: 1,
+		trainingDuration: 16,
+		currencyCost: 260000,
+		ironCost: 120,
+		steelCost: 260,
+		gunpowderCost: 180,
+		riflesCost: 350,
+		ammunitionCost: 1800,
+		artilleryCost: 0,
+		vehiclesCost: 10,
+		explosivesCost: 300
 	}
 };
 
-// ── Reinforcement ──────────────────────────────────────────────────────────
+// ── Special forces ─────────────────────────────────────────────────────────
+// Elite land units with a niche: paratroopers insert by air, mountaineers own
+// rough terrain, the Kraken-inspired Kommandoeinheit is a scarce shock unit.
+// The caps and conditions are enforced by the services (special-forces.ts,
+// battle-engine.ts), not only by the buttons that raise them.
+export const SPECIAL_FORCES = {
+	commando: {
+		/** Share of a state's land army the cap scales with. */
+		SHARE: 0.08,
+		/** A state may always field this many, so a fresh army can raise one. */
+		MIN_CAP: 1,
+		/** Hard ceiling: a huge army still fields a small elite. */
+		MAX_CAP: 10,
+		/** Share of a defender's fortification bonus a commando ignores. */
+		FORT_IGNORE: 0.5
+	},
+	/** Unit types that may be air-inserted into a battle (see battleSide). */
+	AIRDROP_UNITS: ["paratrooper"]
+} as const;
+
+/**
+ * How many Kommandoeinheiten a state may field for a land army of
+ * `landUnits`: 8% of it, clamped between 1 and 10. A cap rather than a queue,
+ * so a state that loses its army loses the right to replace its elite.
+ */
+export function commandoCap(landUnits: number): number {
+	const units = Math.max(0, Math.floor(Number.isFinite(landUnits) ? landUnits : 0));
+	return Math.min(
+		SPECIAL_FORCES.commando.MAX_CAP,
+		Math.max(SPECIAL_FORCES.commando.MIN_CAP, Math.floor(units * SPECIAL_FORCES.commando.SHARE))
+	);
+}
+
+/** Whether a unit type can be inserted into a battle by air. */
+export function isAirdropUnit(unitType: string): boolean {
+	return (SPECIAL_FORCES.AIRDROP_UNITS as readonly string[]).includes(unitType);
+}
+
+/** Share of a fortification's protection this unit type ignores (0 for line units). */
+export function commandoFortIgnore(unitType: string): number {
+	return unitType === "commando" ? SPECIAL_FORCES.commando.FORT_IGNORE : 0;
+}
+
 // A battered unit is brought back to strength with fresh recruits and new
 // equipment instead of being disbanded. The cost is a share of its build
 // cost, scaled by how much strength is missing; manpower comes from the
@@ -470,9 +569,9 @@ export type UpgradeUnitType = (typeof militaryUnitTypeEnum.enumValues)[number];
  * ship or a ship into anything.
  */
 export const UPGRADE_PATHS: Partial<Record<UpgradeUnitType, readonly UpgradeUnitType[]>> = {
-	// Land: the infantry → mechanized → armour line, an artillery branch and
-	// amphibious training for marines.
-	infantry: ["mechanized", "artillery", "marine"],
+	// Land: the infantry → mechanized → armour line, an artillery branch,
+	// amphibious training for marines and the special-forces schools.
+	infantry: ["mechanized", "artillery", "marine", "paratrooper", "mountaineer"],
 	marine: ["mechanized"],
 	mechanized: ["armor"],
 	// Air: squadrons re-role into the aircraft types the air arm flies.

@@ -28,6 +28,7 @@ import {
 import { aircraftOf, canCoverManpower, manpowerCostOf } from "#lib/config/index.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
+import { commandoStatus } from "#lib/server/services/military/special-forces.js";
 import { reserveManpower, regionManpower } from "#lib/server/services/military/manpower.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
 import { sendSystemNotification } from "#lib/server/service/inbox.js";
@@ -349,11 +350,15 @@ async function automateTraining(accountId: string, summary: AutomationSummary): 
 	const civilians = await regionManpower(db, residence.regionId);
 	// Squadrons need an airbase to be stationed at.
 	const airStation = await stationFor(db, residence.stateId!, residence.regionId);
+	// The Kommandoeinheit is capped state-wide and needs a war, same as in the
+	// drill yard action: automation never bypasses a service-layer rule.
+	const commando = await commandoStatus(db, residence.stateId!);
 	const affordable = Object.values(MILITARY_UNIT_TEMPLATES)
 		.filter(
 			(t) =>
 				// Hulls are commissioned at a dock, never raised by the drill yard.
 				isDrillYardUnit(t) &&
+				(t.unitType !== "commando" || commando.allowed) &&
 				(airStation !== null || !aircraftOf(t.unitType)) &&
 				canAffordUnit(t, balance, resourceMap, productMap) &&
 				canCoverManpower(civilians, manpowerCostOf(t.unitType))
@@ -435,7 +440,10 @@ const UNIT_TYPE_NAMES: Record<string, string> = {
 	submarine: "Submarine",
 	carrier: "Carrier",
 	landing_ship: "Landing Ship",
-	marine: "Marine Battalion"
+	marine: "Marine Battalion",
+	paratrooper: "Paratrooper Battalion",
+	mountaineer: "Mountaineer Battalion",
+	commando: "Kommandoeinheit"
 };
 
 function generateUnitName(unitType: string, existingUnits: { name: string; unitType: string }[]): string {

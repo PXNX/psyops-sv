@@ -418,6 +418,9 @@
 						inventory={data.inventory}
 						manpower={data.availableManpower}
 						{blocked}
+						blockedByUnit={data.commando && !data.commando.allowed
+							? { commando: data.commando.reason ?? "Cannot raise a Kommandoeinheit." }
+							: {}}
 						glow={() => yard}
 					/>
 				</section>

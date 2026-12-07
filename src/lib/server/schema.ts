@@ -123,6 +123,10 @@ export const militaryUnitTypeEnum = pgEnum("military_unit_type", [
 	"carrier",
 	"landing_ship",
 	"marine",
+	// Special forces (military.config.ts, SPECIAL_FORCES)
+	"paratrooper",
+	"mountaineer",
+	"commando",
 	// Air arm (aircraft.config.ts)
 	"transport_aircraft",
 	"bomber",

@@ -25,6 +25,9 @@ export const UNIT_CATEGORIES: UnitCategory[] = ["infantry", "vehicle", "artiller
 export const UNIT_CATEGORY: Record<string, UnitCategory> = {
 	infantry: "infantry",
 	marine: "infantry",
+	paratrooper: "infantry",
+	mountaineer: "infantry",
+	commando: "infantry",
 	armor: "vehicle",
 	mechanized: "vehicle",
 	air_defence: "vehicle",

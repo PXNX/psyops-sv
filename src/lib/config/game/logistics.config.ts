@@ -47,6 +47,9 @@ export const LOGISTICS = {
 	UNIT_DRAW: {
 		infantry: 12,
 		marine: 14,
+		paratrooper: 14,
+		mountaineer: 13,
+		commando: 18,
 		armor: 30,
 		mechanized: 24,
 		artillery: 22,

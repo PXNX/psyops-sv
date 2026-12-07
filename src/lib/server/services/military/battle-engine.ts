@@ -1,7 +1,7 @@
 // src/lib/server/services/military/battle-engine.ts
 // The one combat engine: the hourly battle job and the battle page both use
 // it, so rules can't drift apart again.
-import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
 	battleParticipants,
@@ -23,7 +23,12 @@ import {
 	sideDomainMultiplier,
 	roundSupplyCost,
 	unitFuelFactor,
-	unitSupplyModifier
+	unitSupplyModifier,
+	airspaceSectorOf,
+	commandoFortIgnore,
+	isAirdropUnit,
+	regionHex,
+	unitTerrainModifier
 } from "#lib/config/index.js";
 import { regionSupplies } from "./logistics";
 import { selectEngagedUnits } from "./combat";
@@ -161,7 +166,10 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 					unitSupplyModifier(p.unit.supplyLevel ?? 100, regionFactor)
 			);
 		const fortLevel = battle.region.fortifications ?? 0;
-		const fortFactor = 1 - fortificationReduction(fortLevel) / 100;
+		// Fortifications shield defenders from attackers; a commando team trains
+		// to defeat them and ignores part of that protection (military.config.ts).
+		const fortFactorFor = (unitType: string) =>
+			1 - (fortificationReduction(fortLevel) / 100) * (1 - commandoFortIgnore(unitType));
 		// Five-domain doctrine (domains.config.ts): air, land and sea units each
 		// have an edge against the other, and a side that fields all three
 		// fights better. Space and cyber support the fight elsewhere.
@@ -172,7 +180,8 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 		const attackerOutput = attackers.map((p) =>
 			Math.floor(
 				output(p, "baseAttack", intel.attacker, intel.defender) *
-					fortFactor *
+					fortFactorFor(p.unit.unitType) *
+					unitTerrainModifier(p.unit.unitType, battle.terrain) *
 					psy.attacker.factor *
 					strikeMods.attacker *
 					attackerDomain
@@ -181,6 +190,7 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 		const defenderOutput = defenders.map((p) =>
 			Math.floor(
 				output(p, "baseDefense", intel.defender, intel.attacker) *
+					unitTerrainModifier(p.unit.unitType, battle.terrain) *
 					psy.defender.factor *
 					strikeMods.defender *
 					defenderDomain
@@ -366,6 +376,76 @@ export interface SideEligibility {
 	stateId: number | null;
 	/** Regions the user's units may deploy from (empty when they can't). */
 	deployFromRegionIds: number[];
+	/**
+	 * Regions paratroopers may drop from on top of those: every region of the
+	 * state when it has air presence over the battle's Luftraum sector.
+	 */
+	airdropRegionIds: number[];
+	/** Why the airdrop is unavailable, in player language (null when it is). */
+	airdropReason: string | null;
+}
+
+export interface AirdropClearance {
+	cleared: boolean;
+	/** The battle region's Luftraum sector. */
+	sector: string | null;
+	reason: string | null;
+}
+
+/**
+ * Whether a state can drop paratroopers over a battle region. An airdrop
+ * bypasses the front line, so it needs the sky: the state must have air
+ * presence over the region's Luftraum sector (fleet.config.ts groups the map
+ * into sectors) - an airgroup stationed in that sector with at least one
+ * ready aircraft, or an airbase in it. With no air presence, paratroopers are
+ * limited to the ordinary deploy regions.
+ */
+export async function airdropClearance(
+	db: Database,
+	stateId: number,
+	battleRegionId: number
+): Promise<AirdropClearance> {
+	const [region] = await db
+		.select({ latitude: regions.latitude, longitude: regions.longitude })
+		.from(regions)
+		.where(eq(regions.id, battleRegionId));
+	if (!region) return { cleared: false, sector: null, reason: "The battle region does not exist." };
+	const sector = airspaceSectorOf(regionHex(region));
+
+	const wings = await db
+		.select({ id: unitGroups.id })
+		.from(unitGroups)
+		.where(and(eq(unitGroups.stateId, stateId), eq(unitGroups.kind, "airgroup"), eq(unitGroups.airSectorId, sector)));
+	if (wings.length) {
+		const [ready] = await db
+			.select({ id: militaryUnits.id })
+			.from(militaryUnits)
+			.where(
+				and(
+					inArray(
+						militaryUnits.groupId,
+						wings.map((w) => w.id)
+					),
+					eq(militaryUnits.isTraining, false),
+					gt(militaryUnits.health, 0)
+				)
+			)
+			.limit(1);
+		if (ready) return { cleared: true, sector, reason: null };
+	}
+
+	const bases = await db
+		.select({ latitude: regions.latitude, longitude: regions.longitude })
+		.from(regions)
+		.where(and(eq(regions.stateId, stateId), gt(regions.airbase, 0)));
+	if (bases.some((base) => airspaceSectorOf(regionHex(base)) === sector)) {
+		return { cleared: true, sector, reason: null };
+	}
+	return {
+		cleared: false,
+		sector,
+		reason: `No air presence over ${sector}: station an airgroup there or hold an airbase in it to airdrop.`
+	};
 }
 
 /**
@@ -374,6 +454,11 @@ export interface SideEligibility {
  * state with units in any region of theirs that borders the battle. A state
  * can border a battle region through several of its regions, not just the one
  * the player lives in.
+ *
+ * Paratroopers add one exception on the attack side: with air presence over
+ * the battle's Luftraum sector (airdropClearance) they may be inserted from
+ * any region of the attacking state, not only the bordering ones. See
+ * deployToBattle, which enforces it per unit.
  */
 export async function battleSide(
 	db: Database,
@@ -384,17 +469,34 @@ export async function battleSide(
 		where: eq(residences.userId, userId),
 		with: { region: true }
 	});
-	if (!residence) return { side: null, reason: "You have no residence yet.", stateId: null, deployFromRegionIds: [] };
+	if (!residence)
+		return {
+			side: null,
+			reason: "You have no residence yet.",
+			stateId: null,
+			deployFromRegionIds: [],
+			airdropRegionIds: [],
+			airdropReason: null
+		};
 	const stateId = residence.region.stateId;
 
 	if (residence.regionId === battle.regionId) {
 		return stateId === battle.defenderStateId
-			? { side: "defender", reason: null, stateId, deployFromRegionIds: [battle.regionId] }
+			? {
+					side: "defender",
+					reason: null,
+					stateId,
+					deployFromRegionIds: [battle.regionId],
+					airdropRegionIds: [],
+					airdropReason: null
+				}
 			: {
 					side: null,
 					reason: "You're in the battle region, but not a citizen of the defending state.",
 					stateId,
-					deployFromRegionIds: []
+					deployFromRegionIds: [],
+					airdropRegionIds: [],
+					airdropReason: null
 				};
 	}
 
@@ -419,17 +521,37 @@ export async function battleSide(
 			side: null,
 			reason: "To attack, take a region that borders the battle; to defend, travel into it.",
 			stateId,
-			deployFromRegionIds: []
+			deployFromRegionIds: [],
+			airdropRegionIds: [],
+			airdropReason: null
 		};
 	}
-	return stateId === battle.attackerStateId
-		? { side: "attacker", reason: null, stateId, deployFromRegionIds: bordering.map((r) => r.id) }
-		: {
-				side: null,
-				reason: "Your state borders the battle, but you aren't a citizen of the attacking state.",
-				stateId,
-				deployFromRegionIds: []
-			};
+	if (stateId !== battle.attackerStateId) {
+		return {
+			side: null,
+			reason: "Your state borders the battle, but you aren't a citizen of the attacking state.",
+			stateId,
+			deployFromRegionIds: [],
+			airdropRegionIds: [],
+			airdropReason: null
+		};
+	}
+
+	// Paratroopers can drop past the front line, but only under friendly skies.
+	const clearance = await airdropClearance(db, stateId, battle.regionId);
+	const airdropRegionIds = clearance.cleared
+		? (
+				await db.select({ id: regions.id }).from(regions).where(eq(regions.stateId, stateId)).orderBy(asc(regions.id))
+			).map((r) => r.id)
+		: [];
+	return {
+		side: "attacker",
+		reason: null,
+		stateId,
+		deployFromRegionIds: bordering.map((r) => r.id),
+		airdropRegionIds,
+		airdropReason: clearance.reason
+	};
 }
 
 // ── Deployment and withdrawal ──────────────────────────────────────────────
@@ -507,7 +629,7 @@ export async function deployToBattle(
 	if (!battle) throw new BattleError("Battle not found.");
 	if (battle.phase === "ended") throw new BattleError("This battle is over.");
 
-	const { side, reason, stateId, deployFromRegionIds } = await battleSide(db, userId, battle);
+	const { side, reason, stateId, deployFromRegionIds, airdropRegionIds } = await battleSide(db, userId, battle);
 	if (!side) throw new BattleError(reason ?? "You can't fight in this battle.");
 	if (!deployFromRegionIds.length) throw new BattleError("You have no region to deploy from.");
 
@@ -515,9 +637,12 @@ export async function deployToBattle(
 
 	return db.transaction(async (tx) => {
 		// Every unit the player owns: formations are resolved whole, but only
-		// members standing in a deploy region can actually be sent.
+		// members standing in a deploy region (or airborne over one) can be sent.
 		const units = await tx.select().from(militaryUnits).where(eq(militaryUnits.ownerId, userId));
 		const deployableRegions = new Set(deployFromRegionIds);
+		const airdropRegions = new Set(airdropRegionIds);
+		const canReach = (unit: { regionId: number; unitType: string }) =>
+			deployableRegions.has(unit.regionId) || (airdropRegions.has(unit.regionId) && isAirdropUnit(unit.unitType));
 		const unitById = new Map(units.map((u) => [u.id, u]));
 		const byGroup = new Map<number, typeof units>();
 		for (const unit of units) {
@@ -564,7 +689,7 @@ export async function deployToBattle(
 				members = [unit];
 			}
 
-			const here = members.filter((u) => deployableRegions.has(u.regionId));
+			const here = members.filter(canReach);
 			const elsewhere = members.length - here.length;
 			if (!here.length) {
 				skipped.push(`${label} has no units in a region you can deploy from`);

@@ -19,6 +19,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(map): naval and aerial map modes with named sea zones, task forces, a fleet log and per-sector air superiority
 - feat(imagery): population density now shapes urban density in sensor frames
 - feat(site): docs and about pages with search, table of contents, breadcrumbs and cross-links
+- feat(forces): paratroopers, mountaineers and a Kraken-inspired Kommandoeinheit, each with a niche (airdrop insertion, terrain bonuses, a wartime cap) and marines kept amphibious
+- feat(battle): paratroopers may deploy from any region of their state when it has air presence over the battle's Luftraum sector; commandos ignore half of fortification protection
 
 ### Fixed
 

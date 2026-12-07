@@ -43,6 +43,21 @@ export const COMBAT_CONFIG = {
 
 export type TerrainType = keyof typeof COMBAT_CONFIG.TERRAIN_WIDTH_MODIFIERS;
 
+// ── Unit terrain modifiers ─────────────────────────────────────────────────
+// Multiplies a unit's attack and defence in a battle fought on that terrain.
+// Only specialists carry entries: a mountaineer fights better in mountains
+// and hills, a marine on a shore, everyone else is 1 everywhere. Keeping the
+// table sparse means terrain never silently rebalances the whole army.
+export const UNIT_TERRAIN_MODIFIERS: Record<string, Partial<Record<TerrainType, number>>> = {
+	mountaineer: { mountain: 1.35, hills: 1.2, jungle: 1.15, forest: 1.1 },
+	marine: { shore: 1.25, lake: 1.1 }
+};
+
+/** Terrain combat multiplier for a unit type (1 = no bonus or penalty). */
+export function unitTerrainModifier(unitType: string, terrain: string): number {
+	return UNIT_TERRAIN_MODIFIERS[unitType]?.[terrain as TerrainType] ?? 1;
+}
+
 // ── Battle deployment ──────────────────────────────────────────────────────
 // Rules for sending formations into a battle and pulling them back out
 // (services/military/battle-engine.ts).

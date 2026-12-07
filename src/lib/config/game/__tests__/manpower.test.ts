@@ -16,7 +16,10 @@ const UNIT_TYPES = [
 	"submarine",
 	"carrier",
 	"landing_ship",
-	"marine"
+	"marine",
+	"paratrooper",
+	"mountaineer",
+	"commando"
 ];
 
 describe("unit manpower costs", () => {

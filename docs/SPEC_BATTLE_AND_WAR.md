@@ -168,10 +168,24 @@ Units are trained by individual players and belong to them.
 | `mechanized`       | 30     | 30      | 3            | 10           | 150,000       |
 | `artillery`        | 40     | 15      | 3            | 8            | 100,000       |
 | `air_defence`      | 25     | 25      | 2            | 10           | 175,000       |
+| `marine`           | 28     | 24      | 2            | 10           | 90,000        |
+| `paratrooper`      | 30     | 24      | 2            | 12           | 130,000       |
+| `mountaineer`      | 24     | 30      | 2            | 10           | 110,000       |
+| `commando`         | 54     | 26      | 1            | 16           | 260,000       |
 | `fighter_squadron` | 60     | 35      | 4            | 16           | 300,000       |
 | `bomber_squadron`  | 70     | 20      | 5            | 18           | 350,000       |
 
 Each type also requires **resources** (iron, steel, gunpowder) and **products** (rifles, ammunition, vehicles, etc.) — see `military.config.ts` for exact costs.
+
+### Special forces
+
+Three elite land types share the division rules but each has a niche (`SPECIAL_FORCES` in `military.config.ts`):
+
+- **Paratroopers** are air-inserted. On the attack side they may deploy from **any region of their state**, not only regions bordering the battle, when the state has air presence over the battle's Luftraum sector: an airgroup stationed in that sector with a ready aircraft, or an airbase in it. Without that, they deploy like ordinary land units. The rule lives in `battleSide`/`airdropClearance` and is enforced by `deployToBattle`.
+- **Mountaineers** fight at ×1.35 in mountains, ×1.2 in hills, ×1.15 in jungle and ×1.1 in forest (×1 elsewhere).
+- **Kommandoeinheit** (Kraken-inspired) has the highest attack in the game, the lowest combat width and expensive equipment. It may only be raised while the state is at war, and a state may field at most 8% of its land army as commandos (minimum 1, maximum 10). It also ignores half of an enemy's fortification protection.
+
+**Marines** stay the amphibious assault infantry: they are land units that can be landed from the sea (naval amphibious assault) and fight at ×1.25 on shore terrain. There is no second marine type.
 
 ### Unit Name Generation
 
@@ -232,7 +246,7 @@ Units are selected for engagement by **earliest join time** (FIFO).
 
 1. **Attackers** deal damage = sum of `baseAttack` of engaged units, each scaled by the unit's experience combat modifier.
 2. **Defenders** deal damage = sum of `baseDefense` of engaged units, each scaled by the unit's experience combat modifier.
-3. **Fortification** reduces attacker damage by `min(50%, fortLevel × 2%)`.
+3. **Fortification** reduces attacker damage by `min(50%, fortLevel × 2%)`; a Kommandoeinheit ignores half of that protection.
 4. Damage is applied **sequentially** to engaged units (earliest first).
 5. **Organization** loss = `damageTaken / 2`.
 6. **Experience** loss = casualties dilute veterancy (see Experience & Exercises).
@@ -247,6 +261,7 @@ Units are selected for engagement by **earliest join time** (FIFO).
 
 - **Defenders**: Must have residence **in the battle region** and be a citizen of the defending state.
 - **Attackers**: Must have residence in a region that **borders the battle region** and be a citizen of the attacking state.
+  Paratroopers may additionally be inserted from any region of the attacking state when it has air presence over the battle's Luftraum sector (see Special forces above).
 - Units must: not be training, not exercising, health > 0, organization > 5, be in the correct region, not already in this battle.
 
 ---

@@ -81,6 +81,17 @@
 		{:else if base === "marine"}
 			<path d="M-7 -5 L7 5 M-7 5 L7 -5" />
 			<path d="M-3 3.5 Q0 6.5 3 3.5 M0 1 L0 6" stroke-width="1" />
+		{:else if base === "paratrooper"}
+			<path d="M-8 -1 A 8 8 0 0 1 8 -1" />
+			<path d="M-8 -1 L0 5 M8 -1 L0 5 M-3 -4 L0 5 M3 -4 L0 5" stroke-width="0.9" />
+			<circle cx="0" cy="5.6" r="1.1" />
+		{:else if base === "mountaineer"}
+			<path d="M-8 5 L-2.5 -5 L1 0 L3.5 -3 L8 5 Z" />
+			<path d="M-4.5 -1 L-2.5 -5 L-0.5 -1" stroke-width="0.9" />
+		{:else if base === "commando"}
+			<path d="M0 -7 L2 -2 L1 3 L0 5 L-1 3 L-2 -2 Z" />
+			<path d="M-4 2 L4 2" stroke-width="0.9" />
+			<path d="M-1.5 5 L1.5 5" stroke-width="0.9" />
 		{:else if base === "helicopter"}
 			<path d="M-8 -4 L8 4 L8 -4 L-8 4 Z" />
 		{:else if base === "frigate"}

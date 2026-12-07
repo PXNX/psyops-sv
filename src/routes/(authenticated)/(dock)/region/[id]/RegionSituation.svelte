@@ -51,6 +51,10 @@
 		air_defence: "Air defence",
 		fighter_squadron: "Fighters",
 		bomber_squadron: "Bombers",
+		marine: "Marines",
+		paratrooper: "Paratroopers",
+		mountaineer: "Mountaineers",
+		commando: "Kommandoeinheit",
 		vehicle: "Vehicles",
 		air: "Aircraft"
 	};

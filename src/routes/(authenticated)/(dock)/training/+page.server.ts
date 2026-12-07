@@ -34,6 +34,7 @@ import { UpgradeError, upgradeUnit } from "#lib/server/services/military/upgrade
 import { fleetLoad, fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { stationFor } from "#lib/server/services/military/airbases.js";
 import { SEA_UNIT_ORDER_HINT, isDrillYardUnit } from "#lib/server/services/military/recruitment.js";
+import { commandoStatus } from "#lib/server/services/military/special-forces.js";
 import { commanderActions, commanderPageLoad } from "#lib/server/services/military/commander-page.js";
 import { recordActivity } from "#lib/server/service/aide.js";
 
@@ -69,6 +70,10 @@ const unitTypeNames: Record<string, string> = {
 	mechanized: "Mechanized Battalion",
 	artillery: "Artillery Battalion",
 	infantry: "Infantry Battalion",
+	marine: "Marine Battalion",
+	paratrooper: "Paratrooper Battalion",
+	mountaineer: "Mountaineer Battalion",
+	commando: "Kommandoeinheit",
 	bomber_squadron: "Bomber Squadron",
 	fighter_squadron: "Fighter Squadron",
 	frigate: "Frigate",
@@ -212,6 +217,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const isIndependentRegion = !residence.stateId;
 	const isTraveling = !!activeTravel;
 	const availableManpower = await regionManpower(db, residence.regionId);
+	// The Kommandoeinheit is capped state-wide and needs a war; the recruitment
+	// office shows why, and the train action checks it again.
+	const commando = residence.stateId ? await commandoStatus(db, residence.stateId) : null;
 
 	return {
 		// The fleet console used to be its own page; it is now the Navy tab.
@@ -239,7 +247,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		},
 		inventory,
 		isIndependentRegion,
-		isTraveling
+		isTraveling,
+		commando
 	};
 };
 
@@ -509,6 +518,13 @@ export const actions: Actions = {
 		// never recruited in the drill yard (the Navy tab hides Recruitment).
 		if (!isDrillYardUnit(template)) {
 			return fail(400, { error: SEA_UNIT_ORDER_HINT });
+		}
+
+		// The Kommandoeinheit is capped state-wide and only raised in wartime.
+		// Enforced here, not only by the disabled button in the office.
+		if (template.unitType === "commando") {
+			const status = await commandoStatus(db, residence.stateId);
+			if (!status.allowed) return fail(400, { error: status.reason ?? "Cannot raise a Kommandoeinheit." });
 		}
 
 		// Check if user can afford the unit

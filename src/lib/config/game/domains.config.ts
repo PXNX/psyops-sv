@@ -78,7 +78,7 @@ export const DOMAIN_IDS = Object.keys(DOMAINS) as Domain[];
 // ── Units by domain ─────────────────────────────────────────────────────────
 
 export const DOMAIN_UNITS: Record<Domain, string[]> = {
-	land: ["infantry", "armor", "mechanized", "artillery", "air_defence", "marine"],
+	land: ["infantry", "armor", "mechanized", "artillery", "air_defence", "marine", "paratrooper", "mountaineer", "commando"],
 	sea: ["frigate", "submarine", "carrier", "landing_ship"],
 	air: [
 		"fighter_squadron",

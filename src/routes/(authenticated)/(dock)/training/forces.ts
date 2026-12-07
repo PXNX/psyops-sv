@@ -15,6 +15,9 @@ import { celebrate } from "#lib/utils/celebrate.js";
 // Unit types without a translated message still need a proper name.
 const EXTRA_LABELS: Record<string, string> = {
 	marine: "Marines",
+	paratrooper: "Paratroopers",
+	mountaineer: "Mountaineers",
+	commando: "Kommandoeinheit",
 	frigate: "Frigate",
 	submarine: "Submarine",
 	carrier: "Aircraft Carrier",

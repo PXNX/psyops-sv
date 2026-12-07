@@ -16,7 +16,13 @@ import {
 	unitGroups
 } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
-import { MILITARY_UNIT_TEMPLATES, commanderModifiers, formationStats, regionConditions } from "#lib/config/index.js";
+import {
+	MILITARY_UNIT_TEMPLATES,
+	commanderModifiers,
+	formationStats,
+	isAirdropUnit,
+	regionConditions
+} from "#lib/config/index.js";
 import {
 	battleIntel,
 	isFresh,
@@ -106,7 +112,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		getLogoUrl(battle.attackerState.logo),
 		getLogoUrl(battle.defenderState.logo),
 		battle.phase === "ended"
-			? Promise.resolve({ side: null, reason: "This battle is over.", stateId: null, deployFromRegionIds: [] })
+			? Promise.resolve({
+					side: null,
+					reason: "This battle is over.",
+					stateId: null,
+					deployFromRegionIds: [],
+					airdropRegionIds: [],
+					airdropReason: null
+				})
 			: battleSide(db, account.id, battle)
 	]);
 
@@ -121,14 +134,18 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	const width = TERRAIN_DATA[battle.terrain as Terrain]?.combatWidth ?? TERRAIN_DATA.plains.combatWidth;
 	const deployRegionIds = eligibility.deployFromRegionIds;
+	const airdropRegionIds = eligibility.airdropRegionIds;
 
 	// Every unit the player owns, so formations can show their full size; only
-	// those in a deployable region can actually be sent. Every formation with
-	// a unit in the battle is loaded too, for the force lists.
+	// those in a deployable region (or paratroopers over an airdrop region) can
+	// actually be sent. Every formation with a unit in the battle is loaded
+	// too, for the force lists.
 	const myUnits: Unit[] = eligibility.side
 		? await db.select().from(militaryUnits).where(eq(militaryUnits.ownerId, account.id))
 		: [];
-	const hereUnits = myUnits.filter((u) => deployRegionIds.includes(u.regionId));
+	const canReach = (u: Unit) =>
+		deployRegionIds.includes(u.regionId) || (airdropRegionIds.includes(u.regionId) && isAirdropUnit(u.unitType));
+	const hereUnits = myUnits.filter(canReach);
 	const inBattle = new Set(battle.participants.map((p) => p.unitId));
 	const groupIds = [
 		...new Set(
@@ -484,6 +501,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			stateId: eligibility.stateId,
 			deployFromRegionIds: deployRegionIds,
 			deployFromRegionNames: deployRegionIds.map((id) => getRegionName(id)),
+			airdropRegionIds,
+			airdropRegionNames: airdropRegionIds.map((id) => getRegionName(id)),
+			airdropReason: eligibility.airdropReason,
 			maxWidth: width,
 			engagedWidth: battle.participants
 				.filter((p) => p.side === eligibility.side && p.isEngaged && p.currentStrength > 0)
