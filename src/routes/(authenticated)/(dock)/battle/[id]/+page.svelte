@@ -21,8 +21,12 @@
 	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
+	import FluentArrowExit20Filled from "~icons/fluent/arrow-exit-20-filled";
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
+	import FluentAirplane20Regular from "~icons/fluent/airplane-20-regular";
+	import FluentPeople20Regular from "~icons/fluent/people-20-regular";
+	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import BattleIntel from "./BattleIntel.svelte";
 	import BattleAfterAction from "./BattleAfterAction.svelte";
 	import { StrikeLog } from "#lib/component/strike/index.js";
@@ -48,6 +52,8 @@
 
 	const regionName = $derived(getRegionName(data.battle.regionId));
 	const unitName = (type: string) => (m as unknown as Record<string, (() => string) | undefined>)[type]?.() ?? type;
+	const KIND = { division: "Division", airgroup: "Airgroup", unit: "Unit" } as const;
+	const mult = (n: number) => `×${n.toFixed(2)}`;
 
 	// ── Clock ──────────────────────────────────────────────────────────────
 	let now = $state(Date.now());
@@ -107,7 +113,7 @@
 	// Celebrate once if one of your units fought on the winning side.
 	onMount(() => {
 		if (!winner) return;
-		const fought = (winner === "attacker" ? data.attacker : data.defender).units.some((u) => u.isMine);
+		const fought = (winner === "attacker" ? data.attacker : data.defender).formations.some((f) => f.isMine);
 		const key = `psyops:battle-cheered:${data.battle.id}`;
 		try {
 			if (!fought || sessionStorage.getItem(key)) return;
@@ -119,16 +125,41 @@
 		feedback("win");
 	});
 
-	// ── Deploying ──────────────────────────────────────────────────────────
-	let selected = $state<Set<number>>(new Set());
+	// ── Deploying formations ───────────────────────────────────────────────
+	type Stance = "engaged" | "reserve";
+	let selected = $state<Map<string, Stance>>(new Map());
 	let deploying = $state(false);
-	const toggle = (id: number) => {
-		const next = new Set(selected);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
+	let withdrawing = $state<string | null>(null);
+
+	const cardByKey = $derived(new Map(data.me.deployable.map((c) => [c.key, c])));
+	const picks = $derived.by(() => {
+		const out: { card: (typeof data.me.deployable)[number]; stance: Stance }[] = [];
+		for (const [key, stance] of selected) {
+			const card = cardByKey.get(key);
+			if (card) out.push({ card, stance });
+		}
+		return out;
+	});
+	const engagedWidth = $derived(
+		picks.filter((p) => p.stance === "engaged").reduce((s, p) => s + p.card.combatWidth, 0)
+	);
+	const reserveCount = $derived(picks.filter((p) => p.stance === "reserve").length);
+	const overWidth = $derived(engagedWidth > data.me.maxWidth);
+	const tightFit = $derived(!overWidth && engagedWidth + data.me.engagedWidth > data.me.maxWidth);
+	const selectableKeys = $derived(data.me.deployable.filter((c) => c.readyCount > 0).map((c) => c.key));
+	const allSelected = $derived(selectableKeys.length > 0 && selectableKeys.every((key) => selected.has(key)));
+
+	function toggle(key: string) {
+		const next = new Map(selected);
+		if (next.has(key)) next.delete(key);
+		else next.set(key, "engaged");
 		selected = next;
-	};
-	const allSelected = $derived(data.me.deployable.length > 0 && selected.size === data.me.deployable.length);
+	}
+	function setStance(key: string, stance: Stance) {
+		const next = new Map(selected);
+		next.set(key, stance);
+		selected = next;
+	}
 
 	// ── Rounds chart ─────────────────────────────────────────────────────────
 	const chartRounds = $derived([...data.rounds].reverse().slice(-24));
@@ -235,53 +266,138 @@
 		<h2 class="section-title {SIDE[side].text}">
 			{SIDE[side].label}
 			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-				{s.units.length} unit{s.units.length === 1 ? "" : "s"}
+				{s.formations.length} formation{s.formations.length === 1 ? "" : "s"}
 			</span>
 		</h2>
-		{#if s.units.length === 0}
-			<p class="py-6 text-center text-sm text-fg-muted">No units deployed yet.</p>
+		{#if s.formations.length === 0}
+			<p class="py-6 text-center text-sm text-fg-muted">No formations deployed yet.</p>
 		{:else}
 			<ul class="space-y-2">
-				{#each s.units as u (u.id)}
+				{#each s.formations as f (f.key)}
 					<li
 						animate:flip={{ duration: 250 }}
-						class="flex items-center gap-3 rounded-sm border p-2.5 {u.isMine
+						class="rounded-sm border p-2.5 {f.isMine
 							? 'border-primary/45 bg-primary/8'
-							: 'border-line/10 bg-surface-2/80'} {u.destroyed ? 'opacity-45' : ''}"
+							: 'border-line/10 bg-surface-2/80'} {f.destroyed ? 'opacity-45' : ''}"
 					>
-						{@render unitIcon(u.unitType)}
-						<div class="min-w-0 flex-1 space-y-1.5">
-							<div class="flex items-center gap-2">
-								<p class="truncate text-sm font-semibold text-fg">{u.name}</p>
-								{#if u.destroyed}
-									<Badge tone="red" size="xs">Destroyed</Badge>
-								{:else if u.isEngaged}
-									<Badge tone="amber" size="xs">Front line</Badge>
+						<div class="flex items-start gap-3">
+							<div class="shrink-0">
+								{#if f.kind === "airgroup"}
+									<div
+										class="grid size-9 place-items-center rounded-sm border border-line/20 bg-surface-0 text-primary-fg"
+									>
+										<FluentAirplane20Regular class="size-5" />
+									</div>
+								{:else if f.kind === "division"}
+									<div
+										class="grid size-9 place-items-center rounded-sm border border-line/20 bg-surface-0 text-friendly-fg"
+									>
+										<FluentShield20Filled class="size-5" />
+									</div>
 								{:else}
-									<Badge size="xs">Reserve</Badge>
+									{@render unitIcon(f.units[0]?.unitType ?? "infantry")}
 								{/if}
 							</div>
-							<p class="flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
-								<span class="shrink-0">{unitName(u.unitType)} ·</span>
-								{#if u.isMine}<span class="shrink-0 text-primary-fg">yours</span>{:else}<UserLink
-										size="xs"
-										id={u.ownerId}
-										name={u.ownerName}
-										avatar={u.ownerAvatar}
-									/>{/if}
-								<span class="shrink-0">· ⚔ {u.attack} 🛡 {u.defense}</span>
-							</p>
-							{#if !u.destroyed}
-								<div class="grid grid-cols-2 gap-2">
-									{@render bar(u.strength, u.maxStrength, SIDE[side].bar)}
-									{@render bar(u.organization, 100, "bg-positive")}
+							<div class="min-w-0 flex-1 space-y-1.5">
+								<div class="flex flex-wrap items-center gap-1.5">
+									<p class="truncate text-sm font-semibold text-fg">{f.name}</p>
+									{#if f.destroyed}
+										<Badge tone="red" size="xs">Destroyed</Badge>
+									{:else if f.isEngaged}
+										<Badge tone="amber" size="xs">Front line</Badge>
+									{:else}
+										<Badge size="xs">Reserve</Badge>
+									{/if}
+									{#if f.isMine}<Badge tone="green" size="xs">yours</Badge>{/if}
 								</div>
-							{/if}
+								<p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-fg-muted">
+									{#if f.kind}<span class="capitalize">{f.kind}</span><span>·</span>{/if}
+									<span>{f.memberCount} unit{f.memberCount === 1 ? "" : "s"}</span>
+									{#if f.commander}
+										<span>·</span>
+										<span class="text-fg-body">{f.commander}</span>
+									{:else}
+										<span>·</span>
+										<span class="text-fg-faint">no commander</span>
+									{/if}
+									{#if f.units.length === 1 && !f.units[0]!.isMine}
+										<span>·</span>
+										<UserLink
+											size="xs"
+											id={f.units[0]!.ownerId}
+											name={f.units[0]!.ownerName}
+											avatar={f.units[0]!.ownerAvatar}
+										/>
+									{/if}
+								</p>
+								<div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+									{#if f.commanderMods}
+										<span
+											class="rounded-sm border border-line/20 bg-surface-0 px-1.5 py-0.5 font-mono text-fg-soft"
+											title="Commander's effect on attack and defence"
+										>
+											⚔ {mult(f.commanderMods.attack)} · 🛡 {mult(f.commanderMods.defense)}
+										</span>
+									{/if}
+									{#if f.airSupport > 1}
+										<span
+											class="flex items-center gap-1 rounded-sm border border-friendly/30 bg-friendly-bg/18 px-1.5 py-0.5 text-friendly-fg"
+											title="Air support from attached wings in range"
+										>
+											<FluentAirplane20Regular class="size-3" /> Air {mult(f.airSupport)}
+										</span>
+									{/if}
+									{#if f.supports}
+										<span class="rounded-sm border border-line/20 px-1.5 py-0.5 text-fg-muted">
+											Supports {f.supports}
+										</span>
+									{/if}
+									<span class="rounded-sm border border-line/20 px-1.5 py-0.5 font-mono text-fg-muted">
+										{#if f.readyCount}W {f.combatWidth}{:else}no units ready{/if}
+									</span>
+								</div>
+								{#if !f.destroyed}
+									<div class="grid grid-cols-2 gap-2">
+										{@render bar(f.strength, f.maxStrength, SIDE[side].bar)}
+										{@render bar(f.organization, 100, "bg-positive")}
+									</div>
+								{/if}
+							</div>
+							<div class="shrink-0 text-right font-mono text-[11px] text-fg-muted">
+								<p class="text-fg">{f.strength}</p>
+								<p>↯ {f.damageDealt}</p>
+								<p class="text-[10px]">{f.standingCount}/{f.memberCount}</p>
+							</div>
 						</div>
-						<div class="shrink-0 text-right font-mono text-[11px] text-fg-muted">
-							<p class="text-fg">{u.strength}</p>
-							<p>↯ {u.damageDealt}</p>
-						</div>
+						{#if f.isMine && f.myParticipantIds.length && data.battle.phase !== "ended"}
+							<form
+								method="POST"
+								action="?/withdraw"
+								class="mt-2 flex justify-end border-t border-line/10 pt-2"
+								use:enhance={() => {
+									withdrawing = f.key;
+									return async ({ result, update }) => {
+										await update();
+										withdrawing = null;
+										toastResult(result);
+									};
+								}}
+							>
+								{#each f.myParticipantIds as id (id)}<input type="hidden" name="participantIds" value={id} />{/each}
+								<Button
+									type="submit"
+									size="xs"
+									variant="ghost"
+									icon={FluentArrowExit20Filled}
+									loading={withdrawing === f.key}
+									loadingText="Withdrawing..."
+									class="text-fg-muted hover:text-error"
+									title="Pull this formation back: it keeps its strength but loses organisation"
+								>
+									Withdraw
+								</Button>
+							</form>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -410,17 +526,19 @@
 		<section class="panel rounded-sm p-4 space-y-3" id="air-war">
 			<h2 class="section-title">Air war</h2>
 			{#if data.airWar.modifiers}
-				{@const m = data.airWar.modifiers}
+				{@const mod = data.airWar.modifiers}
 				<div class="grid grid-cols-2 gap-3 text-xs">
 					{#each [{ name: data.attacker.name, side: "attacker" as const }, { name: data.defender.name, side: "defender" as const }] as s (s.side)}
 						<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2">
 							<p class="truncate text-fg-soft">{s.name}</p>
 							<p class="data text-fg">
-								Supply <span class={m.supply[s.side] < 1 ? "text-hostile-fg" : ""}>
-									{Math.round(m.supply[s.side] * 100)}%
+								Supply <span class={mod.supply[s.side] < 1 ? "text-hostile-fg" : ""}>
+									{Math.round(mod.supply[s.side] * 100)}%
 								</span>
 								· Morale
-								<span class={m.morale[s.side] < 1 ? "text-hostile-fg" : ""}>{Math.round(m.morale[s.side] * 100)}%</span>
+								<span class={mod.morale[s.side] < 1 ? "text-hostile-fg" : ""}>
+									{Math.round(mod.morale[s.side] * 100)}%
+								</span>
 							</p>
 						</div>
 					{/each}
@@ -469,84 +587,200 @@
 				<Button href="/region/{data.battle.regionId}" variant="secondary" size="sm" icon={FluentLocation20Filled}>
 					Go to {regionName}
 				</Button>
-			{:else if data.me.deployable.length === 0}
-				<p class="text-sm text-fg-soft">
-					No rested, trained units {data.me.side === "defender" ? `in ${regionName}` : "in your current region"}.
-				</p>
-				<Button href="/training" variant="secondary" size="sm">Train units</Button>
 			{:else}
-				<div class="flex items-center justify-between text-xs text-fg-muted">
-					<span>{selected.size} of {data.me.deployable.length} selected</span>
-					<button
-						type="button"
-						class="text-fg-body hover:text-primary-hover"
-						onclick={() => (selected = allSelected ? new Set() : new Set(data.me.deployable.map((u) => u.id)))}
-					>
-						{allSelected ? "Clear" : "Select all"}
-					</button>
-				</div>
-				<div class="grid gap-2 sm:grid-cols-2">
-					{#each data.me.deployable as u (u.id)}
-						{@const on = selected.has(u.id)}
+				<p class="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-fg-muted">
+					<FluentLocation20Filled class="size-3.5 shrink-0" />
+					<span>Deploying from</span>
+					{#each data.me.deployFromRegionNames as name, i (data.me.deployFromRegionIds[i])}
+						<a href="/region/{data.me.deployFromRegionIds[i]}" class="text-primary-fg hover:text-primary-hover">
+							{name}
+						</a>{#if i < data.me.deployFromRegionNames.length - 1}<span>,</span>{/if}
+					{/each}
+				</p>
+
+				{#if data.me.deployable.length === 0}
+					<p class="text-sm text-fg-soft">
+						No formations or rested, trained units {data.me.side === "defender"
+							? `in ${regionName}`
+							: "in the regions you can deploy from"}.
+					</p>
+					<Button href="/training" variant="secondary" size="sm">Train units</Button>
+				{:else}
+					<div class="flex items-center justify-between text-xs text-fg-muted">
+						<span>{selected.size} of {data.me.deployable.length} selected</span>
 						<button
 							type="button"
-							class="press-spring flex items-center gap-3 rounded-sm border p-3 text-left {on
-								? 'border-positive/60 bg-positive-bg/18'
-								: 'border-line/15 bg-surface-4/70 hover:border-primary/55'}"
-							aria-pressed={on}
-							onclick={() => toggle(u.id)}
+							class="text-fg-body hover:text-primary-hover"
+							onclick={() =>
+								(selected = allSelected ? new Map() : new Map(selectableKeys.map((key) => [key, "engaged" as const])))}
 						>
-							{@render unitIcon(u.unitType, "size-10")}
-							<div class="min-w-0 flex-1 space-y-1">
-								<p class="truncate text-sm font-semibold text-fg">{u.name}</p>
-								<p class="text-[11px] text-fg-muted">
-									{unitName(u.unitType)} · ⚔ {u.attack} 🛡 {u.defense} · {u.experience} XP
-								</p>
-								<div class="grid grid-cols-2 gap-2">
-									{@render bar(u.health, 100, "bg-friendly")}
-									{@render bar(u.organization, 100, "bg-positive")}
-								</div>
-							</div>
-							<span
-								class="grid size-5 shrink-0 place-items-center rounded-full border {on
-									? 'border-positive bg-positive text-surface-1'
-									: 'border-line/40'}"
-							>
-								{#if on}✓{/if}
-							</span>
+							{allSelected ? "Clear" : "Select all ready"}
 						</button>
-					{/each}
-				</div>
-				<form
-					method="POST"
-					action="?/deploy"
-					use:enhance={() => {
-						deploying = true;
-						return async ({ result, update }) => {
-							await update();
-							deploying = false;
-							toastResult(result);
-							if (result.type === "success") {
-								selected = new Set();
-								celebrate(document.getElementById("your-forces"));
-							}
-						};
-					}}
-				>
-					{#each [...selected] as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
-					<Button
-						type="submit"
-						block
-						icon={FluentFlash20Filled}
-						disabled={selected.size === 0}
-						loading={deploying}
-						loadingText="Deploying..."
-					>
-						{selected.size
-							? `Send ${selected.size} unit${selected.size === 1 ? "" : "s"} into battle`
-							: "Select units to deploy"}
-					</Button>
-				</form>
+					</div>
+
+					<!-- Formation cards: whole divisions and airgroups, plus lone units -->
+					<div class="grid gap-2 sm:grid-cols-2">
+						{#each data.me.deployable as f (f.key)}
+							{@const on = selected.has(f.key)}
+							{@const stance = selected.get(f.key)}
+							<div
+								class="rounded-sm border transition-colors {on
+									? 'border-positive/60 bg-positive-bg/12'
+									: 'border-line/15 bg-surface-4/70'} {f.readyCount === 0 ? 'opacity-55' : ''}"
+							>
+								<button
+									type="button"
+									class="flex w-full items-start gap-3 p-3 text-left disabled:cursor-not-allowed"
+									aria-pressed={on}
+									disabled={f.readyCount === 0}
+									onclick={() => toggle(f.key)}
+								>
+									<div class="shrink-0">
+										{#if f.kind === "airgroup"}
+											<div
+												class="grid size-10 place-items-center rounded-sm border border-line/20 bg-surface-0 text-primary-fg"
+											>
+												<FluentAirplane20Regular class="size-5" />
+											</div>
+										{:else if f.kind === "division"}
+											<div
+												class="grid size-10 place-items-center rounded-sm border border-line/20 bg-surface-0 text-friendly-fg"
+											>
+												<FluentShield20Filled class="size-5" />
+											</div>
+										{:else}
+											{@render unitIcon(f.unitTypes[0] ?? "infantry", "size-10")}
+										{/if}
+									</div>
+									<div class="min-w-0 flex-1 space-y-1">
+										<div class="flex flex-wrap items-center gap-1.5">
+											<p class="truncate text-sm font-semibold text-fg">{f.name}</p>
+											<Badge
+												tone={f.kind === "airgroup" ? "blue" : f.kind === "division" ? "green" : "neutral"}
+												size="xs"
+											>
+												{KIND[f.kind]}
+											</Badge>
+										</div>
+										<p class="flex flex-wrap items-center gap-x-1 text-[11px] text-fg-muted">
+											<FluentPeople20Regular class="size-3" />
+											<span>{f.unitCount} unit{f.unitCount === 1 ? "" : "s"}</span>
+											{#if f.readyCount}<span class="text-positive-fg">· {f.readyCount} ready</span>{/if}
+											{#if f.inBattleCount}<span>· {f.inBattleCount} fighting</span>{/if}
+											{#if f.restingCount}<span>· {f.restingCount} resting</span>{/if}
+											{#if f.elsewhereCount}<span>· {f.elsewhereCount} elsewhere</span>{/if}
+										</p>
+										<p class="text-[11px] text-fg-muted">
+											{f.commander ?? "No commander"} · {f.readyCount ? `W ${f.combatWidth}` : "no units ready"}
+											{#if f.airSupport > 1}<span class="text-friendly-fg"> · Air {mult(f.airSupport)}</span>{/if}
+										</p>
+										<div class="flex flex-wrap gap-1.5 text-[10px] font-mono text-fg-soft">
+											<span>⚔ {f.stats.totalAttack}</span>
+											<span>🛡 {f.stats.totalDefence}</span>
+											<span>ORG {f.stats.averageOrganization}</span>
+											<span>STR {f.stats.averageStrength}%</span>
+										</div>
+										{#if f.readyCount}
+											<div class="grid grid-cols-2 gap-2">
+												{@render bar(f.stats.averageStrength, 100, "bg-friendly")}
+												{@render bar(f.stats.averageOrganization, 100, "bg-positive")}
+											</div>
+										{/if}
+									</div>
+									<span
+										class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border {on
+											? 'border-positive bg-positive text-surface-1'
+											: 'border-line/40'}"
+									>
+										{#if on}✓{/if}
+									</span>
+								</button>
+								{#if on && stance}
+									<div class="flex items-center gap-1.5 border-t border-line/10 px-3 py-1.5">
+										<span class="text-[10px] uppercase tracking-wide text-fg-muted">Send as</span>
+										<Button
+											type="button"
+											size="xs"
+											variant={stance === "engaged" ? "soft-red" : "subtle"}
+											aria-pressed={stance === "engaged"}
+											onclick={() => setStance(f.key, "engaged")}
+										>
+											Front line
+										</Button>
+										<Button
+											type="button"
+											size="xs"
+											variant={stance === "reserve" ? "soft-blue" : "subtle"}
+											aria-pressed={stance === "reserve"}
+											onclick={() => setStance(f.key, "reserve")}
+										>
+											Reserve
+										</Button>
+									</div>
+								{/if}
+							</div>
+						{/each}
+					</div>
+
+					<!-- Selected formations, frontage preview and the send button -->
+					{#if picks.length}
+						<div class="space-y-3 rounded-sm border border-line/20 bg-surface-2/60 p-3">
+							<div>
+								<div class="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-fg-muted">
+									<span>Frontage preview</span>
+									<span class="font-mono {overWidth ? 'text-error-fg' : 'text-fg-body'}">
+										{engagedWidth} / {data.me.maxWidth}
+									</span>
+								</div>
+								{@render bar(engagedWidth, data.me.maxWidth, overWidth ? "bg-error" : "bg-primary")}
+								<p class="mt-1.5 flex items-start gap-1 text-[11px] {overWidth ? 'text-error-fg' : 'text-fg-muted'}">
+									{#if overWidth}
+										<FluentWarning20Filled class="mt-0.5 size-3 shrink-0" />
+										Over the front's width. Move some formations to reserve, or send fewer.
+									{:else if tightFit}
+										Your line already holds {data.me.engagedWidth} width; the extra will queue behind it until room opens.
+									{:else}
+										{reserveCount
+											? `${reserveCount} formation${reserveCount === 1 ? "" : "s"} in reserve ${reserveCount === 1 ? "waits" : "wait"} behind the line.`
+											: "Reserve formations wait behind the line and take no width."}
+									{/if}
+								</p>
+							</div>
+							<form
+								method="POST"
+								action="?/deploy"
+								use:enhance={() => {
+									deploying = true;
+									return async ({ result, update }) => {
+										await update();
+										deploying = false;
+										toastResult(result);
+										if (result.type === "success") {
+											selected = new Map();
+											celebrate(document.getElementById("your-forces"));
+										}
+									};
+								}}
+							>
+								{#each [...selected] as [key, stance] (key)}
+									<input type="hidden" name="deploy" value="{key}:{stance}" />
+								{/each}
+								<Button
+									type="submit"
+									block
+									icon={FluentFlash20Filled}
+									disabled={overWidth}
+									loading={deploying}
+									loadingText="Deploying..."
+								>
+									{engagedWidth ? `Deploy ${engagedWidth} width` : "Deploy to reserve"}
+									{#if reserveCount}· {reserveCount} reserve{/if}
+									· {picks.reduce((s, p) => s + p.card.readyCount, 0)} units
+								</Button>
+							</form>
+						</div>
+					{/if}
+				{/if}
 			{/if}
 
 			{#if data.me.isAdmin && data.battle.phase === "active"}

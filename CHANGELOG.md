@@ -6,6 +6,25 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-07] - Forces depth: sectors, sustainment, formations and battle deployment
+
+### Added
+
+- feat(forces): assign fleets to several sea sectors and wings to one air sector or division from the map
+- feat(forces): resting units recover organization, strength and supply, with a Reinforce action for units and selections
+- feat(forces): formation designer with aggregate stats, reserve fill and saved templates
+- feat(battle): formation-level deployment console with frontage preview, engaged/reserve stances and withdrawal
+- feat(map): naval and aerial map modes with named sea zones, task forces, a fleet log and per-sector air superiority
+- feat(imagery): population density now shapes urban density in sensor frames
+- feat(site): docs and about pages with search, table of contents, breadcrumbs and cross-links
+
+### Fixed
+
+- fix(map): lakes no longer count as coast, so inland water grants no sea hexes, EEZ or ports
+- fix(imagery): downward-looking sensor frames no longer show stars or the moon
+- fix(forces): only docks build sea units, not the drill yard
+- fix(air): clearer squadron picker with mission-fit filtering
+
 ## [2026-12-06] - Supply polish, campaign outlook and battle reports
 
 ### Added

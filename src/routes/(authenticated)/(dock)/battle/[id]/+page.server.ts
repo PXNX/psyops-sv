@@ -1,14 +1,22 @@
 // src/routes/(authenticated)/(dock)/battle/[id]/+page.server.ts
-// Battle overview: both sides' forces, the course of the fight and, for
-// players who can fight here, deploying units. Combat itself runs hourly in
-// the battle job (services/military/battle-engine.ts).
+// Battle console: both sides' forces as formations, the course of the fight,
+// and for players who can fight here, deploying whole divisions/airgroups and
+// withdrawing them. Combat itself runs hourly in the battle job
+// (services/military/battle-engine.ts).
 import { error, fail } from "@sveltejs/kit";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
-import { battleParticipants, battleRounds, battles, militaryUnits } from "#lib/server/schema.js";
+import {
+	battleParticipants,
+	battleRounds,
+	battles,
+	commanders,
+	militaryUnits,
+	unitGroups
+} from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
-import { MILITARY_UNIT_TEMPLATES, regionConditions } from "#lib/config/index.js";
+import { MILITARY_UNIT_TEMPLATES, commanderModifiers, formationStats, regionConditions } from "#lib/config/index.js";
 import {
 	battleIntel,
 	isFresh,
@@ -21,20 +29,45 @@ import { imageryInputs } from "#lib/server/services/military/imagery.js";
 import { getRegionName } from "#lib/utils/formatting.js";
 import { forecastBattle } from "#lib/utils/battle-forecast.js";
 import { battleStrikeModifiers, strikeLog } from "#lib/server/services/military/strike.js";
+import { airSupportFactors } from "#lib/server/services/military/commanders.js";
 import {
+	BattleError,
 	PREPARATION_HOURS,
 	TERRAIN_DATA,
 	battleSide,
+	deployToBattle,
 	fortificationReduction,
+	isDeployableUnit,
 	processCombatRound,
+	withdrawFromBattle,
+	type DeploymentSelection,
+	type DeploymentStance,
 	type Terrain
 } from "#lib/server/services/military/battle-engine.js";
 
-/** A unit can be sent into battle if it is trained, rested and still has men. */
-const isDeployable = (u: typeof militaryUnits.$inferSelect) =>
-	!u.isTraining && !u.isExercising && u.health > 0 && u.organization > 5;
-
 const HOUR = 60 * 60 * 1000;
+
+type Unit = typeof militaryUnits.$inferSelect;
+type Group = typeof unitGroups.$inferSelect;
+
+/** Combat width of a unit type. */
+const widthOf = (unitType: string) =>
+	MILITARY_UNIT_TEMPLATES[unitType as keyof typeof MILITARY_UNIT_TEMPLATES]?.combatWidth ?? 1;
+
+/** The bits formationStats needs from a unit. */
+const statUnit = (u: {
+	unitType: string;
+	health: number;
+	organization: number;
+	supplyLevel: number;
+	fuel: number;
+}) => ({
+	unitType: u.unitType,
+	health: u.health,
+	organization: u.organization,
+	supplyLevel: u.supplyLevel,
+	fuel: u.fuel
+});
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const account = locals.account!;
@@ -73,7 +106,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		getLogoUrl(battle.attackerState.logo),
 		getLogoUrl(battle.defenderState.logo),
 		battle.phase === "ended"
-			? Promise.resolve({ side: null, reason: "This battle is over.", deployFromRegionId: null })
+			? Promise.resolve({ side: null, reason: "This battle is over.", stateId: null, deployFromRegionIds: [] })
 			: battleSide(db, account.id, battle)
 	]);
 
@@ -87,6 +120,42 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	);
 
 	const width = TERRAIN_DATA[battle.terrain as Terrain]?.combatWidth ?? TERRAIN_DATA.plains.combatWidth;
+	const deployRegionIds = eligibility.deployFromRegionIds;
+
+	// Every unit the player owns, so formations can show their full size; only
+	// those in a deployable region can actually be sent. Every formation with
+	// a unit in the battle is loaded too, for the force lists.
+	const myUnits: Unit[] = eligibility.side
+		? await db.select().from(militaryUnits).where(eq(militaryUnits.ownerId, account.id))
+		: [];
+	const hereUnits = myUnits.filter((u) => deployRegionIds.includes(u.regionId));
+	const inBattle = new Set(battle.participants.map((p) => p.unitId));
+	const groupIds = [
+		...new Set(
+			[...hereUnits.map((u) => u.groupId), ...battle.participants.map((p) => p.unit.groupId)].filter(
+				(id): id is number => id != null
+			)
+		)
+	];
+	const groups: Group[] = groupIds.length
+		? await db.select().from(unitGroups).where(inArray(unitGroups.id, groupIds))
+		: [];
+	const groupById = new Map(groups.map((g) => [g.id, g]));
+	const officerIds = [...new Set(groups.map((g) => g.commanderId).filter((id): id is number => id != null))];
+	const officers = officerIds.length
+		? await db.select().from(commanders).where(inArray(commanders.id, officerIds))
+		: [];
+	const officerById = new Map(officers.map((o) => [o.id, o]));
+	const commanderOf = (group: Group | undefined) => {
+		const officer = group?.commanderId != null ? officerById.get(group.commanderId) : undefined;
+		return officer ? commanderModifiers(officer.traitIds, officer.experience, officer.health, officer.alive) : null;
+	};
+	const airSupportByGroup = await airSupportFactors(
+		db,
+		groups.filter((g) => g.kind === "division").map((g) => g.id),
+		battle.region
+	);
+	const airSupportOf = (groupId: number) => airSupportByGroup.get(groupId) ?? 1;
 
 	const forces = (side: "attacker" | "defender") => {
 		const units = battle.participants
@@ -95,6 +164,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				const template = MILITARY_UNIT_TEMPLATES[p.unit.unitType];
 				return {
 					id: p.id,
+					unitId: p.unitId,
+					groupId: p.unit.groupId,
 					name: p.unit.name,
 					unitType: p.unit.unitType,
 					ownerId: p.unit.ownerId,
@@ -114,8 +185,110 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				};
 			});
 		const standing = units.filter((u) => !u.destroyed);
+
+		// One card per formation: a division/airgroup holds its members
+		// together, a lone unit is a formation of one.
+		const formations: {
+			key: string;
+			name: string;
+			kind: "division" | "airgroup" | null;
+			commander: string | null;
+			commanderMods: { attack: number; defense: number } | null;
+			airSupport: number;
+			supports: string | null;
+			isMine: boolean;
+			myParticipantIds: number[];
+			isEngaged: boolean;
+			destroyed: boolean;
+			memberCount: number;
+			standingCount: number;
+			strength: number;
+			maxStrength: number;
+			organization: number;
+			combatWidth: number;
+			damageDealt: number;
+			damageTaken: number;
+			units: typeof units;
+		}[] = [];
+		const grouped = new Map<number, typeof units>();
+		for (const unit of units) {
+			if (unit.groupId == null) {
+				formations.push(singleFormation(unit));
+				continue;
+			}
+			const list = grouped.get(unit.groupId) ?? [];
+			list.push(unit);
+			grouped.set(unit.groupId, list);
+		}
+		for (const [groupId, members] of grouped) {
+			const group = groupById.get(groupId);
+			const commander = commanderOf(group);
+			const airSupport = airSupportOf(groupId);
+			const stats = formationStats({
+				units: members.map((m) => ({
+					unitType: m.unitType,
+					health: m.strength,
+					organization: m.organization
+				})),
+				templates: MILITARY_UNIT_TEMPLATES,
+				commander,
+				airSupport
+			});
+			const officer = group?.commanderId != null ? officerById.get(group.commanderId) : undefined;
+			const supported = group?.supportsGroupId != null ? groupById.get(group.supportsGroupId) : undefined;
+			formations.push({
+				key: `g:${groupId}`,
+				name: group?.name ?? `Formation #${groupId}`,
+				kind: group?.kind ?? null,
+				commander: officer ? `${officer.name}${officer.alive ? "" : " †"}` : null,
+				commanderMods: commander ? { attack: commander.attack, defense: commander.defense } : null,
+				airSupport,
+				supports: supported?.name ?? null,
+				isMine: members.some((m) => m.isMine),
+				myParticipantIds: members.filter((m) => m.isMine && !m.destroyed).map((m) => m.id),
+				isEngaged: members.some((m) => m.isEngaged),
+				destroyed: members.every((m) => m.destroyed),
+				memberCount: members.length,
+				standingCount: members.filter((m) => !m.destroyed).length,
+				strength: members.reduce((s, m) => s + (m.destroyed ? 0 : m.strength), 0),
+				maxStrength: members.reduce((s, m) => s + m.maxStrength, 0),
+				organization: members.length ? Math.round(members.reduce((s, m) => s + m.organization, 0) / members.length) : 0,
+				combatWidth: stats.combatWidth,
+				damageDealt: members.reduce((s, m) => s + m.damageDealt, 0),
+				damageTaken: members.reduce((s, m) => s + m.damageTaken, 0),
+				units: members
+			});
+		}
+
+		// A lone ungrouped unit: a formation of one with no commander or air.
+		function singleFormation(unit: (typeof units)[number]) {
+			return {
+				key: `u:${unit.unitId}`,
+				name: unit.name,
+				kind: null,
+				commander: null,
+				commanderMods: null,
+				airSupport: 1,
+				supports: null,
+				isMine: unit.isMine,
+				myParticipantIds: unit.isMine && !unit.destroyed ? [unit.id] : [],
+				isEngaged: unit.isEngaged,
+				destroyed: unit.destroyed,
+				memberCount: 1,
+				standingCount: unit.destroyed ? 0 : 1,
+				strength: unit.strength,
+				maxStrength: unit.maxStrength,
+				organization: unit.organization,
+				combatWidth: unit.combatWidth,
+				damageDealt: unit.damageDealt,
+				damageTaken: unit.damageTaken,
+				units: [unit]
+			};
+		}
+
 		return {
 			units,
+			formations,
 			strength: standing.reduce((s, u) => s + u.strength, 0),
 			maxStrength: units.reduce((s, u) => s + u.maxStrength, 0),
 			usedWidth: units.filter((u) => u.isEngaged).reduce((s, u) => s + u.combatWidth, 0),
@@ -139,34 +312,91 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		defenderForces.strength
 	);
 
-	// Units the player could still send in, from the region they'd fight from.
-	let deployable: {
+	// What the player could still send: whole formations first, then
+	// ungrouped units. Stats are aggregates over the ready members only.
+	const deployable: {
+		key: string;
+		kind: "division" | "airgroup" | "unit";
 		id: number;
 		name: string;
-		unitType: string;
-		health: number;
-		organization: number;
-		experience: number;
-		attack: number;
-		defense: number;
+		commander: string | null;
+		commanderMods: { attack: number; defense: number } | null;
+		airSupport: number;
+		unitCount: number;
+		elsewhereCount: number;
+		readyCount: number;
+		inBattleCount: number;
+		restingCount: number;
+		combatWidth: number;
+		stats: ReturnType<typeof formationStats>;
+		unitTypes: string[];
+		regionIds: number[];
 	}[] = [];
-	if (eligibility.side && eligibility.deployFromRegionId) {
-		const inBattle = new Set(battle.participants.map((p) => p.unitId));
-		const units = await db.query.militaryUnits.findMany({
-			where: and(eq(militaryUnits.ownerId, account.id), eq(militaryUnits.regionId, eligibility.deployFromRegionId))
-		});
-		deployable = units
-			.filter((u) => !inBattle.has(u.id) && isDeployable(u))
-			.map((u) => ({
-				id: u.id,
-				name: u.name,
-				unitType: u.unitType,
-				health: u.health,
-				organization: u.organization,
-				experience: u.experience,
-				attack: MILITARY_UNIT_TEMPLATES[u.unitType]?.baseAttack ?? 0,
-				defense: MILITARY_UNIT_TEMPLATES[u.unitType]?.baseDefense ?? 0
-			}));
+	if (eligibility.side) {
+		const byGroup = new Map<number, Unit[]>();
+		for (const unit of hereUnits) {
+			if (unit.groupId == null) continue;
+			const list = byGroup.get(unit.groupId) ?? [];
+			list.push(unit);
+			byGroup.set(unit.groupId, list);
+		}
+		for (const [groupId, members] of byGroup) {
+			const group = groupById.get(groupId);
+			if (!group || group.stateId !== eligibility.stateId) continue;
+			const commander = commanderOf(group);
+			const airSupport = airSupportOf(groupId);
+			const ready = members.filter((u) => !inBattle.has(u.id) && isDeployableUnit(u));
+			const officer = group.commanderId != null ? officerById.get(group.commanderId) : undefined;
+			const total = myUnits.filter((u) => u.groupId === groupId).length;
+			deployable.push({
+				key: `g:${groupId}`,
+				kind: group.kind,
+				id: groupId,
+				name: group.name,
+				commander: officer ? `${officer.name}${officer.alive ? "" : " †"}` : null,
+				commanderMods: commander ? { attack: commander.attack, defense: commander.defense } : null,
+				airSupport,
+				unitCount: total,
+				elsewhereCount: total - members.length,
+				readyCount: ready.length,
+				inBattleCount: members.filter((u) => inBattle.has(u.id)).length,
+				restingCount: members.filter((u) => !inBattle.has(u.id) && !isDeployableUnit(u)).length,
+				combatWidth: ready.reduce((s, u) => s + widthOf(u.unitType), 0),
+				// The card describes the whole formation; the width above is
+				// what the ready members would take if sent.
+				stats: formationStats({
+					units: members.map(statUnit),
+					templates: MILITARY_UNIT_TEMPLATES,
+					commander,
+					airSupport
+				}),
+				unitTypes: [...new Set(members.map((u) => u.unitType))],
+				regionIds: [...new Set(members.map((u) => u.regionId))]
+			});
+		}
+		for (const unit of hereUnits.filter((u) => u.groupId == null)) {
+			const ready = !inBattle.has(unit.id) && isDeployableUnit(unit);
+			deployable.push({
+				key: `u:${unit.id}`,
+				kind: "unit",
+				id: unit.id,
+				name: unit.name,
+				commander: null,
+				commanderMods: null,
+				airSupport: 1,
+				unitCount: 1,
+				elsewhereCount: 0,
+				readyCount: ready ? 1 : 0,
+				inBattleCount: inBattle.has(unit.id) ? 1 : 0,
+				restingCount: !inBattle.has(unit.id) && !ready ? 1 : 0,
+				combatWidth: ready ? widthOf(unit.unitType) : 0,
+				stats: formationStats({ units: [statUnit(unit)], templates: MILITARY_UNIT_TEMPLATES }),
+				unitTypes: [unit.unitType],
+				regionIds: [unit.regionId]
+			});
+		}
+		const rank = { division: 0, airgroup: 1, unit: 2 } as const;
+		deployable.sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name));
 	}
 
 	// Intel and targeting: what each side's fresh recon over the battle region
@@ -251,79 +481,64 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		me: {
 			side: eligibility.side,
 			reason: eligibility.reason,
+			stateId: eligibility.stateId,
+			deployFromRegionIds: deployRegionIds,
+			deployFromRegionNames: deployRegionIds.map((id) => getRegionName(id)),
+			maxWidth: width,
+			engagedWidth: battle.participants
+				.filter((p) => p.side === eligibility.side && p.isEngaged && p.currentStrength > 0)
+				.reduce((s, p) => s + widthOf(p.unit.unitType), 0),
 			deployable,
 			isAdmin: locals.account?.role === "admin"
 		}
 	};
 };
 
+/** Form values are `g:<groupId>:<stance>` or `u:<unitId>:<stance>`. */
+function parseDeployments(values: FormDataEntryValue[]): DeploymentSelection[] {
+	const out: DeploymentSelection[] = [];
+	for (const value of values) {
+		const [kind, idRaw, stanceRaw] = String(value).split(":");
+		const id = Number(idRaw);
+		if (!Number.isInteger(id) || id <= 0) continue;
+		if (kind !== "g" && kind !== "u") continue;
+		const stance: DeploymentStance = stanceRaw === "reserve" ? "reserve" : "engaged";
+		out.push({ kind: kind === "g" ? "group" : "unit", id, stance });
+	}
+	return out;
+}
+
+const battleErrorMessage = (err: unknown) =>
+	err instanceof BattleError ? err.message : "Something went wrong on the battlefield.";
+
 export const actions: Actions = {
 	deploy: async ({ request, params, locals }) => {
-		const account = locals.account!;
-		const battleId = Number(params.id);
-		const unitIds = (await request.formData()).getAll("unitIds").map(Number).filter(Number.isInteger);
-		if (unitIds.length === 0) return fail(400, { error: "Select at least one unit." });
+		const form = await request.formData();
+		const selections = parseDeployments(form.getAll("deploy"));
+		if (!selections.length) return fail(400, { error: "Select at least one formation or unit." });
+		try {
+			const result = await deployToBattle(db, locals.account!.id, Number(params.id), selections);
+			const parts = [`${result.deployed} unit${result.deployed === 1 ? "" : "s"} deployed`];
+			if (result.stances.reserve) parts.push(`${result.stances.reserve} in reserve`);
+			if (result.engagedWidth) parts.push(`${result.engagedWidth}/${result.maxWidth} frontage`);
+			if (result.skipped.length) parts.push(result.skipped.join(" · "));
+			return { success: true, message: `${parts.join(" · ")}.` };
+		} catch (err) {
+			return fail(400, { error: battleErrorMessage(err) });
+		}
+	},
 
-		const battle = await db.query.battles.findFirst({ where: eq(battles.id, battleId) });
-		if (!battle || battle.phase === "ended") return fail(400, { error: "This battle is over." });
-
-		const { side, reason, deployFromRegionId } = await battleSide(db, account.id, battle);
-		if (!side || !deployFromRegionId) return fail(403, { error: reason ?? "You can't fight in this battle." });
-
-		const units = await db.query.militaryUnits.findMany({
-			where: and(inArray(militaryUnits.id, unitIds), eq(militaryUnits.ownerId, account.id))
-		});
-		const problems: string[] = [];
-		const ready = units.filter((u) => {
-			const why =
-				u.regionId !== deployFromRegionId
-					? "isn't in the region you fight from"
-					: u.isTraining
-						? "is still training"
-						: u.isExercising
-							? "is on exercise"
-							: u.health <= 0
-								? "has no strength left"
-								: u.organization <= 5
-									? "is too disorganised"
-									: null;
-			if (why) problems.push(`${u.name} ${why}`);
-			return !why;
-		});
-		if (units.length < unitIds.length) problems.push("Some units weren't found");
-
-		// All-or-nothing, and units already in the battle are skipped by the
-		// unique (battle, unit) check rather than added twice.
-		const deployed = await db.transaction(async (tx) => {
-			const existing = new Set(
-				(
-					await tx
-						.select({ unitId: battleParticipants.unitId })
-						.from(battleParticipants)
-						.where(eq(battleParticipants.battleId, battleId))
-				).map((r) => r.unitId)
-			);
-			const fresh = ready.filter((u) => !existing.has(u.id));
-			if (fresh.length) {
-				await tx.insert(battleParticipants).values(
-					fresh.map((u) => ({
-						battleId,
-						unitId: u.id,
-						side,
-						currentStrength: u.health,
-						currentOrganization: u.organization,
-						maxStrength: 100
-					}))
-				);
-			}
-			return fresh.length;
-		});
-
-		if (deployed === 0) return fail(400, { error: problems.join(" · ") || "Those units are already fighting here." });
-		return {
-			success: true,
-			message: `${deployed} unit${deployed === 1 ? "" : "s"} sent into battle${problems.length ? ` (${problems.join(" · ")})` : ""}.`
-		};
+	withdraw: async ({ request, params, locals }) => {
+		const participantIds = (await request.formData()).getAll("participantIds").map(Number).filter(Number.isInteger);
+		try {
+			const result = await withdrawFromBattle(db, locals.account!.id, Number(params.id), participantIds);
+			return {
+				success: true,
+				message: `${result.withdrawn} unit${result.withdrawn === 1 ? "" : "s"} withdrawn · −${result.organizationLost} organisation.`
+			};
+		} catch (err) {
+			return fail(400, { error: battleErrorMessage(err) });
+		}
 	},
 
 	// Rounds run hourly; admins can trigger one to test the battle system.

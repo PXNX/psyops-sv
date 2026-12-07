@@ -43,6 +43,16 @@ export const COMBAT_CONFIG = {
 
 export type TerrainType = keyof typeof COMBAT_CONFIG.TERRAIN_WIDTH_MODIFIERS;
 
+// ── Battle deployment ──────────────────────────────────────────────────────
+// Rules for sending formations into a battle and pulling them back out
+// (services/military/battle-engine.ts).
+export const BATTLE_DEPLOYMENT = {
+	/** A unit needs more organisation than this to be sent into a battle. */
+	MIN_DEPLOY_ORGANIZATION: 5,
+	/** Organisation a unit loses when it is withdrawn from a battle. */
+	WITHDRAWAL_ORG_PENALTY: 15
+} as const;
+
 // ── Sustainment ─────────────────────────────────────────────────────────────
 // Resting units recover organisation, strength and supply over time. The
 // daily organisation and strength budgets are the combat constants above,

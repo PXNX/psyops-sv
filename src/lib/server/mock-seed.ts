@@ -24,6 +24,8 @@ import {
 	journalists,
 	articles,
 	militaryUnits,
+	unitGroups,
+	commanders,
 	wars,
 	battles,
 	battleParticipants,
@@ -47,7 +49,7 @@ import {
 	fleetEvents
 } from "./schema";
 import type { PgDatabase } from "drizzle-orm/pg-core";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
 	hash32,
 	hexKey,
@@ -673,6 +675,74 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			isTraining: false
 		}
 	]);
+
+	// A division and its supporting air wing, so the battle console has whole
+	// formations to deploy and the formation designer something to show.
+	const [divisionInfantry, divisionArmor, wingFighter] = await db
+		.insert(militaryUnits)
+		.values([
+			{
+				name: "1st Freedonian Rifles",
+				ownerId: "user-1",
+				stateId: state1!.id,
+				regionId: region1!.id,
+				unitType: "infantry",
+				isTraining: false
+			},
+			{
+				name: "1st Freedonian Armour",
+				ownerId: "user-1",
+				stateId: state1!.id,
+				regionId: region1!.id,
+				unitType: "armor",
+				isTraining: false
+			},
+			{
+				name: "1st Fighter Squadron",
+				ownerId: "user-1",
+				stateId: state1!.id,
+				regionId: region1!.id,
+				unitType: "fighter_squadron",
+				isTraining: false
+			}
+		])
+		.returning();
+	const [divisionCommander] = await db
+		.insert(commanders)
+		.values({
+			stateId: state1!.id,
+			ownerId: "user-1",
+			name: "General Marcia Voss",
+			traitIds: ["bold", "logistician"],
+			portrait: 1,
+			experience: 40
+		})
+		.returning();
+	const [demoDivision] = await db
+		.insert(unitGroups)
+		.values({
+			stateId: state1!.id,
+			ownerId: "user-1",
+			kind: "division",
+			name: "1st Freedonian Division",
+			commanderId: divisionCommander!.id
+		})
+		.returning();
+	const [demoWing] = await db
+		.insert(unitGroups)
+		.values({
+			stateId: state1!.id,
+			ownerId: "user-1",
+			kind: "airgroup",
+			name: "1st Air Wing",
+			supportsGroupId: demoDivision!.id
+		})
+		.returning();
+	await db
+		.update(militaryUnits)
+		.set({ groupId: demoDivision!.id })
+		.where(inArray(militaryUnits.id, [divisionInfantry!.id, divisionArmor!.id]));
+	await db.update(militaryUnits).set({ groupId: demoWing!.id }).where(eq(militaryUnits.id, wingFighter!.id));
 
 	// ============ Wars ============
 	// War 1: Empire of Sylvania attacks Republic of Freedonia (bloc vs bloc)

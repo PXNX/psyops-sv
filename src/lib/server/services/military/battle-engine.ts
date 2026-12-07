@@ -10,9 +10,11 @@ import {
 	militaryUnits,
 	regionBorders,
 	regions,
-	residences
+	residences,
+	unitGroups
 } from "../../schema";
 import {
+	BATTLE_DEPLOYMENT,
 	MILITARY_UNIT_TEMPLATES,
 	calculateCombatExperienceLoss,
 	EXERCISE_CONFIG,
@@ -95,16 +97,19 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 		if (!battle) return null;
 
 		const width = TERRAIN_DATA[battle.terrain as Terrain]?.combatWidth ?? TERRAIN_DATA.plains.combatWidth;
-		const attackers = selectEngagedUnits(
-			battle.participants.filter((p) => p.side === "attacker"),
-			width
-		);
-		const defenders = selectEngagedUnits(
-			battle.participants.filter((p) => p.side === "defender"),
-			width
-		);
+		// isEngaged is the deployment stance: units sent to the front line (or
+		// auto-engaged) hold it, units deployed as reserve stay behind. The
+		// width picks who of the front-line pool actually fights this round;
+		// reserves are only committed when the line has nobody left standing.
+		const pickEngaged = (side: "attacker" | "defender") => {
+			const sideUnits = battle.participants.filter((p) => p.side === side);
+			const front = sideUnits.filter((p) => p.isEngaged);
+			const chosen = selectEngagedUnits(front.length ? front : sideUnits, width);
+			return chosen.length ? chosen : selectEngagedUnits(sideUnits, width);
+		};
+		const attackers = pickEngaged("attacker");
+		const defenders = pickEngaged("defender");
 
-		await tx.update(battleParticipants).set({ isEngaged: false }).where(eq(battleParticipants.battleId, battleId));
 		const engagedIds = [...attackers, ...defenders].map((p) => p.id);
 		if (engagedIds.length) {
 			await tx.update(battleParticipants).set({ isEngaged: true }).where(inArray(battleParticipants.id, engagedIds));
@@ -357,14 +362,18 @@ export interface SideEligibility {
 	side: "attacker" | "defender" | null;
 	/** Why the user can't fight here (null when they can). */
 	reason: string | null;
-	/** Region the user's units must be in to deploy. */
-	deployFromRegionId: number | null;
+	/** The user's state (their residence's state), if any. */
+	stateId: number | null;
+	/** Regions the user's units may deploy from (empty when they can't). */
+	deployFromRegionIds: number[];
 }
 
 /**
  * Which side a user may fight on: defenders are citizens of the defending
  * state standing in the battle region; attackers are citizens of the attacking
- * state standing in a region that borders it.
+ * state with units in any region of theirs that borders the battle. A state
+ * can border a battle region through several of its regions, not just the one
+ * the player lives in.
  */
 export async function battleSide(
 	db: Database,
@@ -375,40 +384,319 @@ export async function battleSide(
 		where: eq(residences.userId, userId),
 		with: { region: true }
 	});
-	if (!residence) return { side: null, reason: "You have no residence yet.", deployFromRegionId: null };
+	if (!residence) return { side: null, reason: "You have no residence yet.", stateId: null, deployFromRegionIds: [] };
+	const stateId = residence.region.stateId;
 
 	if (residence.regionId === battle.regionId) {
-		return residence.region.stateId === battle.defenderStateId
-			? { side: "defender", reason: null, deployFromRegionId: battle.regionId }
+		return stateId === battle.defenderStateId
+			? { side: "defender", reason: null, stateId, deployFromRegionIds: [battle.regionId] }
 			: {
 					side: null,
 					reason: "You're in the battle region, but not a citizen of the defending state.",
-					deployFromRegionId: null
+					stateId,
+					deployFromRegionIds: []
 				};
 	}
 
-	const [border] = await db
-		.select({ id: regionBorders.id })
-		.from(regionBorders)
-		.where(
-			or(
-				and(eq(regionBorders.regionId, residence.regionId), eq(regionBorders.neighborId, battle.regionId)),
-				and(eq(regionBorders.regionId, battle.regionId), eq(regionBorders.neighborId, residence.regionId))
-			)
-		)
-		.limit(1);
-	if (!border) {
+	// Every region of the player's state that borders the battle, not only
+	// the one they happen to live in.
+	const bordering = stateId
+		? await db
+				.select({ id: regions.id })
+				.from(regions)
+				.innerJoin(
+					regionBorders,
+					or(
+						and(eq(regionBorders.regionId, regions.id), eq(regionBorders.neighborId, battle.regionId)),
+						and(eq(regionBorders.neighborId, regions.id), eq(regionBorders.regionId, battle.regionId))
+					)
+				)
+				.where(eq(regions.stateId, stateId))
+				.orderBy(asc(regions.id))
+		: [];
+	if (!bordering.length) {
 		return {
 			side: null,
-			reason: "To attack, travel to a region that borders the battle; to defend, travel into it.",
-			deployFromRegionId: null
+			reason: "To attack, take a region that borders the battle; to defend, travel into it.",
+			stateId,
+			deployFromRegionIds: []
 		};
 	}
-	return residence.region.stateId === battle.attackerStateId
-		? { side: "attacker", reason: null, deployFromRegionId: residence.regionId }
+	return stateId === battle.attackerStateId
+		? { side: "attacker", reason: null, stateId, deployFromRegionIds: bordering.map((r) => r.id) }
 		: {
 				side: null,
-				reason: "Your region borders the battle, but you aren't a citizen of the attacking state.",
-				deployFromRegionId: null
+				reason: "Your state borders the battle, but you aren't a citizen of the attacking state.",
+				stateId,
+				deployFromRegionIds: []
 			};
+}
+
+// ── Deployment and withdrawal ──────────────────────────────────────────────
+// Formations join a battle as a whole: every ready member of a division or
+// airgroup (or a lone ungrouped unit) gets a participant row. Front-line
+// formations take up combat width; reserve formations wait behind them.
+
+export class BattleError extends Error {}
+
+export type DeploymentStance = "engaged" | "reserve";
+
+export interface DeploymentSelection {
+	kind: "group" | "unit";
+	id: number;
+	stance: DeploymentStance;
+}
+
+export interface DeploymentResult {
+	/** Participant rows created. */
+	deployed: number;
+	/** Combat width the front-line picks ask for. */
+	engagedWidth: number;
+	maxWidth: number;
+	stances: Record<DeploymentStance, number>;
+	/** Units that could not be sent, with the reason. */
+	skipped: string[];
+}
+
+/** A unit is fit for battle if it is trained, rested and still has men. */
+export function isDeployableUnit(unit: {
+	isTraining: boolean;
+	isExercising: boolean;
+	health: number;
+	organization: number;
+}): boolean {
+	return (
+		!unit.isTraining &&
+		!unit.isExercising &&
+		unit.health > 0 &&
+		unit.organization > BATTLE_DEPLOYMENT.MIN_DEPLOY_ORGANIZATION
+	);
+}
+
+/** Why a unit can't be sent, or null if it can. */
+function deployBlocker(unit: {
+	isTraining: boolean;
+	isExercising: boolean;
+	health: number;
+	organization: number;
+}): string | null {
+	if (unit.isTraining) return "is still training";
+	if (unit.isExercising) return "is on exercise";
+	if (unit.health <= 0) return "has no strength left";
+	if (unit.organization <= BATTLE_DEPLOYMENT.MIN_DEPLOY_ORGANIZATION) return "is too disorganised";
+	return null;
+}
+
+/**
+ * Send whole formations (or lone units) into a battle, from any region the
+ * player's state owns that borders it (defenders: from the battle region).
+ * A formation's ready members in those regions are sent together; members
+ * that are training, resting or already fighting are reported and skipped.
+ * Front-line picks must fit the terrain's combat width, reserves need not.
+ */
+export async function deployToBattle(
+	db: Database,
+	userId: string,
+	battleId: number,
+	selections: DeploymentSelection[]
+): Promise<DeploymentResult> {
+	const wanted = selections.filter((s) => Number.isInteger(s.id) && s.id > 0);
+	if (!wanted.length) throw new BattleError("Select at least one formation or unit.");
+
+	const battle = await db.query.battles.findFirst({ where: eq(battles.id, battleId) });
+	if (!battle) throw new BattleError("Battle not found.");
+	if (battle.phase === "ended") throw new BattleError("This battle is over.");
+
+	const { side, reason, stateId, deployFromRegionIds } = await battleSide(db, userId, battle);
+	if (!side) throw new BattleError(reason ?? "You can't fight in this battle.");
+	if (!deployFromRegionIds.length) throw new BattleError("You have no region to deploy from.");
+
+	const maxWidth = TERRAIN_DATA[battle.terrain as Terrain]?.combatWidth ?? TERRAIN_DATA.plains.combatWidth;
+
+	return db.transaction(async (tx) => {
+		// Every unit the player owns: formations are resolved whole, but only
+		// members standing in a deploy region can actually be sent.
+		const units = await tx.select().from(militaryUnits).where(eq(militaryUnits.ownerId, userId));
+		const deployableRegions = new Set(deployFromRegionIds);
+		const unitById = new Map(units.map((u) => [u.id, u]));
+		const byGroup = new Map<number, typeof units>();
+		for (const unit of units) {
+			if (unit.groupId == null) continue;
+			const list = byGroup.get(unit.groupId) ?? [];
+			list.push(unit);
+			byGroup.set(unit.groupId, list);
+		}
+
+		const groupIds = wanted.filter((s) => s.kind === "group").map((s) => s.id);
+		const groups = groupIds.length ? await tx.select().from(unitGroups).where(inArray(unitGroups.id, groupIds)) : [];
+		const groupById = new Map(groups.map((g) => [g.id, g]));
+
+		const existing = new Set(
+			(
+				await tx
+					.select({ unitId: battleParticipants.unitId })
+					.from(battleParticipants)
+					.where(eq(battleParticipants.battleId, battleId))
+			).map((r) => r.unitId)
+		);
+
+		const skipped: string[] = [];
+		// unitId → stance; a unit can only be picked once, first selection wins.
+		const picked = new Map<number, DeploymentStance>();
+		for (const selection of wanted) {
+			let members: typeof units = [];
+			let label: string;
+			if (selection.kind === "group") {
+				const group = groupById.get(selection.id);
+				if (!group || group.ownerId !== userId || (stateId != null && group.stateId !== stateId)) {
+					skipped.push(`Formation #${selection.id} isn't yours`);
+					continue;
+				}
+				label = group.name;
+				members = byGroup.get(selection.id) ?? [];
+			} else {
+				const unit = unitById.get(selection.id);
+				if (!unit) {
+					skipped.push(`Unit #${selection.id} isn't yours`);
+					continue;
+				}
+				label = unit.name;
+				members = [unit];
+			}
+
+			const here = members.filter((u) => deployableRegions.has(u.regionId));
+			const elsewhere = members.length - here.length;
+			if (!here.length) {
+				skipped.push(`${label} has no units in a region you can deploy from`);
+				continue;
+			}
+			if (elsewhere) {
+				skipped.push(
+					`${elsewhere} unit${elsewhere === 1 ? "" : "s"} of ${label} stayed behind (outside your deploy regions)`
+				);
+			}
+			for (const unit of here) {
+				if (picked.has(unit.id)) continue;
+				if (existing.has(unit.id)) {
+					skipped.push(`${unit.name} is already fighting here`);
+					continue;
+				}
+				const why = deployBlocker(unit);
+				if (why) {
+					skipped.push(`${unit.name} ${why}`);
+					continue;
+				}
+				picked.set(unit.id, selection.stance);
+			}
+		}
+
+		if (!picked.size) throw new BattleError(skipped.join(" · ") || "Nothing could be deployed.");
+
+		let engagedWidth = 0;
+		for (const [unitId, stance] of picked) {
+			if (stance !== "engaged") continue;
+			const unit = unitById.get(unitId)!;
+			engagedWidth += MILITARY_UNIT_TEMPLATES[unit.unitType as keyof typeof MILITARY_UNIT_TEMPLATES]?.combatWidth ?? 1;
+		}
+		if (engagedWidth > maxWidth) {
+			throw new BattleError(
+				`Those formations need ${engagedWidth} combat width, but this front is only ${maxWidth} wide. Send some to reserve.`
+			);
+		}
+
+		const rows = [...picked].map(([unitId, stance]) => {
+			const unit = unitById.get(unitId)!;
+			return {
+				battleId,
+				unitId,
+				side,
+				currentStrength: unit.health,
+				currentOrganization: unit.organization,
+				maxStrength: 100,
+				isEngaged: stance === "engaged"
+			};
+		});
+		await tx.insert(battleParticipants).values(rows);
+
+		const stances: Record<DeploymentStance, number> = { engaged: 0, reserve: 0 };
+		for (const stance of picked.values()) stances[stance]++;
+		return { deployed: rows.length, engagedWidth, maxWidth, stances, skipped };
+	});
+}
+
+export interface WithdrawalResult {
+	withdrawn: number;
+	organizationLost: number;
+}
+
+/**
+ * Pull the player's own participants back out of a battle. Sane limits: the
+ * battle must still be running, only standing units can leave, and nobody may
+ * pull the last standing unit of their side out - that would decide the
+ * battle in the enemy's favour without a final round. Returning units keep
+ * their strength but lose organisation for the hasty retreat.
+ */
+export async function withdrawFromBattle(
+	db: Database,
+	userId: string,
+	battleId: number,
+	participantIds: number[]
+): Promise<WithdrawalResult> {
+	const ids = [...new Set(participantIds)].filter((id) => Number.isInteger(id) && id > 0);
+	if (!ids.length) throw new BattleError("Select at least one unit to withdraw.");
+
+	return db.transaction(async (tx) => {
+		const [battle] = await tx.select().from(battles).where(eq(battles.id, battleId));
+		if (!battle) throw new BattleError("Battle not found.");
+		if (battle.phase === "ended") throw new BattleError("This battle is over.");
+
+		const rows = await tx
+			.select({
+				id: battleParticipants.id,
+				side: battleParticipants.side,
+				currentStrength: battleParticipants.currentStrength,
+				currentOrganization: battleParticipants.currentOrganization,
+				unitId: militaryUnits.id,
+				ownerId: militaryUnits.ownerId,
+				name: militaryUnits.name
+			})
+			.from(battleParticipants)
+			.innerJoin(militaryUnits, eq(militaryUnits.id, battleParticipants.unitId))
+			.where(and(eq(battleParticipants.battleId, battleId), inArray(battleParticipants.id, ids)));
+		if (!rows.length) throw new BattleError("Those units aren't in this battle.");
+		if (rows.some((r) => r.ownerId !== userId)) throw new BattleError("You can only withdraw your own units.");
+
+		const standing = rows.filter((r) => r.currentStrength > 0);
+		if (!standing.length) throw new BattleError("Those units are already lost.");
+
+		// Don't let anyone abandon the last of their side: the next round would
+		// end the battle without one.
+		const all = await tx
+			.select({ side: battleParticipants.side, strength: battleParticipants.currentStrength })
+			.from(battleParticipants)
+			.where(eq(battleParticipants.battleId, battleId));
+		for (const side of ["attacker", "defender"] as const) {
+			const standingOnSide = all.filter((p) => p.side === side && p.strength > 0).length;
+			const leaving = standing.filter((r) => r.side === side).length;
+			if (leaving > 0 && standingOnSide - leaving <= 0) {
+				throw new BattleError(
+					"That's the last standing unit on your side - withdrawing would end the battle. Wait for the next round."
+				);
+			}
+		}
+
+		const penalty = BATTLE_DEPLOYMENT.WITHDRAWAL_ORG_PENALTY;
+		for (const row of standing) {
+			await tx
+				.update(militaryUnits)
+				.set({
+					health: row.currentStrength,
+					organization: Math.max(0, row.currentOrganization - penalty),
+					updatedAt: new Date()
+				})
+				.where(eq(militaryUnits.id, row.unitId));
+			await tx.delete(battleParticipants).where(eq(battleParticipants.id, row.id));
+		}
+		return { withdrawn: standing.length, organizationLost: penalty };
+	});
 }
