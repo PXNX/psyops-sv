@@ -413,6 +413,9 @@
 				{#if scene.tone.darkness}
 					<rect width={FRAME_W} height={FRAME_H} fill="#020403" opacity={scene.tone.darkness} />
 				{/if}
+				{#if scene.sky?.length}
+					{@render prims(scene.sky)}
+				{/if}
 				{#if scene.lights.length}
 					<g transform={scene.view || undefined}>{@render prims(scene.lights)}</g>
 				{/if}

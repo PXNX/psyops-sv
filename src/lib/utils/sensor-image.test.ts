@@ -436,4 +436,106 @@ describe("sensor imagery", () => {
 		expect(rubble || damaged.objects.length > 0).toBe(true);
 		expect(scaffolding || reconstructing.features.length > 0).toBe(true);
 	});
+
+	it("makes weather visible: rain sheets and splashes, fog banks, cloud shadows and falling snow", () => {
+		const at = (weather: string, over: Partial<ImageryInput> = {}) =>
+			buildScene(
+				input("sat_eo", findings({ conditions: { weather, night: false, cover: "open" } }), {
+					observedAt: "2026-01-15T12:00:00.000Z",
+					lat: 60,
+					...over
+				})
+			);
+		const has = (
+			s: ReturnType<typeof buildScene>,
+			pred: (p: ReturnType<typeof buildScene>["atmosphere"][number]) => boolean
+		) => s.atmosphere.some(pred);
+		const rain = at("rain");
+		expect(has(rain, (p) => p.stroke === "#cfd8dc")).toBe(true); // rain sheet
+		expect(has(rain, (p) => p.stroke === "#e6edf0")).toBe(true); // splashes
+		expect(has(at("fog"), (p) => p.k === "ellipse" && p.fill === "#d6d9da")).toBe(true); // fog banks
+		expect(has(at("cloudy"), (p) => p.k === "ellipse" && p.fill === "#0a0c0a")).toBe(true); // cloud shadows
+		// Deep winter under cloud: flakes over the snow cover; rain washes the cover
+		// down and gets no flakes; midsummer has neither.
+		expect(has(at("cloudy"), (p) => p.fill === "#eef3f5")).toBe(true);
+		expect(has(rain, (p) => p.fill === "#eef3f5")).toBe(false);
+		expect(has(at("clear", { observedAt: "2026-07-15T12:00:00.000Z" }), (p) => p.fill === "#eef3f5")).toBe(false);
+		// Seeded: the same pass repeats exactly, and wind slants rain per region.
+		expect(JSON.stringify(rain.atmosphere)).toBe(JSON.stringify(at("rain").atmosphere));
+		const slant = (s: ReturnType<typeof buildScene>) =>
+			s.atmosphere.filter((p) => p.k === "path" && p.stroke === "#cfd8dc").map((p) => (p.k === "path" ? p.d : ""));
+		expect(slant(rain)).not.toEqual(slant(at("rain", { regionId: 8 })));
+		// Wet ground is painted darker than dry ground.
+		expect(JSON.stringify(rain.ground)).not.toBe(JSON.stringify(at("clear").ground));
+	});
+
+	it("puts stars and a moon over clear EO nights, and none under cloud, in IR or in SAR", () => {
+		const night = { weather: "clear", night: true, cover: "open" };
+		const eo = buildScene(input("sat_eo", findings({ conditions: night })));
+		expect(eo.sky.length).toBeGreaterThan(3);
+		expect(eo.sky.some((p) => p.k === "circle" && p.fill === "#eef3ff")).toBe(true);
+		expect(buildScene(input("sat_eo", findings({ conditions: { ...night, weather: "cloudy" } }))).sky).toHaveLength(0);
+		expect(buildScene(input("sat_ir", findings({ conditions: night }))).sky).toHaveLength(0);
+		expect(buildScene(input("sat_sar", findings({ conditions: night }))).sky).toHaveLength(0);
+	});
+
+	it("reads satellite passes as sharp ortho frames and drones as soft close passes", () => {
+		const sat = buildScene(input("sat_eo", findings()));
+		const drone = buildScene(input("drone_eo", findings()));
+		expect(sat.tone.blur).toBe(0);
+		expect(drone.tone.blur).toBeGreaterThan(0);
+		expect(sat.scale.meters).toBeGreaterThan(drone.scale.meters);
+		expect(sat.view).toBe("");
+		expect(drone.view).not.toBe("");
+		expect(buildScene(input("sat_ir", findings())).tone.blur).toBeLessThan(
+			buildScene(input("drone_ir", findings())).tone.blur
+		);
+	});
+
+	it("derives soil from terrain and latitude, so the same terrain paints differently", () => {
+		const ground = (over: Partial<ImageryInput>) =>
+			JSON.stringify(buildScene(input("sat_eo", findings(), { terrain: "plains", ...over })).ground);
+		expect(ground({ lat: 25 })).not.toBe(ground({ lat: 50 })); // arid sand vs temperate loam
+		expect(ground({ lat: 66 })).not.toBe(ground({ lat: 50 })); // cold rocky north
+	});
+
+	it("masks the frame to the region silhouette, using a real outline when one is passed", () => {
+		const edge = (s: ReturnType<typeof buildScene>) =>
+			s.features.filter((p) => p.k === "path" && p.dash === "6 4").map((p) => (p.k === "path" ? p.d : ""));
+		const a = edge(buildScene(input("sat_eo", findings(), { regionId: 3 })));
+		const b = edge(buildScene(input("sat_eo", findings(), { regionId: 4 })));
+		expect(a).toHaveLength(1);
+		expect(a).not.toEqual(b);
+		const tri: [number, number][] = [
+			[0.2, 0.2],
+			[0.8, 0.2],
+			[0.5, 0.8]
+		];
+		expect(edge(buildScene(input("sat_eo", findings(), { shape: tri })))[0]).toContain("M128 80");
+		// A close drone pass is too near the ground to see a region border.
+		expect(edge(buildScene(input("drone_eo", findings(), { regionId: 3 })))).toHaveLength(0);
+	});
+
+	it("batches roof, window and night-light detail into a city without exploding the node count", () => {
+		const city = buildScene(input("sat_eo", findings(), { terrain: "city", infrastructure: 5 }));
+		const paths = city.features.filter((p) => p.k === "path");
+		expect(paths.some((p) => p.stroke && p.sw === 0.45)).toBe(true); // roof ridges
+		expect(paths.some((p) => p.fill === "#141410")).toBe(true); // shaded roof halves
+		const night = buildScene(
+			input("sat_eo", findings({ conditions: { weather: "clear", night: true, cover: "open" } }), {
+				terrain: "city",
+				infrastructure: 5
+			})
+		);
+		expect(night.lights.some((p) => p.k === "path" && p.fill === "#ffd58a")).toBe(true); // lit window grid
+		expect(night.lights.some((p) => p.k === "path" && p.fill === "#ffcf7a")).toBe(true); // street lamps
+		const dark = buildScene(
+			input("sat_eo", findings({ conditions: { weather: "clear", night: true, cover: "open" } }), {
+				terrain: "city",
+				infrastructure: 5,
+				blackout: 0.98
+			})
+		);
+		expect(dark.lights.length).toBeLessThan(night.lights.length);
+	});
 });

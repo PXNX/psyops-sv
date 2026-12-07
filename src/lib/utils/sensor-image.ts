@@ -65,6 +65,8 @@ export interface ImageryContext {
 	infrastructure?: number | null;
 	/** 0..1 share of night lighting knocked out (damaged grid/power plants). */
 	blackout?: number | null;
+	/** Optional region outline in normalised frame coordinates (0-1), when a caller already has the real map shape. */
+	shape?: [number, number][] | null;
 }
 
 export interface ImageryInput extends ImageryContext {
@@ -183,6 +185,8 @@ export interface Scene {
 	atmosphere: Prim[];
 	/** World coordinates, drawn above the darkness (headlights, fire glow at night). */
 	lights: Prim[];
+	/** Frame coordinates above the darkness: stars, moon, moonlight wash. */
+	sky: Prim[];
 	detections: Detection[];
 	tone: {
 		darkness: number;
@@ -349,6 +353,15 @@ const blobs = (cs: [number, number, number][]) =>
 		)
 		.join("");
 
+/** Ellipse sub-paths: [x, y, rx, ry] in one path node. */
+const ellipses = (es: [number, number, number, number][]) =>
+	es
+		.map(
+			([x, y, rx, ry]) =>
+				`M${r1(x - rx)} ${r1(y)}a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(2 * rx)} 0a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(-2 * rx)} 0`
+		)
+		.join("");
+
 const pathOfClosed = (pts: Pt[]) => pathOf(pts, true);
 
 /** The outline scaled towards its centroid by f. */
@@ -423,6 +436,9 @@ const EO: Record<Material, string> = {
 };
 const EO_FIELDS = ["#8a8458", "#7c7a4c", "#9a8d62", "#6f7b47", "#a09468", "#7d6e4f", "#86905a", "#94875c"];
 const EO_DESERT = ["#bba57a", "#c4ae84", "#b09b70", "#c9b48b"];
+const EO_LUSH = ["#6f8048", "#5f7444", "#7b8a52", "#55703e", "#849060", "#657a46"];
+/** Residential roof palette (EO): weathered tile and slate. */
+const EO_ROOFS = ["#8a7f70", "#96806a", "#7c7166", "#9a8a76", "#6f6a62"];
 
 /** Thermal: apparent temperature 0 (cold, black) to 1 (hot, white). */
 function irTemp(m: Material, night: boolean): number {
@@ -532,6 +548,38 @@ const SNOW_HOLD: Partial<Record<Material, number>> = {
 	track: 0.35
 };
 
+/** Ground character derived from terrain, latitude, coast, rivers and infrastructure. */
+type Soil = "loam" | "sand" | "rock" | "lush" | "mud";
+/** EO colour shift per soil: warm sand, green loam, cold rock, deep lush, dark mud. */
+const SOIL_TINT: Record<Soil, [number, number, number]> = {
+	loam: [0, 0, 0],
+	sand: [12, 7, -6],
+	rock: [3, 2, -1],
+	lush: [-7, 9, -3],
+	mud: [-11, -7, -5]
+};
+/** Thermal offset per soil: dry sand runs hot by day and cold at night, wet mud stays cool. */
+const SOIL_IR: Record<Soil, number> = { loam: 0, sand: 0.03, rock: 0.01, lush: -0.02, mud: -0.03 };
+
+/**
+ * The ground's character from what the region already knows: terrain kind,
+ * latitude (arid belts), water (coast, rivers, lakes) and how built up it is.
+ */
+function soilOf(kind: Terrain["kind"], lat: number | null, water: boolean, infrastructure: number | null): Soil {
+	const abs = Math.abs(lat ?? 45);
+	const arid = abs >= 12 && abs <= 38;
+	const cold = abs >= 55;
+	if (kind === "desert") return "sand";
+	if (kind === "mountain") return "rock";
+	if (kind === "forest") return "lush";
+	if (kind === "shore" || kind === "lake") return water || kind === "shore" ? (arid ? "sand" : "lush") : "loam";
+	if (kind === "hills") return cold ? "rock" : "loam";
+	if (kind === "urban" || kind === "city" || kind === "town") return (infrastructure ?? 2) >= 3 ? "rock" : "loam";
+	if (arid) return "sand";
+	if (cold) return "rock";
+	return "loam";
+}
+
 class Painter {
 	constructor(
 		readonly mode: ImageMode,
@@ -539,18 +587,27 @@ class Painter {
 		/** Snow on the ground, 0-1. */
 		readonly snow = 0,
 		/** Rain-darkened ground, 0-1. */
-		readonly wet = 0
+		readonly wet = 0,
+		/** Ground character (soil, from the region's inputs). */
+		readonly soil: Soil = "loam"
 	) {}
 	/** Colour of a material, with a small variation v in [-1, 1]. */
 	c(m: Material, v = 0, hex?: string): string {
 		const hold = (SNOW_HOLD[m] ?? 0) * this.snow;
 		// Snow reads cold in IR and smooths the radar return a little.
-		if (this.mode === "ir") return grey(irTemp(m, this.night) - hold * 0.1 + v * 0.04);
+		if (this.mode === "ir") return grey(irTemp(m, this.night) + SOIL_IR[this.soil] + v * 0.04 - hold * 0.1);
 		if (this.mode === "sar") return grey(SAR[m] - hold * 0.06 + v * 0.07);
 		const [r, g, b] = hexRgb(hex ?? EO[m]);
+		// Wet ground is darker, and roads and roofs keep a sheen of reflected sky.
+		const gloss = this.wet * (m === "asphalt" || m === "roof" || m === "concrete" ? 0.1 : 0);
 		const f = (1 + v * 0.12) * (1 - this.wet * (m === "water" ? 0 : 0.18));
+		const tint = SOIL_TINT[this.soil];
 		const snow = [232 + v * 10, 236 + v * 10, 240 + v * 8];
-		return rgb(lerp(r * f, snow[0]!, hold), lerp(g * f, snow[1]!, hold), lerp(b * f, snow[2]!, hold));
+		return rgb(
+			lerp(r * f + tint[0] + gloss * 90, snow[0]!, hold),
+			lerp(g * f + tint[1] + gloss * 105, snow[1]!, hold),
+			lerp(b * f + tint[2] + gloss * 120, snow[2]!, hold)
+		);
 	}
 	/** Explicit temperature (IR) or reflectance (SAR); EO uses the material. */
 	hot(m: Material, value: number, v = 0): string {
@@ -639,6 +696,44 @@ function seaCorners(side: Side): Pt[] {
 						[R, B],
 						[L, B]
 					];
+}
+
+/**
+ * An approximate silhouette for a region, in frame coordinates: a wobbly
+ * inset of the frame with one bay/headland. The real region path lives in the
+ * world map SVG; callers that have its points can pass them as
+ * `ImageryContext.shape` (normalised) and those win over this.
+ */
+function regionEdge(regionId: number): Pt[] {
+	const er = seededRandom(hash32(regionId, 0xed6e));
+	const harm = [range(er, 8, 18), range(er, 4, 11), range(er, 2, 6)];
+	const ph = [er() * 6.28, er() * 6.28, er() * 6.28];
+	const bayAt = er();
+	const bay = range(er, 30, 70);
+	const W = FRAME_W;
+	const H = FRAME_H;
+	const per = 2 * (W + H);
+	const at = (t: number): { p: Pt; n: Pt } => {
+		const d = (((t % 1) + 1) % 1) * per;
+		if (d < W) return { p: [d, 0], n: [0, 1] };
+		if (d < W + H) return { p: [W, d - W], n: [-1, 0] };
+		if (d < 2 * W + H) return { p: [W - (d - W - H), H], n: [0, -1] };
+		return { p: [0, H - (d - 2 * W - H)], n: [1, 0] };
+	};
+	const pts: Pt[] = [];
+	const n = 56;
+	for (let k = 0; k < n; k++) {
+		const t = k / n;
+		const { p, n: nn } = at(t);
+		const wob =
+			harm[0]! * (0.5 + 0.5 * Math.sin(t * 19 + ph[0]!)) +
+			harm[1]! * Math.sin(t * 43 + ph[1]!) +
+			harm[2]! * Math.sin(t * 97 + ph[2]!);
+		const dt = Math.min(Math.abs(t - bayAt), 1 - Math.abs(t - bayAt));
+		const d = 7 + wob + bay * Math.exp(-(dt * dt) / 0.004);
+		pts.push([p[0] + nn[0] * d, p[1] + nn[1] * d]);
+	}
+	return pts;
 }
 
 const TERRAIN_KIND: Record<string, Terrain["kind"]> = {
@@ -1202,12 +1297,27 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const hour = localHour(input.lon ?? 0, at);
 	const season = seasonAt(input.lat, at);
 	const snow = snowCover(input.lat, input.terrain, at, weather);
-	const P = new Painter(mode, night, snow, weather === "rain" ? 1 : 0);
 	const terrain = makeTerrain(
 		input.regionId,
 		input.terrain,
 		input.infrastructure ?? f.buildings?.infrastructure ?? null
 	);
+	// Wind: seeded per region and pass window. It slants rain and snow, drifts
+	// clouds and their shadows, and bends smoke.
+	const wind = (() => {
+		const wr = seededRandom(hash32(input.regionId, window, 0x1d0f));
+		return { dir: wr() * Math.PI * 2, speed: 0.35 + wr() * 0.65 };
+	})();
+	const wx = Math.sin(wind.dir);
+	const wy = Math.cos(wind.dir);
+	// Soil: what the ground is made of, from terrain, latitude, water and building density.
+	const soil = soilOf(
+		terrain.kind,
+		input.lat,
+		!!terrain.waterbody || !!terrain.coast || !!terrain.river,
+		input.infrastructure ?? f.buildings?.infrastructure ?? null
+	);
+	const P = new Painter(mode, night, snow, weather === "rain" ? 1 : 0, soil);
 	const moving = !!f.battle;
 
 	// Camera: satellites look straight down, north up; drones zoom in on a
@@ -1248,6 +1358,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const objects: Prim[] = [];
 	const effects: Prim[] = [];
 	const lights: Prim[] = [];
+	const sky: Prim[] = [];
 	const detections: (Detection & { prio: number })[] = [];
 	const notes: string[] = [];
 
@@ -1255,7 +1366,8 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const sunAz = ((hour - 6) / 12) * 180 + 90; // 90° at 06h, 180° at noon, 270° at 18h
 	const elev = Math.max(0.15, Math.sin(((hour - 6) / 12) * Math.PI));
 	const diffuse = weather !== "clear" || night || mode !== "eo";
-	const shadowLen = diffuse ? 0 : clamp(0.6 / elev, 0.6, 2.4);
+	// Low sun throws long shadows; the clamp keeps them from running off frame.
+	const shadowLen = diffuse ? 0 : clamp(0.6 / elev, 0.6, 3.2);
 	const sdx = Math.sin(((sunAz + 180) * Math.PI) / 180) * shadowLen;
 	const sdy = -Math.cos(((sunAz + 180) * Math.PI) / 180) * shadowLen;
 
@@ -1270,7 +1382,9 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		const v = cell.tone * 2 - 1;
 		switch (cell.use) {
 			case "field": {
-				const hex = kind === "desert" ? "#7c8450" : EO_FIELDS[Math.floor(cell.tone * EO_FIELDS.length)]!;
+				const pal =
+					kind === "desert" ? ["#7c8450"] : soil === "sand" ? EO_DESERT : soil === "lush" ? EO_LUSH : EO_FIELDS;
+				const hex = pal[Math.floor(cell.tone * pal.length) % pal.length]!;
 				// A darker boundary reads as a hedgerow in the photo while the
 				// same geometry stays identical in IR and SAR.
 				ground.push({
@@ -1313,6 +1427,24 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		}
 	}
 	for (const contour of terrain.contours) {
+		// The lee side of a ridge falls into shadow: an offset dark line under
+		// the contour, a sunlit line above it. Same paths in every sensor.
+		ground.push({
+			k: "path",
+			d: smoothPath(contour.map(([x, y]) => [x + 2.5, y + 3] as Pt)),
+			stroke: P.c("rock", -0.5),
+			sw: 2.2,
+			fill: "none",
+			op: 0.3
+		});
+		ground.push({
+			k: "path",
+			d: smoothPath(contour.map(([x, y]) => [x - 1, y - 1.5] as Pt)),
+			stroke: P.c("rock", 0.55),
+			sw: 0.8,
+			fill: "none",
+			op: 0.35
+		});
 		ground.push({
 			k: "path",
 			d: smoothPath(contour),
@@ -1320,6 +1452,25 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			sw: 1.1,
 			fill: "none",
 			op: kind === "shore" ? 0.5 : 0.45
+		});
+	}
+	// Soil texture: straw flecks on sand, stone on rock, damp patches on mud.
+	{
+		const tr = seededRandom(hash32(input.regionId, 0x5011));
+		const dots: [number, number, number][] = [];
+		for (let k = 0; k < 160; k++) {
+			const p: Pt = [range(tr, -40, FRAME_W + 40), range(tr, -40, FRAME_H + 40)];
+			if (terrain.water(p)) continue;
+			dots.push([p[0], p[1], range(tr, 0.4, 1.3)]);
+		}
+		ground.push({
+			k: "path",
+			d: blobs(dots),
+			fill: P.c(
+				soil === "sand" ? "sand" : soil === "rock" ? "rock" : soil === "mud" ? "water" : "grass",
+				soil === "mud" ? 0.15 : -0.3
+			),
+			op: soil === "mud" ? 0.35 : 0.22
 		});
 	}
 	for (const dune of terrain.dunes) {
@@ -1336,6 +1487,23 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 
 	// ── Water, roads, buildings ──
 	const water = terrain.water;
+	// Settlements: lit windows at night (EO), warm roofs (IR). Declared before
+	// the harbour so pier lamps can follow the same grid state.
+	const lit = mode === "eo" && night;
+	const bldInfo = f.buildings;
+	const constructedBuildings =
+		(bldInfo?.infrastructure ?? 0) +
+		(bldInfo?.economy ?? 0) +
+		(bldInfo?.education ?? 0) +
+		(bldInfo?.hospitals ?? 0) +
+		(bldInfo?.fortifications ?? 0) +
+		(bldInfo?.underConstruction ?? 0);
+	// More constructed buildings => more lights and brighter urban glow.
+	const constructed = bldInfo ? constructedBuildings : (input.infrastructure ?? 2) * 4;
+	const blackout = clamp(input.blackout ?? 0, 0, 1);
+	const powered = clamp(constructed / 24, 0.15, 1) * (1 - blackout);
+	// Window light follows the grid: no power, no windows (a few embers at most).
+	const windowChance = powered * 86;
 	const waterSurf = mode === "sar" ? grey(0.22) : mode === "ir" ? P.c("water", 0.8) : "#e9eeec";
 	for (const pond of terrain.ponds) {
 		const d = pathOfClosed(pond);
@@ -1345,11 +1513,39 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	if (terrain.river) {
 		const d = pathOf(terrain.river.pts);
 		const w = terrain.river.width;
+		// The valley: a shadowed wall on one side, a sunlit one on the other.
+		features.push({
+			k: "path",
+			d: pathOf(terrain.river.pts.map(([x, y]) => [x - 3, y - 4] as Pt)),
+			stroke: P.c("grass", -0.45),
+			sw: w + 12,
+			fill: "none",
+			op: 0.22
+		});
+		features.push({
+			k: "path",
+			d: pathOf(terrain.river.pts.map(([x, y]) => [x + 3, y + 4] as Pt)),
+			stroke: P.c("grass", 0.25),
+			sw: w + 7,
+			fill: "none",
+			op: 0.18
+		});
 		// Muddy banks, shallows along both edges, the deep channel down the middle.
 		features.push({ k: "path", d, stroke: P.c("dirt", -0.1, "#6f6648"), sw: w + 6, fill: "none", op: 0.7 });
 		features.push({ k: "path", d, stroke: P.c("water", 0.7, "#4a6a66"), sw: w, fill: "none" });
 		features.push({ k: "path", d, stroke: P.c("water", -0.2, "#283d43"), sw: w * 0.5, fill: "none" });
+		// Current: broken glints down the channel, longer in rain.
+		features.push({
+			k: "path",
+			d,
+			stroke: waterSurf,
+			sw: 0.7,
+			dash: weather === "rain" ? "14 9" : "7 12",
+			fill: "none",
+			op: 0.3
+		});
 	}
+	const puddles: [number, number, number, number][] = [];
 	for (const road of terrain.roads) {
 		const d = pathOf(road.pts);
 		if (road.paved && road.width >= 3.5)
@@ -1364,7 +1560,50 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		});
 		if (road.paved && mode === "eo" && road.width >= 4)
 			features.push({ k: "path", d, stroke: "#c9c4b4", sw: 0.4, dash: "4 6", fill: "none", op: 0.5 });
+		if (weather === "rain" && road.paved) {
+			// Wet asphalt: a pale sheen down the crown and standing water in the ruts.
+			features.push({
+				k: "path",
+				d,
+				stroke: mode === "ir" ? grey(0.5) : mode === "sar" ? grey(0.02) : "#d5dee0",
+				sw: Math.max(0.6, road.width * 0.22),
+				dash: "9 13",
+				fill: "none",
+				op: mode === "eo" ? 0.38 : 0.3
+			});
+			for (let s = 0; s < road.pts.length; s += 9) {
+				const p = road.pts[s]!;
+				if (water(p)) continue;
+				puddles.push([p[0] + range(rng, -1, 1), p[1], range(rng, 2.5, 5), range(rng, 0.8, 1.6)]);
+			}
+		}
+		if (snow > 0.25) {
+			// Ploughed road: deep banks at the edges, a darker cleared centre.
+			features.push({
+				k: "path",
+				d,
+				stroke: mode === "eo" ? "#e9edef" : P.c("dirt", 0.4),
+				sw: road.width + 3,
+				fill: "none",
+				op: 0.4
+			});
+			features.push({
+				k: "path",
+				d,
+				stroke: P.c(road.paved ? "asphalt" : "dirt", -0.1),
+				sw: Math.max(0.8, road.width * 0.45),
+				fill: "none",
+				op: 0.5
+			});
+		}
 	}
+	if (puddles.length)
+		features.push({
+			k: "path",
+			d: ellipses(puddles),
+			fill: mode === "ir" ? grey(0.24) : mode === "sar" ? grey(0.02) : "#aebfc4",
+			op: mode === "eo" ? 0.55 : 0.7
+		});
 	if (terrain.junctions.length)
 		features.push({
 			k: "path",
@@ -1454,6 +1693,18 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		}
 		features.push({ k: "path", d: reeds.join(""), stroke: P.c("grass", -0.4), sw: 0.8, fill: "none", op: 0.5 });
 	}
+	// Wind-driven chop on open water: short glints across the wind, longer in rain.
+	if (terrain.waterbody && mode !== "sar") {
+		const wr = seededRandom(hash32(input.regionId, window, 0x0a9e));
+		const chop: string[] = [];
+		for (let k = 0; k < 34; k++) {
+			const p: Pt = [range(wr, 20, FRAME_W - 20), range(wr, 20, FRAME_H - 20)];
+			if (!terrain.water(p)) continue;
+			const l = range(wr, 4, 11) * (weather === "rain" ? 1.5 : 1);
+			chop.push(`M${r1(p[0] - wx * l)} ${r1(p[1] - wy * l)}l${r1(wx * 2 * l)} ${r1(wy * 2 * l)}`);
+		}
+		if (chop.length) features.push({ k: "path", d: chop.join(""), stroke: waterSurf, sw: 0.6, fill: "none", op: 0.3 });
+	}
 	// Piers: concrete fingers out over the water, with bollards.
 	for (const pier of terrain.piers) {
 		const a = Math.atan2(pier.b[1] - pier.a[1], pier.b[0] - pier.a[0]);
@@ -1481,6 +1732,73 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			sw: 0.5,
 			tf
 		});
+		// Port furniture: bollards, a gantry crane, container stacks, a shed.
+		const ux = Math.cos(a);
+		const uy = Math.sin(a);
+		const nx = -uy;
+		const ny = ux;
+		const dots: string[] = [];
+		for (let s = 5; s < len - 2; s += 5.5) {
+			const p: Pt = [pier.a[0] + ux * s, pier.a[1] + uy * s];
+			dots.push(`M${r1(p[0] + nx * (pier.w / 2 + 0.6))} ${r1(p[1] + ny * (pier.w / 2 + 0.6))}h0.7v0.7h-0.7z`);
+			dots.push(`M${r1(p[0] - nx * (pier.w / 2 + 0.6))} ${r1(p[1] - ny * (pier.w / 2 + 0.6))}h0.7v0.7h-0.7z`);
+		}
+		features.push({ k: "path", d: dots.join(""), fill: P.c("metal", 0.35), op: 0.8 });
+		features.push({
+			k: "path",
+			d: `M3 -5V-11H${r1(Math.min(len * 0.55, 22))}V-5M${r1(Math.min(len * 0.55, 22))} -11v6M11 -11v6`,
+			stroke: P.c("metal", 0.05),
+			sw: 1,
+			fill: "none",
+			tf,
+			op: 0.85
+		});
+		const crates: string[] = [];
+		const crates2: string[] = [];
+		for (let q = 0; q < 6; q++) {
+			const x = 3 + (q % 3) * 3.6;
+			const y = q < 3 ? 2 : 4.6;
+			(q % 2 ? crates : crates2).push(`M${r1(x)} ${r1(y)}h3.2v1.6h-3.2z`);
+		}
+		features.push({ k: "path", d: crates.join(""), fill: mode === "eo" ? "#a4583f" : P.c("metal", 0.1), tf, op: 0.9 });
+		features.push({
+			k: "path",
+			d: crates2.join(""),
+			fill: mode === "eo" ? "#3f6b78" : P.c("metal", -0.1),
+			tf,
+			op: 0.9
+		});
+		features.push({
+			k: "rect",
+			x: 4,
+			y: 7,
+			w: 7,
+			h: 4,
+			fill: P.c("roof", 0.3),
+			stroke: P.c("roof", -0.3),
+			sw: 0.4,
+			tf
+		});
+		if (lit) {
+			lights.push({
+				k: "circle",
+				x: r1(pier.b[0]),
+				y: r1(pier.b[1]),
+				r: 0.8,
+				fill: "#ffe6a8",
+				op: 0.5 + powered * 0.4,
+				fx: "glow"
+			});
+			lights.push({
+				k: "circle",
+				x: r1(pier.a[0]),
+				y: r1(pier.a[1]),
+				r: 1,
+				fill: "#ffd58a",
+				op: 0.3 + powered * 0.4,
+				fx: "glow"
+			});
+		}
 		if (mode === "sar")
 			features.push({
 				k: "rect",
@@ -1494,21 +1812,6 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	}
 
 	// Settlements: lit windows at night (EO), warm roofs (IR).
-	const lit = mode === "eo" && night;
-	const bldInfo = f.buildings;
-	const constructedBuildings =
-		(bldInfo?.infrastructure ?? 0) +
-		(bldInfo?.economy ?? 0) +
-		(bldInfo?.education ?? 0) +
-		(bldInfo?.hospitals ?? 0) +
-		(bldInfo?.fortifications ?? 0) +
-		(bldInfo?.underConstruction ?? 0);
-	// More constructed buildings => more lights and brighter urban glow.
-	const constructed = bldInfo ? constructedBuildings : (input.infrastructure ?? 2) * 4;
-	const blackout = clamp(input.blackout ?? 0, 0, 1);
-	const powered = clamp(constructed / 24, 0.15, 1) * (1 - blackout);
-	const windowChance = 25 + powered * 55;
-
 	type BuildingState = "ok" | "damaged" | "destroyed" | "reconstructing";
 	const strikeHits = (input.strikes ?? []).filter(
 		(s) => s.hoursBefore >= 0 && s.hoursBefore <= 48 && s.outcome !== "intercepted"
@@ -1583,7 +1886,11 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 						? P.c("metal", -0.1)
 						: b.kind === "hospital"
 							? P.c("concrete", 0.35)
-							: P.c("roof", b.tone * 2 - 1);
+							: P.c(
+									"roof",
+									b.tone * 2 - 1,
+									b.kind === "house" ? EO_ROOFS[Math.floor(b.tone * EO_ROOFS.length)]! : undefined
+								);
 		const roofFill = destroyed ? P.c("scorch", 0.1) : damaged ? P.c("scorch", 0.35) : baseRoof;
 		features.push({
 			k: "rect",
@@ -1592,6 +1899,8 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			w: r1(b.w),
 			h: r1(b.h),
 			fill: roofFill,
+			stroke: mode === "eo" ? P.c("shadow", 0.35) : undefined,
+			sw: mode === "eo" ? 0.3 : undefined,
 			tf,
 			op: destroyed ? 0.85 : 1
 		});
@@ -1831,6 +2140,107 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			}
 		}
 	}
+	// ── Batched facade and roof detail ──
+	// Every building contributes to a handful of shared SVG paths instead of
+	// its own nodes, so detail scales with the city without node count doing so.
+	{
+		const rotPt = (b: (typeof terrain.buildings)[number], q: Pt): Pt => {
+			const a = (b.rot * Math.PI) / 180;
+			const dx = q[0] - b.x;
+			const dy = q[1] - b.y;
+			return [b.x + dx * Math.cos(a) - dy * Math.sin(a), b.y + dx * Math.sin(a) + dy * Math.cos(a)];
+		};
+		const ridge: string[] = [];
+		const shaded: string[] = [];
+		const darkWin: string[] = [];
+		const brightWin: string[] = [];
+		const vents: string[] = [];
+		const stacks: string[] = [];
+		const smoke: [number, number, number][] = [];
+		const hotWin: string[] = [];
+		const warmWin: string[] = [];
+		const coolWin: string[] = [];
+		let windows = 0;
+		for (const [bi, b] of terrain.buildings.entries()) {
+			const state = buildingState(bi, b);
+			if (state === "destroyed") continue;
+			const k = state === "damaged" ? 0.3 : state === "reconstructing" ? 0.6 : 1;
+			const big = b.w >= 9 && b.h >= 6;
+			if (mode === "eo" && big) {
+				// A pitched roof: ridge line along the long axis, shaded half.
+				const wide = b.w >= b.h;
+				const p0 = wide ? rotPt(b, [b.x + 1, b.y + b.h / 2]) : rotPt(b, [b.x + b.w / 2, b.y + 1]);
+				const p1 = wide ? rotPt(b, [b.x + b.w - 1, b.y + b.h / 2]) : rotPt(b, [b.x + b.w / 2, b.y + b.h - 1]);
+				ridge.push(`M${r1(p0[0])} ${r1(p0[1])}L${r1(p1[0])} ${r1(p1[1])}`);
+				const half: Pt[] = wide
+					? [
+							[b.x, b.y + b.h / 2],
+							[b.x + b.w, b.y + b.h / 2],
+							[b.x + b.w, b.y + b.h],
+							[b.x, b.y + b.h]
+						]
+					: [
+							[b.x + b.w / 2, b.y],
+							[b.x + b.w, b.y],
+							[b.x + b.w, b.y + b.h],
+							[b.x + b.w / 2, b.y + b.h]
+						];
+				shaded.push(
+					pathOf(
+						half.map((q) => rotPt(b, q)),
+						true
+					)
+				);
+				if (b.kind === "industry") {
+					// Sawtooth roof and a stack with its plume downwind.
+					for (let s = 0; s < 3; s++) {
+						const a0 = rotPt(b, [b.x + 1, b.y + ((s + 0.5) / 3) * b.h]);
+						const a1 = rotPt(b, [b.x + b.w - 1, b.y + ((s + 0.5) / 3) * b.h]);
+						ridge.push(`M${r1(a0[0])} ${r1(a0[1])}L${r1(a1[0])} ${r1(a1[1])}`);
+					}
+					const c0 = rotPt(b, [b.x + b.w * 0.7, b.y + b.h * 0.25]);
+					stacks.push(`M${r1(c0[0])} ${r1(c0[1])}v-4.5`);
+					if (smoke.length < 8) smoke.push([c0[0] + wx * 4, c0[1] - 6 + wy * 3, 1.5 + b.tone * 1.4]);
+				}
+			}
+			if (b.w >= 11 && b.h >= 7 && windows < 720) {
+				const rows = Math.min(2, Math.floor(b.h / 4));
+				const cols = Math.min(3, Math.floor(b.w / 5));
+				for (let rr = 0; rr < rows; rr++) {
+					for (let cc = 0; cc < cols; cc++) {
+						const q = rotPt(b, [b.x + 2.6 + cc * 4.1, b.y + 2.6 + rr * 3.3]);
+						const d = `M${r1(q[0])} ${r1(q[1])}h1.4v0.9h-1.4z`;
+						const on = (hash32(bi, rr, cc, 0x77) % 100) / 100 < (windowChance / 100) * k;
+						if (mode === "eo") {
+							if (lit && on) (b.tone > 0.7 ? coolWin : warmWin).push(d);
+							else darkWin.push(d);
+						} else if (mode === "ir" && on && powered > 0.08) hotWin.push(d);
+						windows++;
+					}
+				}
+			}
+			if (mode === "eo" && b.w >= 13 && b.h >= 8) {
+				const v = rotPt(b, [b.x + b.w * 0.3, b.y + b.h * 0.32]);
+				vents.push(`M${r1(v[0])} ${r1(v[1])}h2.2v1.6h-2.2z`);
+				for (let s = 0; s < 2; s++) {
+					const s0 = rotPt(b, [b.x + b.w * 0.55, b.y + b.h * (0.4 + s * 0.22)]);
+					brightWin.push(`M${r1(s0[0])} ${r1(s0[1])}h1.8v1h-1.8z`);
+				}
+			}
+		}
+		if (shaded.length) features.push({ k: "path", d: shaded.join(""), fill: "#141410", op: 0.16 });
+		if (ridge.length)
+			features.push({ k: "path", d: ridge.join(""), stroke: P.c("roof", -0.55), sw: 0.45, fill: "none", op: 0.55 });
+		if (darkWin.length) features.push({ k: "path", d: darkWin.join(""), fill: P.c("shadow"), op: 0.3 });
+		if (brightWin.length) features.push({ k: "path", d: brightWin.join(""), fill: P.c("roof", 0.5), op: 0.5 });
+		if (vents.length) features.push({ k: "path", d: vents.join(""), fill: P.c("concrete", 0.35), op: 0.8 });
+		if (stacks.length)
+			features.push({ k: "path", d: stacks.join(""), stroke: P.c("metal", -0.15), sw: 1, fill: "none" });
+		if (smoke.length) features.push({ k: "path", d: blobs(smoke), fill: "#b9b6b0", op: 0.22, fx: "cloud" });
+		if (hotWin.length) features.push({ k: "path", d: hotWin.join(""), fill: grey(0.92), op: 0.7 });
+		if (warmWin.length) lights.push({ k: "path", d: warmWin.join(""), fill: "#ffd58a", op: 0.85 });
+		if (coolWin.length) lights.push({ k: "path", d: coolWin.join(""), fill: "#cfe3ff", op: 0.8 });
+	}
 	if (lit && terrain.buildings.length > 0 && powered > 0.25) {
 		// A soft urban glow over built-up clusters: more constructed buildings => brighter night view.
 		const glowCount = Math.min(6, Math.max(1, Math.round(powered * 6)));
@@ -1849,6 +2259,87 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			});
 		}
 	}
+	// ── Street lighting, traffic and water reflections at night ──
+	// EO sees the lamps; IR sees their heat as bright points on a cold street.
+	const lampsLit = lit || (mode === "ir" && night);
+	if (lampsLit) {
+		const lampColor = mode === "ir" ? grey(0.95) : "#ffcf7a";
+		const lamps: string[] = [];
+		const pools: Prim[] = [];
+		for (const [ri, road] of terrain.roads.entries()) {
+			if (!road.paved) continue;
+			const spacing = polylineLength(road.pts) / Math.max(1, road.pts.length - 1);
+			const step = Math.max(2, Math.round(24 / Math.max(2, spacing)));
+			let n = 0;
+			for (let i = 2; i < road.pts.length - 2; i += step) {
+				if ((hash32(ri, i, 0x1a3) % 100) / 100 > 0.2 + powered * 0.8) continue;
+				const { p, a } = along(road.pts, i / (road.pts.length - 1));
+				const side = n++ % 2 ? 1 : -1;
+				const q: Pt = [
+					p[0] - Math.sin(a) * (road.width / 2 + 1.2) * side,
+					p[1] + Math.cos(a) * (road.width / 2 + 1.2) * side
+				];
+				lamps.push(`M${r1(q[0])} ${r1(q[1])}h0.8v0.8h-0.8z`);
+				if (pools.length < 8 && n % 9 === 0)
+					pools.push({
+						k: "ellipse",
+						x: r1(q[0]),
+						y: r1(q[1]),
+						rx: 7,
+						ry: 4,
+						fill: mode === "ir" ? grey(0.85) : "#ffce7a",
+						op: (mode === "ir" ? 0.04 : 0.06) + powered * 0.07,
+						fx: "glow"
+					});
+			}
+		}
+		if (lamps.length) lights.push({ k: "path", d: lamps.join(""), fill: lampColor, op: 0.85 });
+		lights.push(...pools);
+		// Traffic: headlight pairs and their beams on the main road.
+		const tr = seededRandom(hash32(input.regionId, window, 0x7ac1));
+		const main = terrain.roads[0]!;
+		for (let k = 0; k < 3; k++) {
+			const { p, a } = along(main.pts, 0.1 + tr() * 0.8);
+			const hx = Math.cos(a);
+			const hy = Math.sin(a);
+			lights.push({
+				k: "path",
+				d: `M${r1(p[0])} ${r1(p[1])}L${r1(p[0] + hx * 16 - hy * 4)} ${r1(p[1] + hy * 16 + hx * 4)}L${r1(p[0] + hx * 16 + hy * 4)} ${r1(p[1] + hy * 16 - hx * 4)}Z`,
+				fill: mode === "ir" ? grey(0.9) : "#ffe9b0",
+				op: mode === "ir" ? 0.16 : 0.08,
+				fx: "glow"
+			});
+			lights.push({
+				k: "circle",
+				x: r1(p[0] + hy * 1.6),
+				y: r1(p[1] - hx * 1.6),
+				r: 0.55,
+				fill: mode === "ir" ? grey(1) : "#fff4cc",
+				fx: "glow"
+			});
+			lights.push({
+				k: "circle",
+				x: r1(p[0] - hy * 1.6),
+				y: r1(p[1] + hx * 1.6),
+				r: 0.55,
+				fill: mode === "ir" ? grey(1) : "#fff4cc",
+				fx: "glow"
+			});
+		}
+		// Moon- and city-light glints on open water (EO only).
+		if (terrain.waterbody && mode === "eo") {
+			const mr = seededRandom(hash32(input.regionId, window, 0x30f1));
+			const glints: string[] = [];
+			for (let k = 0; k < 16; k++) {
+				const p: Pt = [range(mr, 0, FRAME_W), range(mr, 0, FRAME_H)];
+				if (!water(p)) continue;
+				const l = range(mr, 3, 10);
+				glints.push(`M${r1(p[0] - l)} ${r1(p[1])}h${r1(2 * l)}`);
+			}
+			if (glints.length)
+				lights.push({ k: "path", d: glints.join(""), stroke: "#9fb6d8", sw: 0.6, fill: "none", op: 0.3 });
+		}
+	}
 	// Trees: shadows, crowns and a sunlit side, three paths for the lot.
 	if (terrain.trees.length) {
 		const t = terrain.trees;
@@ -1858,6 +2349,13 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				d: blobs(t.map(([x, y, r]) => [x + sdx * r * 0.9, y + sdy * r * 0.9, r])),
 				fill: EO.shadow,
 				op: 0.45
+			});
+		if (mode === "sar")
+			features.push({
+				k: "path",
+				d: blobs(t.map(([x, y, r]) => [x + r * 1.2, y, r * 0.85])),
+				fill: grey(0.02),
+				op: 0.85
 			});
 		features.push({
 			k: "path",
@@ -1872,6 +2370,13 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 				d: blobs(t.map(([x, y, r]) => [x - sdx * r * 0.25 - 0.3, y - sdy * r * 0.25 - 0.3, r * 0.5])),
 				fill: P.c("forest", 0.6),
 				op: 0.5
+			});
+		if (snow > 0.3)
+			features.push({
+				k: "path",
+				d: blobs(t.map(([x, y, r]) => [x, y, r * 0.55])),
+				fill: mode === "ir" ? grey(0.16) : "#e8ecee",
+				op: mode === "ir" ? 0.4 : 0.65
 			});
 	}
 
@@ -3052,7 +3557,8 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	}
 
 	// ── Strike damage and battle impacts ──
-	const smokeAng = (hash32(input.regionId, window, 0x31d) % 360) * (Math.PI / 180);
+	// Smoke and plumes drift with the same wind that slants the rain.
+	const smokeAng = wind.dir;
 	function craterField(c: Pt, n: number, spread: number, ageH: number, big: boolean) {
 		const pts: Pt[] = [];
 		for (let k = 0; k < n; k++) {
@@ -3097,6 +3603,19 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			effects.push({ k: "circle", x: r1(c[0]), y: r1(c[1]), r: r1(r * 2.4), fill: EO.scorch, op: 0.6, fx: "soft" });
 			const fireDot: Prim = { k: "circle", x: r1(c[0]), y: r1(c[1]), r: r1(r), fill: "#ff8f2e", fx: "glow" };
 			(night ? lights : effects).push(fireDot);
+			if (night) {
+				// The glow lights the ground around it, above the darkness.
+				lights.push({
+					k: "ellipse",
+					x: r1(c[0]),
+					y: r1(c[1]),
+					rx: r1(r * 5),
+					ry: r1(r * 4),
+					fill: "#ff9a3d",
+					op: 0.12,
+					fx: "glow"
+				});
+			}
 			if (!night) {
 				// Smoke drifting downwind.
 				for (let k = 1; k <= 4; k++) {
@@ -3182,7 +3701,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		}
 	}
 
-	// ── Atmosphere: clouds, rain, haze, darkness ──
+	// ── Atmosphere: clouds and their shadows, rain, snow, fog ──
 	const atmosphere: Prim[] = [];
 	const cloudCover =
 		mode === "sar"
@@ -3222,48 +3741,174 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		const ch = FRAME_H / gy;
 		const cloudFill = mode === "ir" ? grey(0.18) : "#f4f4f2";
 		const shadows: Prim[] = [];
+		// The deck drifts with the wind; shadows fall away from the sun, long at low sun.
+		const shAng = ((sunAz + 180) * Math.PI) / 180;
+		const shD = 26 + (1 - elev) * 70;
+		const shx = Math.sin(shAng) * shD + wx * 12;
+		const shy = -Math.cos(shAng) * shD + wy * 12;
+		const driftX = wx * 10;
+		const driftY = wy * 10;
 		for (const c of chosen) {
-			for (let k = 0; k < 2; k++) {
-				const x = (c.i + 0.5) * cw + range(cr, -18, 18);
-				const y = (c.j + 0.5) * ch + range(cr, -14, 14);
-				const small = weather === "clear" ? 0.45 : 1;
-				const rx = range(cr, 50, 72) * small;
-				const ry = range(cr, 40, 58) * small;
+			const small = weather === "clear" ? 0.45 : 1;
+			const rx = range(cr, 46, 72) * small;
+			const ry = range(cr, 36, 58) * small;
+			const x0 = (c.i + 0.5) * cw + range(cr, -18, 18) + driftX;
+			const y0 = (c.j + 0.5) * ch + range(cr, -14, 14) + driftY;
+			// Three puffs per cell: a lumpy bank, not a flat disc.
+			for (let k = 0; k < 3; k++) {
+				const puff = k === 2 ? 0.6 : 1;
 				atmosphere.push({
 					k: "ellipse",
-					x: r1(x),
-					y: r1(y),
-					rx: r1(rx),
-					ry: r1(ry),
+					x: r1(x0 + (k === 1 ? rx * 0.45 : k === 2 ? -rx * 0.35 : 0)),
+					y: r1(y0 + (k === 1 ? ry * 0.3 : k === 2 ? -ry * 0.25 : 0)),
+					rx: r1(rx * puff),
+					ry: r1(ry * puff),
 					fill: cloudFill,
-					op: cloudOpacity,
+					op: cloudOpacity * (k === 2 ? 0.7 : 1),
 					fx: "cloud"
 				});
-				if (mode === "eo" && effectiveCover < 0.8)
-					shadows.push({
-						k: "ellipse",
-						x: r1(x + 26),
-						y: r1(y + 18),
-						rx: r1(rx * 0.9),
-						ry: r1(ry * 0.9),
-						fill: "#0a0c0a",
-						op: 0.35,
-						fx: "cloud"
-					});
 			}
+			if (weather !== "rain")
+				shadows.push({
+					k: "ellipse",
+					x: r1(x0 + shx),
+					y: r1(y0 + shy),
+					rx: r1(rx * (1 + (1 - elev) * 0.6)),
+					ry: r1(ry * (1 + (1 - elev) * 0.6)),
+					fill: mode === "ir" ? grey(0.05) : "#0a0c0a",
+					// A solid deck leaves only a weak, diffuse shadow.
+					op: (mode === "ir" ? 0.18 : 0.32) * (1 - effectiveCover * 0.65),
+					fx: "cloud"
+				});
 		}
 		atmosphere.unshift(...shadows);
 		notes.push(`Cloud ${Math.round(clouded * 100)}% of frame`);
 	}
-	if (weather === "rain" && mode !== "sar" && platform === "drone") {
+	if (weather === "rain" && mode !== "sar") {
+		// Rain sheets slanted by the wind: fine drops far out, fat streaks close in.
 		const rr = seededRandom(hash32(input.reportId, 0x7a1));
-		const d: string[] = [];
-		for (let k = 0; k < 70; k++) {
+		const sheet = (n: number, lo: number, hi: number, slant: number) => {
+			const d: string[] = [];
+			for (let k = 0; k < n; k++) {
+				const x = range(rr, -30, FRAME_W + 30);
+				const y = range(rr, -20, FRAME_H + 10);
+				const l = range(rr, lo, hi);
+				d.push(`M${r1(x)} ${r1(y)}l${r1(wx * l * slant)} ${r1(l)}`);
+			}
+			return d.join("");
+		};
+		const scale = platform === "drone" ? 1 : 0.8;
+		atmosphere.push({
+			k: "path",
+			d: sheet(Math.round(130 * scale), 7, 13, 0.55),
+			stroke: mode === "ir" ? grey(0.55) : "#cfd8dc",
+			sw: 0.5,
+			op: mode === "ir" ? 0.3 : 0.42
+		});
+		atmosphere.push({
+			k: "path",
+			d: sheet(Math.round(60 * scale), 13, 24, 0.7),
+			stroke: mode === "ir" ? grey(0.6) : "#dfe7ea",
+			sw: 0.9,
+			op: mode === "ir" ? 0.35 : 0.5
+		});
+		// Splashes: rings where drops hit the ground.
+		const sp: string[] = [];
+		for (let k = 0; k < 28; k++) {
 			const x = range(rr, 0, FRAME_W);
-			const y = range(rr, 0, FRAME_H);
-			d.push(`M${r1(x)} ${r1(y)}l-3 9`);
+			const y = range(rr, 20, FRAME_H);
+			const rad = range(rr, 1.2, 3.2);
+			sp.push(`M${r1(x - rad)} ${r1(y)}a${r1(rad)} ${r1(rad * 0.45)} 0 0 1 ${r1(2 * rad)} 0`);
 		}
-		atmosphere.push({ k: "path", d: d.join(""), stroke: mode === "ir" ? grey(0.6) : "#d8dde0", sw: 0.6, op: 0.45 });
+		atmosphere.push({
+			k: "path",
+			d: sp.join(""),
+			stroke: mode === "ir" ? grey(0.65) : "#e6edf0",
+			sw: 0.5,
+			fill: "none",
+			op: 0.32
+		});
+		// Storm: the cloud deck cuts the light.
+		if (mode === "eo")
+			atmosphere.push({ k: "rect", x: 0, y: 0, w: FRAME_W, h: FRAME_H, fill: "#0d1319", op: night ? 0.1 : 0.17 });
+	}
+	// Fog banks: thicker towards the frame edges, where the ground is furthest away.
+	if (weather === "fog" && mode !== "sar") {
+		const fr = seededRandom(hash32(input.regionId, window, 0xf09));
+		for (let k = 0; k < (mode === "eo" ? 7 : 4); k++) {
+			const edge = k % 3 !== 2;
+			const x = edge
+				? k % 2
+					? range(fr, FRAME_W - 140, FRAME_W + 60)
+					: range(fr, -60, 140)
+				: range(fr, 100, FRAME_W - 100);
+			const y = range(fr, -40, FRAME_H + 40);
+			atmosphere.push({
+				k: "ellipse",
+				x: r1(x),
+				y: r1(y),
+				rx: r1(range(fr, 120, 230)),
+				ry: r1(range(fr, 55, 120)),
+				fill: mode === "ir" ? grey(0.5) : "#d6d9da",
+				op: mode === "ir" ? 0.08 : edge ? 0.2 : 0.12,
+				fx: "cloud"
+			});
+		}
+	}
+	// Falling snow: fine flakes in the distance, soft fat ones close to the lens.
+	const snowfall = mode !== "sar" && snow > 0.2 && (weather === "cloudy" || weather === "fog" || snow > 0.55);
+	if (snowfall) {
+		const sr = seededRandom(hash32(input.reportId, 0x5e0f));
+		const fine: [number, number, number][] = [];
+		const near: [number, number, number][] = [];
+		const n = Math.round((70 + snow * 90) * (platform === "drone" ? 1 : 0.8));
+		for (let k = 0; k < n; k++) {
+			const x = range(sr, -10, FRAME_W + 10) + wx * range(sr, 0, 14);
+			const y = range(sr, -10, FRAME_H + 10) + wy * range(sr, 0, 10);
+			const r = range(sr, 0.35, 1.1);
+			(r > 0.85 ? near : fine).push([x, y, r]);
+		}
+		const flake = mode === "ir" ? grey(0.22) : "#eef3f5";
+		atmosphere.push({ k: "path", d: blobs(fine), fill: flake, op: mode === "ir" ? 0.3 : 0.6 });
+		atmosphere.push({ k: "path", d: blobs(near), fill: flake, op: mode === "ir" ? 0.35 : 0.75, fx: "soft" });
+	}
+	// ── Region silhouette ──
+	// A pass covers one region: mask the frame outside its outline. Satellite
+	// frames see the whole region; a drone is too close in for a border. Real
+	// map outlines win when the caller passes them, otherwise regionEdge approximates.
+	if (platform === "satellite") {
+		const edgePts =
+			input.shape && input.shape.length >= 3
+				? input.shape.map(([x, y]) => [x * FRAME_W, y * FRAME_H] as Pt)
+				: regionEdge(input.regionId);
+		const outer: Pt[] = [
+			[-MARGIN, -MARGIN],
+			[FRAME_W + MARGIN, -MARGIN],
+			[FRAME_W + MARGIN, FRAME_H + MARGIN],
+			[-MARGIN, FRAME_H + MARGIN]
+		];
+		// Outer ring clockwise, region ring counter-clockwise: nonzero fill
+		// leaves the region as a hole. Normalise the caller's winding first.
+		const area = edgePts.reduce((s, p, i) => {
+			const q = edgePts[(i + 1) % edgePts.length]!;
+			return s + p[0] * q[1] - q[0] * p[1];
+		}, 0);
+		const ring = area >= 0 ? edgePts : [...edgePts].reverse();
+		features.push({
+			k: "path",
+			d: pathOf(outer, true) + pathOf([...ring].reverse(), true),
+			fill: mode === "ir" ? "#1a1a1a" : mode === "sar" ? "#080808" : "#0b100c",
+			op: mode === "eo" ? 0.45 : 0.55
+		});
+		features.push({
+			k: "path",
+			d: pathOf(edgePts, true),
+			stroke: P.c("dirt", 0.4),
+			sw: 1,
+			fill: "none",
+			op: 0.45,
+			dash: "6 4"
+		});
 	}
 	const haze =
 		mode === "sar"
@@ -3292,10 +3937,52 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		low < 2
 			? {
 					color: fromDawn < toDusk ? "#f2b48a" : "#f0a060",
-					op: r1((1 - low / 2) * (weather === "clear" ? 0.5 : 0.25) * 100) / 100
+					op: r1((1 - low / 2) * (weather === "clear" ? 0.58 : 0.3) * 100) / 100
 				}
 			: null;
-	if (tint) notes.push(fromDawn < toDusk ? "Dawn: low sun, long shadows" : "Dusk: low sun, long shadows");
+	if (tint) {
+		notes.push(fromDawn < toDusk ? "Dawn: low sun, long shadows" : "Dusk: low sun, long shadows");
+		// The sun-facing edge of every roof catches the warm light.
+		const sunX = Math.sin((sunAz * Math.PI) / 180);
+		const sunY = -Math.cos((sunAz * Math.PI) / 180);
+		const rim: string[] = [];
+		for (const b of terrain.buildings) {
+			if (b.w < 5) continue;
+			rim.push(
+				Math.abs(sunX) > Math.abs(sunY)
+					? sunX > 0
+						? `M${r1(b.x + b.w)} ${r1(b.y)}V${r1(b.y + b.h)}`
+						: `M${r1(b.x)} ${r1(b.y)}V${r1(b.y + b.h)}`
+					: sunY > 0
+						? `M${r1(b.x)} ${r1(b.y + b.h)}H${r1(b.x + b.w)}`
+						: `M${r1(b.x)} ${r1(b.y)}H${r1(b.x + b.w)}`
+			);
+		}
+		if (rim.length)
+			features.push({ k: "path", d: rim.join(""), stroke: tint.color, sw: 0.55, fill: "none", op: tint.op * 0.7 });
+	}
+	// Night sky: stars and the moon over clear EO passes.
+	if (night && mode === "eo" && weather === "clear") {
+		const nr = seededRandom(hash32(input.regionId, 0x57a2));
+		const stars = (n: number, r: number) => {
+			const cs: [number, number, number][] = [];
+			for (let k = 0; k < n; k++)
+				cs.push([range(nr, 6, FRAME_W - 6), range(nr, 18, FRAME_H * 0.85), r * range(nr, 0.6, 1.4)]);
+			return blobs(cs);
+		};
+		sky.push({ k: "path", d: stars(80, 0.45), fill: "#b9c6e0", op: 0.45 });
+		sky.push({ k: "path", d: stars(36, 0.7), fill: "#d8e2f4", op: 0.7 });
+		sky.push({ k: "path", d: stars(12, 1.05), fill: "#ffffff", op: 0.95 });
+		const moonX = r1(70 + ((hour % 12) / 12) * (FRAME_W - 140));
+		const moonY = r1(46 + (hash32(input.regionId, 0x3004) % 46));
+		sky.push({ k: "circle", x: moonX, y: moonY, r: 30, fill: "#b8c8ee", op: 0.05, fx: "glow" });
+		sky.push({ k: "circle", x: moonX, y: moonY, r: 13, fill: "#c9d6f2", op: 0.12, fx: "glow" });
+		sky.push({ k: "circle", x: moonX, y: moonY, r: 5.4, fill: "#eef3ff", op: 0.95 });
+		sky.push({ k: "circle", x: moonX - 1.5, y: moonY - 0.9, r: 1.1, fill: "#c3cde3", op: 0.55 });
+		sky.push({ k: "circle", x: moonX + 1.7, y: moonY + 1.3, r: 0.8, fill: "#c3cde3", op: 0.45 });
+		// Moonlight lifts and cools the shadows a touch.
+		sky.push({ k: "rect", x: 0, y: 0, w: FRAME_W, h: FRAME_H, fill: "#7d90ba", op: 0.06 });
+	}
 	if (snow > 0.3)
 		notes.push(
 			mode === "ir" ? "Snow: cold ground, warm targets stand out" : "Snow cover: tracks and vehicles stand out"
@@ -3303,6 +3990,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	if (night && mode === "eo") notes.push("Night: low-light imagery");
 	if (night && mode === "ir") notes.push("Night: cold background, strong thermal contrast");
 	if (weather === "fog") notes.push(mode === "sar" ? "Fog: no effect on radar" : "Fog: contrast reduced");
+	if (weather === "rain") notes.push(mode === "sar" ? "Rain: no effect on radar" : "Rain: wet ground, rain clutter");
 	if (moving) notes.push("Battle in progress: units on the move");
 	const visibility = r1((1 - clouded * cloudOpacity) * (1 - haze) * 100) / 100;
 
@@ -3315,6 +4003,9 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 	const cloudLum = mode === "ir" ? 0.18 : 0.95;
 	let brightness = lerp(baseLum, cloudLum, clouded * cloudOpacity);
 	brightness = lerp(brightness, mode === "ir" ? 0.5 : 0.8, haze);
+	// Storm light and a snow-covered ground both flatten the exposure.
+	if (weather === "rain") brightness *= night ? 0.85 : 0.78;
+	if (snowfall) brightness = lerp(brightness, mode === "ir" ? 0.6 : 0.88, 0.3 * snow);
 	brightness *= 1 - darkness;
 
 	const viewTf =
@@ -3356,7 +4047,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		base,
 		relief: mode === "sar" ? Math.min(1, relief * 1.4) : relief,
 		reliefAzimuth: mode === "sar" ? 180 : sunAz - 90,
-		reliefElevation: mode === "sar" ? 22 : 40,
+		reliefElevation: mode === "sar" ? 22 : Math.round(clamp(18 + elev * 42, 18, 60)),
 		canopy,
 		furrow: mode === "eo" ? "#2a2a1a" : mode === "ir" ? grey(0.2) : grey(0.8),
 		ground,
@@ -3365,6 +4056,7 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 		effects,
 		atmosphere,
 		lights,
+		sky,
 		detections: (f.outcome === "ok" ? detections : detections.filter((d) => d.kind === "site"))
 			.slice(0, MAX_DETECTIONS)
 			.map(({ prio: _p, ...d }) => d),
@@ -3373,8 +4065,10 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			haze,
 			hazeColor: mode === "ir" ? grey(0.45) : "#c9ccce",
 			grain: mode === "eo" ? (night ? 0.55 : 0.12) : mode === "ir" ? 0.22 : 0,
-			blur: mode === "ir" ? (platform === "satellite" ? 0.9 : 0.4) : 0,
-			vignette: platform === "drone" ? 0.45 : 0.15,
+			// A satellite pass is a clean ortho product; a drone feed is softer
+			// (motion, focus) and closer, so it gets the blur instead.
+			blur: platform === "drone" ? (mode === "ir" ? 0.45 : mode === "eo" ? 0.18 : 0) : mode === "ir" ? 0.12 : 0,
+			vignette: platform === "drone" ? 0.5 : 0.15,
 			speckle: mode === "sar" ? 1 : 0,
 			static: f.outcome === "intercepted" ? 0.8 : 0,
 			tint,

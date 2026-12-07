@@ -584,6 +584,7 @@ function buildSea(input: SeaImageryInput): { scene: Scene; inLand: (p: [number, 
 			night && mode !== "sar"
 				? surfPts.slice(0, 3).map((p) => ({ k: "circle", x: r1(p[0]), y: r1(p[1] - 8), r: 1.2, fill: "#ffe9a8" }))
 				: [],
+		sky: [],
 		detections,
 		tone: {
 			darkness,
