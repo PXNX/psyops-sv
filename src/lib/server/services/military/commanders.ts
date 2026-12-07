@@ -191,6 +191,13 @@ export async function setUnitGroup(db: Database, userId: string, unitIds: number
 		if (groupId != null) {
 			const [group] = await tx.select().from(unitGroups).where(eq(unitGroups.id, groupId));
 			if (!group || group.stateId !== authority.stateId) throw new CommanderError("That group is not yours.");
+			// Same rules as forming a group: aircraft only into airgroups,
+			// land units only into divisions.
+			const allowed = group.kind === "airgroup" ? AIRCRAFT_IDS : DOMAIN_UNITS.land;
+			for (const unit of units) {
+				if (!allowed.includes(unit.unitType as never))
+					throw new CommanderError("That unit cannot join this kind of group.");
+			}
 		}
 		await tx.update(militaryUnits).set({ groupId }).where(inArray(militaryUnits.id, ids));
 	});
