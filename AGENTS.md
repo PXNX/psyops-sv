@@ -27,3 +27,8 @@
 # Releases
 
 - Changelog entries are grouped by UTC day (`## [YYYY-MM-DD]`, `### Added` / `### Fixed`), merged across everything that shipped that day. No SemVer or build-numbered release sections, and no `package.json` version bumps for releases.
+
+# Further reading
+
+- `docs/agents/` - orientation for AI agents: architecture, conventions and testing.
+- `docs/` - design specs per system and the UI style guide.
