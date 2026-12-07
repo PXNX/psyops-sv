@@ -805,6 +805,179 @@ export function airspaceSectors(): { id: string; hexes: Hex[] }[] {
 	return [...sectors.entries()].map(([id, hexes]) => ({ id, hexes }));
 }
 
+// ── Sea zones ──────────────────────────────────────────────────────────────
+// A coarser grid over the same hex theatre: naval commands think in named
+// zones (as in a wargame's sea areas), while ships and mines stay on hexes.
+// Zones are derived, not stored: every hex belongs to exactly one, so the map
+// and the panels can always agree without schema changes.
+
+export const SEA_ZONES = { cols: 6, rows: 4 } as const;
+
+function seaZoneGrid() {
+	return {
+		qSpan: HEX_BOUNDS.maxQ - HEX_BOUNDS.minQ + 1,
+		rSpan: HEX_BOUNDS.maxR - HEX_BOUNDS.minR + 1
+	};
+}
+
+/** The sea zone a hex belongs to, e.g. "SZ-C4". */
+export function seaZoneOf(h: Hex): string {
+	const { qSpan, rSpan } = seaZoneGrid();
+	const col = Math.max(0, Math.min(SEA_ZONES.cols - 1, Math.floor(((h.q - HEX_BOUNDS.minQ) / qSpan) * SEA_ZONES.cols)));
+	const row = Math.max(0, Math.min(SEA_ZONES.rows - 1, Math.floor(((h.r - HEX_BOUNDS.minR) / rSpan) * SEA_ZONES.rows)));
+	return `SZ-${String.fromCharCode(65 + row)}${col + 1}`;
+}
+
+export function seaZoneIds(): string[] {
+	const out: string[] = [];
+	for (let row = 0; row < SEA_ZONES.rows; row++) {
+		for (let col = 0; col < SEA_ZONES.cols; col++) out.push(`SZ-${String.fromCharCode(65 + row)}${col + 1}`);
+	}
+	return out;
+}
+
+/** Every in-bounds hex of a zone. Unknown ids return an empty list. */
+export function seaZoneHexes(id: string): Hex[] {
+	const out: Hex[] = [];
+	for (let q = HEX_BOUNDS.minQ; q <= HEX_BOUNDS.maxQ; q++) {
+		for (let r = HEX_BOUNDS.minR; r <= HEX_BOUNDS.maxR; r++) {
+			const h = { q, r };
+			if (seaZoneOf(h) === id) out.push(h);
+		}
+	}
+	return out;
+}
+
+/** The zone's geometric centre on the hex grid (average of its hexes). */
+export function seaZoneCentre(id: string): Hex {
+	const hexes = seaZoneHexes(id);
+	if (!hexes.length) return { q: 0, r: 0 };
+	const q = Math.round(hexes.reduce((sum, h) => sum + h.q, 0) / hexes.length);
+	const r = Math.round(hexes.reduce((sum, h) => sum + h.r, 0) / hexes.length);
+	return { q, r };
+}
+
+/** Named ocean/sea anchors, matched to zone centres to label the grid. */
+const SEA_ZONE_ANCHORS: { name: string; lat: number; lon: number }[] = [
+	{ name: "Arctic Ocean", lat: 82, lon: 0 },
+	{ name: "Bering Sea", lat: 58, lon: -178 },
+	{ name: "North Pacific", lat: 44, lon: -160 },
+	{ name: "Central Pacific", lat: 12, lon: -150 },
+	{ name: "South Pacific", lat: -34, lon: -125 },
+	{ name: "Gulf of Alaska", lat: 55, lon: -145 },
+	{ name: "North Atlantic", lat: 46, lon: -34 },
+	{ name: "Central Atlantic", lat: 16, lon: -30 },
+	{ name: "South Atlantic", lat: -36, lon: -16 },
+	{ name: "Hudson Bay", lat: 60, lon: -85 },
+	{ name: "Caribbean Sea", lat: 15, lon: -75 },
+	{ name: "Gulf of Mexico", lat: 25, lon: -90 },
+	{ name: "North Sea", lat: 56, lon: 3 },
+	{ name: "Baltic Sea", lat: 57, lon: 20 },
+	{ name: "Mediterranean", lat: 36, lon: 18 },
+	{ name: "Black Sea", lat: 43, lon: 34 },
+	{ name: "Red Sea", lat: 20, lon: 38 },
+	{ name: "Arabian Sea", lat: 15, lon: 63 },
+	{ name: "Bay of Bengal", lat: 15, lon: 88 },
+	{ name: "Indian Ocean", lat: -10, lon: 75 },
+	{ name: "South China Sea", lat: 15, lon: 115 },
+	{ name: "Yellow Sea", lat: 35, lon: 123 },
+	{ name: "Sea of Japan", lat: 40, lon: 135 },
+	{ name: "Sea of Okhotsk", lat: 53, lon: 150 },
+	{ name: "Coral Sea", lat: -18, lon: 155 },
+	{ name: "Tasman Sea", lat: -40, lon: 160 },
+	{ name: "Mozambique Channel", lat: -18, lon: 42 },
+	{ name: "Gulf of Guinea", lat: 0, lon: 5 },
+	{ name: "Southern Ocean", lat: -60, lon: 0 },
+	{ name: "Drake Passage", lat: -58, lon: -65 }
+];
+
+/** Great-circle distance in degrees between two lat/lon points. */
+function angularDistance(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+	const rad = Math.PI / 180;
+	const dLat = (b.lat - a.lat) * rad;
+	const dLon = (((b.lon - a.lon + 540) % 360) - 180) * rad;
+	const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+	return 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Names for the default 6×4 grid, read off the world map: row A is the
+ * northern belt, row D the southern one. Kept explicit because the map's
+ * projection compresses the poles, so a nearest-ocean-anchor match drifts
+ * there (a "Red Sea" at 35°S would be worse than no name at all).
+ */
+const SEA_ZONE_NAME_TABLE: Record<string, string> = {
+	"SZ-A1": "North Pacific",
+	"SZ-A2": "Hudson Bay",
+	"SZ-A3": "North Atlantic",
+	"SZ-A4": "North Sea",
+	"SZ-A5": "Kara Sea",
+	"SZ-A6": "Sea of Okhotsk",
+	"SZ-B1": "Central Pacific",
+	"SZ-B2": "Caribbean Sea",
+	"SZ-B3": "Central Atlantic",
+	"SZ-B4": "Mediterranean",
+	"SZ-B5": "Arabian Sea",
+	"SZ-B6": "South China Sea",
+	"SZ-C1": "South Pacific",
+	"SZ-C2": "Peru Basin",
+	"SZ-C3": "South Atlantic",
+	"SZ-C4": "Gulf of Guinea",
+	"SZ-C5": "Indian Ocean",
+	"SZ-C6": "Coral Sea",
+	"SZ-D1": "Southern Pacific",
+	"SZ-D2": "Drake Passage",
+	"SZ-D3": "Brazil Basin",
+	"SZ-D4": "Mozambique Channel",
+	"SZ-D5": "Southern Indian Ocean",
+	"SZ-D6": "Tasman Sea"
+};
+
+/** Fallback names (nearest anchor) for grids other than the default 6×4. */
+const SEA_ZONE_ANCHOR_NAMES: Map<string, string> = (() => {
+	const names = new Map<string, string>();
+	for (const id of seaZoneIds()) {
+		const ll = hexToLatLon(seaZoneCentre(id));
+		const nearest = [...SEA_ZONE_ANCHORS].sort((a, b) => angularDistance(a, ll) - angularDistance(b, ll))[0]!;
+		names.set(id, nearest.name);
+	}
+	return names;
+})();
+
+export function seaZoneName(id: string): string {
+	return SEA_ZONE_NAME_TABLE[id] ?? SEA_ZONE_ANCHOR_NAMES.get(id) ?? id;
+}
+
+// ── Hull strength ──────────────────────────────────────────────────────────
+// One number for "how much warship is this", used by the map's sea-zone
+// balance panel: remaining hit points plus the hull's own firepower.
+
+export function hullStrength(id: ShipClassId, health = 100): number {
+	const def = SHIP_CLASSES[id];
+	if (!def) return 0;
+	const hp = (def.hp * Math.max(0, Math.min(100, health))) / 100;
+	return Math.round(hp + firepower(id));
+}
+
+/** Summed hull strength of a group of ships (unknown classes count zero). */
+export function forceHullStrength(units: { shipClass: string; health?: number }[]): number {
+	return units.reduce((sum, u) => {
+		const def = shipClass(u.shipClass);
+		return def ? sum + hullStrength(def.id, u.health ?? 100) : sum;
+	}, 0);
+}
+
+/** Whether enemy mines sit on or next to a port, closing it (see fleet.ts). */
+export function portBlockadedByMines(
+	port: Hex & { stateId: number },
+	mines: { q: number; r: number; stateId: number }[],
+	sideStateIds: Iterable<number>
+): boolean {
+	const side = new Set(sideStateIds);
+	side.add(port.stateId);
+	return mines.some((m) => !side.has(m.stateId) && hexDistance(m, port) <= 1);
+}
+
 // ── Facilities and costs ────────────────────────────────────────────────────
 
 /** Treasury/materials costs for building facilities and laying mines. */

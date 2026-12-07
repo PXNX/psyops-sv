@@ -50,6 +50,27 @@ export function airReach(unitType: string, base: Hex | null, target: Hex): Range
 	return { ok: true, distance, range: def.rangeHexes, reason: null };
 }
 
+/**
+ * The combat strength a squadron projects at `target`: its attack scaled by
+ * health and by how much fuel it still carries, and zero when the target lies
+ * beyond the type's reach from `base`. The aerial map mode sums this per
+ * Luftraum sector for the air-superiority balance.
+ */
+export function airCombatStrength(
+	unitType: string,
+	health: number,
+	fuel: number,
+	base: Hex | null,
+	target: Hex
+): number {
+	const def = aircraftOf(unitType);
+	if (!def || health <= 0 || fuel <= 0) return 0;
+	if (base && hexDistance(base, target) > def.rangeHexes) return 0;
+	const healthFactor = Math.max(0, Math.min(1, health / 100));
+	const fuelFactor = Math.max(0, Math.min(1, fuel / Math.max(1, def.fuelCapacity)));
+	return Math.round(def.attack * healthFactor * fuelFactor * 10) / 10;
+}
+
 /** The closest airbase to `from`, or null when there is none. */
 export function nearestAirbase<T extends { hex: Hex }>(from: Hex, bases: T[]): T | null {
 	let best: T | null = null;

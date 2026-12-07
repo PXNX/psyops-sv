@@ -17,15 +17,20 @@ import {
 	regionBorders,
 	reconMissions,
 	seaPorts,
+	seaDocks,
 	fleetShips,
 	fleetHexes,
 	fleets,
+	fleetDockQueue,
+	fleetEvents,
+	commanders,
 	navalMines
 } from "#lib/server/schema.js";
-import { sql, eq, and, inArray } from "drizzle-orm";
+import { sql, eq, and, desc, inArray } from "drizzle-orm";
 import { SeaIntelError, launchSeaIntel, seaIntelOptions, seaPicture } from "#lib/server/services/military/sea-intel.js";
 import { fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { fleetAuthority } from "#lib/server/services/military/fleet.js";
+import { airbasesOf } from "#lib/server/services/military/airbases.js";
 import { amphibiousActions } from "#lib/server/services/military/amphibious-page.js";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
@@ -326,6 +331,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 						hospitals: regions.hospitals,
 						fortifications: regions.fortifications,
 						radar: regions.radar,
+						airbase: regions.airbase,
 						oil: regions.oil,
 						aluminium: regions.aluminium,
 						rubber: regions.rubber,
@@ -402,11 +408,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 							regionId: militaryUnits.regionId,
 							unitType: militaryUnits.unitType,
 							stateId: militaryUnits.stateId,
-							fuel: militaryUnits.fuel
+							fuel: militaryUnits.fuel,
+							health: militaryUnits.health,
+							isTraining: militaryUnits.isTraining
 						})
 						.from(militaryUnits)
-						.where(inArray(militaryUnits.unitType, AIRCRAFT_IDS))
-				]).then(([ports, ships, mines, aircraft]) => ({ ports, ships, mines, aircraft }))
+						.where(inArray(militaryUnits.unitType, AIRCRAFT_IDS)),
+					db.select().from(seaDocks)
+				]).then(([ports, ships, mines, aircraft, docks]) => ({ ports, ships, mines, aircraft, docks }))
 			]);
 
 		// blocColorMap: stateId → bloc colour string.
@@ -447,6 +456,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			number,
 			{
 				stateId: number | null;
+				latitude: number;
 				longitude: number;
 				terrain: string | null;
 				rating: number;
@@ -456,6 +466,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				hospitals: number | null;
 				fortifications: number | null;
 				radar: number | null;
+				airbase: number | null;
 				cover: string;
 				resources: {
 					oil: number;
@@ -483,6 +494,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			const r = seen(raw);
 			regionMap[r.id] = {
 				stateId: r.stateId,
+				latitude: Number(r.latitude),
 				longitude: Number(r.longitude),
 				terrain: r.terrain,
 				rating: r.rating || 0,
@@ -492,6 +504,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				hospitals: r.known ? r.hospitals || 0 : null,
 				fortifications: r.known ? r.fortifications || 0 : null,
 				radar: r.known ? r.radar || 0 : null,
+				// Airbases are installations too: enemy ones only through intel.
+				airbase: r.known ? r.airbase || 0 : null,
 				// Terrain is public; derived from the real data, not what intel saw.
 				cover: regionCover(raw),
 				resources: {
@@ -544,16 +558,71 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const canCommand = !!command;
 		const viewerFleets = command ? await db.select().from(fleets).where(eq(fleets.stateId, command.stateId)) : [];
 		const viewerFleetHexes = viewerFleets.length
-			? await db.select().from(fleetHexes).where(inArray(fleetHexes.fleetId, viewerFleets.map((f) => f.id)))
+			? await db
+					.select()
+					.from(fleetHexes)
+					.where(
+						inArray(
+							fleetHexes.fleetId,
+							viewerFleets.map((f) => f.id)
+						)
+					)
 			: [];
 		const seaIntel = sa?.side?.stateIds ? await seaPicture(db, sa.side.stateIds) : {};
 		// Sensor menu for the selected-hex intel form (cooldowns are per player).
 		const seaSensorOptions = locals.account
 			? await seaIntelOptions(db, locals.account.id, { q: 0, r: 0 })
 			: { sensors: [], inFlight: [] };
-		const visibleSeaShips = seaFleet.ships.filter(
-			(s) => !(sa?.enemyStateIds ?? []).includes(s.stateId) || !!seaIntel[`${s.q},${s.r}`]
+		const sideIds = new Set(sa?.side?.stateIds ?? []);
+		const enemyIds = new Set(sa?.enemyStateIds ?? []);
+		const visibleSeaShips = seaFleet.ships.filter((s) => !enemyIds.has(s.stateId) || !!seaIntel[`${s.q},${s.r}`]);
+		// Enemy aircraft are only known through a fresh picture of their region;
+		// own and allied wings are always ours to see. Neutral wings stay hidden.
+		const visibleAircraft = seaFleet.aircraft.filter(
+			(a) => sideIds.has(a.stateId) || (enemyIds.has(a.stateId) && !!sa?.pictures?.[a.regionId])
 		);
+		// Docks and their queues are the owner's business; ports themselves are public.
+		const viewerDocks = seaFleet.docks.filter((d) => sideIds.has(d.stateId));
+		const dockQueue = viewerDocks.length
+			? await db
+					.select()
+					.from(fleetDockQueue)
+					.where(
+						and(
+							inArray(
+								fleetDockQueue.dockId,
+								viewerDocks.map((d) => d.id)
+							),
+							inArray(fleetDockQueue.status, ["queued", "building"])
+						)
+					)
+					.orderBy(fleetDockQueue.id)
+			: [];
+		const dockPort = new Map(viewerDocks.map((d) => [d.id, d.portId]));
+		// The fleet log is per side: only events your side (or an ally) logged.
+		const seaEvents = sa?.side?.stateIds?.length
+			? await db
+					.select({
+						id: fleetEvents.id,
+						kind: fleetEvents.kind,
+						q: fleetEvents.q,
+						r: fleetEvents.r,
+						message: fleetEvents.message,
+						createdAt: fleetEvents.createdAt
+					})
+					.from(fleetEvents)
+					.where(inArray(fleetEvents.stateId, sa.side.stateIds))
+					.orderBy(desc(fleetEvents.createdAt))
+					.limit(30)
+			: [];
+		const commanderIds = viewerFleets.map((f) => f.commanderId).filter((id): id is number => id != null);
+		const fleetCommanders = commanderIds.length
+			? await db
+					.select({ id: commanders.id, name: commanders.name, portrait: commanders.portrait })
+					.from(commanders)
+					.where(inArray(commanders.id, commanderIds))
+			: [];
+		const airbases = sa?.side?.stateId ? await airbasesOf(db, sa.side.stateId) : [];
 
 		const result = {
 			regionMap,
@@ -570,25 +639,66 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			// Airstrikes in the last 24 h (public: an air raid is no secret).
 			strikes: Object.fromEntries(await recentlyStruckRegions(db)),
 			sea: {
-				ports: seaFleet.ports.map((p) => ({ id: p.id, stateId: p.stateId, regionId: p.regionId, q: p.q, r: p.r, name: p.name })),
+				ports: seaFleet.ports.map((p) => ({
+					id: p.id,
+					stateId: p.stateId,
+					regionId: p.regionId,
+					q: p.q,
+					r: p.r,
+					name: p.name,
+					level: p.level,
+					fuelStock: p.fuelStock
+				})),
 				intel: seaIntel,
 				sensors: seaSensorOptions.sensors,
-				aircraft: seaFleet.aircraft,
+				aircraft: visibleAircraft,
 				ships: visibleSeaShips.map((s) => ({
 					id: s.id,
+					name: s.name,
 					stateId: s.stateId,
 					fleetId: s.fleetId,
 					shipClass: s.shipClass,
 					q: s.q,
 					r: s.r,
 					health: s.health,
+					// Fuel is the hull's own business; an enemy contact shows none.
+					fuel: sideIds.has(s.stateId) ? s.fuel : null,
 					status: s.status
 				})),
 				mines: seaFleet.mines.map((m) => ({ id: m.id, stateId: m.stateId, q: m.q, r: m.r, strength: m.strength })),
-				regionsForEez: allRegions.map((r) => ({ id: r.id, latitude: Number(r.latitude), longitude: Number(r.longitude) })),
+				docks: viewerDocks.map((d) => ({ id: d.id, portId: d.portId, stateId: d.stateId, level: d.level })),
+				dockQueue: dockQueue.map((q) => ({
+					id: q.id,
+					dockId: q.dockId,
+					portId: dockPort.get(q.dockId) ?? null,
+					kind: q.kind,
+					shipClass: q.shipClass,
+					status: q.status,
+					completesAt: q.completesAt?.toISOString() ?? null
+				})),
+				events: seaEvents.map((e) => ({
+					id: e.id,
+					kind: e.kind,
+					q: e.q,
+					r: e.r,
+					message: e.message,
+					createdAt: e.createdAt.toISOString()
+				})),
+				commanders: fleetCommanders,
+				airbases,
+				regionsForEez: allRegions.map((r) => ({
+					id: r.id,
+					latitude: Number(r.latitude),
+					longitude: Number(r.longitude)
+				})),
 				coastalRegions: allRegions
 					.filter((r) => r.terrain === "shore" && r.stateId)
-					.map((r) => ({ id: r.id, stateId: r.stateId!, latitude: Number(r.latitude), longitude: Number(r.longitude) })),
+					.map((r) => ({
+						id: r.id,
+						stateId: r.stateId!,
+						latitude: Number(r.latitude),
+						longitude: Number(r.longitude)
+					})),
 				fleets: viewerFleets,
 				fleetHexes: viewerFleetHexes
 			},
@@ -616,6 +726,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					hospitals: 0,
 					fortifications: 0,
 					radar: 0,
+					airbase: 0,
 					powerplantCount: 0,
 					resources: { oil: 0, aluminium: 0, rubber: 0, tungsten: 0, steel: 0, chromium: 0 }
 				};
@@ -654,6 +765,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				ports: [],
 				ships: [],
 				mines: [],
+				docks: [],
+				dockQueue: [],
+				events: [],
+				commanders: [],
+				airbases: [],
 				intel: {},
 				sensors: [],
 				aircraft: [],
@@ -685,6 +801,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				ports: [],
 				ships: [],
 				mines: [],
+				docks: [],
+				dockQueue: [],
+				events: [],
+				commanders: [],
+				airbases: [],
 				regionsForEez: [],
 				coastalRegions: [],
 				fleets: [],

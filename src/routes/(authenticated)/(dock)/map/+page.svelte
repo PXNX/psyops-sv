@@ -34,8 +34,10 @@
 		EEZ,
 		HEX_BOUNDS,
 		SHIP_CLASSES,
+		airCombatStrength,
 		airspaceSectorOf,
 		eezHexes,
+		forceHullStrength,
 		hexFromLatLon,
 		hexKey,
 		hexDistance,
@@ -46,9 +48,15 @@
 		hexPolygonMap,
 		hexUnionPath,
 		parseHexKey,
+		portBlockadedByMines,
+		seaZoneHexes,
+		seaZoneIds,
+		seaZoneName,
+		seaZoneOf,
 		UNIT_CATEGORIES,
 		MILITARY_UNIT_TEMPLATES,
 		WEATHER_LABEL,
+		WEATHER_WINDOW_HOURS,
 		COVER_LABEL,
 		regionConditions,
 		weatherAt,
@@ -89,7 +97,7 @@
 		{
 			id: "naval",
 			title: "1. Naval mode",
-			body: "Click the ship icon in the top-left rail. The sea hex grid, EEZs and coastal regions come to the front while the regions stay visible.",
+			body: "Click the ship icon in the top-left rail. The sea hex grid, EEZs, named sea zones and your task forces come to the front while the regions stay visible.",
 			target: '[data-tutorial="naval-mode"]',
 			done: "mode-naval",
 			manual: "Show mode",
@@ -98,7 +106,7 @@
 		{
 			id: "hex",
 			title: "2. Select a hex",
-			body: "Click a coloured hexagon. The panel shows coordinates, EEZ, port, ships and mines — plus a link to the navy console.",
+			body: "Click a coloured hexagon. The panel shows coordinates, EEZ, sea zone, port level with dock queue and blockade, ships and mines — plus a link to the navy console. Click a ship or fleet marker for its card.",
 			target: '[data-tutorial="hex-cell"]',
 			done: "hex-selected",
 			art: "hex" as const
@@ -106,7 +114,7 @@
 		{
 			id: "aerial",
 			title: "3. Airspace view",
-			body: "Click the aircraft icon. Several hexes and the regions above them become sectors LR-A1 … with unit counts.",
+			body: "Click the aircraft icon. Several hexes and the regions above them become sectors LR-A1 … with air-superiority bars, airbases, radar and weather.",
 			target: '[data-tutorial="aerial-mode"]',
 			done: "mode-aerial",
 			manual: "Show mode",
@@ -191,6 +199,11 @@
 	let selectedHexKey = $state<string | null>(null);
 	/** Ctrl/Cmd-click (or the pin toggle on touch) adds hexes to a group order. */
 	let selectedHexKeys = $state<Set<string>>(new Set());
+	/** Naval mode cards: a hull, a task force, a sea zone, the fleet log. */
+	let selectedShipId = $state<number | null>(null);
+	let selectedFleetId = $state<number | null>(null);
+	let selectedZoneId = $state<string | null>(null);
+	let eventsOpen = $state(false);
 	let multiSelect = $state(false);
 	let seaSensor = $state("");
 	let showSeaImage = $state(false);
@@ -252,6 +265,14 @@
 	const stateById = $derived(new Map(data.states.map((s) => [s.id, s])));
 	const k = $derived(1 / Math.max(transform.scale, 0.05)); // map units per screen px
 
+	// Sea state rolls in six-hour windows and weather in three-hour ones. Key
+	// the heavy map layers to those windows instead of the one-minute clock, so
+	// the 692 KB world SVG is not rebuilt (and re-parsed) every minute.
+	const seaWindow = $derived(Math.floor(now.getTime() / (6 * 3_600_000)));
+	const seaClock = $derived(new Date(seaWindow * 6 * 3_600_000));
+	const weatherWindow = $derived(Math.floor(now.getTime() / (WEATHER_WINDOW_HOURS * 3_600_000)));
+	const weatherClock = $derived(new Date(weatherWindow * WEATHER_WINDOW_HOURS * 3_600_000));
+
 	// ── Region colouring ─────────────────────────────────────────────────────
 	function maxOf(fn: (r: (typeof data.regionMap)[number]) => number) {
 		let m = 0;
@@ -273,7 +294,7 @@
 					return mixOn("var(--color-warning)", 40);
 				return LAND;
 			case "weather": {
-				const w = weatherAt(id, now);
+				const w = weatherAt(id, weatherClock);
 				return w === "clear"
 					? LAND
 					: w === "cloudy"
@@ -389,11 +410,11 @@
 	}
 
 	$effect(() => {
-		// Re-run on layer, selection and weather tick (fill and outline).
+		// Re-run on layer, selection and weather window (fill and outline).
 		void base;
 		void selectedId;
 		void highlightedId;
-		void now;
+		void weatherWindow;
 		void sideStates;
 		void mode;
 		void coastalIds;
@@ -718,6 +739,51 @@
 		selectedHexKeys = new Set();
 		sheetOpen = true;
 	}
+	/** Pick one sea hex and close the other naval cards. */
+	function selectHex(key: string) {
+		selectedEezId = null;
+		selectedHexKeys = new Set([key]);
+		selectedHexKey = key;
+		selectedId = null;
+		selectedShipId = null;
+		selectedFleetId = null;
+		selectedZoneId = null;
+		sheetOpen = false;
+	}
+	/** Naval cards are mutually exclusive: opening one closes the others. */
+	function openZone(id: string) {
+		selectedZoneId = id;
+		selectedHexKey = null;
+		selectedEezId = null;
+		selectedShipId = null;
+		selectedFleetId = null;
+	}
+	function openFleet(id: number) {
+		selectedFleetId = id;
+		selectedShipId = null;
+		selectedHexKey = null;
+		selectedEezId = null;
+		selectedZoneId = null;
+	}
+	function openShip(id: number) {
+		selectedShipId = id;
+		selectedFleetId = null;
+		selectedHexKey = null;
+		selectedEezId = null;
+		selectedZoneId = null;
+	}
+	/** Keyboard activation for the map's SVG markers (Enter/Space). */
+	function activateKey(e: KeyboardEvent, run: () => void) {
+		if (e.key !== "Enter" && e.key !== " ") return;
+		e.preventDefault();
+		run();
+	}
+	/** Colour a fleet-log entry by how violent it is. */
+	function eventTone(kind: string): string {
+		if (/battle|fire|sunk|mine|blockad|raid|strike/.test(kind)) return "var(--color-error)";
+		if (/repair|construct|build|dock/.test(kind)) return "var(--color-warning)";
+		return "#38bdf8";
+	}
 	function closeRegion() {
 		selectedId = null;
 		sheetOpen = false;
@@ -734,10 +800,13 @@
 			selectedSectorId = null;
 			hoverSectorId = null;
 		}
-		// EEZ bands are picked as a whole only in naval mode.
+		// EEZ bands and the naval cards exist only in naval mode.
 		if (mode !== "naval") {
 			selectedEezId = null;
 			hoverEezId = null;
+			selectedShipId = null;
+			selectedFleetId = null;
+			selectedZoneId = null;
 		}
 	});
 
@@ -783,17 +852,25 @@
 
 	// ── Tactical overlay data ───────────────────────────────────────────────
 	type Marker = { id: number; x: number; y: number };
+	// In naval/aerial mode the sea or air wing is drawn by domainUnitMarkers at
+	// its own glyph, so the region badge only carries the land units there.
+	const domainDrawn = $derived(mode === "aerial" ? "air" : mode === "naval" ? "sea" : null);
 	const friendlyMarkers = $derived(
 		Object.entries(sa?.friendly ?? {})
 			.map(([id, f]) => {
 				const c = centroids[Number(id)];
 				if (!c) return null;
-				const types = Object.entries(f.byType).sort((a, b) => b[1] - a[1]);
+				const types = Object.entries(f.byType)
+					.filter(
+						([type]) => MILITARY_UNIT_TEMPLATES[type as keyof typeof MILITARY_UNIT_TEMPLATES]?.domain !== domainDrawn
+					)
+					.sort((a, b) => b[1] - a[1]);
+				if (!types.length) return null;
 				return {
 					id: Number(id),
 					x: c.x,
 					y: c.y,
-					total: f.total,
+					total: types.reduce((sum, [, n]) => sum + n, 0),
 					ally: f.ally,
 					unitType: types.length === 1 ? types[0][0] : types[0]?.[0]
 				};
@@ -1052,7 +1129,7 @@
 				// are water, keep the smaller EEZ-only set so SSR stays lean.
 				if (!owner && (!seaGeometryReady || !waterHexKeys.has(key))) continue;
 				const c = hexCentre(h);
-				const condition = seaConditionAt(q, r, mapToLatLon(c.x, c.y).lat, now);
+				const condition = seaConditionAt(q, r, mapToLatLon(c.x, c.y).lat, seaClock);
 				out.push({
 					key,
 					q,
@@ -1079,25 +1156,147 @@
 		const nearest = [...eezByHex.keys()].map(parseHexKey).sort((a, b) => hexDistance(a, h) - hexDistance(b, h))[0];
 		return nearest ?? h;
 	}
-	const portMarkers = $derived(data.sea.ports.map((p) => ({ ...p, ...hexCentre(displayHex(p)) })));
+	const dockByPort = $derived(new Map((data.sea.docks ?? []).map((d) => [d.portId, d])));
+	const portMarkers = $derived(
+		data.sea.ports.map((p) => ({
+			...p,
+			...hexCentre(displayHex(p)),
+			dock: dockByPort.get(p.id) ?? null,
+			queue: (data.sea.dockQueue ?? []).filter((q) => q.portId === p.id),
+			blockaded: portBlockadedByMines(p, data.sea.mines, sideStates)
+		}))
+	);
 	const shipMarkers = $derived(
 		data.sea.ships
 			.filter((s) => s.status !== "sunk")
-			.map((s) => ({ ...s, ...hexCentre(displayHex(s)), short: SHIP_CLASSES[s.shipClass]?.short ?? "?" }))
+			.map((s) => ({
+				...s,
+				...hexCentre(displayHex(s)),
+				short: SHIP_CLASSES[s.shipClass]?.short ?? "?",
+				label: SHIP_CLASSES[s.shipClass]?.label ?? s.shipClass,
+				fleet: (data.sea.fleets ?? []).find((f) => f.id === s.fleetId) ?? null
+			}))
 	);
 	const mineMarkers = $derived(data.sea.mines.map((m) => ({ ...m, ...hexCentre(displayHex(m)) })));
+
+	// ── Task forces: fleets hold hexes and gather their ships there ─────────
+	const fleetMarkers = $derived.by(() => {
+		const held = data.sea.fleetHexes ?? [];
+		return (data.sea.fleets ?? [])
+			.map((fleet) => {
+				const hexes = held.filter((h) => h.fleetId === fleet.id);
+				const ships = shipMarkers.filter((s) => s.fleetId === fleet.id);
+				const points = hexes.length ? hexes.map(hexToMap) : ships.map((s) => ({ x: s.x, y: s.y }));
+				if (!points.length) return null;
+				const x = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+				const y = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+				const commander = (data.sea.commanders ?? []).find((c) => c.id === fleet.commanderId) ?? null;
+				return {
+					...fleet,
+					x,
+					y,
+					hexes,
+					ships,
+					commander,
+					strength: forceHullStrength(ships),
+					d: hexUnionPath(hexes)
+				};
+			})
+			.filter((f) => !!f);
+	});
+	const selectedFleet = $derived(
+		selectedFleetId != null ? (fleetMarkers.find((f) => f.id === selectedFleetId) ?? null) : null
+	);
+	const selectedShip = $derived(
+		selectedShipId != null ? (shipMarkers.find((s) => s.id === selectedShipId) ?? null) : null
+	);
+	const eventMarkers = $derived(
+		(data.sea.events ?? [])
+			.filter((e) => e.q != null && e.r != null)
+			.map((e) => ({ ...e, ...hexCentre(displayHex({ q: e.q!, r: e.r! })) }))
+	);
+
+	// ── Sea zones: a coarse command grid over the same hexes ────────────────
+	/** Zone outlines follow the water: land hexes are cut out once the map
+	 *  geometry is sampled, so a zone reads as a sea area, not a rectangle. */
+	const seaZoneShapes = $derived.by(() =>
+		seaZoneIds()
+			.map((id) => {
+				const all = seaZoneHexes(id);
+				const hexes = seaGeometryReady ? all.filter((h) => waterHexKeys.has(hexKey(h))) : all;
+				if (!hexes.length) return null;
+				let x = 0;
+				let y = 0;
+				for (const h of hexes) {
+					const p = hexToMap(h);
+					x += p.x;
+					y += p.y;
+				}
+				return {
+					id,
+					name: seaZoneName(id),
+					d: hexUnionPath(hexes),
+					x: x / hexes.length,
+					y: y / hexes.length,
+					hexes: hexes.length
+				};
+			})
+			.filter((z) => !!z)
+	);
+	/** Ships visible in each zone, split by allegiance. */
+	const seaZoneShips = $derived.by(() => {
+		const out = new Map<string, { own: typeof shipMarkers; enemy: typeof shipMarkers; neutral: typeof shipMarkers }>();
+		for (const s of shipMarkers) {
+			const id = seaZoneOf(s);
+			const entry = out.get(id) ?? { own: [], enemy: [], neutral: [] };
+			if (sideStates.has(s.stateId)) entry.own.push(s);
+			else if (enemyStates.has(s.stateId)) entry.enemy.push(s);
+			else entry.neutral.push(s);
+			out.set(id, entry);
+		}
+		return out;
+	});
+	function zoneShips(id: string) {
+		return (
+			seaZoneShips.get(id) ?? {
+				own: [] as typeof shipMarkers,
+				enemy: [] as typeof shipMarkers,
+				neutral: [] as typeof shipMarkers
+			}
+		);
+	}
+	const selectedZone = $derived(
+		selectedZoneId
+			? {
+					id: selectedZoneId,
+					name: seaZoneName(selectedZoneId),
+					shape: seaZoneShapes.find((z) => z.id === selectedZoneId) ?? null,
+					...zoneShips(selectedZoneId)
+				}
+			: null
+	);
 
 	const selectedHexInfo = $derived.by(() => {
 		if (!selectedHexKey) return null;
 		const h = parseHexKey(selectedHexKey);
 		const owner = eezByHex.get(selectedHexKey);
+		const zoneId = seaZoneOf(h);
+		const port = data.sea.ports.find((p) => p.q === h.q && p.r === h.r) ?? null;
 		return {
 			q: h.q,
 			r: h.r,
+			zone: { id: zoneId, name: seaZoneName(zoneId), ...zoneShips(zoneId) },
 			owner: owner
 				? { regionId: owner.regionId, stateName: stateById.get(owner.stateId)?.name ?? `State ${owner.stateId}` }
 				: null,
-			port: data.sea.ports.find((p) => p.q === h.q && p.r === h.r) ?? null,
+			port: port
+				? {
+						...port,
+						dock: dockByPort.get(port.id) ?? null,
+						queue: (data.sea.dockQueue ?? []).filter((q) => q.portId === port.id),
+						blockaded: portBlockadedByMines(port, data.sea.mines, sideStates)
+					}
+				: null,
 			ships: data.sea.ships.filter((s) => s.q === h.q && s.r === h.r && s.status !== "sunk"),
 			mines: data.sea.mines.filter((m) => m.q === h.q && m.r === h.r),
 			intel: data.sea.intel?.[selectedHexKey] ?? null
@@ -1292,6 +1491,28 @@
 		return SECTOR_HUES[(row % 2) * 2 + ((col + row) % 2)]!;
 	}
 
+	/** Own airbases by region: squadrons reach further from a real runway. */
+	const airbaseByRegion = $derived(new Map((data.sea.airbases ?? []).map((b) => [b.regionId, b.hex])));
+	/** Aerial mode: airbases and radar stations we know about. */
+	const airbaseMarkers = $derived(
+		Object.entries(data.regionMap)
+			.map(([id, r]) => {
+				const c = centroids[Number(id)];
+				if (!c || !(r.airbase ?? 0)) return null;
+				return { id: Number(id), x: c.x, y: c.y, level: r.airbase!, own: !!r.stateId && sideStates.has(r.stateId) };
+			})
+			.filter((m) => !!m)
+	);
+	const radarMarkers = $derived(
+		Object.entries(data.regionMap)
+			.map(([id, r]) => {
+				const c = centroids[Number(id)];
+				if (!c || !(r.radar ?? 0)) return null;
+				return { id: Number(id), x: c.x, y: c.y, level: r.radar!, own: !!r.stateId && sideStates.has(r.stateId) };
+			})
+			.filter((m) => !!m)
+	);
+
 	const airspaces = $derived.by(() => {
 		if (mode !== "aerial") return [];
 		type Sector = {
@@ -1331,8 +1552,10 @@
 				s.n++;
 			}
 		}
-		const ownAir = data.sea.aircraft.filter((a) => sideStates.has(a.stateId) && a.fuel > 0);
 		const ships = data.sea.ships.filter((x) => x.status !== "sunk");
+		// Only trained, non-empty airframes project strength; range is measured
+		// from the runway (own) or the region the contact was seen at (enemy).
+		const aircraft = data.sea.aircraft.filter((a) => !a.isTraining && a.fuel > 0 && a.health > 0);
 		return [...byId.values()]
 			.filter((s) => s.n > 0)
 			.map((s) => {
@@ -1346,11 +1569,43 @@
 					.map(([stateId, count]) => ({ stateId, count, name: stateById.get(stateId)?.name ?? `State #${stateId}` }));
 				const own = states.some((x) => sideStates.has(x.stateId));
 				const hostile = states.some((x) => enemyStates.has(x.stateId));
-				const regionSet = new Set(s.regions);
+				const x = s.xs / s.n;
+				const y = s.ys / s.n;
+				const target = mapToHex(x, y);
+				let ownAirStrength = 0;
+				let enemyAirStrength = 0;
+				let ownSorties = 0;
+				let enemySorties = 0;
+				for (const a of aircraft) {
+					const region = data.regionMap[a.regionId];
+					if (!region) continue;
+					const ours = sideStates.has(a.stateId);
+					if (!ours && !enemyStates.has(a.stateId)) continue;
+					const base =
+						(ours ? airbaseByRegion.get(a.regionId) : null) ?? hexFromLatLon(region.latitude, region.longitude);
+					const strength = airCombatStrength(a.unitType, a.health, a.fuel, base, target);
+					if (!strength) continue;
+					if (ours) {
+						ownAirStrength += strength;
+						ownSorties++;
+					} else {
+						enemyAirStrength += strength;
+						enemySorties++;
+					}
+				}
+				const conditions = s.regions
+					.map((id) => {
+						const r = data.regionMap[id];
+						return r ? regionConditions({ id, longitude: r.longitude, terrain: r.terrain }, now) : null;
+					})
+					.filter((c) => !!c);
+				const weatherCounts = new Map<string, number>();
+				for (const c of conditions) weatherCounts.set(c.weather, (weatherCounts.get(c.weather) ?? 0) + 1);
+				const weather = [...weatherCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "clear";
 				return {
 					...s,
-					x: s.xs / s.n,
-					y: s.ys / s.n,
+					x,
+					y,
 					states,
 					control:
 						own && hostile
@@ -1360,7 +1615,16 @@
 								: hostile
 									? ("hostile" as const)
 									: ("neutral" as const),
-					air: ownAir.filter((a) => regionSet.has(a.regionId)).length,
+					air: ownSorties,
+					enemyAir: enemySorties,
+					ownAirStrength: Math.round(ownAirStrength),
+					enemyAirStrength: Math.round(enemyAirStrength),
+					airControl:
+						ownAirStrength + enemyAirStrength > 0
+							? Math.round((ownAirStrength / (ownAirStrength + enemyAirStrength)) * 100)
+							: 0,
+					weather,
+					nightShare: conditions.length ? conditions.filter((c) => c.night).length / conditions.length : 0,
 					ships: ships.filter((x) => hexSector(hexKey(x)) === s.id).length,
 					ports: data.sea.ports.filter((x) => hexSector(hexKey(x)) === s.id).length
 				};
@@ -1525,6 +1789,7 @@
 						{/each}
 						{#each airspaces as sector (sector.id)}
 							{@const hot = sector.id === hoverSector || sector.id === selectedSectorId}
+							{@const airTotal = sector.ownAirStrength + sector.enemyAirStrength}
 							<g transform="translate({sector.x} {sector.y}) scale({k})">
 								<rect
 									x="-19"
@@ -1547,6 +1812,44 @@
 								>
 									{sector.id.replace("LR-", "")}
 								</text>
+								{#if airTotal > 0}
+									<!-- Air-superiority balance: own share vs known hostile air -->
+									<rect x="-19" y="9" width="38" height="2.4" rx="1.2" style:fill="var(--color-surface-6)" />
+									<rect
+										x="-19"
+										y="9"
+										width={(38 * sector.airControl) / 100}
+										height="2.4"
+										rx="1.2"
+										style:fill={sector.airControl >= 50 ? "var(--color-success)" : "var(--color-error)"}
+									/>
+								{/if}
+							</g>
+						{/each}
+						<!-- Known airbases and radar stations -->
+						{#each airbaseMarkers as a (a.id)}
+							<g transform="translate({a.x - 9 * k} {a.y + 9 * k}) scale({k})">
+								<title>Airbase · level {a.level}{a.own ? " · own" : ""}</title>
+								<path
+									d="M-5 2 L5 2 M-3.5 -1 L3.5 -1 M-2 -4 L2 -4"
+									fill="none"
+									stroke={a.own ? "#c4b5fd" : "#a78bfa"}
+									stroke-width="1.4"
+									stroke-linecap="round"
+								/>
+								<circle cx="0" cy="4" r="1.2" style:fill={a.own ? "#c4b5fd" : "#a78bfa"} />
+							</g>
+						{/each}
+						{#each radarMarkers as r (r.id)}
+							<g transform="translate({r.x + 9 * k} {r.y + 9 * k}) scale({k})">
+								<title>Radar · level {r.level}{r.own ? " · own" : ""}</title>
+								<path
+									d="M0 3 L0 -2 M-4 1 A5 5 0 0 1 4 1"
+									fill="none"
+									stroke={r.own ? "#6ee7b7" : "#34d399"}
+									stroke-width="1.1"
+									stroke-linecap="round"
+								/>
 							</g>
 						{/each}
 					</g>
@@ -1595,6 +1898,126 @@
 							/>
 						{/each}
 					</g>
+					{#if mode === "naval"}
+						<!-- Sea zones: HoI4-style command areas with clickable labels -->
+						<g pointer-events="none">
+							{#each seaZoneShapes as z (z.id)}
+								<path
+									d={z.d}
+									fill="none"
+									stroke="#7dd3fc"
+									stroke-opacity={z.id === selectedZoneId ? 0.9 : 0.22}
+									stroke-width={(z.id === selectedZoneId ? 1.3 : 0.7) * k}
+									stroke-dasharray="{4 * k} {3 * k}"
+									stroke-linejoin="round"
+								/>
+							{/each}
+						</g>
+						<g class="sea-zone-labels">
+							{#each seaZoneShapes as z (z.id)}
+								<g
+									transform="translate({z.x} {z.y}) scale({k})"
+									class="pointer-events-auto cursor-pointer"
+									role="button"
+									tabindex="-1"
+									aria-label="Sea zone {z.name}"
+									onpointerdown={(e) => e.stopPropagation()}
+									onclick={(e) => {
+										e.stopPropagation();
+										openZone(z.id);
+									}}
+									onkeydown={(e) => activateKey(e, () => openZone(z.id))}
+								>
+									<title>{z.name} · {z.id} · {z.hexes} sea hexes</title>
+									<rect
+										x="-32"
+										y="-7"
+										width="64"
+										height="14"
+										rx="2"
+										style:fill="var(--color-surface-0)"
+										fill-opacity={z.id === selectedZoneId ? 0.9 : 0.55}
+										style:stroke={z.id === selectedZoneId ? "#7dd3fc" : "transparent"}
+										stroke-width="0.6"
+									/>
+									<text
+										y="-1"
+										text-anchor="middle"
+										font-size="5.4"
+										font-weight="600"
+										class="data"
+										style:fill="#bae6fd"
+										style:paint-order="stroke"
+										style:stroke="var(--color-surface-0)"
+										stroke-width="1.4"
+									>
+										{z.name}
+									</text>
+									<text y="5" text-anchor="middle" font-size="4.4" class="data" style:fill="#7dd3fc">
+										{z.id}
+									</text>
+								</g>
+							{/each}
+						</g>
+						<!-- Task forces and recent fleet events -->
+						<g>
+							{#each fleetMarkers as f (f.id)}
+								{#if f.d}
+									<path
+										d={f.d}
+										fill="#38bdf8"
+										fill-opacity="0.07"
+										stroke="#38bdf8"
+										stroke-opacity={f.id === selectedFleetId ? 0.8 : 0.4}
+										stroke-width={(f.id === selectedFleetId ? 1.2 : 0.7) * k}
+										stroke-dasharray="{3 * k} {2 * k}"
+										stroke-linejoin="round"
+										pointer-events="none"
+									/>
+								{/if}
+								<g
+									transform="translate({f.x} {f.y}) scale({k})"
+									class="pointer-events-auto cursor-pointer"
+									role="button"
+									tabindex="-1"
+									aria-label="Task force {f.name}"
+									onpointerdown={(e) => e.stopPropagation()}
+									onclick={(e) => {
+										e.stopPropagation();
+										openFleet(f.id);
+									}}
+									onkeydown={(e) => activateKey(e, () => openFleet(f.id))}
+								>
+									<title>{f.name} · {f.ships.length} ships · {f.hexes.length} held hexes</title>
+									<path
+										d="M-10 -4 L10 -4 L7 5 L-7 5 Z"
+										style:fill="var(--color-surface-0)"
+										style:stroke="#38bdf8"
+										stroke-width="1.1"
+									/>
+									<path d="M-4 1 H4 M-2 1 V-2 M2 1 V-2" stroke="#7dd3fc" stroke-width="1" stroke-linecap="round" />
+									<text
+										x="0"
+										y="-6"
+										text-anchor="middle"
+										font-size="5.6"
+										font-weight="700"
+										class="data"
+										style:fill="#e0f2fe"
+									>
+										{f.ships.length}
+									</text>
+								</g>
+							{/each}
+							{#each eventMarkers as e (e.id)}
+								<g transform="translate({e.x} {e.y}) scale({k})" pointer-events="none">
+									<title>{e.kind} · {e.q},{e.r} · {e.message ?? ""}</title>
+									<circle class="event-pulse" r="8" fill="none" style:stroke={eventTone(e.kind)} stroke-width="1" />
+									<circle r="2.4" style:fill={eventTone(e.kind)} />
+								</g>
+							{/each}
+						</g>
+					{/if}
 					<!-- Ports, ships and minefields -->
 					<g class="sea-markers" pointer-events="none">
 						{#each mineMarkers as m (m.id)}
@@ -1615,24 +2038,57 @@
 							</g>
 						{/each}
 						{#each portMarkers as p (p.id)}
-							<g transform="translate({p.x} {p.y}) scale({k})">
-								<title>{p.name} · hex {p.q},{p.r}</title>
-								<circle r="7.5" style:fill="var(--color-surface-0)" stroke="#38bdf8" stroke-width="1.2" />
+							<g
+								transform="translate({p.x} {p.y}) scale({k})"
+								class="pointer-events-auto cursor-pointer"
+								role="button"
+								tabindex="-1"
+								aria-label="Port {p.name}"
+								onpointerdown={(e) => e.stopPropagation()}
+								onclick={(e) => {
+									e.stopPropagation();
+									selectHex(hexKey(p));
+								}}
+								onkeydown={(e) => activateKey(e, () => selectHex(hexKey(p)))}
+							>
+								<title>
+									{p.name} · hex {p.q},{p.r} · port L{p.level}{p.dock ? ` · dock L${p.dock.level}` : ""}{p.queue.length
+										? ` · ${p.queue.length} in dock`
+										: ""}{p.blockaded ? " · BLOCKADED" : ""}
+								</title>
+								<circle
+									r="7.5"
+									style:fill="var(--color-surface-0)"
+									stroke={p.blockaded ? "var(--color-error)" : "#38bdf8"}
+									stroke-width="1.2"
+								/>
+								{#if p.blockaded}
+									<circle r="9.5" fill="none" stroke="var(--color-error)" stroke-width="0.9" stroke-dasharray="2 2" />
+								{/if}
 								<g fill="none" stroke="#7dd3fc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
 									<circle cx="0" cy="-3.6" r="1.3" />
 									<path d="M0 -2.3 V4.2 M-2.6 -0.8 H2.6 M-4 1.6 Q-3.4 4.4 0 4.4 Q3.4 4.4 4 1.6" />
 								</g>
+								<!-- Dock level pips under the harbour glyph -->
+								{#each Array.from({ length: p.dock?.level ?? 0 }) as _, i (i)}
+									<rect x={-4 + i * 2.8} y="5.6" width="1.8" height="1.8" style:fill="#7dd3fc" />
+								{/each}
 								<text
 									x="11"
-									y="3"
+									y="1"
 									font-size="8"
 									class="data"
-									style:fill="#7dd3fc"
+									style:fill={p.blockaded ? "var(--color-error)" : "#7dd3fc"}
 									style:paint-order="stroke"
 									style:stroke="var(--color-surface-0)"
 									stroke-width="2.5"
 								>
 									{p.name}
+								</text>
+								<text x="11" y="8" font-size="5" class="data" style:fill="var(--color-fg-muted)">
+									L{p.level}{p.dock ? ` · dock ${p.dock.level}` : ""}{p.queue.length
+										? ` · ${p.queue.length} job${p.queue.length === 1 ? "" : "s"}`
+										: ""}{p.blockaded ? " · blockaded" : ""}
 								</text>
 							</g>
 						{/each}
@@ -1643,8 +2099,20 @@
 									: data.sa?.enemyStateIds?.includes(s.stateId)
 										? "hostile"
 										: "unknown"}
-							<g transform="translate({s.x} {s.y + 12 * k}) scale({k})">
-								<title>{s.short} · hex {s.q},{s.r} · {s.health} hp</title>
+							<g
+								transform="translate({s.x} {s.y + 12 * k}) scale({k})"
+								class="pointer-events-auto cursor-pointer"
+								role="button"
+								tabindex="-1"
+								aria-label="{s.label} card"
+								onpointerdown={(e) => e.stopPropagation()}
+								onclick={(e) => {
+									e.stopPropagation();
+									openShip(s.id);
+								}}
+								onkeydown={(e) => activateKey(e, () => openShip(s.id))}
+							>
+								<title>{s.label} · hex {s.q},{s.r} · {s.health} hp{s.fleet ? ` · ${s.fleet.name}` : ""}</title>
 								<!-- APP-6 sea surface frames: circle friend, diamond hostile, square other -->
 								{#if side === "friend"}
 									<circle
@@ -1681,6 +2149,20 @@
 								>
 									{s.short}
 								</text>
+								<!-- Hull condition strip under the frame -->
+								<rect x="-6" y="7.4" width="12" height="1.5" rx="0.75" style:fill="var(--color-surface-6)" />
+								<rect
+									x="-6"
+									y="7.4"
+									width={(12 * Math.max(0, Math.min(100, s.health))) / 100}
+									height="1.5"
+									rx="0.75"
+									style:fill={s.health > 60
+										? "var(--color-success)"
+										: s.health > 30
+											? "var(--color-warning)"
+											: "var(--color-error)"}
+								/>
 							</g>
 						{/each}
 					</g>
@@ -1985,6 +2467,226 @@
 		</div>
 	{/if}
 
+	<!-- Selected hull -->
+	{#if selectedShip}
+		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="font-semibold text-heading">{selectedShip.name ?? selectedShip.label}</h3>
+				<IconButton
+					icon={IconDismiss}
+					label="Close"
+					size="xs"
+					shape="square"
+					variant="ghost"
+					onclick={() => (selectedShipId = null)}
+				/>
+			</div>
+			<div class="mt-1 text-fg-muted">
+				{selectedShip.label} · {selectedShip.short} · {stateById.get(selectedShip.stateId)?.name ??
+					`State #${selectedShip.stateId}`}
+			</div>
+			{#if selectedShip.fleet}
+				<div class="mt-0.5 text-fg-muted">Task force {selectedShip.fleet.name}</div>
+			{/if}
+			<div class="mt-2 space-y-1">
+				<div class="flex items-center justify-between">
+					<span class="text-fg-muted">Hull</span>
+					<span class="data">{selectedShip.health}%</span>
+				</div>
+				<div class="h-1.5 rounded-full bg-surface-6">
+					<div
+						class="h-full rounded-full"
+						style:width="{Math.max(0, Math.min(100, selectedShip.health))}%"
+						style:background={selectedShip.health > 60
+							? "var(--color-success)"
+							: selectedShip.health > 30
+								? "var(--color-warning)"
+								: "var(--color-error)"}
+					></div>
+				</div>
+				{#if selectedShip.fuel != null}
+					<div class="flex items-center justify-between">
+						<span class="text-fg-muted">Fuel</span>
+						<span class="data">{selectedShip.fuel}</span>
+					</div>
+				{/if}
+				<div class="flex items-center justify-between">
+					<span class="text-fg-muted">Status</span>
+					<Badge
+						tone={selectedShip.status === "moving" ? "blue" : selectedShip.status === "repairing" ? "amber" : "neutral"}
+						size="xs"
+					>
+						{selectedShip.status}
+					</Badge>
+				</div>
+			</div>
+			<div class="mt-2 border-t border-line/20 pt-2 text-fg-muted">
+				Hex {selectedShip.q},{selectedShip.r} · {seaZoneName(seaZoneOf(selectedShip))}
+			</div>
+			<a
+				href="/training?view=navy&hex={selectedShip.q},{selectedShip.r}"
+				class="mt-2 inline-block text-[11px] text-primary-fg hover:underline"
+			>
+				Open in fleet console →
+			</a>
+		</div>
+	{/if}
+
+	<!-- Selected task force -->
+	{#if selectedFleet}
+		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="font-semibold text-heading">{selectedFleet.name}</h3>
+				<IconButton
+					icon={IconDismiss}
+					label="Close"
+					size="xs"
+					shape="square"
+					variant="ghost"
+					onclick={() => (selectedFleetId = null)}
+				/>
+			</div>
+			<div class="mt-1 text-fg-muted">
+				{selectedFleet.commander ? `Commander ${selectedFleet.commander.name}` : "No commander"} · {selectedFleet.ships
+					.length}
+				ship{selectedFleet.ships.length === 1 ? "" : "s"}
+			</div>
+			<div class="mt-1 flex items-center justify-between">
+				<span class="text-fg-muted">Hull strength</span>
+				<span class="data">{selectedFleet.strength.toLocaleString()}</span>
+			</div>
+			<div class="mt-1 flex items-center justify-between">
+				<span class="text-fg-muted">Held hexes</span>
+				<span class="data">{selectedFleet.hexes.length}</span>
+			</div>
+			{#if selectedFleet.ships.length}
+				<div class="mt-2 border-t border-line/20 pt-2">
+					<div class="mb-1 font-semibold text-heading">Ships</div>
+					<div class="max-h-40 space-y-0.5 overflow-y-auto">
+						{#each selectedFleet.ships as ship (ship.id)}
+							<button
+								type="button"
+								class="flex w-full items-center gap-2 rounded-sm px-1 py-0.5 text-left hover:bg-surface-5"
+								onclick={() => {
+									selectedShipId = ship.id;
+									selectedFleetId = null;
+								}}
+							>
+								<span class="data w-7 shrink-0 text-fg-muted">{ship.short}</span>
+								<span class="min-w-0 flex-1 truncate">{ship.name ?? ship.label}</span>
+								<span class="data text-fg-muted">{ship.health}%</span>
+							</button>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			{#if selectedFleet.hexes.length}
+				<div class="mt-2 border-t border-line/20 pt-2">
+					<div class="mb-1 font-semibold text-heading">Held hexes</div>
+					<div class="max-h-24 overflow-y-auto font-mono text-[10px] text-fg-muted">
+						{selectedFleet.hexes.map((h) => `${h.q},${h.r}`).join(" · ")}
+					</div>
+				</div>
+			{/if}
+			<a href="/training?view=navy" class="mt-2 inline-block text-[11px] text-primary-fg hover:underline">
+				Open in fleet console →
+			</a>
+		</div>
+	{/if}
+
+	<!-- Selected sea zone -->
+	{#if selectedZone}
+		{@const own = forceHullStrength(selectedZone.own)}
+		{@const enemy = forceHullStrength(selectedZone.enemy)}
+		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="font-semibold text-heading">{selectedZone.name}</h3>
+				<IconButton
+					icon={IconDismiss}
+					label="Close"
+					size="xs"
+					shape="square"
+					variant="ghost"
+					onclick={() => (selectedZoneId = null)}
+				/>
+			</div>
+			<div class="mt-1 text-fg-muted">
+				{selectedZone.id} · {selectedZone.shape?.hexes ?? 0} sea hex{(selectedZone.shape?.hexes ?? 0) === 1 ? "" : "es"} ·
+				open waters, no sovereignty
+			</div>
+			<div class="mt-2 space-y-1.5">
+				<div class="flex items-center justify-between">
+					<span class="text-fg-muted">Own hulls ({selectedZone.own.length})</span>
+					<span class="data">{own.toLocaleString()}</span>
+				</div>
+				<div class="h-2 overflow-hidden rounded-full bg-surface-6">
+					<div
+						class="h-full rounded-full bg-success"
+						style:width="{own + enemy > 0 ? Math.round((own / (own + enemy)) * 100) : 0}%"
+					></div>
+				</div>
+				<div class="flex items-center justify-between">
+					<span class="text-fg-muted">Known enemy hulls ({selectedZone.enemy.length})</span>
+					<span class="data">{enemy.toLocaleString()}</span>
+				</div>
+				<div class="h-2 overflow-hidden rounded-full bg-surface-6">
+					<div
+						class="h-full rounded-full bg-error"
+						style:width="{own + enemy > 0 ? Math.round((enemy / (own + enemy)) * 100) : 0}%"
+					></div>
+				</div>
+				{#if selectedZone.neutral.length}
+					<div class="text-fg-muted">{selectedZone.neutral.length} neutral hull(s) in the zone</div>
+				{/if}
+				{#if !selectedZone.own.length && !selectedZone.enemy.length}
+					<p class="text-fg-muted">No warships sighted in this zone.</p>
+				{/if}
+			</div>
+			{#if data.sea.ports.some((p) => seaZoneOf(p) === selectedZone.id)}
+				<div class="mt-2 border-t border-line/20 pt-2 text-fg-muted">
+					Ports:
+					{data.sea.ports
+						.filter((p) => seaZoneOf(p) === selectedZone.id)
+						.map((p) => p.name)
+						.join(", ")}
+				</div>
+			{/if}
+		</div>
+	{/if}
+
+	<!-- Fleet log -->
+	{#if eventsOpen}
+		<div class="panel absolute right-14 top-14 z-20 max-h-96 w-72 overflow-y-auto rounded-sm p-3 text-xs shadow-lg">
+			<div class="flex items-center justify-between">
+				<h2 class="section-title text-sm">Fleet log</h2>
+				<IconButton
+					icon={IconDismiss}
+					label="Close fleet log"
+					size="xs"
+					shape="square"
+					onclick={() => (eventsOpen = false)}
+				/>
+			</div>
+			{#if eventMarkers.length}
+				<ul class="mt-2 space-y-1.5">
+					{#each eventMarkers.slice(0, 20) as e (e.id)}
+						<li class="flex items-start gap-2">
+							<span class="mt-1 size-1.5 shrink-0 rounded-full" style:background={eventTone(e.kind)}></span>
+							<div class="min-w-0 flex-1">
+								<div class="text-fg-soft">{e.message ?? e.kind}</div>
+								<div class="font-mono text-[10px] text-fg-faint">
+									{e.q},{e.r} · {ageLabel(e.createdAt, now)}
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="mt-2 text-fg-muted">No fleet activity logged for your side.</p>
+			{/if}
+		</div>
+	{/if}
+
 	<!-- Selected sea hex -->
 	{#if selectedHexInfo}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
@@ -2013,11 +2715,47 @@
 						? "Stormy seas"
 						: "Calm seas"}
 			</div>
+			<button
+				type="button"
+				class="mt-1 flex w-full items-center justify-between gap-2 rounded-sm border border-line/15 px-1.5 py-1 text-left hover:border-sky-400/50"
+				onclick={() => {
+					selectedZoneId = selectedHexInfo!.zone.id;
+					selectedHexKey = null;
+				}}
+			>
+				<span class="min-w-0 truncate">Sea zone · {selectedHexInfo.zone.name}</span>
+				<span class="data shrink-0 text-fg-muted">
+					{forceHullStrength(selectedHexInfo.zone.own)} vs {forceHullStrength(selectedHexInfo.zone.enemy)}
+				</span>
+			</button>
 			{#if selectedHexKeys.size > 1}
 				<div class="mt-1 text-primary-fg">{selectedHexKeys.size} hexes selected for a fleet order</div>
 			{/if}
 			{#if selectedHexInfo.port}
-				<div class="mt-2">Port <span class="font-medium">{selectedHexInfo.port.name}</span></div>
+				{@const port = selectedHexInfo.port}
+				<div class="mt-2 rounded-sm border border-line/20 p-1.5">
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-medium">Port {port.name}</span>
+						<Badge tone={port.blockaded ? "red" : "blue"} size="xs">
+							{port.blockaded ? "Blockaded" : `Port L${port.level}`}
+						</Badge>
+					</div>
+					<div class="mt-0.5 text-fg-muted">
+						Dock {port.dock ? `L${port.dock.level}` : "none"}{port.queue.length
+							? ` · ${port.queue.length} job${port.queue.length === 1 ? "" : "s"}`
+							: ""}
+					</div>
+					{#each port.queue as job (job.id)}
+						<div class="text-[10px] text-fg-muted">
+							{job.kind}
+							{job.shipClass ? (SHIP_CLASSES[job.shipClass]?.short ?? job.shipClass) : ""}
+							· {job.status}{job.completesAt ? ` · ${countdown(job.completesAt, now) ?? "done"}` : ""}
+						</div>
+					{/each}
+					{#if port.blockaded}
+						<div class="mt-0.5 text-error">Enemy mines close the approach.</div>
+					{/if}
+				</div>
 			{/if}
 			{#if selectedHexInfo.ships.length}
 				<div class="mt-1">
@@ -2173,6 +2911,18 @@
 		>
 			History
 		</Button>
+		{#if mode !== "land"}
+			<Button
+				size="xs"
+				variant={eventsOpen ? "primary" : "ghost"}
+				icon={IconFlash}
+				title="Fleet log · recent naval events"
+				class="mb-0.5 whitespace-nowrap"
+				onclick={() => (eventsOpen = !eventsOpen)}
+			>
+				Fleet log
+			</Button>
+		{/if}
 		<div class="mx-1 h-px bg-line/20"></div>
 		<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
 		<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
@@ -2268,6 +3018,30 @@
 				<span class="inline-flex items-center gap-1">
 					<span class="h-2.5 w-3.5 rounded-[2px] border border-primary/70 bg-primary/10"></span>Sector
 				</span>
+				<span class="inline-flex items-center gap-1">
+					<span class="h-2.5 w-3 border-y border-violet-300"></span>Airbase
+				</span>
+				<span class="inline-flex items-center gap-1">
+					<span class="size-2.5 rounded-t-full border border-emerald-300/80"></span>Radar
+				</span>
+				<span class="inline-flex items-center gap-1">
+					<span
+						class="h-2 w-3.5 rounded-[1px] bg-[linear-gradient(90deg,var(--color-success)_50%,var(--color-error)_50%)]"
+					></span>Air superiority
+				</span>
+			{/if}
+			{#if mode === "naval"}
+				<span class="inline-flex items-center gap-1">
+					<span class="h-2 w-3.5 rounded-[1px] border border-dashed border-sky-300/60"></span>Sea zone
+				</span>
+				<span class="inline-flex items-center gap-1">
+					<svg viewBox="0 0 14 10" class="h-2.5 w-3.5" aria-hidden="true">
+						<path d="M1 1.5 H13 L11 8 H3 Z" fill="none" stroke="#38bdf8" />
+					</svg>Task force
+				</span>
+				<span class="inline-flex items-center gap-1">
+					<span class="size-2 rounded-full bg-error"></span>Fleet event
+				</span>
 			{/if}
 			{#if showSea && overlays.sea}
 				<span class="inline-flex items-center gap-1">
@@ -2336,7 +3110,8 @@
 			{@const sector = airspaces.find((x) => x.id === hoverSector)}
 			{#if sector}
 				<span class="hidden sm:inline" style:color={sector.hue}>
-					{sector.id} · {sector.regions.length} regions · {sector.air} own air · {sector.ships} ships
+					{sector.id} · {sector.regions.length} regions · {sector.airControl}% air · {sector.air} own / {sector.enemyAir}
+					enemy sorties · {sector.ships} ships
 				</span>
 			{/if}
 		{/if}
@@ -2344,6 +3119,7 @@
 			<span class="text-fg-faint">
 				HEX {hoverHexKey}
 				· {eezByHex.has(hoverHexKey) ? "EEZ" : "open sea"}
+				· {seaZoneName(seaZoneOf(parseHexKey(hoverHexKey)))}
 				· {SEA_CONDITION_LABEL[seaHexes.find((h) => h.key === hoverHexKey)?.condition ?? "calm"].toLowerCase()}
 				{selectedHexKeys.has(hoverHexKey) ? " · in order" : ""}
 			</span>
@@ -2405,13 +3181,43 @@
 	<div class="mt-2"><Badge tone={tone[s.control]} size="xs">{label[s.control]}</Badge></div>
 
 	<dl class="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-sm border border-line/15 bg-line/15 text-center">
-		{#each [{ k: "Regions", v: s.regions.length }, { k: "EEZ cells", v: s.eezHexes.length }, { k: "Open sea", v: s.openHexes.length }, { k: "Own air", v: s.air }, { k: "Ships", v: s.ships }, { k: "Ports", v: s.ports }] as st (st.k)}
+		{#each [{ k: "Regions", v: s.regions.length }, { k: "EEZ cells", v: s.eezHexes.length }, { k: "Open sea", v: s.openHexes.length }, { k: "Own air", v: s.air }, { k: "Enemy air", v: s.enemyAir }, { k: "Ships", v: s.ships }] as st (st.k)}
 			<div class="bg-surface-1 px-2 py-2">
 				<dd class="data text-base text-fg">{st.v}</dd>
 				<dt class="text-[10px] tracking-wide text-fg-muted uppercase">{st.k}</dt>
 			</div>
 		{/each}
 	</dl>
+
+	<div class="mt-3">
+		<div class="flex items-center justify-between">
+			<span class="section-title">Air superiority</span>
+			<span class="data text-xs text-fg">{s.airControl}%</span>
+		</div>
+		<div class="mt-1 flex h-2 overflow-hidden rounded-full bg-surface-6">
+			<div class="h-full bg-success" style:width="{s.airControl}%"></div>
+			<div class="h-full bg-error" style:width="{100 - s.airControl}%"></div>
+		</div>
+		<div class="mt-1 flex justify-between text-[10px] text-fg-muted">
+			<span>Own strength {s.ownAirStrength}</span>
+			<span>Known enemy {s.enemyAirStrength}</span>
+		</div>
+		<p class="mt-1 text-[10px] leading-tight text-fg-muted">
+			Own share of air strength in the sector: attack × health × fuel, only for aircraft that can reach it from their
+			airbase.
+		</p>
+	</div>
+
+	<div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+		<div class="rounded-sm border border-line/15 p-1.5">
+			<div class="text-[10px] uppercase tracking-wide text-fg-muted">Weather</div>
+			<div class="text-fg-soft">{WEATHER_LABEL[s.weather as keyof typeof WEATHER_LABEL] ?? s.weather}</div>
+		</div>
+		<div class="rounded-sm border border-line/15 p-1.5">
+			<div class="text-[10px] uppercase tracking-wide text-fg-muted">Night</div>
+			<div class="text-fg-soft">{Math.round(s.nightShare * 100)}% of regions</div>
+		</div>
+	</div>
 
 	{#if s.states.length}
 		<h3 class="section-title mt-4 mb-1.5">Who holds the ground</h3>
@@ -2595,7 +3401,7 @@
 			<section>
 				<h3 class="section-title mb-1.5 text-xs">Installations</h3>
 				<dl class="grid grid-cols-3 gap-1 text-center font-mono">
-					{#each [["FORT", sel.fortifications], ["INFRA", sel.infrastructure], ["PWR", sel.economy], ["EDU", sel.education], ["MED", sel.hospitals], ["RADAR", sel.radar]] as [label, v] (label)}
+					{#each [["FORT", sel.fortifications], ["INFRA", sel.infrastructure], ["PWR", sel.economy], ["EDU", sel.education], ["MED", sel.hospitals], ["RADAR", sel.radar], ["AIRBASE", sel.airbase]] as [label, v] (label)}
 						<div class="rounded-sm border border-line/15 bg-surface-2 px-1 py-1">
 							<dt class="text-[9px] text-fg-muted">{label}</dt>
 							<dd class="text-sm text-fg">{v ?? "?"}</dd>
@@ -2777,7 +3583,26 @@
 		stroke-opacity: 0.05;
 		stroke-width: calc(var(--k, 1) * 1px);
 	}
+	/* Recent fleet events pulse once per cycle; the ring fades as it widens. */
+	.event-pulse {
+		animation: event-pulse 2.4s ease-out infinite;
+	}
+	@keyframes event-pulse {
+		0% {
+			stroke-opacity: 0.9;
+			stroke-width: 0.8px;
+		}
+		70%,
+		100% {
+			stroke-opacity: 0;
+			stroke-width: 3.6px;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
+		.event-pulse {
+			animation: none;
+			stroke-opacity: 0.5;
+		}
 		:global(#panzoom-element path.region-highlight) {
 			animation: none;
 		}

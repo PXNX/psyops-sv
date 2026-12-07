@@ -49,6 +49,7 @@ import {
 	seaSpeedAt,
 	hitChance,
 	isCoastal,
+	portBlockadedByMines,
 	portHexForRegion,
 	portUpgradeCost,
 	inBounds,
@@ -736,7 +737,7 @@ export async function layMines(db: Database, userId: string, shipId: number) {
 export async function isPortBlockaded(db: Db, port: { q: number; r: number; stateId: number }): Promise<boolean> {
 	const side = await sideOf(db, port.stateId);
 	const mines = await db.select({ q: navalMines.q, r: navalMines.r, stateId: navalMines.stateId }).from(navalMines);
-	return mines.some((m) => !side.stateIds.includes(m.stateId) && hexDistance(m, port) <= 1);
+	return portBlockadedByMines(port, mines, side.stateIds);
 }
 
 // ── Cron processing ────────────────────────────────────────────────────────
