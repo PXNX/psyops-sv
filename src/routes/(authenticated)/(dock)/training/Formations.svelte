@@ -6,6 +6,7 @@
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import { commanderLevel } from "#lib/config/index.js";
 	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentDismiss12Filled from "~icons/fluent/dismiss-12-filled";
 	import FluentArrowEnter20Regular from "~icons/fluent/arrow-enter-20-regular";
 	import FluentAirplane20Regular from "~icons/fluent/airplane-20-regular";
@@ -172,7 +173,17 @@
 										{/each}
 									</select>
 								</form>
-								<form method="POST" action="?/disbandUnitGroup" use:enhance={act()}>
+								<form
+									method="POST"
+									action="?/disbandUnitGroup"
+									use:confirmSubmit={{
+										title: `Disband ${group.name}?`,
+										body: "Its units stay, unassigned.",
+										confirmLabel: "Disband",
+										danger: true
+									}}
+									use:enhance={act()}
+								>
 									<input type="hidden" name="groupId" value={group.id} />
 									<Button
 										type="submit"
