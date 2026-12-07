@@ -12,6 +12,7 @@ import {
 	accounts,
 	fleetDockQueue,
 	fleetHexes,
+	fleetSectors,
 	fleets,
 	militaryUnits,
 	fleetEvents,
@@ -46,7 +47,9 @@ import {
 	hexFromLatLon,
 	hexKey,
 	hexToLatLon,
+	isSeaZoneId,
 	seaSpeedAt,
+	seaZoneIds,
 	hitChance,
 	isCoastal,
 	portBlockadedByMines,
@@ -1374,6 +1377,63 @@ export async function assignFleet(db: Database, userId: string, fleetId: number,
 	});
 }
 
+/** Normalised, de-duplicated sector ids (upper case, empty entries dropped). */
+function cleanSectorIds(sectorIds: string[]): string[] {
+	return [...new Set(sectorIds.map((id) => id.trim().toUpperCase()).filter(Boolean))];
+}
+
+/**
+ * Replace a fleet's naval-sector assignments in one go (the map's multi-select).
+ * A sector is a command area, not a hex hold: ships are not moved by this.
+ */
+export async function assignFleetSectors(db: Database, userId: string, fleetId: number, sectorIds: string[]) {
+	const authority = await fleetAuthority(db, userId);
+	const ids = cleanSectorIds(sectorIds);
+	if (ids.length > seaZoneIds().length) throw new FleetError("A fleet cannot hold more sectors than exist.");
+	for (const id of ids) if (!isSeaZoneId(id)) throw new FleetError(`${id} is not a naval sector.`);
+	return db.transaction(async (tx) => {
+		const [fleet] = await tx.select().from(fleets).where(eq(fleets.id, fleetId));
+		if (!fleet || fleet.stateId !== authority.stateId) throw new FleetError("That fleet is not yours.");
+		await tx.delete(fleetSectors).where(eq(fleetSectors.fleetId, fleetId));
+		if (ids.length) await tx.insert(fleetSectors).values(ids.map((sectorId) => ({ fleetId, sectorId })));
+		await tx.update(fleets).set({ updatedAt: new Date() }).where(eq(fleets.id, fleetId));
+		await log(
+			tx,
+			authority.stateId,
+			"fleet_sector",
+			null,
+			`Fleet ${fleet.name} now covers ${ids.length} naval sector(s).`
+		);
+		return { fleetId, sectors: ids };
+	});
+}
+
+/** Flip one sector assignment for a fleet (a chip click on the map). */
+export async function toggleFleetSector(db: Database, userId: string, fleetId: number, sectorId: string) {
+	const authority = await fleetAuthority(db, userId);
+	const id = sectorId.trim().toUpperCase();
+	if (!isSeaZoneId(id)) throw new FleetError(`${sectorId} is not a naval sector.`);
+	return db.transaction(async (tx) => {
+		const [fleet] = await tx.select().from(fleets).where(eq(fleets.id, fleetId));
+		if (!fleet || fleet.stateId !== authority.stateId) throw new FleetError("That fleet is not yours.");
+		const [existing] = await tx
+			.select()
+			.from(fleetSectors)
+			.where(and(eq(fleetSectors.fleetId, fleetId), eq(fleetSectors.sectorId, id)));
+		if (existing) await tx.delete(fleetSectors).where(eq(fleetSectors.id, existing.id));
+		else await tx.insert(fleetSectors).values({ fleetId, sectorId: id });
+		await tx.update(fleets).set({ updatedAt: new Date() }).where(eq(fleets.id, fleetId));
+		await log(
+			tx,
+			authority.stateId,
+			"fleet_sector",
+			null,
+			`Fleet ${fleet.name} ${existing ? "released" : "assigned"} ${id}.`
+		);
+		return { fleetId, sectorId: id, assigned: !existing };
+	});
+}
+
 /** Release every ship and held hex of a fleet. */
 export async function disbandFleet(db: Database, userId: string, fleetId: number) {
 	const authority = await fleetAuthority(db, userId);
@@ -1385,6 +1445,7 @@ export async function disbandFleet(db: Database, userId: string, fleetId: number
 			.set({ fleetId: null })
 			.where(and(eq(fleetShips.fleetId, fleetId), eq(fleetShips.stateId, authority.stateId)));
 		await tx.delete(fleetHexes).where(eq(fleetHexes.fleetId, fleetId));
+		await tx.delete(fleetSectors).where(eq(fleetSectors.fleetId, fleetId));
 		await tx.delete(fleets).where(eq(fleets.id, fleetId));
 		await log(tx, authority.stateId, "fleet_disbanded", null, `Fleet ${fleet.name} disbanded.`);
 	});
@@ -1418,6 +1479,17 @@ export async function loadFleetWorld(db: Database, viewerStateId?: number) {
 					)
 				)
 		: [];
+	const assignedSectors = stateFleets.length
+		? await db
+				.select()
+				.from(fleetSectors)
+				.where(
+					inArray(
+						fleetSectors.fleetId,
+						stateFleets.map((f) => f.id)
+					)
+				)
+		: [];
 	const side = viewerStateId ? await sideOf(db, viewerStateId) : null;
 	const enemies = side ? await enemiesOf(db, side) : new Set<number>();
 	const blockedPorts: Record<number, boolean> = {};
@@ -1440,7 +1512,8 @@ export async function loadFleetWorld(db: Database, viewerStateId?: number) {
 		blockedPorts,
 		jamming,
 		fleets: stateFleets,
-		fleetHexes: heldHexes
+		fleetHexes: heldHexes,
+		fleetSectors: assignedSectors
 	};
 }
 

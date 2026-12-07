@@ -3,17 +3,25 @@ import { describe, expect, it } from "@rstest/core";
 import {
 	HEX_BOUNDS,
 	SEA_ZONES,
+	AIRSPACE,
+	airspaceSectorCentre,
+	airspaceSectorHexes,
+	airspaceSectorIds,
+	airspaceSectorOf,
 	classifyCoastRings,
 	coastRingsFromPath,
 	forceHullStrength,
 	hullStrength,
 	inInlandWater,
+	isAirspaceSectorId,
+	isSeaZoneId,
 	portBlockadedByMines,
 	seaZoneCentre,
 	seaZoneHexes,
 	seaZoneIds,
 	seaZoneName,
-	seaZoneOf
+	seaZoneOf,
+	toggleSector
 } from "../fleet.config";
 import { isCoastal } from "../naval.config";
 import { AIRCRAFT } from "../aircraft.config";
@@ -45,6 +53,45 @@ describe("sea zones", () => {
 
 	it("puts the centre inside the zone", () => {
 		for (const id of seaZoneIds()) expect(seaZoneOf(seaZoneCentre(id))).toBe(id);
+	});
+
+	it("recognises only real zone ids", () => {
+		expect(isSeaZoneId("SZ-A1")).toBe(true);
+		expect(isSeaZoneId("SZ-Z9")).toBe(false);
+		expect(isSeaZoneId("LR-A1")).toBe(false);
+	});
+});
+
+describe("airspace sectors", () => {
+	it("covers every hex of the theatre exactly once", () => {
+		const ids = new Set(airspaceSectorIds());
+		expect(ids.size).toBe(AIRSPACE.cols * AIRSPACE.rows);
+		const expected = (HEX_BOUNDS.maxQ - HEX_BOUNDS.minQ + 1) * (HEX_BOUNDS.maxR - HEX_BOUNDS.minR + 1);
+		const total = [...ids].reduce((sum, id) => sum + airspaceSectorHexes(id).length, 0);
+		expect(total).toBe(expected);
+	});
+
+	it("keeps each sector's hexes inside its own sector", () => {
+		for (const id of airspaceSectorIds()) {
+			for (const h of airspaceSectorHexes(id)) expect(airspaceSectorOf(h)).toBe(id);
+		}
+	});
+
+	it("puts the centre inside the sector", () => {
+		for (const id of airspaceSectorIds()) expect(airspaceSectorOf(airspaceSectorCentre(id))).toBe(id);
+	});
+
+	it("recognises only real sector ids", () => {
+		expect(isAirspaceSectorId("LR-A1")).toBe(true);
+		expect(isAirspaceSectorId("LR-H16")).toBe(true);
+		expect(isAirspaceSectorId("LR-Z99")).toBe(false);
+		expect(isAirspaceSectorId("SZ-A1")).toBe(false);
+	});
+
+	it("toggles a sector in an assignment set", () => {
+		expect(toggleSector([], "SZ-A1")).toEqual(["SZ-A1"]);
+		expect(toggleSector(["SZ-A1", "SZ-B2"], "SZ-A1")).toEqual(["SZ-B2"]);
+		expect(toggleSector(["SZ-B2"], "SZ-B2")).toEqual([]);
 	});
 });
 

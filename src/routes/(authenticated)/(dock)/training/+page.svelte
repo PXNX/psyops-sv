@@ -316,6 +316,8 @@
 							airbases={data.navy.airbases}
 							myStateId={data.navy.myStateId}
 							canCommand={data.navy.canCommand}
+							airGroups={(data.unitGroups ?? []).filter((g) => g.kind === "airgroup")}
+							divisions={(data.unitGroups ?? []).filter((g) => g.kind === "division")}
 						/>
 					</section>
 					<Tutorial id="air" title="Luftwaffen-Kurzanleitung" steps={airSteps} />

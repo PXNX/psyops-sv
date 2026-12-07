@@ -7,6 +7,7 @@ import { commanders, commanderTrainings, militaryUnits } from "#lib/server/schem
 import { navalAuthority } from "./naval.js";
 import { loadUnitGroups } from "./commanders.js";
 import {
+	assignAirSector,
 	assignAirSupport,
 	assignCommander,
 	CommanderError,
@@ -69,7 +70,23 @@ export const commanderActions: import("@sveltejs/kit").Actions = {
 		try {
 			const raw = String(f.get("divisionId") ?? "");
 			await assignAirSupport(db, locals.account!.id, Number(f.get("wingId")), raw ? Number(raw) : null);
-			return { success: true, message: raw ? "Air wing now supports the division." : "Air wing released." };
+			return {
+				success: true,
+				message: raw ? "Air wing now supports the division." : "Air wing released from its division."
+			};
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	assignAirSector: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const raw = String(f.get("sectorId") ?? "");
+			const result = await assignAirSector(db, locals.account!.id, Number(f.get("wingId")), raw || null);
+			return {
+				success: true,
+				message: result.sectorId ? `Air wing assigned to ${result.sectorId}.` : "Air wing released from its sector."
+			};
 		} catch (err) {
 			return fail(400, { error: message(err) });
 		}

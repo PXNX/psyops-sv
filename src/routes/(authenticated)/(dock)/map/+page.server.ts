@@ -20,16 +20,19 @@ import {
 	seaDocks,
 	fleetShips,
 	fleetHexes,
+	fleetSectors,
 	fleets,
 	fleetDockQueue,
 	fleetEvents,
 	commanders,
-	navalMines
+	navalMines,
+	unitGroups
 } from "#lib/server/schema.js";
 import { sql, eq, and, desc, inArray } from "drizzle-orm";
 import { SeaIntelError, launchSeaIntel, seaIntelOptions, seaPicture } from "#lib/server/services/military/sea-intel.js";
 import { fleetActions } from "#lib/server/services/military/fleet-page.js";
 import { fleetAuthority } from "#lib/server/services/military/fleet.js";
+import { commanderActions } from "#lib/server/services/military/commander-page.js";
 import { airbasesOf } from "#lib/server/services/military/airbases.js";
 import { amphibiousActions } from "#lib/server/services/military/amphibious-page.js";
 import { fail } from "@sveltejs/kit";
@@ -242,6 +245,7 @@ export const actions: Actions = {
 	// Fleet and group orders are issued from the map overlay as well as the
 	// Forces page. The map's own sea-intel action below overrides the fleet one.
 	...fleetActions,
+	...commanderActions,
 	...amphibiousActions,
 	launchRecon: async ({ request, locals }) => {
 		const form = await request.formData();
@@ -576,6 +580,31 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 						)
 					)
 			: [];
+		const viewerFleetSectors = viewerFleets.length
+			? await db
+					.select()
+					.from(fleetSectors)
+					.where(
+						inArray(
+							fleetSectors.fleetId,
+							viewerFleets.map((f) => f.id)
+						)
+					)
+			: [];
+		// Wings and divisions for the aerial mode's sector/division assignment.
+		const viewerGroups = command
+			? await db
+					.select({
+						id: unitGroups.id,
+						name: unitGroups.name,
+						kind: unitGroups.kind,
+						airSectorId: unitGroups.airSectorId,
+						supportsGroupId: unitGroups.supportsGroupId
+					})
+					.from(unitGroups)
+					.where(eq(unitGroups.stateId, command.stateId))
+					.orderBy(unitGroups.id)
+			: [];
 		const seaIntel = sa?.side?.stateIds ? await seaPicture(db, sa.side.stateIds) : {};
 		// Sensor menu for the selected-hex intel form (cooldowns are per player).
 		const seaSensorOptions = locals.account
@@ -708,7 +737,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 						longitude: Number(r.longitude)
 					})),
 				fleets: viewerFleets,
-				fleetHexes: viewerFleetHexes
+				fleetHexes: viewerFleetHexes,
+				fleetSectors: viewerFleetSectors,
+				airWings: viewerGroups.filter((g) => g.kind === "airgroup"),
+				divisions: viewerGroups.filter((g) => g.kind === "division")
 			},
 			history
 		};
@@ -782,7 +814,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				sensors: [],
 				aircraft: [],
 				fleets: [],
-				fleetHexes: []
+				fleetHexes: [],
+				fleetSectors: [],
+				airWings: [],
+				divisions: []
 			};
 		}
 
@@ -817,7 +852,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				regionsForEez: [],
 				coastalRegions: [],
 				fleets: [],
-				fleetHexes: []
+				fleetHexes: [],
+				fleetSectors: [],
+				airWings: [],
+				divisions: []
 			}
 		};
 	}

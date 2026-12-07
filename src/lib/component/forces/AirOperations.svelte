@@ -2,7 +2,16 @@
      the Aviation tab of the Forces page and the (redirected) fleet console. -->
 <script lang="ts">
 	import { enhance, type SubmitFunction } from "$app/forms";
-	import { AIRCRAFT, AIR_MISSIONS, AIR_MISSION_IDS, airReach, hexDistance, type Hex } from "#lib/config/index.js";
+	import {
+		AIRCRAFT,
+		AIR_MISSIONS,
+		AIR_MISSION_IDS,
+		airReach,
+		airspaceSectorHexes,
+		airspaceSectorIds,
+		hexDistance,
+		type Hex
+	} from "#lib/config/index.js";
 	import { Button, Badge, SearchSelect } from "#lib/component/ui/index.js";
 	import { getRegionName } from "#lib/utils/formatting.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -11,6 +20,8 @@
 	type Region = { id: number; stateId: number | null; label: string; hex: Hex };
 	type Mission = { kind: string; status: string; completesAt: string | null };
 	type Airbase = { regionId: number; hex: Hex };
+	/** An airgroup or division with its current deployment. */
+	type Group = { id: number; name: string; airSectorId?: string | null; supportsGroupId?: number | null };
 
 	interface Props {
 		airSupport: { units: Unit[]; byType: Record<string, number>; roles?: Record<string, number> };
@@ -19,16 +30,45 @@
 		airbases: Airbase[];
 		myStateId: number | null;
 		canCommand: boolean;
+		/** Airgroups (wings) that can be stationed in a sector or support a division. */
+		airGroups?: Group[];
+		/** Divisions a wing can fly support for. */
+		divisions?: Group[];
 	}
 
-	let { airSupport, airMissions, regionList, airbases, myStateId, canCommand }: Props = $props();
+	let {
+		airSupport,
+		airMissions,
+		regionList,
+		airbases,
+		myStateId,
+		canCommand,
+		airGroups = [],
+		divisions = []
+	}: Props = $props();
 
-	let airUnitId = $state<number | undefined>(airSupport.units[0]?.id);
+	let airUnitId = $state<number | undefined>(airSupport.units.length ? airSupport.units[0]!.id : undefined);
 	let airMissionKind = $state<(typeof AIR_MISSION_IDS)[number]>("strategic_bombing");
 	let airTargetRegion = $state<string | undefined>(undefined);
 	let rebaseTo = $state<string | undefined>(undefined);
 	let hexQ = $state(0);
 	let hexR = $state(0);
+
+	// Wing deployment: one target at a time, sector or division.
+	let deployMode = $state<"sector" | "division">("sector");
+	const firstWing = airGroups[0];
+	let deployWing = $state<string | undefined>(firstWing ? String(firstWing.id) : undefined);
+	let deploySector = $state<string | undefined>(undefined);
+	let deployDivision = $state<string | undefined>(undefined);
+	const sectorItems = airspaceSectorIds().map((id) => ({
+		id,
+		name: id,
+		hint: `${airspaceSectorHexes(id).length} hexes`
+	}));
+	const divisionItems = $derived(divisions.map((d) => ({ id: d.id, name: d.name })));
+	const divisionName = (id: number | null | undefined) => divisions.find((d) => d.id === id)?.name ?? `#${id}`;
+	const wingAssignment = (wing: Group) =>
+		wing.airSectorId ? `sector ${wing.airSectorId}` : wing.supportsGroupId ? divisionName(wing.supportsGroupId) : null;
 
 	const unit = $derived(airSupport.units.find((u) => u.id === airUnitId));
 	const spec = $derived(unit ? AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT] : undefined);
@@ -208,4 +248,128 @@
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if canCommand}
+	<div class="mt-3 space-y-2 border-t border-line/15 pt-2">
+		<h3 class="text-xs font-semibold text-heading">Wing deployment</h3>
+		<p class="text-[11px] text-fg-muted">
+			A wing flies in one place at a time: one airspace sector <em>or</em> one division.
+		</p>
+		{#if airGroups.length}
+			<ul class="space-y-1">
+				{#each airGroups as wing (wing.id)}
+					{@const where = wingAssignment(wing)}
+					<li class="flex items-center justify-between gap-2 text-[11px]">
+						<span class="min-w-0 flex-1 truncate text-fg-soft">{wing.name}</span>
+						{#if wing.airSectorId}
+							<Badge tone="blue" size="xs">{wing.airSectorId}</Badge>
+							<form method="POST" action="?/assignAirSector" use:enhance={enhanceForm}>
+								<input type="hidden" name="wingId" value={wing.id} />
+								<input type="hidden" name="sectorId" value="" />
+								<button
+									type="submit"
+									class="text-fg-muted hover:text-error"
+									title="Release {wing.name} from its sector"
+								>
+									Release
+								</button>
+							</form>
+						{:else if wing.supportsGroupId}
+							<Badge tone="green" size="xs">{divisionName(wing.supportsGroupId)}</Badge>
+							<form method="POST" action="?/assignAirSupport" use:enhance={enhanceForm}>
+								<input type="hidden" name="wingId" value={wing.id} />
+								<input type="hidden" name="divisionId" value="" />
+								<button
+									type="submit"
+									class="text-fg-muted hover:text-error"
+									title="Release {wing.name} from its division"
+								>
+									Release
+								</button>
+							</form>
+						{:else}
+							<span class="text-fg-faint">unassigned</span>
+						{/if}
+						{#if where}<span class="sr-only">assigned to {where}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+
+			<div class="flex rounded-sm border border-line/20 p-0.5 text-[11px]" role="group" aria-label="Deployment target">
+				<button
+					type="button"
+					class="flex-1 rounded-sm px-1.5 py-0.5 {deployMode === 'sector'
+						? 'bg-primary/18 text-primary-fg'
+						: 'text-fg-muted hover:text-fg'}"
+					aria-pressed={deployMode === "sector"}
+					onclick={() => (deployMode = "sector")}
+				>
+					Air sector
+				</button>
+				<button
+					type="button"
+					class="flex-1 rounded-sm px-1.5 py-0.5 {deployMode === 'division'
+						? 'bg-primary/18 text-primary-fg'
+						: 'text-fg-muted hover:text-fg'}"
+					aria-pressed={deployMode === "division"}
+					onclick={() => (deployMode = "division")}
+				>
+					Division
+				</button>
+			</div>
+
+			{#if deployMode === "sector"}
+				<form method="POST" action="?/assignAirSector" use:enhance={enhanceForm} class="space-y-1.5">
+					<select
+						name="wingId"
+						bind:value={deployWing}
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
+						{#each airGroups as wing (wing.id)}
+							<option value={wing.id}>{wing.name}</option>
+						{/each}
+					</select>
+					<SearchSelect
+						name="sectorId"
+						items={sectorItems}
+						bind:value={deploySector}
+						placeholder="Airspace sector…"
+						searchPlaceholder="Search LR-A1 … LR-H16…"
+						empty="No sector matches."
+					/>
+					<Button type="submit" size="sm" variant="secondary" disabled={!deployWing || !deploySector}>
+						Station in sector
+					</Button>
+				</form>
+			{:else if divisionItems.length}
+				<form method="POST" action="?/assignAirSupport" use:enhance={enhanceForm} class="space-y-1.5">
+					<select
+						name="wingId"
+						bind:value={deployWing}
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
+						{#each airGroups as wing (wing.id)}
+							<option value={wing.id}>{wing.name}</option>
+						{/each}
+					</select>
+					<SearchSelect
+						name="divisionId"
+						items={divisionItems}
+						bind:value={deployDivision}
+						placeholder="Division…"
+						searchPlaceholder="Search divisions…"
+						empty="No division matches."
+					/>
+					<Button type="submit" size="sm" variant="secondary" disabled={!deployWing || !deployDivision}>
+						Assign to division
+					</Button>
+				</form>
+			{:else}
+				<p class="text-[11px] text-fg-muted">No division formed yet.</p>
+			{/if}
+		{:else}
+			<p class="text-[11px] text-fg-muted">No airgroup formed yet. Group squadrons below to create a wing.</p>
+		{/if}
+	</div>
 {/if}

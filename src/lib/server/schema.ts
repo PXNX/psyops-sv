@@ -4688,12 +4688,17 @@ export const unitGroups = pgTable(
 		supportsGroupId: integer("supports_group_id").references((): AnyPgColumn => unitGroups.id, {
 			onDelete: "set null"
 		}),
+		/** Airgroups only: the airspace sector the wing is stationed in. A wing
+		 *  flies in one place at a time, so this and supportsGroupId exclude
+		 *  each other (the service enforces it). */
+		airSectorId: varchar("air_sector_id", { length: 12 }),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at").defaultNow().notNull()
 	},
 	(t) => ({
 		stateIdx: index("idx_unit_group_state").on(t.stateId),
-		commanderIdx: index("idx_unit_group_commander").on(t.commanderId)
+		commanderIdx: index("idx_unit_group_commander").on(t.commanderId),
+		airSectorIdx: index("idx_unit_group_air_sector").on(t.airSectorId)
 	})
 );
 
@@ -4712,6 +4717,24 @@ export const fleetHexes = pgTable(
 	(t) => ({
 		hexUnique: uniqueIndex("uq_fleet_hex").on(t.fleetId, t.q, t.r),
 		hexIdx: index("idx_fleet_hex_hex").on(t.q, t.r)
+	})
+);
+
+/** The naval sectors a fleet has been assigned to (one row per sector). */
+export const fleetSectors = pgTable(
+	"fleet_sectors",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		fleetId: integer("fleet_id")
+			.notNull()
+			.references(() => fleets.id, { onDelete: "cascade" }),
+		/** Derived sea-zone id, e.g. "SZ-B3" (see fleet.config.ts). */
+		sectorId: varchar("sector_id", { length: 12 }).notNull(),
+		assignedAt: timestamp("assigned_at").defaultNow().notNull()
+	},
+	(t) => ({
+		sectorUnique: uniqueIndex("uq_fleet_sector").on(t.fleetId, t.sectorId),
+		sectorIdx: index("idx_fleet_sector_sector").on(t.sectorId)
 	})
 );
 

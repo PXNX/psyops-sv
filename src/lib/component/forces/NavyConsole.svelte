@@ -34,6 +34,7 @@
 		hexKey,
 		inBounds,
 		portUpgradeCost,
+		seaZoneIds,
 		shipReachHexes,
 		repairHours,
 		shipRepairCost,
@@ -334,7 +335,10 @@
 					{#if selectedPort}
 						{@const blocked = data.blockedPorts[selectedPort.id]}
 						<div class="mt-2 space-y-1 text-xs text-fg-muted">
-							<div class="font-medium text-fg flex items-center gap-1.5"><EmojiAnchor class="size-4" /> {selectedPort.name}</div>
+							<div class="font-medium text-fg flex items-center gap-1.5">
+								<EmojiAnchor class="size-4" />
+								{selectedPort.name}
+							</div>
 							<div>Fuel: {selectedPort.fuelStock} · Level {selectedPort.level}</div>
 							<div>
 								Cargo: {Object.entries(selectedPort.stock ?? {})
@@ -720,11 +724,32 @@
 							<span class="text-[10px] text-fg-muted">
 								{myShips.filter((s) => s.fleetId === fleet.id).length} hulls · {data.fleetHexes.filter(
 									(h) => h.fleetId === fleet.id
-								).length} hexes
+								).length} hexes · {data.fleetSectors.filter((x) => x.fleetId === fleet.id).length} sectors
 							</span>
 						</div>
 						{#if officer}
 							<div class="mt-1"><CommanderBadge {officer} size="sm" /></div>
+						{/if}
+						{#if data.canCommand}
+							<div class="mt-1 flex flex-wrap gap-0.5">
+								{#each seaZoneIds() as id (id)}
+									{@const on = data.fleetSectors.some((x) => x.fleetId === fleet.id && x.sectorId === id)}
+									<form method="POST" action="?/toggleFleetSector" use:enhance={enhanceForm}>
+										<input type="hidden" name="fleetId" value={fleet.id} />
+										<input type="hidden" name="sectorId" value={id} />
+										<button
+											type="submit"
+											class="rounded-sm border px-1 py-0.5 font-mono text-[10px] {on
+												? 'border-warning/60 bg-warning/20 text-warning'
+												: 'border-line/25 text-fg-muted hover:border-line/50 hover:text-fg'}"
+											aria-pressed={on}
+											title="Toggle {id}"
+										>
+											{id.replace("SZ-", "")}
+										</button>
+									</form>
+								{/each}
+							</div>
 						{/if}
 						<div class="mt-1 flex items-center gap-1">
 							<form

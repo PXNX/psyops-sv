@@ -7,7 +7,9 @@ import { createMockDb, type MockDbHandle } from "../mock-db";
 import {
 	fleetDockQueue,
 	fleetEvents,
+	fleetSectors,
 	fleetShips,
+	fleets,
 	navalMines,
 	militaryUnits,
 	regions,
@@ -15,13 +17,16 @@ import {
 	seaPorts,
 	stateEnergy,
 	stateResourceInventory,
-	stateTreasury
+	stateTreasury,
+	unitGroups
 } from "../schema";
 import {
 	FleetError,
+	assignFleetSectors,
 	buildDock,
 	buildPort,
 	portCandidates,
+	formFleet,
 	gnssJammingAt,
 	layMines,
 	loadFleetWorld,
@@ -30,9 +35,11 @@ import {
 	processFleetTick,
 	refuelShip,
 	repairShip,
+	toggleFleetSector,
 	transportCargo,
 	upgradePort
 } from "../services/military/fleet";
+import { CommanderError, assignAirSector, assignAirSupport, formUnitGroup } from "../services/military/commanders";
 import {
 	GNSS,
 	findPath,
@@ -86,6 +93,10 @@ async function reset() {
 	await handle.db.delete(seaDocks);
 	await handle.db.delete(seaPorts);
 	await handle.db.delete(navalMines);
+	await handle.db.delete(fleetSectors);
+	await handle.db.delete(fleets);
+	await handle.db.delete(unitGroups);
+	await handle.db.delete(militaryUnits);
 }
 
 beforeEach(reset);
@@ -384,5 +395,88 @@ describe("fleet service", () => {
 		});
 		const world = await loadFleetWorld(handle.db, freedonia);
 		expect(world.blockedPorts[p.id]).toBe(true);
+	});
+});
+
+describe("fleet sector assignments", () => {
+	it("assigns a fleet to several sectors and toggles them", async () => {
+		const s = await ship(freedonia, "corvette", 0, 0);
+		const fleet = await formFleet(handle.db, alice, { name: "Home Fleet", shipIds: [s.id] });
+		const result = await assignFleetSectors(handle.db, alice, fleet.id, ["SZ-A1", "sz-b2", "SZ-B2"]);
+		expect(result.sectors).toEqual(["SZ-A1", "SZ-B2"]);
+		const rows = await handle.db.select().from(fleetSectors);
+		expect(rows.map((x) => x.sectorId).sort()).toEqual(["SZ-A1", "SZ-B2"]);
+
+		const released = await toggleFleetSector(handle.db, alice, fleet.id, "SZ-A1");
+		expect(released.assigned).toBe(false);
+		const added = await toggleFleetSector(handle.db, alice, fleet.id, "SZ-C3");
+		expect(added.assigned).toBe(true);
+
+		const world = await loadFleetWorld(handle.db, freedonia);
+		expect(world.fleetSectors.map((x) => x.sectorId).sort()).toEqual(["SZ-B2", "SZ-C3"]);
+
+		await expect(assignFleetSectors(handle.db, alice, fleet.id, ["SZ-Z9"])).rejects.toThrow("not a naval sector");
+		await expect(assignFleetSectors(handle.db, "user-2", fleet.id, ["SZ-A1"])).rejects.toBeInstanceOf(FleetError);
+	});
+});
+
+describe("air wing deployments", () => {
+	it("stations a wing in one sector xor one division", async () => {
+		const region = await coastalRegion(freedonia);
+		const [jet] = await handle.db
+			.insert(militaryUnits)
+			.values({
+				name: "1st Fighter Squadron",
+				ownerId: alice,
+				stateId: freedonia,
+				regionId: region.id,
+				unitType: "fighterjet",
+				isTraining: false,
+				health: 100
+			})
+			.returning();
+		const [grunt] = await handle.db
+			.insert(militaryUnits)
+			.values({
+				name: "1st Infantry Battalion",
+				ownerId: alice,
+				stateId: freedonia,
+				regionId: region.id,
+				unitType: "infantry",
+				isTraining: false,
+				health: 100
+			})
+			.returning();
+		const wing = await formUnitGroup(handle.db, alice, {
+			kind: "airgroup",
+			name: "1st Air Wing",
+			unitIds: [jet!.id],
+			commanderId: null
+		});
+		const division = await formUnitGroup(handle.db, alice, {
+			kind: "division",
+			name: "1st Division",
+			unitIds: [grunt!.id],
+			commanderId: null
+		});
+
+		await assignAirSector(handle.db, alice, wing.id, "LR-A1");
+		let row = (await handle.db.select().from(unitGroups).where(eq(unitGroups.id, wing.id)))[0]!;
+		expect(row.airSectorId).toBe("LR-A1");
+		expect(row.supportsGroupId).toBeNull();
+
+		// A wing flies in one place: switching to a division drops the sector.
+		await assignAirSupport(handle.db, alice, wing.id, division.id);
+		row = (await handle.db.select().from(unitGroups).where(eq(unitGroups.id, wing.id)))[0]!;
+		expect(row.supportsGroupId).toBe(division.id);
+		expect(row.airSectorId).toBeNull();
+
+		await assignAirSector(handle.db, alice, wing.id, "LR-B2");
+		row = (await handle.db.select().from(unitGroups).where(eq(unitGroups.id, wing.id)))[0]!;
+		expect(row.airSectorId).toBe("LR-B2");
+		expect(row.supportsGroupId).toBeNull();
+
+		await expect(assignAirSector(handle.db, alice, wing.id, "LR-Z99")).rejects.toThrow("not an airspace sector");
+		await expect(assignAirSector(handle.db, "user-2", wing.id, "LR-A1")).rejects.toBeInstanceOf(CommanderError);
 	});
 });

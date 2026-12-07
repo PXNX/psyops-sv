@@ -13,6 +13,7 @@ import { launchSeaIntel, seaIntelOptions, seaPicture } from "#lib/server/service
 import {
 	FleetError,
 	assignFleet,
+	assignFleetSectors,
 	buildDock,
 	buildPort,
 	cancelDockJob,
@@ -27,6 +28,7 @@ import {
 	refuelShip,
 	repairShip,
 	stopShip,
+	toggleFleetSector,
 	transportCargo,
 	transferFuel,
 	upgradePort
@@ -99,6 +101,7 @@ export const fleetLoad = async (userId: string) => {
 		portCandidates: side ? await portCandidates(db, side.stateId) : [],
 		fleets: world.fleets.map((f) => ({ ...f, createdAt: iso(f.createdAt), updatedAt: iso(f.updatedAt) })),
 		fleetHexes: world.fleetHexes.map((h) => ({ ...h, assignedAt: iso(h.assignedAt) })),
+		fleetSectors: world.fleetSectors.map((s) => ({ ...s, assignedAt: iso(s.assignedAt) })),
 		officers: side ? await loadCommanders(db, side.stateId) : []
 	};
 };
@@ -284,6 +287,33 @@ export const fleetActions: import("@sveltejs/kit").Actions = {
 			return {
 				success: true,
 				message: `Fleet ordered to hold ${result.hexes} hex(es); ${result.sailing} ship(s) under way.`
+			};
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	assignFleetSectors: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const sectorIds = f.getAll("sectorIds").map(String);
+			const result = await assignFleetSectors(db, locals.account!.id, Number(f.get("fleetId")), sectorIds);
+			return { success: true, message: `Fleet covers ${result.sectors.length} naval sector(s).` };
+		} catch (err) {
+			return fail(400, { error: message(err) });
+		}
+	},
+	toggleFleetSector: async ({ request, locals }) => {
+		const f = await request.formData();
+		try {
+			const result = await toggleFleetSector(
+				db,
+				locals.account!.id,
+				Number(f.get("fleetId")),
+				String(f.get("sectorId") ?? "")
+			);
+			return {
+				success: true,
+				message: `${result.sectorId} ${result.assigned ? "assigned to" : "released from"} the fleet.`
 			};
 		} catch (err) {
 			return fail(400, { error: message(err) });

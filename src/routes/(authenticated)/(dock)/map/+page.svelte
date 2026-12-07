@@ -9,7 +9,7 @@
 <script lang="ts">
 	import panzoom, { type PanZoom } from "panzoom";
 	import WorldMap from "#lib/assets/worldmap3.svg?raw";
-	import { enhance } from "$app/forms";
+	import { enhance, type SubmitFunction } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import { onMount, tick } from "svelte";
 	import type { PageData } from "./$types";
@@ -55,6 +55,7 @@
 		seaZoneIds,
 		seaZoneName,
 		seaZoneOf,
+		seaZoneCentre,
 		UNIT_CATEGORIES,
 		MILITARY_UNIT_TEMPLATES,
 		WEATHER_LABEL,
@@ -95,6 +96,14 @@
 
 	let { data }: { data: PageData } = $props();
 	let historyOpen = $state(false);
+
+	/** Shared enhance handler for the small assignment forms: refresh and toast. */
+	const enhanceAction: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			await update();
+			toastResult(result);
+		};
 
 	const mapSteps = [
 		{
@@ -230,6 +239,10 @@
 	/** Aerial mode: the air sector under the pointer and the one picked. */
 	let hoverSectorId = $state<string | null>(null);
 	let selectedSectorId = $state<string | null>(null);
+	/** Aerial panel: assign a wing to the picked sector or to a division. */
+	let airAssignMode = $state<"sector" | "division">("sector");
+	let airAssignWingId = $state("");
+	let airAssignDivisionId = $state("");
 	/** Naval mode: a coastal region's EEZ band under the pointer and the one
 	 *  picked (by its region id); the hex clicked inside it can be drilled into. */
 	let hoverEezId = $state<number | null>(null);
@@ -1220,13 +1233,44 @@
 	const mineMarkers = $derived(data.sea.mines.map((m) => ({ ...m, ...hexCentre(displayHex(m)) })));
 
 	// ── Task forces: fleets hold hexes and gather their ships there ─────────
+	/** Naval sectors per fleet (one row per assignment in the database). */
+	const fleetSectorsByFleet = $derived.by(() => {
+		const out = new Map<number, string[]>();
+		for (const row of data.sea.fleetSectors ?? []) {
+			const list = out.get(row.fleetId) ?? [];
+			list.push(row.sectorId);
+			out.set(row.fleetId, list);
+		}
+		return out;
+	});
+	/** Zones covered by at least one of the viewer's fleets, for the outlines. */
+	const assignedZoneIds = $derived(new Set((data.sea.fleetSectors ?? []).map((s) => s.sectorId)));
+	/** Fleets per assigned zone, for the zone card (O(assigned), not O(zones×fleets)). */
+	const zoneFleets = $derived.by(() => {
+		const out = new Map<string, { id: number; name: string }[]>();
+		for (const fleet of data.sea.fleets ?? []) {
+			for (const id of fleetSectorsByFleet.get(fleet.id) ?? []) {
+				const list = out.get(id) ?? [];
+				list.push({ id: fleet.id, name: fleet.name });
+				out.set(id, list);
+			}
+		}
+		return out;
+	});
 	const fleetMarkers = $derived.by(() => {
 		const held = data.sea.fleetHexes ?? [];
 		return (data.sea.fleets ?? [])
 			.map((fleet) => {
 				const hexes = held.filter((h) => h.fleetId === fleet.id);
+				const sectors = fleetSectorsByFleet.get(fleet.id) ?? [];
 				const ships = shipMarkers.filter((s) => s.fleetId === fleet.id);
-				const points = hexes.length ? hexes.map(hexToMap) : ships.map((s) => ({ x: s.x, y: s.y }));
+				// A fleet with no held hex and no hull afloat still shows at its
+				// assigned sector centres, so its card stays reachable.
+				const points = hexes.length
+					? hexes.map(hexToMap)
+					: ships.length
+						? ships.map((s) => ({ x: s.x, y: s.y }))
+						: sectors.map((id) => hexToMap(seaZoneCentre(id)));
 				if (!points.length) return null;
 				const x = points.reduce((sum, p) => sum + p.x, 0) / points.length;
 				const y = points.reduce((sum, p) => sum + p.y, 0) / points.length;
@@ -1236,6 +1280,7 @@
 					x,
 					y,
 					hexes,
+					sectors,
 					ships,
 					commander,
 					strength: forceHullStrength(ships),
@@ -1553,6 +1598,20 @@
 			.filter((m) => !!m)
 	);
 
+	// ── Air wings: a wing sits in one airspace sector or supports one division ──
+	const airWings = $derived(data.sea.airWings ?? []);
+	const airDivisions = $derived(data.sea.divisions ?? []);
+	const wingsBySector = $derived.by(() => {
+		const out = new Map<string, { id: number; name: string }[]>();
+		for (const wing of airWings) {
+			if (!wing.airSectorId) continue;
+			const list = out.get(wing.airSectorId) ?? [];
+			list.push({ id: wing.id, name: wing.name });
+			out.set(wing.airSectorId, list);
+		}
+		return out;
+	});
+
 	const airspaces = $derived.by(() => {
 		if (mode !== "aerial") return [];
 		type Sector = {
@@ -1647,6 +1706,8 @@
 					x,
 					y,
 					states,
+					wings: wingsBySector.get(s.id)?.length ?? 0,
+					assigned: wingsBySector.has(s.id),
 					control:
 						own && hostile
 							? ("contested" as const)
@@ -1852,6 +1913,10 @@
 								>
 									{sector.id.replace("LR-", "")}
 								</text>
+								{#if sector.assigned}
+									<title>{sector.wings} wing(s) assigned to {sector.id}</title>
+									<circle cx="15" cy="-4.5" r="2" style:fill="var(--color-warning)" />
+								{/if}
 								{#if airTotal > 0}
 									<!-- Air-superiority balance: own share vs known hostile air -->
 									<rect x="-19" y="9" width="38" height="2.4" rx="1.2" style:fill="var(--color-surface-6)" />
@@ -1942,12 +2007,14 @@
 						<!-- Sea zones: HoI4-style command areas with clickable labels -->
 						<g pointer-events="none">
 							{#each seaZoneShapes as z (z.id)}
+								{@const assigned = assignedZoneIds.has(z.id)}
 								<path
 									d={z.d}
-									fill="none"
-									stroke="#7dd3fc"
-									stroke-opacity={z.id === selectedZoneId ? 0.9 : 0.22}
-									stroke-width={(z.id === selectedZoneId ? 1.3 : 0.7) * k}
+									fill={assigned ? "#fbbf24" : "none"}
+									fill-opacity={assigned ? 0.06 : 0}
+									stroke={assigned ? "#fbbf24" : "#7dd3fc"}
+									stroke-opacity={z.id === selectedZoneId ? 0.9 : assigned ? 0.55 : 0.22}
+									stroke-width={(z.id === selectedZoneId ? 1.3 : assigned ? 0.9 : 0.7) * k}
 									stroke-dasharray="{4 * k} {3 * k}"
 									stroke-linejoin="round"
 								/>
@@ -1955,6 +2022,8 @@
 						</g>
 						<g class="sea-zone-labels">
 							{#each seaZoneShapes as z (z.id)}
+								{@const assigned = assignedZoneIds.has(z.id)}
+								{@const zoneFleetList = zoneFleets.get(z.id) ?? []}
 								<g
 									transform="translate({z.x} {z.y}) scale({k})"
 									class="pointer-events-auto cursor-pointer"
@@ -1968,7 +2037,10 @@
 									}}
 									onkeydown={(e) => activateKey(e, () => openZone(z.id))}
 								>
-									<title>{z.name} · {z.id} · {z.hexes} sea hexes</title>
+									<title>
+										{z.name} · {z.id} · {z.hexes} sea hexes{#if zoneFleetList.length}
+											· {zoneFleetList.length} fleet(s) assigned{/if}
+									</title>
 									<rect
 										x="-32"
 										y="-7"
@@ -1996,6 +2068,9 @@
 									<text y="5" text-anchor="middle" font-size="4.4" class="data" style:fill="#7dd3fc">
 										{z.id}
 									</text>
+									{#if assigned}
+										<circle cx="25" cy="-4" r="1.6" style:fill="#fbbf24" />
+									{/if}
 								</g>
 							{/each}
 						</g>
@@ -2628,6 +2703,39 @@
 					</div>
 				</div>
 			{/if}
+			<div class="mt-2 border-t border-line/20 pt-2">
+				<div class="mb-1 flex items-center justify-between">
+					<span class="font-semibold text-heading">Naval sectors</span>
+					<span class="data text-[10px] text-fg-muted">{selectedFleet.sectors.length}/{seaZoneIds().length}</span>
+				</div>
+				{#if data.canCommand}
+					<div class="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
+						{#each seaZoneIds() as id (id)}
+							{@const on = selectedFleet.sectors.includes(id)}
+							<form method="POST" action="?/toggleFleetSector" use:enhance={enhanceAction}>
+								<input type="hidden" name="fleetId" value={selectedFleet.id} />
+								<input type="hidden" name="sectorId" value={id} />
+								<button
+									type="submit"
+									class="rounded-sm border px-1 py-0.5 font-mono text-[10px] transition-colors {on
+										? 'border-warning/60 bg-warning/20 text-warning'
+										: 'border-line/25 text-fg-muted hover:border-line/50 hover:text-fg'}"
+									aria-pressed={on}
+									title="{seaZoneName(id)} ({id})"
+								>
+									{id.replace("SZ-", "")}
+								</button>
+							</form>
+						{/each}
+					</div>
+				{:else if selectedFleet.sectors.length}
+					<div class="flex flex-wrap gap-1 font-mono text-[10px] text-fg-muted">
+						{selectedFleet.sectors.join(" · ")}
+					</div>
+				{:else}
+					<p class="text-fg-muted">No sector assigned.</p>
+				{/if}
+			</div>
 			<a href="/training?view=navy" class="mt-2 inline-block text-[11px] text-primary-fg hover:underline">
 				Open in fleet console →
 			</a>
@@ -2638,6 +2746,8 @@
 	{#if selectedZone}
 		{@const own = forceHullStrength(selectedZone.own)}
 		{@const enemy = forceHullStrength(selectedZone.enemy)}
+		{@const zoneFleetList = zoneFleets.get(selectedZone.id) ?? []}
+		{@const freeFleets = (data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id))}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h3 class="font-semibold text-heading">{selectedZone.name}</h3>
@@ -2691,6 +2801,58 @@
 						.join(", ")}
 				</div>
 			{/if}
+			<div class="mt-2 border-t border-line/20 pt-2">
+				<div class="mb-1 flex items-center justify-between">
+					<span class="font-semibold text-heading">Task forces here</span>
+					<span class="data text-[10px] text-fg-muted">{zoneFleetList.length}</span>
+				</div>
+				{#if zoneFleetList.length}
+					<div class="flex flex-wrap gap-1">
+						{#each zoneFleetList as f (f.id)}
+							<form method="POST" action="?/toggleFleetSector" use:enhance={enhanceAction}>
+								<input type="hidden" name="fleetId" value={f.id} />
+								<input type="hidden" name="sectorId" value={selectedZone.id} />
+								<span
+									class="inline-flex items-center gap-1 rounded-sm border border-warning/50 bg-warning/15 py-0.5 pr-0.5 pl-1.5 text-[10px] text-warning"
+								>
+									{f.name}
+									<button
+										type="submit"
+										class="grid size-4 place-items-center rounded-sm hover:bg-error/15 hover:text-error"
+										title="Release {f.name} from {selectedZone.id}"
+										aria-label="Release {f.name} from {selectedZone.id}"
+									>
+										×
+									</button>
+								</span>
+							</form>
+						{/each}
+					</div>
+				{:else}
+					<p class="text-fg-muted">No task force assigned to this sector.</p>
+				{/if}
+				{#if data.canCommand && freeFleets.length}
+					<form
+						method="POST"
+						action="?/toggleFleetSector"
+						use:enhance={enhanceAction}
+						class="mt-1 flex items-center gap-1"
+					>
+						<input type="hidden" name="sectorId" value={selectedZone.id} />
+						<select
+							name="fleetId"
+							required
+							class="min-w-0 flex-1 rounded border border-line/30 bg-surface-2 px-1.5 py-1 text-[11px]"
+						>
+							<option value="">Fleet…</option>
+							{#each freeFleets as f (f.id)}
+								<option value={f.id}>{f.name}</option>
+							{/each}
+						</select>
+						<Button type="submit" size="xs" variant="ghost">Assign</Button>
+					</form>
+				{/if}
+			</div>
 		</div>
 	{/if}
 
@@ -3201,6 +3363,7 @@
 {#snippet sectorPanel(s: (typeof airspaces)[number])}
 	{@const tone = { contested: "amber", ours: "blue", hostile: "red", neutral: "neutral" } as const}
 	{@const label = { contested: "Contested", ours: "Our airspace", hostile: "Hostile airspace", neutral: "Neutral" }}
+	{@const sectorWings = wingsBySector.get(s.id) ?? []}
 	<div class="flex items-start gap-3">
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-sm border font-mono text-sm font-semibold"
@@ -3313,6 +3476,108 @@
 	{:else}
 		<p class="mt-4 text-xs text-fg-muted">Open sea only: no land in this sector.</p>
 	{/if}
+
+	<div class="mt-4 border-t border-line/15 pt-3">
+		<div class="flex items-center justify-between">
+			<span class="section-title">Air wings here</span>
+			<span class="data text-xs text-fg-muted">{sectorWings.length}</span>
+		</div>
+		{#if sectorWings.length}
+			<ul class="mt-1 space-y-1">
+				{#each sectorWings as w (w.id)}
+					<li class="flex items-center justify-between gap-2 text-xs">
+						<span class="min-w-0 flex-1 truncate text-fg-soft">{w.name}</span>
+						<form method="POST" action="?/assignAirSector" use:enhance={enhanceAction}>
+							<input type="hidden" name="wingId" value={w.id} />
+							<input type="hidden" name="sectorId" value="" />
+							<button
+								type="submit"
+								class="rounded-sm px-1 text-[10px] text-fg-muted hover:bg-error/10 hover:text-error"
+								title="Release {w.name} from {s.id}"
+							>
+								Release
+							</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="mt-1 text-[11px] text-fg-muted">No wing stationed in this sector.</p>
+		{/if}
+		{#if data.canCommand && airWings.length}
+			<div
+				class="mt-2 flex rounded-sm border border-line/20 p-0.5 text-[11px]"
+				role="group"
+				aria-label="Assignment target"
+			>
+				<button
+					type="button"
+					class="flex-1 rounded-sm px-1.5 py-0.5 {airAssignMode === 'sector'
+						? 'bg-primary/18 text-primary-fg'
+						: 'text-fg-muted hover:text-fg'}"
+					aria-pressed={airAssignMode === "sector"}
+					onclick={() => (airAssignMode = "sector")}
+				>
+					This sector
+				</button>
+				<button
+					type="button"
+					class="flex-1 rounded-sm px-1.5 py-0.5 {airAssignMode === 'division'
+						? 'bg-primary/18 text-primary-fg'
+						: 'text-fg-muted hover:text-fg'}"
+					aria-pressed={airAssignMode === "division"}
+					onclick={() => (airAssignMode = "division")}
+				>
+					Division
+				</button>
+			</div>
+			{#if airAssignMode === "sector"}
+				<form method="POST" action="?/assignAirSector" use:enhance={enhanceAction} class="mt-1 space-y-1">
+					<input type="hidden" name="sectorId" value={s.id} />
+					<select
+						name="wingId"
+						required
+						bind:value={airAssignWingId}
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
+						<option value="">Wing…</option>
+						{#each airWings as w (w.id)}
+							<option value={w.id}>{w.name}{w.airSectorId ? ` · ${w.airSectorId}` : ""}</option>
+						{/each}
+					</select>
+					<Button type="submit" size="xs" variant="ghost" block>Assign wing to {s.id}</Button>
+				</form>
+			{:else if airDivisions.length}
+				<form method="POST" action="?/assignAirSupport" use:enhance={enhanceAction} class="mt-1 space-y-1">
+					<select
+						name="wingId"
+						required
+						bind:value={airAssignWingId}
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
+						<option value="">Wing…</option>
+						{#each airWings as w (w.id)}
+							<option value={w.id}>{w.name}{w.airSectorId ? ` · ${w.airSectorId}` : ""}</option>
+						{/each}
+					</select>
+					<select
+						name="divisionId"
+						required
+						bind:value={airAssignDivisionId}
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
+						<option value="">Division…</option>
+						{#each airDivisions as dv (dv.id)}
+							<option value={dv.id}>{dv.name}</option>
+						{/each}
+					</select>
+					<Button type="submit" size="xs" variant="ghost" block>Assign wing to division</Button>
+				</form>
+			{:else}
+				<p class="mt-1 text-[11px] text-fg-muted">No division formed yet.</p>
+			{/if}
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet regionPanel()}

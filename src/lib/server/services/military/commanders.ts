@@ -25,6 +25,7 @@ import {
 	commanderModifiers,
 	hexDistance,
 	hexFromLatLon,
+	isAirspaceSectorId,
 	rollCommanderName,
 	rollPortrait,
 	rollTraits,
@@ -215,7 +216,8 @@ export async function disbandUnitGroup(db: Database, userId: string, groupId: nu
 
 /** Attach an airgroup to a division it will fly support for, or detach it
  *  with `divisionId = null`. One wing supports one division; a division can
- *  be backed by several wings. */
+ *  be backed by several wings. A wing flies in one place at a time, so this
+ *  clears any airspace sector assignment. */
 export async function assignAirSupport(db: Database, userId: string, wingId: number, divisionId: number | null) {
 	const authority = await commandAuthority(db, userId);
 	const [wing] = await db.select().from(unitGroups).where(eq(unitGroups.id, wingId));
@@ -228,8 +230,31 @@ export async function assignAirSupport(db: Database, userId: string, wingId: num
 	}
 	await db
 		.update(unitGroups)
-		.set({ supportsGroupId: divisionId, updatedAt: new Date() })
+		.set({
+			supportsGroupId: divisionId,
+			...(divisionId != null ? { airSectorId: null } : {}),
+			updatedAt: new Date()
+		})
 		.where(eq(unitGroups.id, wingId));
+}
+
+/**
+ * Station an airgroup in one airspace sector, or release it with
+ * `sectorId = null`. Mutually exclusive with division support: assigning a
+ * sector detaches the wing from its division (see `assignAirSupport`).
+ */
+export async function assignAirSector(db: Database, userId: string, wingId: number, sectorId: string | null) {
+	const authority = await commandAuthority(db, userId);
+	const [wing] = await db.select().from(unitGroups).where(eq(unitGroups.id, wingId));
+	if (!wing || wing.stateId !== authority.stateId || wing.kind !== "airgroup")
+		throw new CommanderError("That airgroup is not yours.");
+	const next = sectorId ? sectorId.trim().toUpperCase() : null;
+	if (next && !isAirspaceSectorId(next)) throw new CommanderError(`${sectorId} is not an airspace sector.`);
+	await db
+		.update(unitGroups)
+		.set({ airSectorId: next, ...(next ? { supportsGroupId: null } : {}), updatedAt: new Date() })
+		.where(eq(unitGroups.id, wingId));
+	return { wingId, sectorId: next };
 }
 
 /** Attach or remove a commander on a fleet, airgroup or division. */

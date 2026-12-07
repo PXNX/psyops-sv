@@ -849,6 +849,35 @@ export function airspaceSectors(): { id: string; hexes: Hex[] }[] {
 	return [...sectors.entries()].map(([id, hexes]) => ({ id, hexes }));
 }
 
+const AIRSPACE_SECTORS: readonly { id: string; hexes: Hex[] }[] = airspaceSectors();
+const AIRSPACE_HEXES = new Map(AIRSPACE_SECTORS.map((s) => [s.id, s.hexes]));
+const AIRSPACE_SECTOR_ID_SET = new Set(AIRSPACE_SECTORS.map((s) => s.id));
+
+/** Every airspace sector id, row-major (LR-A1 … LR-H16). */
+export function airspaceSectorIds(): string[] {
+	return AIRSPACE_SECTORS.map((s) => s.id);
+}
+
+/** Whether an id names one of the derived airspace sectors. */
+export function isAirspaceSectorId(id: string): boolean {
+	return AIRSPACE_SECTOR_ID_SET.has(id);
+}
+
+/** Every in-bounds hex of an airspace sector. Unknown ids return an empty list. */
+export function airspaceSectorHexes(id: string): Hex[] {
+	return AIRSPACE_HEXES.get(id) ?? [];
+}
+
+/** The sector's geometric centre on the hex grid (average of its hexes). */
+export function airspaceSectorCentre(id: string): Hex {
+	const hexes = airspaceSectorHexes(id);
+	if (!hexes.length) return { q: 0, r: 0 };
+	return {
+		q: Math.round(hexes.reduce((sum, h) => sum + h.q, 0) / hexes.length),
+		r: Math.round(hexes.reduce((sum, h) => sum + h.r, 0) / hexes.length)
+	};
+}
+
 // ── Sea zones ──────────────────────────────────────────────────────────────
 // A coarser grid over the same hex theatre: naval commands think in named
 // zones (as in a wargame's sea areas), while ships and mines stay on hexes.
@@ -878,6 +907,21 @@ export function seaZoneIds(): string[] {
 		for (let col = 0; col < SEA_ZONES.cols; col++) out.push(`SZ-${String.fromCharCode(65 + row)}${col + 1}`);
 	}
 	return out;
+}
+
+const SEA_ZONE_ID_SET = new Set(seaZoneIds());
+
+/** Whether an id names one of the derived sea zones. */
+export function isSeaZoneId(id: string): boolean {
+	return SEA_ZONE_ID_SET.has(id);
+}
+
+/** Toggle one sector in an assignment set, keeping the order stable. */
+export function toggleSector(assigned: readonly string[], id: string): string[] {
+	const set = new Set(assigned);
+	if (set.has(id)) set.delete(id);
+	else set.add(id);
+	return [...set];
 }
 
 /** Every in-bounds hex of a zone. Unknown ids return an empty list. */
