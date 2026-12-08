@@ -9,6 +9,7 @@
 	import FluentNavigation20Regular from "~icons/fluent/navigation-20-regular";
 	import FluentHome20Regular from "~icons/fluent/home-20-regular";
 	import DocToc from "#lib/component/docs/DocToc.svelte";
+	import { searchDocs } from "#lib/utils/docs-search.js";
 
 	const { data, children } = $props();
 	let query = $state("");
@@ -17,21 +18,21 @@
 
 	const q = $derived(query.trim().toLowerCase());
 	const groups = $derived(groupedDocs(data.docs));
+	const matches = $derived(searchDocs(data.docs, query));
+	const matchBySlug = $derived(new Map(matches.map((match) => [match.doc.slug, match])));
 	const filteredGroups = $derived(
 		q
 			? groups
 					.map((group) => ({
 						...group,
-						items: group.items.filter((doc) =>
-							`${doc.title} ${doc.description ?? ""} ${doc.category ?? ""} ${doc.headings.join(" ")}`
-								.toLowerCase()
-								.includes(q)
-						)
+						items: group.items
+							.filter((doc) => matchBySlug.has(doc.slug))
+							.sort((a, b) => (matchBySlug.get(b.slug)?.score ?? 0) - (matchBySlug.get(a.slug)?.score ?? 0))
 					}))
 					.filter((group) => group.items.length > 0)
 			: groups
 	);
-	const matchCount = $derived(filteredGroups.reduce((sum, group) => sum + group.items.length, 0));
+	const matchCount = $derived(matches.length);
 	// Keep previous/next inside the grouped order the sidebar shows, so a guide
 	// never jumps from one category to another.
 	const flat = $derived(groups.flatMap((group) => group.items));
@@ -166,6 +167,9 @@
 					{/if}
 				</div>
 				<p class="sr-only" aria-live="polite">{q ? `${matchCount} documents match` : ""}</p>
+				{#if q}
+					<p class="mt-1 px-1 text-[10px] tabular-nums text-fg-muted">{matchCount} of {flat.length} guides match</p>
+				{/if}
 
 				<nav class="mt-3 flex max-h-[calc(100vh-10rem)] flex-col gap-3 overflow-auto pr-1" aria-label="Documentation">
 					<a
@@ -188,6 +192,7 @@
 							<div class="flex flex-col gap-0.5">
 								{#each group.items as doc (doc.slug)}
 									{@const active = page.url.pathname === `/docs/${doc.slug}`}
+									{@const hit = matchBySlug.get(doc.slug)}
 									<a
 										href={`/docs/${doc.slug}`}
 										class="rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active
@@ -196,7 +201,9 @@
 										aria-current={active ? "page" : undefined}
 									>
 										<div class="truncate">{doc.title}</div>
-										{#if q && doc.description}
+										{#if q && hit?.heading}
+											<div class="mt-0.5 line-clamp-1 text-[11px] text-fg-muted">§ {hit.heading}</div>
+										{:else if q && doc.description}
 											<div class="mt-0.5 line-clamp-1 text-[11px] text-fg-muted">{doc.description}</div>
 										{/if}
 									</a>

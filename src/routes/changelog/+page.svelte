@@ -7,6 +7,7 @@
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
+	import { highlight, searchChangelog } from "#lib/utils/changelog-search.js";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
@@ -15,17 +16,10 @@
 	const releases = $derived(data.releases.filter((release) => release.groups.length > 0));
 	let query = $state("");
 	const q = $derived(query.trim().toLowerCase());
-	const filtered = $derived(
-		q
-			? releases.filter((release) =>
-					`${release.version} ${release.title} ${release.groups
-						.flatMap((group) => group.components.flatMap((component) => component.items))
-						.join(" ")}`
-						.toLowerCase()
-						.includes(q)
-				)
-			: releases
-	);
+	// Matches keep the release/group/component structure and only the items
+	// that hit, so searching "navy" shows the navy changes, not collapsed dates.
+	const results = $derived(searchChangelog(releases, query));
+	const matchedChanges = $derived(results.reduce((sum, release) => sum + release.matches, 0));
 	const totalChanges = $derived(
 		releases.reduce(
 			(sum, release) =>
@@ -80,10 +74,14 @@
 						</button>
 					{/if}
 				</div>
-				<span class="text-xs tabular-nums text-fg-muted">{filtered.length} of {releases.length} releases</span>
+				<span class="text-xs tabular-nums text-fg-muted">
+					{q
+						? `${matchedChanges} changes in ${results.length} releases`
+						: `${releases.length} releases · ${totalChanges} changes`}
+				</span>
 			</div>
 
-			{#if filtered.length === 0}
+			{#if results.length === 0}
 				<div class="panel flex flex-col items-start gap-3 rounded-sm p-6">
 					<p class="text-sm text-fg-muted">No release matches “{query}”.</p>
 					<button type="button" class="text-xs text-primary-fg hover:underline" onclick={() => (query = "")}>
@@ -93,9 +91,9 @@
 			{:else}
 				<!-- A timeline rail: each day is a dot, newest at the top. -->
 				<div class="relative before:absolute before:inset-y-2 before:left-[5px] before:w-px before:bg-line/25">
-					{#each filtered as release, i (release.version)}
+					{#each results as release, i (release.version)}
 						<details
-							open={i === 0 && !q}
+							open={!!q || i === 0}
 							class="group animate-rise-in relative pb-6 pl-7 last:pb-0"
 							style="--rise-delay: {Math.min(i, 10) * 40}ms"
 						>
@@ -114,7 +112,14 @@
 								{#if release.title}
 									<span class="text-sm text-fg-soft">{release.title}</span>
 								{/if}
-								{#if i === 0 && !q}<span class="ml-auto text-xs text-primary-fg">latest</span>{/if}
+								{#if q}
+									<span class="ml-auto text-[11px] tabular-nums text-fg-muted">
+										{release.matches}
+										{release.matches === 1 ? "change" : "changes"}
+									</span>
+								{:else if i === 0}
+									<span class="ml-auto text-xs text-primary-fg">latest</span>
+								{/if}
 							</summary>
 
 							<div class="mt-4 space-y-5">
@@ -131,9 +136,16 @@
 													{/if}
 													<ul class="space-y-1.5">
 														{#each component.items as item}
+															{@const parts = highlight(item, query)}
 															<li class="flex gap-2 text-sm leading-relaxed text-fg-soft">
 																<span class="mt-2 size-1 shrink-0 rounded-full bg-fg-faint"></span>
-																<span>{item}</span>
+																<span>
+																	{#each parts as part}
+																		{#if part.match}<mark class="rounded-[2px] bg-primary/30 px-0.5 text-fg">
+																				{part.text}
+																			</mark>{:else}{part.text}{/if}
+																	{/each}
+																</span>
 															</li>
 														{/each}
 													</ul>
