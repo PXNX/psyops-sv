@@ -98,7 +98,8 @@ async function bailoutAuthority(userId: string, targetStateId: number) {
 	return { stateId, name: state?.name ?? "your state", balance: Number(treasury?.balance ?? 0) };
 }
 export const load: PageServerLoad = async ({ params, locals }) => {
-	const stateId = parseInt(params.id);
+	const stateId = Number(params.id);
+	if (!Number.isInteger(stateId) || stateId <= 0) error(404, "State not found");
 
 	// Get state with bloc information
 	const [state] = await db

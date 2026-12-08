@@ -90,7 +90,8 @@ import {
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const account = locals.account!;
-	const regionId = parseInt(params.id);
+	const regionId = Number(params.id);
+	if (!Number.isInteger(regionId) || regionId <= 0) error(404, "Region not found");
 
 	const regionService = getContext().services.region;
 	const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);

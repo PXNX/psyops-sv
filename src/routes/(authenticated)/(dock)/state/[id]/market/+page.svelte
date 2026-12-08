@@ -90,7 +90,7 @@
 		title="Procurement Office"
 		subtitle={data.state.name}
 		icon={FluentBuildingGovernment20Filled}
-		backHref="/state/{data.state.id}/economy"
+		backHref={data.canTrade ? `/state/${data.state.id}/economy` : `/state/${data.state.id}`}
 		backLabel="Economy"
 	/>
 

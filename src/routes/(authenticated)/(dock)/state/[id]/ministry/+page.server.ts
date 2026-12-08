@@ -8,11 +8,15 @@ import { ministers, presidents, states, userProfiles } from "#lib/server/schema.
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { MINISTRIES, MINISTRY_META, roleLabel } from "#lib/config/index.js";
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
 	const stateId = Number(params.id);
 	if (!Number.isInteger(stateId)) error(404, "State not found");
 
-	const [state] = await db.select({ id: states.id, name: states.name }).from(states).where(eq(states.id, stateId)).limit(1);
+	const [state] = await db
+		.select({ id: states.id, name: states.name })
+		.from(states)
+		.where(eq(states.id, stateId))
+		.limit(1);
 	if (!state) error(404, "State not found");
 
 	const [rows, presidency] = await Promise.all([
@@ -46,6 +50,9 @@ export const load: PageServerLoad = async ({ params }) => {
 		if (!avatarUrls.has(row.userId)) avatarUrls.set(row.userId, await getLogoUrl(row.logo));
 	}
 
+	const viewerId = locals.account?.id ?? null;
+	const isPresident = presidency[0]?.userId === viewerId;
+
 	return {
 		state,
 		president: presidency[0]
@@ -60,6 +67,8 @@ export const load: PageServerLoad = async ({ params }) => {
 			return {
 				ministry,
 				...MINISTRY_META[ministry],
+				// Mirrors the desk's own rule: its president or portfolio minister.
+				canOpen: isPresident || holder?.userId === viewerId,
 				portfolioLabel: roleLabel(MINISTRY_META[ministry].portfolio),
 				holder: holder
 					? {

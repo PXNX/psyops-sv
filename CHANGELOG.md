@@ -6,6 +6,13 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-08] - Route hardening and dead-end cleanup
+
+### Fixed
+
+- fix(routing): invalid region and state ids return 404 instead of a 500
+- fix(state): foreign ministry cards are locked with a hint instead of linking to a 403 desk, and the market's back link points at the state page when the economy desk is restricted
+
 ## [2026-12-07] - Forces depth: sectors, sustainment, formations and battle deployment
 
 ### Added

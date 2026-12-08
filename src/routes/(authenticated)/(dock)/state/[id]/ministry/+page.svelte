@@ -40,16 +40,23 @@
 
 	<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 		{#each data.offices as office (office.ministry)}
-			<a
-				href="/state/{data.state.id}/ministry/{office.ministry}"
-				class="panel-interactive animate-rise-in group flex flex-col rounded-sm p-4"
+			<svelte:element
+				this={office.canOpen ? "a" : "div"}
+				href={office.canOpen ? `/state/${data.state.id}/ministry/${office.ministry}` : undefined}
+				class="animate-rise-in group flex flex-col rounded-sm p-4 {office.canOpen
+					? 'panel-interactive'
+					: 'panel opacity-80'}"
 				style="--rise-delay: {40 * data.offices.indexOf(office)}ms"
 			>
 				<div class="flex items-start justify-between gap-2">
 					<span class="text-2xl">{office.icon}</span>
 					<Badge tone="neutral" size="xs">{office.portfolioLabel}</Badge>
 				</div>
-				<h2 class="mt-2 font-serif text-lg text-heading group-hover:text-primary-fg transition-colors">
+				<h2
+					class="mt-2 font-serif text-lg text-heading {office.canOpen
+						? 'transition-colors group-hover:text-primary-fg'
+						: ''}"
+				>
 					{office.label}
 				</h2>
 				<p class="mt-1 flex-1 text-xs text-fg-muted">{office.blurb}</p>
@@ -66,7 +73,12 @@
 						<span class="text-xs text-fg-faint">Vacant — no minister appointed</span>
 					{/if}
 				</div>
-			</a>
+				{#if !office.canOpen}
+					<p class="mt-2 flex items-center gap-1 text-[11px] text-fg-faint">
+						<span aria-hidden="true">🔒</span> Restricted to the president and portfolio minister
+					</p>
+				{/if}
+			</svelte:element>
 		{/each}
 	</div>
 </PageContainer>
