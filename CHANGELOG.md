@@ -8,6 +8,10 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [2026-12-08] - Route hardening and dead-end cleanup
 
+### Added
+
+- feat(ui): the About hub is a short index now - one hero, two buttons and four plain links instead of stat tiles, two card grids and a release list
+
 ### Fixed
 
 - fix(routing): invalid region and state ids return 404 instead of a 500
