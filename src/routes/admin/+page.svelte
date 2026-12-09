@@ -131,8 +131,10 @@
 			{#if data.recentActions.length}
 				<div class="space-y-3">
 					{#each data.recentActions as action (action.type + action.id)}
-						<a href="/moderators/actions/{action.id}" class="flex items-start gap-3 group">
-							<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs">{ACTION_LABELS[action.type] ?? "Action"}</Badge>
+						<a href="/moderators/actions/{action.id}?type={action.type}" class="flex items-start gap-3 group">
+							<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs">
+								{ACTION_LABELS[action.type] ?? "Action"}
+							</Badge>
 							<div class="flex-1 min-w-0">
 								<p class="text-sm text-fg-soft truncate">
 									{action.target?.name ?? "Deleted content"}
@@ -151,10 +153,14 @@
 
 		<div class="panel rounded-sm p-5">
 			<h2 class="section-title mb-4">Scheduled jobs</h2>
-			<p class="text-sm text-fg-muted mb-4">Manually trigger a game tick when needed. Jobs also run on their normal schedule.</p>
+			<p class="text-sm text-fg-muted mb-4">
+				Manually trigger a game tick when needed. Jobs also run on their normal schedule.
+			</p>
 			<div class="grid grid-cols-2 gap-2">
 				{#each cronJobs as job}
-					<Button href={job.href} variant="secondary" size="sm" icon={job.icon} class="justify-start">{job.label}</Button>
+					<Button href={job.href} variant="secondary" size="sm" icon={job.icon} class="justify-start">
+						{job.label}
+					</Button>
 				{/each}
 			</div>
 			<div class="border-t border-line/15 my-5"></div>

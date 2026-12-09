@@ -15,7 +15,7 @@ import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const actionId = parseInt(params.id);
 
 	if (isNaN(actionId)) {
@@ -100,22 +100,25 @@ export const load: PageServerLoad = async ({ params }) => {
 		})
 	]);
 
-	if (deletedMessage && deletedMessage.deletedBy) {
-		action = deletedMessage;
-		actionType = "message_delete";
-	} else if (warning) {
-		action = warning;
-		actionType = "warning";
-	} else if (restriction) {
-		action = restriction;
-		actionType = "restriction";
-	} else if (report && report.reviewedBy) {
-		action = report;
-		actionType = "report_action";
-	} else if (flag) {
-		action = flag;
-		actionType = "content_flag";
+	// Ids are per table, so links carry ?type=; without it (old links) fall
+	// back to the first table that has the id.
+	const wanted = url.searchParams.get("type");
+	const candidates = [
+		["message_delete", deletedMessage?.deletedBy ? deletedMessage : null],
+		["warning", warning],
+		["restriction", restriction],
+		["report_action", report?.reviewedBy ? report : null],
+		["content_flag", flag]
+	] as const;
+	const match = candidates.find(([type, row]) => row && (!wanted || wanted === type));
+	if (match) {
+		action = match[1];
+		actionType = match[0];
 	}
+
+	// Who reported or flagged someone is only for staff (and the reporter).
+	const viewer = locals.account;
+	const isStaff = viewer?.role === "admin" || viewer?.role === "moderator";
 
 	if (!action || !actionType) {
 		throw error(404, "Action not found");
@@ -202,7 +205,7 @@ export const load: PageServerLoad = async ({ params }) => {
 					});
 					return target ? await getUserWithLogo(target) : null;
 				})(),
-				getUserWithLogo(action.reporter),
+				isStaff || action.reporterId === viewer?.id ? getUserWithLogo(action.reporter) : null,
 				action.reviewer ? getUserWithLogo(action.reviewer) : null
 			]);
 
@@ -237,7 +240,7 @@ export const load: PageServerLoad = async ({ params }) => {
 					});
 					return target ? await getUserWithLogo(target) : null;
 				})(),
-				getUserWithLogo(action.flagger)
+				isStaff ? getUserWithLogo(action.flagger) : null
 			]);
 
 			formattedAction = {

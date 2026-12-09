@@ -70,13 +70,7 @@
 		const term = search.trim().toLowerCase();
 		if (!term) return data.actions;
 		return data.actions.filter((action) =>
-			[
-				action.target?.name,
-				action.moderator?.name,
-				action.reason,
-				action.note,
-				ACTION_LABELS[action.type]
-			]
+			[action.target?.name, action.moderator?.name, action.reason, action.note, ACTION_LABELS[action.type]]
 				.filter(Boolean)
 				.join(" ")
 				.toLowerCase()
@@ -110,7 +104,9 @@
 	</PageHeader>
 
 	{#if data.filterUserId}
-		<div class="bg-friendly-bg/18 border border-friendly/30 text-friendly-fg rounded-sm p-4 flex flex-wrap items-center gap-3">
+		<div
+			class="bg-friendly-bg/18 border border-friendly/30 text-friendly-fg rounded-sm p-4 flex flex-wrap items-center gap-3"
+		>
 			<FluentFilter20Filled class="size-5 text-friendly shrink-0" />
 			<div class="flex-1 min-w-0">
 				<p class="font-semibold">Filtered view</p>
@@ -118,7 +114,12 @@
 					{isFilteringCurrentUser ? "Showing actions against your account only" : "Showing actions for one user only"}
 				</p>
 			</div>
-			<Button size="sm" variant="ghost" icon={FluentDismissCircle20Filled} onclick={() => updateQuery({ userId: null })}>
+			<Button
+				size="sm"
+				variant="ghost"
+				icon={FluentDismissCircle20Filled}
+				onclick={() => updateQuery({ userId: null })}
+			>
 				Clear filter
 			</Button>
 		</div>
@@ -161,12 +162,18 @@
 		{#each filteredActions as action (action.type + action.id)}
 			{@const ActionIcon = getActionIcon(action.type)}
 			<a
-				href="/moderators/actions/{action.id}"
+				href="/moderators/actions/{action.id}?type={action.type}"
 				class="panel rounded-sm p-5 hover:border-primary/40 transition-all block"
 			>
 				<div class="flex items-start gap-4">
 					<div class="shrink-0 size-12 rounded-sm flex items-center justify-center panel-muted">
-						<ActionIcon class="size-6 {ACTION_TONES[action.type] === 'red' ? 'text-red-400' : ACTION_TONES[action.type] === 'green' ? 'text-positive' : 'text-primary-fg'}" />
+						<ActionIcon
+							class="size-6 {ACTION_TONES[action.type] === 'red'
+								? 'text-red-400'
+								: ACTION_TONES[action.type] === 'green'
+									? 'text-positive'
+									: 'text-primary-fg'}"
+						/>
 					</div>
 
 					<div class="flex-1 min-w-0">
@@ -205,10 +212,16 @@
 						{#if action.reason || action.note}
 							<div class="panel-muted rounded-sm p-3 space-y-2">
 								{#if action.reason}
-									<div><span class="text-xs text-fg-muted font-medium">Reason:</span> <span class="text-sm text-fg-soft ml-2">{action.reason}</span></div>
+									<div>
+										<span class="text-xs text-fg-muted font-medium">Reason:</span>
+										<span class="text-sm text-fg-soft ml-2">{action.reason}</span>
+									</div>
 								{/if}
 								{#if action.note}
-									<div><span class="text-xs text-fg-muted font-medium">Details:</span> <p class="text-sm text-fg-soft mt-1 whitespace-pre-wrap">{action.note}</p></div>
+									<div>
+										<span class="text-xs text-fg-muted font-medium">Details:</span>
+										<p class="text-sm text-fg-soft mt-1 whitespace-pre-wrap">{action.note}</p>
+									</div>
 								{/if}
 							</div>
 						{/if}

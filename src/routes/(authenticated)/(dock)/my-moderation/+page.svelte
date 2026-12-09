@@ -46,7 +46,9 @@
 		{ value: "content_flag", label: "Content flags", count: data.counts.content_flag }
 	]);
 
-	const visibleActions = $derived(activeType === "all" ? data.actions : data.actions.filter((a) => a.type === activeType));
+	const visibleActions = $derived(
+		activeType === "all" ? data.actions : data.actions.filter((a) => a.type === activeType)
+	);
 </script>
 
 <svelte:head><title>My Moderation Record - PsyOps</title></svelte:head>
@@ -58,7 +60,12 @@
 		icon={FluentShield20Filled}
 	>
 		{#snippet actions()}
-			<Button href="/moderators/actions?userId={data.currentUserId}" size="sm" variant="secondary" icon={FluentShield20Filled}>
+			<Button
+				href="/moderators/actions?userId={data.currentUserId}"
+				size="sm"
+				variant="secondary"
+				icon={FluentShield20Filled}
+			>
 				Public log
 			</Button>
 			<Button href="/moderators/reports" size="sm" variant="ghost" icon={FluentDocument20Filled}>My reports</Button>
@@ -68,8 +75,8 @@
 	<div class="bg-friendly-bg/18 border border-friendly/30 text-friendly-fg rounded-sm p-4 flex items-start gap-3">
 		<FluentInfo20Filled class="size-5 text-friendly shrink-0 mt-0.5" />
 		<p class="text-sm">
-			Moderation is open by design. Each action below shows who took it, why, and any note the moderator left.
-			You also receive an inbox message whenever action is taken on your account.
+			Moderation is open by design. Each action below shows who took it, why, and any note the moderator left. You also
+			receive an inbox message whenever action is taken on your account.
 		</p>
 	</div>
 
@@ -115,7 +122,11 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#each filters as filter}
-			<Button size="sm" variant={activeType === filter.value ? "soft-amber" : "subtle"} onclick={() => (activeType = filter.value)}>
+			<Button
+				size="sm"
+				variant={activeType === filter.value ? "soft-amber" : "subtle"}
+				onclick={() => (activeType = filter.value)}
+			>
 				{filter.label} ({filter.count})
 			</Button>
 		{/each}
@@ -137,7 +148,12 @@
 						{#if action.moderator}
 							<div class="flex items-center gap-2 mb-3">
 								<span class="text-xs text-fg-muted">Handled by</span>
-								<UserLink id={action.moderator.id} name={action.moderator.name} avatar={action.moderator.logoUrl} size="xs" />
+								<UserLink
+									id={action.moderator.id}
+									name={action.moderator.name}
+									avatar={action.moderator.logoUrl}
+									size="xs"
+								/>
 								{#if action.moderator.role === "admin"}
 									<Badge tone="red" size="xs">Admin</Badge>
 								{:else if action.moderator.role === "moderator"}
@@ -148,14 +164,23 @@
 						{#if action.reason || action.note}
 							<div class="panel-muted rounded-sm p-3 space-y-2">
 								{#if action.reason}
-									<div><span class="text-xs text-fg-muted">Reason:</span> <span class="text-sm text-fg-soft ml-2">{action.reason}</span></div>
+									<div>
+										<span class="text-xs text-fg-muted">Reason:</span>
+										<span class="text-sm text-fg-soft ml-2">{action.reason}</span>
+									</div>
 								{/if}
 								{#if action.note}
-									<div><span class="text-xs text-fg-muted">Note:</span> <p class="text-sm text-fg-soft mt-1 whitespace-pre-wrap">{action.note}</p></div>
+									<div>
+										<span class="text-xs text-fg-muted">Note:</span>
+										<p class="text-sm text-fg-soft mt-1 whitespace-pre-wrap">{action.note}</p>
+									</div>
 								{/if}
 							</div>
 						{/if}
-						<a href="/moderators/actions/{action.id}" class="text-xs text-primary-fg hover:underline inline-block mt-3">
+						<a
+							href="/moderators/actions/{action.id}?type={action.type}"
+							class="text-xs text-primary-fg hover:underline inline-block mt-3"
+						>
 							View full details →
 						</a>
 					</div>
