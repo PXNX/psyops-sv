@@ -26,10 +26,19 @@
 	onMount(() => {
 		seen = readSeen();
 		const source = new EventSource("/chat/stream");
+		// A busy global channel fires constantly; refresh the list at most every 3s.
+		let pending: ReturnType<typeof setTimeout> | undefined;
 		source.addEventListener("message", (event) => {
-			if (JSON.parse(event.data).type === "new_messages") invalidate("app:chat");
+			if (JSON.parse(event.data).type !== "new_messages" || pending) return;
+			pending = setTimeout(() => {
+				pending = undefined;
+				invalidate("app:chat");
+			}, 3000);
 		});
-		return () => source.close();
+		return () => {
+			clearTimeout(pending);
+			source.close();
+		};
 	});
 </script>
 

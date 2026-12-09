@@ -1,9 +1,9 @@
-// src/routes/(authenticated)/chat/+page.server.ts
+// src/routes/(authenticated)/(dock)/chat/+page.server.ts
 // Conversation list. unreadCount stays 0: there is no read-receipt table, the
 // page marks unread conversations from the last-seen times kept in the browser.
 import { db } from "#lib/server/db.js";
 import { chatMessages, partyMembers, politicalParties, userProfiles, userBlocks } from "#lib/server/schema.js";
-import { eq, and, desc, or, notInArray } from "drizzle-orm";
+import { eq, and, desc, or, notInArray, inArray, sql } from "drizzle-orm";
 import { redirect } from "@sveltejs/kit";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import type { PageServerLoad } from "./$types";
@@ -141,101 +141,90 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			};
 		})(),
 
-		// Direct chats: blocks + messages → per-partner details
+		// Direct chats: the latest message per partner (newest 50 conversations),
+		// then profiles and party tags for all partners in two batched queries.
 		(async () => {
-			const [userBlocksList, directMessages] = await Promise.all([
-				// Get all blocks involving this user
+			const partner = sql<string>`case when ${chatMessages.senderId} = ${account.id} then ${chatMessages.recipientId} else ${chatMessages.senderId} end`;
+			// Partner computed once in a subquery, so DISTINCT ON and ORDER BY name the same column.
+			const dm = db
+				.select({
+					otherUserId: partner.as("other_user_id"),
+					content: chatMessages.content,
+					sentAt: chatMessages.sentAt,
+					senderId: chatMessages.senderId
+				})
+				.from(chatMessages)
+				.where(
+					and(
+						eq(chatMessages.messageType, "direct"),
+						eq(chatMessages.isDeleted, false),
+						or(eq(chatMessages.senderId, account.id), eq(chatMessages.recipientId, account.id))
+					)
+				)
+				.as("dm");
+			const [userBlocksList, latest] = await Promise.all([
 				db.query.userBlocks.findMany({
 					where: or(eq(userBlocks.userId, account.id), eq(userBlocks.blockedUserId, account.id))
 				}),
-
-				// Get all direct messages involving this user
 				db
-					.select({
-						id: chatMessages.id,
-						content: chatMessages.content,
-						sentAt: chatMessages.sentAt,
-						senderId: chatMessages.senderId,
-						recipientId: chatMessages.recipientId
+					.selectDistinctOn([dm.otherUserId], {
+						otherUserId: dm.otherUserId,
+						content: dm.content,
+						sentAt: dm.sentAt,
+						senderId: dm.senderId
 					})
-					.from(chatMessages)
-					.where(
-						and(
-							eq(chatMessages.messageType, "direct"),
-							eq(chatMessages.isDeleted, false),
-							or(eq(chatMessages.senderId, account.id), eq(chatMessages.recipientId, account.id))
-						)
-					)
-					.orderBy(desc(chatMessages.sentAt))
+					.from(dm)
+					.orderBy(dm.otherUserId, desc(dm.sentAt))
 			]);
 
-			// Create a set of blocked user IDs for quick lookup
+			const conversations = latest
+				.filter((c) => !!c.otherUserId)
+				.sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
+				.slice(0, 50);
+			if (conversations.length === 0) return [];
+
 			const blockedUserIds = new Set(
 				userBlocksList.map((block) => (block.userId === account.id ? block.blockedUserId : block.userId))
 			);
+			const partnerIds = conversations.map((c) => c.otherUserId);
+			const [profiles, parties] = await Promise.all([
+				db
+					.select({ accountId: userProfiles.accountId, name: userProfiles.name, logo: userProfiles.logo })
+					.from(userProfiles)
+					.where(inArray(userProfiles.accountId, partnerIds)),
+				db
+					.select({
+						userId: partyMembers.userId,
+						abbreviation: politicalParties.abbreviation,
+						color: politicalParties.color
+					})
+					.from(partyMembers)
+					.innerJoin(politicalParties, eq(politicalParties.id, partyMembers.partyId))
+					.where(inArray(partyMembers.userId, partnerIds))
+			]);
+			const profileById = new Map(profiles.map((p) => [p.accountId, p]));
+			const partyById = new Map(parties.map((p) => [p.userId, p]));
 
-			// Group by conversation partner
-			const conversationMap = new Map<
-				string,
-				{
-					otherUserId: string;
-					lastMessage: string;
-					lastSentAt: Date;
-					isFromCurrentUser: boolean;
-				}
-			>();
-
-			for (const msg of directMessages) {
-				const otherUserId = msg.senderId === account.id ? msg.recipientId : msg.senderId;
-				if (!otherUserId) continue;
-
-				if (!conversationMap.has(otherUserId)) {
-					conversationMap.set(otherUserId, {
-						otherUserId,
-						lastMessage: msg.content,
-						lastSentAt: msg.sentAt,
-						isFromCurrentUser: msg.senderId === account.id
-					});
-				}
-			}
-
-			// Fetch user details for each conversation
-			const directChats = await Promise.all(
-				Array.from(conversationMap.values()).map(async (conv) => {
-					const [{ otherUser, logoUrl }, otherUserParty] = await Promise.all([
-						(async () => {
-							const otherUser = await db.query.userProfiles.findFirst({
-								where: eq(userProfiles.accountId, conv.otherUserId)
-							});
-							return { otherUser, logoUrl: await getLogoUrl(otherUser?.logo) };
-						})(),
-						getPartyTag(conv.otherUserId)
-					]);
-
-					// Check if this user is blocked
-					const isBlocked = blockedUserIds.has(conv.otherUserId);
-
+			return Promise.all(
+				conversations.map(async (conv) => {
+					const profile = profileById.get(conv.otherUserId);
+					const party = partyById.get(conv.otherUserId);
 					return {
 						otherUserId: conv.otherUserId,
-						otherUserName: otherUser?.name || "Anonymous",
-						otherUserPartyAbbreviation: otherUserParty.abbreviation,
-						otherUserPartyColor: otherUserParty.color,
-						otherUserLogo: logoUrl,
+						otherUserName: profile?.name || "Anonymous",
+						otherUserPartyAbbreviation: party?.abbreviation ?? null,
+						otherUserPartyColor: party?.color ?? null,
+						otherUserLogo: await getLogoUrl(profile?.logo),
 						lastMessage: {
-							content: conv.lastMessage,
-							sentAt: conv.lastSentAt.toISOString(),
-							isFromCurrentUser: conv.isFromCurrentUser
+							content: conv.content,
+							sentAt: conv.sentAt.toISOString(),
+							isFromCurrentUser: conv.senderId === account.id
 						},
 						unreadCount: 0,
-						isBlocked
+						isBlocked: blockedUserIds.has(conv.otherUserId)
 					};
 				})
 			);
-
-			// Sort by last message time
-			directChats.sort((a, b) => new Date(b.lastMessage.sentAt).getTime() - new Date(a.lastMessage.sentAt).getTime());
-
-			return directChats;
 		})()
 	]);
 
