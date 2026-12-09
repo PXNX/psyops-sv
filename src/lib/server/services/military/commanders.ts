@@ -105,7 +105,7 @@ export async function startCommanderTraining(db: Database, userId: string) {
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: authority.stateId,
 			transactionType: "military",
-			amount: ACADEMY.money,
+			amount: -ACADEMY.money,
 			balanceAfter: treasury.balance - ACADEMY.money,
 			description: "Officer academy course",
 			authorizedBy: userId

@@ -49,7 +49,11 @@ export const CONVOY_ROLE_LABEL: Record<ConvoyRole, string> = {
 
 /** Who may order logistics work: president or economy minister. */
 export async function convoyAuthority(db: Db, userId: string): Promise<{ stateId: number; role: ConvoyRole } | null> {
-	const [president] = await db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, userId)).limit(1);
+	const [president] = await db
+		.select({ stateId: presidents.stateId })
+		.from(presidents)
+		.where(eq(presidents.userId, userId))
+		.limit(1);
 	if (president) return { stateId: president.stateId, role: "president" };
 	const [minister] = await db
 		.select({ stateId: ministers.stateId })
@@ -60,12 +64,15 @@ export async function convoyAuthority(db: Db, userId: string): Promise<{ stateId
 }
 
 /** Great-circle distance between two regions, from their map coordinates. */
-export function regionDistanceKm(a: { latitude: unknown; longitude: unknown }, b: { latitude: unknown; longitude: unknown }): number {
+export function regionDistanceKm(
+	a: { latitude: unknown; longitude: unknown },
+	b: { latitude: unknown; longitude: unknown }
+): number {
 	const toNum = (v: unknown) => Number(v ?? 0);
-	const lat1 = toNum(a.latitude) * Math.PI / 180;
-	const lat2 = toNum(b.latitude) * Math.PI / 180;
+	const lat1 = (toNum(a.latitude) * Math.PI) / 180;
+	const lat2 = (toNum(b.latitude) * Math.PI) / 180;
 	const dLat = lat2 - lat1;
-	const dLon = (toNum(b.longitude) - toNum(a.longitude)) * Math.PI / 180;
+	const dLon = ((toNum(b.longitude) - toNum(a.longitude)) * Math.PI) / 180;
 	const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
 	return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
@@ -116,9 +123,11 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 		const supply = await regionSupply(tx, input.originRegionId, now);
 		const limit = convoyCargoLimit(supply.capacity, supply.demand);
 		if (cargo > limit)
-			throw new ConvoyError(`The origin can spare at most ${limit} supply units; its own units and factories need the rest.`);
+			throw new ConvoyError(
+				`The origin can spare at most ${limit} supply units; its own units and factories need the rest.`
+			);
 
-		const escort = input.escort ?? 'none';
+		const escort = input.escort ?? "none";
 		const escortPkg = ESCORT_PACKAGES[escort];
 		const cost = convoyCost(cargo, escort);
 		const [treasury] = await tx
@@ -183,7 +192,7 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "supply_convoy",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `Supply convoy (${escortPkg.label.toLowerCase()}): ${cargo} units to region ${input.targetRegionId} (${outcome})`,
 			authorizedBy: input.orderedBy
@@ -193,7 +202,16 @@ export async function launchSupplyConvoy(db: Database, input: LaunchConvoyInput)
 			outcome === "delivered"
 				? `Convoy delivered ${cargo} supply units with ${escortPkg.label.toLowerCase()}; the region's roads carry more for ${CONVOY.BOOST_HOURS} h.`
 				: `Convoy ${outcome}: the cargo never reached region ${input.targetRegionId} despite ${escortPkg.label.toLowerCase()}.`;
-		return { convoyId: convoy.id, outcome, interceptionChance: chance, travelHours, cost, deliveredCargo, escort, message };
+		return {
+			convoyId: convoy.id,
+			outcome,
+			interceptionChance: chance,
+			travelHours,
+			cost,
+			deliveredCargo,
+			escort,
+			message
+		};
 	});
 }
 
@@ -228,7 +246,10 @@ export async function repairInfrastructure(db: Database, regionId: number, userI
 			.select({ quantity: stateProductInventory.quantity })
 			.from(stateProductInventory)
 			.where(
-				and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "machine_tools"))
+				and(
+					eq(stateProductInventory.stateId, authority.stateId),
+					eq(stateProductInventory.productType, "machine_tools")
+				)
 			)
 			.for("update");
 		if ((tools?.quantity ?? 0) < REPAIR.TOOLS)
@@ -246,19 +267,31 @@ export async function repairInfrastructure(db: Database, regionId: number, userI
 			.update(stateProductInventory)
 			.set({ quantity: sql`${stateProductInventory.quantity} - ${REPAIR.TOOLS}`, updatedAt: new Date() })
 			.where(
-				and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "machine_tools"))
+				and(
+					eq(stateProductInventory.stateId, authority.stateId),
+					eq(stateProductInventory.productType, "machine_tools")
+				)
 			);
-		await tx.update(regions).set({ infrastructure: level + 1 }).where(eq(regions.id, regionId));
+		await tx
+			.update(regions)
+			.set({ infrastructure: level + 1 })
+			.where(eq(regions.id, regionId));
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: authority.stateId,
 			transactionType: "infrastructure_repair",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `Rebuilt infrastructure in region ${regionId} to level ${level + 1}`,
 			authorizedBy: userId
 		});
 
-		return { regionId, level: level + 1, cost, tools: REPAIR.TOOLS, message: `Region ${regionId} infrastructure rebuilt to level ${level + 1}.` };
+		return {
+			regionId,
+			level: level + 1,
+			cost,
+			tools: REPAIR.TOOLS,
+			message: `Region ${regionId} infrastructure rebuilt to level ${level + 1}.`
+		};
 	});
 }
 
@@ -288,7 +321,12 @@ export interface StabilizeResult {
 }
 
 /** Emergency rationing/airdrop: immediate local supply boost for a critical region. */
-export async function emergencyRationing(db: Database, regionId: number, userId: string, now = new Date()): Promise<EmergencyResult> {
+export async function emergencyRationing(
+	db: Database,
+	regionId: number,
+	userId: string,
+	now = new Date()
+): Promise<EmergencyResult> {
 	const authority = await convoyAuthority(db, userId);
 	if (!authority) throw new ConvoyError("Only the president or economy minister can order emergency rationing.");
 	return db.transaction(async (tx) => {
@@ -296,14 +334,22 @@ export async function emergencyRationing(db: Database, regionId: number, userId:
 		if (!region) throw new ConvoyError("That region doesn't exist.");
 		if (region.stateId !== authority.stateId) throw new ConvoyError("You can only support your own regions.");
 		const cost = CONVOY.EMERGENCY_COST;
-		const [treasury] = await tx.select({ balance: stateTreasury.balance }).from(stateTreasury).where(eq(stateTreasury.stateId, authority.stateId)).for("update");
-		if (!treasury || Number(treasury.balance) < cost) throw new ConvoyError(`The treasury needs ${cost.toLocaleString()} for emergency rationing.`);
+		const [treasury] = await tx
+			.select({ balance: stateTreasury.balance })
+			.from(stateTreasury)
+			.where(eq(stateTreasury.stateId, authority.stateId))
+			.for("update");
+		if (!treasury || Number(treasury.balance) < cost)
+			throw new ConvoyError(`The treasury needs ${cost.toLocaleString()} for emergency rationing.`);
 
-		await tx.update(stateTreasury).set({
-			balance: sql`${stateTreasury.balance} - ${cost}`,
-			totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`,
-			updatedAt: now
-		}).where(eq(stateTreasury.stateId, authority.stateId));
+		await tx
+			.update(stateTreasury)
+			.set({
+				balance: sql`${stateTreasury.balance} - ${cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`,
+				updatedAt: now
+			})
+			.where(eq(stateTreasury.stateId, authority.stateId));
 
 		await tx.insert(regionEffects).values({
 			regionId,
@@ -317,7 +363,7 @@ export async function emergencyRationing(db: Database, regionId: number, userId:
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: authority.stateId,
 			transactionType: "emergency_rationing",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `Emergency rationing in region ${regionId} (+${Math.round(CONVOY.EMERGENCY_BOOST * 100)}% supply, ${CONVOY.EMERGENCY_HOURS}h)`,
 			authorizedBy: userId
@@ -334,12 +380,24 @@ export async function emergencyRationing(db: Database, regionId: number, userId:
 }
 
 /** Stabilize the most supply-critical own regions with emergency rationing. */
-export async function stabilizeCriticalRegions(db: Database, stateId: number, userId: string, limit = 3, now = new Date()): Promise<StabilizeResult> {
+export async function stabilizeCriticalRegions(
+	db: Database,
+	stateId: number,
+	userId: string,
+	limit = 3,
+	now = new Date()
+): Promise<StabilizeResult> {
 	const authority = await convoyAuthority(db, userId);
-	if (!authority || authority.stateId !== stateId) throw new ConvoyError("Only the president or economy minister can order emergency rationing.");
+	if (!authority || authority.stateId !== stateId)
+		throw new ConvoyError("Only the president or economy minister can order emergency rationing.");
 	const stateRegions = await db.select({ id: regions.id }).from(regions).where(eq(regions.stateId, stateId));
-	const scored = await Promise.all(stateRegions.map(async (r) => ({ id: r.id, factor: (await regionSupply(db, r.id, now)).factor })));
-	const targets = scored.filter((r) => r.factor < 0.75).sort((a, b) => a.factor - b.factor).slice(0, Math.max(1, limit));
+	const scored = await Promise.all(
+		stateRegions.map(async (r) => ({ id: r.id, factor: (await regionSupply(db, r.id, now)).factor }))
+	);
+	const targets = scored
+		.filter((r) => r.factor < 0.75)
+		.sort((a, b) => a.factor - b.factor)
+		.slice(0, Math.max(1, limit));
 	if (targets.length === 0) throw new ConvoyError("No critical regions need emergency rationing right now.");
 	let totalCost = 0;
 	const regionIds: number[] = [];
@@ -348,7 +406,12 @@ export async function stabilizeCriticalRegions(db: Database, stateId: number, us
 		totalCost += res.cost;
 		regionIds.push(t.id);
 	}
-	return { count: regionIds.length, totalCost, regionIds, message: `Emergency rationing deployed to ${regionIds.length} critical region${regionIds.length === 1 ? '' : 's'}.` };
+	return {
+		count: regionIds.length,
+		totalCost,
+		regionIds,
+		message: `Emergency rationing deployed to ${regionIds.length} critical region${regionIds.length === 1 ? "" : "s"}.`
+	};
 }
 
 /** Convenience for the UI: cost of a convoy of the given size. */

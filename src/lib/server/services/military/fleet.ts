@@ -162,7 +162,7 @@ async function pay(
 	await db.insert(governmentBudgetTransactions).values({
 		stateId: authority.stateId,
 		transactionType: "naval_operation",
-		amount: money,
+		amount: -money,
 		balanceAfter: Number(treasury.balance) - money,
 		description,
 		authorizedBy: userId

@@ -55,7 +55,10 @@ export const SMUGGLING_ROLE_LABEL: Record<SmugglingRole, string> = {
 	foreign_affairs: "Foreign Minister"
 };
 
-export async function smugglingAuthority(db: Db, userId: string): Promise<{ stateId: number; role: SmugglingRole } | null> {
+export async function smugglingAuthority(
+	db: Db,
+	userId: string
+): Promise<{ stateId: number; role: SmugglingRole } | null> {
 	const [president] = await db
 		.select({ stateId: presidents.stateId })
 		.from(presidents)
@@ -145,7 +148,18 @@ export async function openSmugglingRoute(db: Database, input: OpenRouteInput): P
 		const eez = await zoneStrengthOn(tx, input.targetStateId, "eez", new Date());
 		const risk = Math.min(
 			SMUGGLING.MAX_INTERCEPT,
-			Math.round(smuggleInterceptChance({ bulk: SMUGGLING_GOODS[input.good].bulk, sanctioned, blockaded, enforcement, aiLevel: enforcement, seaControl }) * (1 + eez * 0.6) * 1000) / 1000
+			Math.round(
+				smuggleInterceptChance({
+					bulk: SMUGGLING_GOODS[input.good].bulk,
+					sanctioned,
+					blockaded,
+					enforcement,
+					aiLevel: enforcement,
+					seaControl
+				}) *
+					(1 + eez * 0.6) *
+					1000
+			) / 1000
 		);
 
 		await tx
@@ -171,7 +185,7 @@ export async function openSmugglingRoute(db: Database, input: OpenRouteInput): P
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "smuggling_route",
-			amount: SMUGGLING.ROUTE_COST,
+			amount: -SMUGGLING.ROUTE_COST,
 			balanceAfter: Number(treasury.balance) - SMUGGLING.ROUTE_COST,
 			description: `Opened a smuggling route for ${SMUGGLING_GOODS[input.good].label.toLowerCase()} to ${target.name}`,
 			authorizedBy: input.openedBy
@@ -187,7 +201,12 @@ export async function routesForState(db: Db, stateId: number): Promise<Smuggling
 	return db
 		.select()
 		.from(smugglingRoutes)
-		.where(and(eq(smugglingRoutes.active, true), or(eq(smugglingRoutes.originStateId, stateId), eq(smugglingRoutes.targetStateId, stateId))))
+		.where(
+			and(
+				eq(smugglingRoutes.active, true),
+				or(eq(smugglingRoutes.originStateId, stateId), eq(smugglingRoutes.targetStateId, stateId))
+			)
+		)
 		.orderBy(desc(smugglingRoutes.createdAt));
 }
 
@@ -244,7 +263,8 @@ export async function runSmuggling(db: Database, input: RunInput): Promise<RunRe
 		const spec = SMUGGLING_GOODS[good];
 		if (!spec) throw new SmugglingError("Unknown good on this route.");
 		const cap = maxCargo(good);
-		if (quantity > cap) throw new SmugglingError(`This route moves at most ${cap} units of ${spec.label.toLowerCase()} per run.`);
+		if (quantity > cap)
+			throw new SmugglingError(`This route moves at most ${cap} units of ${spec.label.toLowerCase()} per run.`);
 
 		// Cooldown.
 		const [recent] = await tx
@@ -297,7 +317,19 @@ export async function runSmuggling(db: Database, input: RunInput): Promise<RunRe
 		const eez = await zoneStrengthOn(tx, route.targetStateId, "eez", now);
 		const risk = Math.min(
 			SMUGGLING.MAX_INTERCEPT,
-			Math.round(smuggleInterceptChance({ bulk: spec.bulk, sanctioned, blockaded, enforcement, aiLevel: enforcement, seaControl }) * blockade.smugglingFactor * (1 + eez * 0.6) * 1000) / 1000
+			Math.round(
+				smuggleInterceptChance({
+					bulk: spec.bulk,
+					sanctioned,
+					blockaded,
+					enforcement,
+					aiLevel: enforcement,
+					seaControl
+				}) *
+					blockade.smugglingFactor *
+					(1 + eez * 0.6) *
+					1000
+			) / 1000
 		);
 		// Cargo flows to the state the runner does not live in. That is the
 		// whole point of the route: it supplies a starved or sanctioned state.
@@ -355,7 +387,10 @@ export async function runSmuggling(db: Database, input: RunInput): Promise<RunRe
 			message = `The cargo vanished at sea: ${quantity} ${spec.label.toLowerCase()} lost, no fine.`;
 		}
 
-		const [wallet] = await tx.select({ balance: userWallets.balance }).from(userWallets).where(eq(userWallets.userId, input.userId));
+		const [wallet] = await tx
+			.select({ balance: userWallets.balance })
+			.from(userWallets)
+			.where(eq(userWallets.userId, input.userId));
 		await tx.insert(transactionHistory).values({
 			userId: input.userId,
 			transactionType: outcome === "seized" ? "smuggling_fine" : "smuggling_run",

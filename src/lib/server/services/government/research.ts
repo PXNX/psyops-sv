@@ -95,7 +95,7 @@ export async function fundResearch(db: Database, input: FundResearchInput): Prom
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "research",
-			amount: cost,
+			amount: -cost,
 			balanceAfter,
 			description: `Advanced ${spec.label} research to level ${next}`,
 			authorizedBy: input.fundedBy

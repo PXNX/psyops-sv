@@ -181,14 +181,20 @@ export async function launchSatellite(db: Database, input: LaunchSatelliteInput)
 		const [rare] = await tx
 			.select({ quantity: stateResourceInventory.quantity })
 			.from(stateResourceInventory)
-			.where(and(eq(stateResourceInventory.stateId, input.stateId), eq(stateResourceInventory.resourceType, "rare_earth")))
+			.where(
+				and(eq(stateResourceInventory.stateId, input.stateId), eq(stateResourceInventory.resourceType, "rare_earth"))
+			)
 			.for("update");
 		if ((rare?.quantity ?? 0) < 20)
 			throw new SpaceError("The state needs at least 20 rare earths in its stockpile for the sensors.");
 
 		await tx
 			.update(stateTreasury)
-			.set({ balance: sql`${stateTreasury.balance} - ${spec.cost}`, totalSpent: sql`${stateTreasury.totalSpent} + ${spec.cost}`, updatedAt: now })
+			.set({
+				balance: sql`${stateTreasury.balance} - ${spec.cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${spec.cost}`,
+				updatedAt: now
+			})
 			.where(eq(stateTreasury.stateId, input.stateId));
 		await tx
 			.update(stateProductInventory)
@@ -197,7 +203,9 @@ export async function launchSatellite(db: Database, input: LaunchSatelliteInput)
 		await tx
 			.update(stateResourceInventory)
 			.set({ quantity: sql`${stateResourceInventory.quantity} - 20`, updatedAt: now })
-			.where(and(eq(stateResourceInventory.stateId, input.stateId), eq(stateResourceInventory.resourceType, "rare_earth")));
+			.where(
+				and(eq(stateResourceInventory.stateId, input.stateId), eq(stateResourceInventory.resourceType, "rare_earth"))
+			);
 
 		const operationalAt = new Date(now.getTime() + spec.launchHours * HOUR);
 		const [sat] = await tx
@@ -217,7 +225,7 @@ export async function launchSatellite(db: Database, input: LaunchSatelliteInput)
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "satellite_launch",
-			amount: spec.cost,
+			amount: -spec.cost,
 			balanceAfter: Number(treasury.balance) - spec.cost,
 			description: `Launched ${spec.label.toLowerCase()} "${name}"`,
 			authorizedBy: input.launchedBy
@@ -244,7 +252,11 @@ export async function upgradeSpaceDefence(db: Database, userId: string): Promise
 			throw new SpaceError(`The treasury needs ${cost.toLocaleString()} for this upgrade.`);
 		await tx
 			.update(stateTreasury)
-			.set({ balance: sql`${stateTreasury.balance} - ${cost}`, totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`, updatedAt: new Date() })
+			.set({
+				balance: sql`${stateTreasury.balance} - ${cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`,
+				updatedAt: new Date()
+			})
 			.where(eq(stateTreasury.stateId, authority.stateId));
 		if (level === 0) {
 			await tx.insert(stateSpaceDefence).values({ stateId: authority.stateId, level: 1, upgradedBy: userId });
@@ -257,7 +269,7 @@ export async function upgradeSpaceDefence(db: Database, userId: string): Promise
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: authority.stateId,
 			transactionType: "space_operation",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `Space defence raised to level ${level + 1}`,
 			authorizedBy: userId
@@ -308,7 +320,11 @@ export async function launchSpaceOperation(db: Database, input: SpaceOpInput): P
 			throw new SpaceError(`The treasury needs ${spec.cost.toLocaleString()} for this operation.`);
 		await tx
 			.update(stateTreasury)
-			.set({ balance: sql`${stateTreasury.balance} - ${spec.cost}`, totalSpent: sql`${stateTreasury.totalSpent} + ${spec.cost}`, updatedAt: now })
+			.set({
+				balance: sql`${stateTreasury.balance} - ${spec.cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${spec.cost}`,
+				updatedAt: now
+			})
 			.where(eq(stateTreasury.stateId, input.stateId));
 
 		// Pick the target satellite: the one asked for, else a random healthy one.
@@ -373,7 +389,7 @@ export async function launchSpaceOperation(db: Database, input: SpaceOpInput): P
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "space_operation",
-			amount: spec.cost,
+			amount: -spec.cost,
 			balanceAfter: Number(treasury.balance) - spec.cost,
 			description: `${SPACE_OPS[input.kind].label} against ${target.name}`,
 			authorizedBy: input.orderedBy

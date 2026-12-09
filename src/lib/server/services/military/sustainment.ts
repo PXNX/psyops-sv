@@ -319,7 +319,7 @@ export async function chargeState(
 	await db.insert(governmentBudgetTransactions).values({
 		stateId: unit.stateId,
 		transactionType: "military",
-		amount: cost.currency,
+		amount: -cost.currency,
 		balanceAfter: Number(treasury.balance) - cost.currency,
 		description: purpose,
 		authorizedBy: userId

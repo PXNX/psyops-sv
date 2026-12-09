@@ -243,7 +243,7 @@ describe("reinforcement", () => {
 			.select()
 			.from(governmentBudgetTransactions)
 			.where(eq(governmentBudgetTransactions.stateId, freedonia));
-		expect(ledger.some((row) => row.transactionType === "military" && row.amount === cost.currency)).toBe(true);
+		expect(ledger.some((row) => row.transactionType === "military" && row.amount === -cost.currency)).toBe(true);
 	});
 
 	it("keeps everyone else out", async () => {

@@ -135,7 +135,11 @@ export async function blockadeStrengthOn(db: Db, stateId: number, now = new Date
 		.select({ strength: sql<number>`coalesce(max(${navalBlockades.strength}), 0)::int` })
 		.from(navalBlockades)
 		.where(
-			and(eq(navalBlockades.targetStateId, stateId), lte(navalBlockades.startsAt, now), gt(navalBlockades.expiresAt, now))
+			and(
+				eq(navalBlockades.targetStateId, stateId),
+				lte(navalBlockades.startsAt, now),
+				gt(navalBlockades.expiresAt, now)
+			)
 		);
 	return Math.min(1, Math.max(0, (row?.strength ?? 0) / 100));
 }
@@ -224,7 +228,10 @@ export async function launchNavalOperation(db: Database, input: LaunchNavalInput
 	if (!spec) throw new NavalOpError("Unknown naval operation.");
 
 	return db.transaction(async (tx) => {
-		const [state] = await tx.select({ name: states.name, blocId: states.blocId }).from(states).where(eq(states.id, input.stateId));
+		const [state] = await tx
+			.select({ name: states.name, blocId: states.blocId })
+			.from(states)
+			.where(eq(states.id, input.stateId));
 		if (!state) throw new NavalOpError("That state doesn't exist.");
 
 		// Target validation.
@@ -351,7 +358,13 @@ export async function launchNavalOperation(db: Database, input: LaunchNavalInput
 						.update(militaryUnits)
 						.set({ health: sql`greatest(0, ${militaryUnits.health} - ${dmg})`, updatedAt: now })
 						.where(eq(militaryUnits.id, unit.id));
-					damage.units.push({ unitId: unit.id, name: unit.name, damage: dmg, destroyed: dmg >= unit.health, side: "enemy" });
+					damage.units.push({
+						unitId: unit.id,
+						name: unit.name,
+						damage: dmg,
+						destroyed: dmg >= unit.health,
+						side: "enemy"
+					});
 				}
 				const civ = regionPopulation(targetRegion);
 				const harmed = Math.round((civ / 1000) * BOMBARDMENT.CIVILIAN_HARM_PER_1000);
@@ -459,7 +472,7 @@ export async function launchNavalOperation(db: Database, input: LaunchNavalInput
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "naval_operation",
-			amount: spec.cost,
+			amount: -spec.cost,
 			balanceAfter: Number(treasury.balance) - spec.cost,
 			description: `${NAVAL_OPS[input.kind].label}${targetStateId ? ` against state ${targetStateId}` : ""}`,
 			authorizedBy: input.orderedBy
@@ -485,7 +498,11 @@ export async function blockadesOn(db: Db, stateId: number, now = new Date()) {
 		.select()
 		.from(navalBlockades)
 		.where(
-			and(eq(navalBlockades.targetStateId, stateId), lte(navalBlockades.startsAt, now), gt(navalBlockades.expiresAt, now))
+			and(
+				eq(navalBlockades.targetStateId, stateId),
+				lte(navalBlockades.startsAt, now),
+				gt(navalBlockades.expiresAt, now)
+			)
 		)
 		.orderBy(desc(navalBlockades.strength));
 }

@@ -78,9 +78,7 @@ export async function datacenterStocks(
 		db
 			.select({ quantity: stateProductInventory.quantity })
 			.from(stateProductInventory)
-			.where(
-				and(eq(stateProductInventory.stateId, stateId), eq(stateProductInventory.productType, "hardware"))
-			),
+			.where(and(eq(stateProductInventory.stateId, stateId), eq(stateProductInventory.productType, "hardware"))),
 		db
 			.select({ regionId: stateBuildings.regionId })
 			.from(stateBuildings)
@@ -92,7 +90,10 @@ export async function datacenterStocks(
 				)
 			)
 	]);
-	const needs = await regionsCivilianNeeds(db, sites.map((s) => s.regionId));
+	const needs = await regionsCivilianNeeds(
+		db,
+		sites.map((s) => s.regionId)
+	);
 	const powered = sites.filter((s) => {
 		const need = needs.get(s.regionId);
 		return !need || datacenterOperational(need.electricity.sufficiency, need.water.sufficiency);
@@ -177,7 +178,12 @@ export async function upgradeAi(db: Database, userId: string): Promise<AiUpgrade
 		const [rare] = await tx
 			.select({ quantity: stateResourceInventory.quantity })
 			.from(stateResourceInventory)
-			.where(and(eq(stateResourceInventory.stateId, authority.stateId), eq(stateResourceInventory.resourceType, "rare_earth")))
+			.where(
+				and(
+					eq(stateResourceInventory.stateId, authority.stateId),
+					eq(stateResourceInventory.resourceType, "rare_earth")
+				)
+			)
 			.for("update");
 		if ((rare?.quantity ?? 0) < next.rareEarth)
 			throw new AiError(`The state needs ${next.rareEarth} rare earths in its stockpile.`);
@@ -186,7 +192,9 @@ export async function upgradeAi(db: Database, userId: string): Promise<AiUpgrade
 		const [hardware] = await tx
 			.select({ quantity: stateProductInventory.quantity })
 			.from(stateProductInventory)
-			.where(and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "hardware")))
+			.where(
+				and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "hardware"))
+			)
 			.for("update");
 		if ((hardware?.quantity ?? 0) < next.hardware)
 			throw new AiError(
@@ -225,13 +233,18 @@ export async function upgradeAi(db: Database, userId: string): Promise<AiUpgrade
 			.update(stateResourceInventory)
 			.set({ quantity: sql`${stateResourceInventory.quantity} - ${next.rareEarth}`, updatedAt: new Date() })
 			.where(
-				and(eq(stateResourceInventory.stateId, authority.stateId), eq(stateResourceInventory.resourceType, "rare_earth"))
+				and(
+					eq(stateResourceInventory.stateId, authority.stateId),
+					eq(stateResourceInventory.resourceType, "rare_earth")
+				)
 			);
 		if (next.hardware > 0) {
 			await tx
 				.update(stateProductInventory)
 				.set({ quantity: sql`${stateProductInventory.quantity} - ${next.hardware}`, updatedAt: new Date() })
-				.where(and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "hardware")));
+				.where(
+					and(eq(stateProductInventory.stateId, authority.stateId), eq(stateProductInventory.productType, "hardware"))
+				);
 		}
 		if (level === 0) {
 			await tx.insert(stateAi).values({ stateId: authority.stateId, level: 1, upgradedBy: userId });
@@ -245,7 +258,7 @@ export async function upgradeAi(db: Database, userId: string): Promise<AiUpgrade
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: authority.stateId,
 			transactionType: "ai_research",
-			amount: next.cost,
+			amount: -next.cost,
 			balanceAfter: Number(treasury.balance) - next.cost,
 			description: `AI programme raised to level ${level + 1}`,
 			authorizedBy: userId

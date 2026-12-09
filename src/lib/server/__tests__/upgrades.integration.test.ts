@@ -207,7 +207,7 @@ describe("modernization", () => {
 			.from(governmentBudgetTransactions)
 			.where(like(governmentBudgetTransactions.description, "Modernizing%"));
 		expect(ledgerAfter.length).toBe(ledgerBefore.length + 1);
-		const booking = ledgerAfter.find((row) => row.amount === cost.currency);
+		const booking = ledgerAfter.find((row) => row.amount === -cost.currency);
 		expect(booking).toMatchObject({ transactionType: "military", authorizedBy: alice });
 	});
 

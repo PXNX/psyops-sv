@@ -51,7 +51,7 @@ describe("funding research", () => {
 			.from(governmentBudgetTransactions)
 			.where(eq(governmentBudgetTransactions.transactionType, "research"));
 		expect(ledger?.authorizedBy).toBe(president);
-		expect(ledger?.amount).toBe(cost);
+		expect(ledger?.amount).toBe(-cost);
 	});
 
 	it("lets the responsible minister unlock a dependent field", async () => {

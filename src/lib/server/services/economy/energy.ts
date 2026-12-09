@@ -120,7 +120,10 @@ export async function quotePlant(
 		.where(eq(stateTreasury.stateId, input.stateId))
 		.limit(1);
 	const blockaded = (await blockadeEffectsOn(db, input.stateId, now)).tradeFactor < 1;
-	const stockpile = await db.select().from(stateResourceInventory).where(eq(stateResourceInventory.stateId, input.stateId));
+	const stockpile = await db
+		.select()
+		.from(stateResourceInventory)
+		.where(eq(stateResourceInventory.stateId, input.stateId));
 	const available = Object.fromEntries(stockpile.map((r) => [r.resourceType, r.quantity]));
 
 	const site = {
@@ -146,7 +149,8 @@ export async function quotePlant(
 
 	const partsCost = importedPartsCost(input.plantType, blockaded);
 	const balance = Number(treasury?.balance ?? 0);
-	if (balance < partsCost) problems.push(`The treasury is ${(partsCost - balance).toLocaleString()} short of the imported components.`);
+	if (balance < partsCost)
+		problems.push(`The treasury is ${(partsCost - balance).toLocaleString()} short of the imported components.`);
 	for (const [resource, needed] of Object.entries(recipe.domestic)) {
 		if ((available[resource] ?? 0) < (needed ?? 0))
 			problems.push(`The stockpile is ${(needed ?? 0) - (available[resource] ?? 0)} ${resource} short.`);
@@ -226,7 +230,7 @@ export async function startPlantConstruction(
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "construction",
-			amount: quote.partsCost,
+			amount: -quote.partsCost,
 			balanceAfter: quote.treasury - quote.partsCost,
 			description: `Imported components for ${input.name.trim()} (${input.plantType})`,
 			authorizedBy: input.builtBy,
@@ -263,10 +267,7 @@ export async function completePendingPlants(
 	filter: { stateId?: number; regionId?: number } = {},
 	now = new Date()
 ): Promise<number> {
-	const conditions = [
-		eq(powerPlants.isUnderConstruction, true),
-		lte(powerPlants.constructionCompletesAt, now)
-	];
+	const conditions = [eq(powerPlants.isUnderConstruction, true), lte(powerPlants.constructionCompletesAt, now)];
 	if (filter.stateId !== undefined) conditions.push(eq(powerPlants.stateId, filter.stateId));
 	if (filter.regionId !== undefined) conditions.push(eq(powerPlants.regionId, filter.regionId));
 
@@ -283,15 +284,21 @@ export async function completePendingPlants(
 			.set({ isUnderConstruction: false, isOperational: true })
 			.where(
 				and(
-					inArray(powerPlants.id, due.map((d) => d.id)),
+					inArray(
+						powerPlants.id,
+						due.map((d) => d.id)
+					),
 					eq(powerPlants.isUnderConstruction, true)
 				)
 			)
-			.returning({ id: powerPlants.id, stateId: powerPlants.stateId, regionId: powerPlants.regionId, plantType: powerPlants.plantType });
+			.returning({
+				id: powerPlants.id,
+				stateId: powerPlants.stateId,
+				regionId: powerPlants.regionId,
+				plantType: powerPlants.plantType
+			});
 		const regionIds = [...new Set(claimed.map((p) => p.regionId).filter((id): id is number => id != null))];
-		const regionRows = regionIds.length
-			? await tx.select().from(regions).where(inArray(regions.id, regionIds))
-			: [];
+		const regionRows = regionIds.length ? await tx.select().from(regions).where(inArray(regions.id, regionIds)) : [];
 		const byId = new Map(regionRows.map((r) => [r.id, r]));
 		for (const plant of claimed) {
 			touched.add(plant.stateId);
@@ -308,7 +315,12 @@ export async function completePendingPlants(
 				.update(powerPlants)
 				.set({
 					powerOutput: output,
-					sitingFactor: region ? Math.round(plantSiting(plant.plantType, { latitude: Number(region.latitude), terrain: region.terrain }).factor * 1000) : 1000
+					sitingFactor: region
+						? Math.round(
+								plantSiting(plant.plantType, { latitude: Number(region.latitude), terrain: region.terrain }).factor *
+									1000
+							)
+						: 1000
 				})
 				.where(eq(powerPlants.id, plant.id));
 		}
@@ -365,70 +377,76 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 		let maintenanceFactor = 100;
 
 		if (active.length) {
-		// --- output from live regional siting, grid and storage ---
-		const regionIds = [...new Set(active.map((p) => p.regionId).filter((id): id is number => id != null))];
-		const regionRows = regionIds.length ? await db.select().from(regions).where(inArray(regions.id, regionIds)) : [];
-		const byId = new Map(regionRows.map((r) => [r.id, r]));
+			// --- output from live regional siting, grid and storage ---
+			const regionIds = [...new Set(active.map((p) => p.regionId).filter((id): id is number => id != null))];
+			const regionRows = regionIds.length ? await db.select().from(regions).where(inArray(regions.id, regionIds)) : [];
+			const byId = new Map(regionRows.map((r) => [r.id, r]));
 
-		// --- fuel and upkeep ---
-		const needs = dailyFuelUse(active.map((p) => ({ plantType: p.plantType, count: 1 })));
-		let required = 0;
-		let supplied = 0;
-		for (const [resource, amount] of Object.entries(needs)) {
-			const units = amount ?? 0;
-			required += units;
-			const [stock] = await db
-				.select()
-				.from(stateResourceInventory)
-				.where(and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, resource as never)))
-				.limit(1);
-			const burned = Math.min(stock?.quantity ?? 0, units);
-			if (burned > 0) {
-				await db
-					.update(stateResourceInventory)
-					.set({ quantity: sql`${stateResourceInventory.quantity} - ${burned}`, updatedAt: now })
-					.where(eq(stateResourceInventory.id, stock!.id));
-				result.fuelBurned += burned;
+			// --- fuel and upkeep ---
+			const needs = dailyFuelUse(active.map((p) => ({ plantType: p.plantType, count: 1 })));
+			let required = 0;
+			let supplied = 0;
+			for (const [resource, amount] of Object.entries(needs)) {
+				const units = amount ?? 0;
+				required += units;
+				const [stock] = await db
+					.select()
+					.from(stateResourceInventory)
+					.where(
+						and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, resource as never))
+					)
+					.limit(1);
+				const burned = Math.min(stock?.quantity ?? 0, units);
+				if (burned > 0) {
+					await db
+						.update(stateResourceInventory)
+						.set({ quantity: sql`${stateResourceInventory.quantity} - ${burned}`, updatedAt: now })
+						.where(eq(stateResourceInventory.id, stock!.id));
+					result.fuelBurned += burned;
+				}
+				supplied += burned;
 			}
-			supplied += burned;
-		}
-		fuelFactor = required > 0 ? Math.max(0, Math.min(100, Math.round((supplied / required) * 100))) : 100;
+			fuelFactor = required > 0 ? Math.max(0, Math.min(100, Math.round((supplied / required) * 100))) : 100;
 
-		const upkeep = dailyUpkeep(active.map((p) => ({ plantType: p.plantType, count: 1 })));
-		const [treasury] = await db
-			.select({ balance: stateTreasury.balance })
-			.from(stateTreasury)
-			.where(eq(stateTreasury.stateId, stateId))
-			.limit(1);
-		const balance = Number(treasury?.balance ?? 0);
-		const paid = Math.min(balance, upkeep);
-		if (paid > 0) {
-			await db
-				.update(stateTreasury)
-				.set({ balance: sql`${stateTreasury.balance} - ${paid}`, totalSpent: sql`${stateTreasury.totalSpent} + ${paid}`, updatedAt: now })
-				.where(eq(stateTreasury.stateId, stateId));
-		}
-		maintenanceFactor = upkeep > 0 ? Math.max(0, Math.min(100, Math.round((paid / upkeep) * 100))) : 100;
-
-		let total = 0;
-		const byType: Partial<Record<PowerPlantType, number>> = {};
-		for (const plant of active) {
-			const region = plant.regionId != null ? byId.get(plant.regionId) : undefined;
-			let output = region
-				? plantOutput(plant.plantType, {
-						latitude: Number(region.latitude),
-						terrain: region.terrain,
-						grid: region.grid ?? 0,
-						storage: region.storage ?? 0
+			const upkeep = dailyUpkeep(active.map((p) => ({ plantType: p.plantType, count: 1 })));
+			const [treasury] = await db
+				.select({ balance: stateTreasury.balance })
+				.from(stateTreasury)
+				.where(eq(stateTreasury.stateId, stateId))
+				.limit(1);
+			const balance = Number(treasury?.balance ?? 0);
+			const paid = Math.min(balance, upkeep);
+			if (paid > 0) {
+				await db
+					.update(stateTreasury)
+					.set({
+						balance: sql`${stateTreasury.balance} - ${paid}`,
+						totalSpent: sql`${stateTreasury.totalSpent} + ${paid}`,
+						updatedAt: now
 					})
-				: plant.powerOutput;
-			if (POWER_PLANTS[plant.plantType].fuel) output = Math.floor((output * fuelFactor) / 100);
-			output = Math.floor((output * maintenanceFactor) / 100);
-			await db.update(powerPlants).set({ powerOutput: output }).where(eq(powerPlants.id, plant.id));
-			total += output;
-			byType[plant.plantType] = (byType[plant.plantType] ?? 0) + 1;
-		}
-		production = Math.floor(total * energyDiversityFactor(Object.keys(byType).length));
+					.where(eq(stateTreasury.stateId, stateId));
+			}
+			maintenanceFactor = upkeep > 0 ? Math.max(0, Math.min(100, Math.round((paid / upkeep) * 100))) : 100;
+
+			let total = 0;
+			const byType: Partial<Record<PowerPlantType, number>> = {};
+			for (const plant of active) {
+				const region = plant.regionId != null ? byId.get(plant.regionId) : undefined;
+				let output = region
+					? plantOutput(plant.plantType, {
+							latitude: Number(region.latitude),
+							terrain: region.terrain,
+							grid: region.grid ?? 0,
+							storage: region.storage ?? 0
+						})
+					: plant.powerOutput;
+				if (POWER_PLANTS[plant.plantType].fuel) output = Math.floor((output * fuelFactor) / 100);
+				output = Math.floor((output * maintenanceFactor) / 100);
+				await db.update(powerPlants).set({ powerOutput: output }).where(eq(powerPlants.id, plant.id));
+				total += output;
+				byType[plant.plantType] = (byType[plant.plantType] ?? 0) + 1;
+			}
+			production = Math.floor(total * energyDiversityFactor(Object.keys(byType).length));
 		}
 
 		// --- refined fuel -> civilian / military / export ---

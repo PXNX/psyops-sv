@@ -45,7 +45,11 @@ export const TRADE_ROLE_LABEL: Record<TradeRole, string> = {
 
 /** Who may open trade lanes (economic portfolio). */
 export async function tradeAuthority(db: Db, userId: string): Promise<{ stateId: number; role: TradeRole } | null> {
-	const [president] = await db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, userId)).limit(1);
+	const [president] = await db
+		.select({ stateId: presidents.stateId })
+		.from(presidents)
+		.where(eq(presidents.userId, userId))
+		.limit(1);
 	if (president) return { stateId: president.stateId, role: "president" };
 	const [minister] = await db
 		.select({ stateId: ministers.stateId, ministry: ministers.ministry })
@@ -59,7 +63,11 @@ export async function tradeAuthority(db: Db, userId: string): Promise<{ stateId:
 
 /** Who may close airspace or an EEZ (foreign/security portfolio). */
 export async function closureAuthority(db: Db, userId: string): Promise<{ stateId: number; role: TradeRole } | null> {
-	const [president] = await db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, userId)).limit(1);
+	const [president] = await db
+		.select({ stateId: presidents.stateId })
+		.from(presidents)
+		.where(eq(presidents.userId, userId))
+		.limit(1);
 	if (president) return { stateId: president.stateId, role: "president" };
 	const [minister] = await db
 		.select({ stateId: ministers.stateId, ministry: ministers.ministry })
@@ -140,7 +148,7 @@ export async function openTradeLane(db: Database, input: OpenLaneInput): Promise
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "trade_lane",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `Opened ${spec.label.toLowerCase()} to ${partner.name}`,
 			authorizedBy: input.openedBy
@@ -152,7 +160,10 @@ export async function openTradeLane(db: Database, input: OpenLaneInput): Promise
 
 /** Active lanes owned by a state, with partner names resolved by the caller. */
 export async function lanesOf(db: Db, stateId: number) {
-	return db.select().from(tradeLanes).where(and(eq(tradeLanes.stateId, stateId), eq(tradeLanes.active, true)));
+	return db
+		.select()
+		.from(tradeLanes)
+		.where(and(eq(tradeLanes.stateId, stateId), eq(tradeLanes.active, true)));
 }
 
 // ── Closures ────────────────────────────────────────────────────────────────
@@ -195,7 +206,8 @@ export async function closeZone(db: Database, input: CloseZoneInput): Promise<Cl
 				)
 			)
 			.limit(1);
-		if (recent) throw new TradeError(`That zone was closed recently; wait ${spec.cooldownHours} h before closing it again.`);
+		if (recent)
+			throw new TradeError(`That zone was closed recently; wait ${spec.cooldownHours} h before closing it again.`);
 		const cost = closureCost(input.kind, hours);
 		const [treasury] = await tx
 			.select({ balance: stateTreasury.balance })
@@ -228,7 +240,7 @@ export async function closeZone(db: Database, input: CloseZoneInput): Promise<Cl
 		await tx.insert(governmentBudgetTransactions).values({
 			stateId: input.stateId,
 			transactionType: "zone_closure",
-			amount: cost,
+			amount: -cost,
 			balanceAfter: Number(treasury.balance) - cost,
 			description: `${spec.label} (${input.targetStateId ? `against state ${input.targetStateId}` : "all traffic"}) for ${hours} h`,
 			authorizedBy: input.orderedBy
