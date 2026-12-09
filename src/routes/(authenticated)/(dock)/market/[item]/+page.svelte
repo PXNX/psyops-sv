@@ -3,6 +3,7 @@
      order book of asks and your own sell order. -->
 <script lang="ts">
 	import type { SubmitFunction } from "$app/forms";
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
@@ -65,6 +66,29 @@
 
 	let cooldownTimeRemaining = $state(data.cooldownRemaining);
 
+	// The form fields start from the loaded data but must follow it when it
+	// changes: another good (same component, new params) or a reload after an
+	// action (e.g. removing a listing starts the sell cooldown).
+	let shownItem = data.itemName;
+	$effect.pre(() => {
+		const item = data.itemName;
+		const listing = data.myListing;
+		const lowest = data.statistics?.lowestPrice;
+		cooldownTimeRemaining = data.cooldownRemaining;
+		untrack(() => {
+			if (item !== shownItem) {
+				shownItem = item;
+				isEditing = false;
+				createQty = 1;
+				createPrice = lowest ?? 1000;
+			}
+			if (!isEditing) {
+				editQty = listing?.quantity ?? 1;
+				editPrice = listing?.pricePerUnit ?? 1000;
+			}
+		});
+	});
+
 	let ticketEl = $state<HTMLElement>();
 	const rowEls: Record<number, HTMLElement> = $state({});
 
@@ -117,13 +141,13 @@
 		return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
 	});
 
+	const coolingDown = $derived(cooldownTimeRemaining > 0);
 	$effect(() => {
-		if (cooldownTimeRemaining > 0) {
-			const interval = setInterval(() => {
-				cooldownTimeRemaining = Math.max(0, cooldownTimeRemaining - 1000);
-			}, 1000);
-			return () => clearInterval(interval);
-		}
+		if (!coolingDown) return;
+		const interval = setInterval(() => {
+			cooldownTimeRemaining = Math.max(0, cooldownTimeRemaining - 1000);
+		}, 1000);
+		return () => clearInterval(interval);
 	});
 
 	function startEditing() {
@@ -423,7 +447,9 @@
 							class="flex-1 flex"
 						>
 							<input type="hidden" name="listingId" value={data.myListing.id} />
-							<Button type="submit" variant="soft-red" size="sm" grow icon={FluentDelete20Filled} disabled={submitting}>Withdraw</Button>
+							<Button type="submit" variant="soft-red" size="sm" grow icon={FluentDelete20Filled} disabled={submitting}>
+								Withdraw
+							</Button>
 						</form>
 					</div>
 				{:else if data.myListing && isEditing}
