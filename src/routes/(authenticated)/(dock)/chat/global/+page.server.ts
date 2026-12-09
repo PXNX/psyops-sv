@@ -1,4 +1,4 @@
-// src/routes/(authenticated)/chat/en/+page.server.ts
+// src/routes/(authenticated)/(dock)/chat/global/+page.server.ts
 import { db, messageNotifier } from "#lib/server/db.js";
 import { chatMessages, userProfiles, politicalParties, partyMembers } from "#lib/server/schema.js";
 import { eq, and, desc, inArray, notInArray } from "drizzle-orm";

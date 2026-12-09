@@ -143,7 +143,7 @@ Admin broadcast management: `/admin/broadcast`
 | Route             | Purpose                            |
 | ----------------- | ---------------------------------- |
 | `/chat`           | Global chat (default channel)      |
-| `/chat/en`        | English-only chat                  |
+| `/chat/global`    | Global (English) chat              |
 | `/chat/party`     | Party chat                         |
 | `/chat/user/[id]` | Direct messages with specific user |
 | `/chat/stream`    | Chat streaming endpoint            |

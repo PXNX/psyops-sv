@@ -1,4 +1,4 @@
-<!-- src/routes/(authenticated)/chat/en/+page.svelte -->
+<!-- src/routes/(authenticated)/(dock)/chat/global/+page.svelte -->
 <script lang="ts">
 	import FluentEarth20Filled from "~icons/fluent/earth-20-filled";
 	import ChatRoom from "#lib/component/chat/ChatRoom.svelte";

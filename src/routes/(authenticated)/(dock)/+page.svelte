@@ -89,13 +89,23 @@
 
 	const hasUrgentSituation = $derived(situation.some((item) => item.tone === "red"));
 
-	type ReadyAction = { label: string; href: string; detail: string; tone: "red" | "amber" | "blue" | "green" | "neutral" };
+	type ReadyAction = {
+		label: string;
+		href: string;
+		detail: string;
+		tone: "red" | "amber" | "blue" | "green" | "neutral";
+	};
 	const readyActions = $derived.by((): ReadyAction[] => {
 		const items: ReadyAction[] = [];
 		if (data.birthdayInfo.uncollectedYears.length > 0)
 			items.push({ label: "Claim birthday gift", href: "#birthday-claim", detail: "reward waiting", tone: "amber" });
 		if (data.ongoingBattles.length > 0)
-			items.push({ label: "Join local battle", href: `/battle/${data.ongoingBattles[0].id}`, detail: "defend or push now", tone: "red" });
+			items.push({
+				label: "Join local battle",
+				href: `/battle/${data.ongoingBattles[0].id}`,
+				detail: "defend or push now",
+				tone: "red"
+			});
 		if (data.personal.unreadInbox > 0)
 			items.push({ label: "Read inbox", href: "/inbox", detail: `${data.personal.unreadInbox} unread`, tone: "blue" });
 		if (!data.personal.party)
@@ -235,7 +245,9 @@
 							Your account turns {data.birthdayInfo.totalYears} today. Here's a gift to celebrate!
 						</p>
 					{:else}
-						<h3 class="text-lg font-bold text-primary-fg inline-flex items-center gap-2"><FluentEmojiWrappedGift class="size-5" /> A birthday gift is waiting!</h3>
+						<h3 class="text-lg font-bold text-primary-fg inline-flex items-center gap-2">
+							<FluentEmojiWrappedGift class="size-5" /> A birthday gift is waiting!
+						</h3>
 						<p class="text-sm text-fg-soft mt-1">
 							{#if data.birthdayInfo.uncollectedYears.length === 1}
 								Your year {data.birthdayInfo.uncollectedYears[0]} anniversary reward is ready to collect.
@@ -303,9 +315,22 @@
 							<p class="text-sm font-semibold text-fg group-hover:text-primary-fg transition-colors">{action.label}</p>
 							<p class="text-[11px] text-fg-muted mt-0.5">{action.detail}</p>
 						</div>
-						<FluentArrowRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-fg group-hover:translate-x-0.5 transition-all" />
+						<FluentArrowRight20Filled
+							class="size-4 shrink-0 text-fg-muted group-hover:text-primary-fg group-hover:translate-x-0.5 transition-all"
+						/>
 					</div>
-					<div class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 {action.tone === 'red' ? 'bg-red-400' : action.tone === 'amber' ? 'bg-primary' : action.tone === 'blue' ? 'bg-friendly' : action.tone === 'green' ? 'bg-green-400' : 'bg-fg-muted/40'}"></div>
+					<div
+						class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 {action.tone ===
+						'red'
+							? 'bg-red-400'
+							: action.tone === 'amber'
+								? 'bg-primary'
+								: action.tone === 'blue'
+									? 'bg-friendly'
+									: action.tone === 'green'
+										? 'bg-green-400'
+										: 'bg-fg-muted/40'}"
+					></div>
 				</a>
 			{/each}
 		</div>
@@ -536,7 +561,7 @@
 				<FluentMegaphone20Filled class="size-4" />
 				Broadcasts
 			</h2>
-			<Button href="/broadcasts" variant="ghost" size="sm" icon={FluentHistory20Filled}>History</Button>
+			<Button href="/inbox#orders" variant="ghost" size="sm" icon={FluentHistory20Filled}>History</Button>
 		</div>
 
 		{#if data.stateBroadcast}
@@ -688,7 +713,12 @@
 										{war.side === "defender" ? "Defending" : "Attacking"}
 									</Badge>
 									{#if war.ongoingBattles > 0}
-										<Badge tone="amber" size="xs"><span class="inline-flex items-center gap-1"><FluentEmojiCrossedSwords class="size-3.5" /> <span class="font-mono">{war.ongoingBattles}</span> LIVE</span></Badge>
+										<Badge tone="amber" size="xs">
+											<span class="inline-flex items-center gap-1">
+												<FluentEmojiCrossedSwords class="size-3.5" />
+												<span class="font-mono">{war.ongoingBattles}</span> LIVE
+											</span>
+										</Badge>
 									{/if}
 								</div>
 								<span class="text-[10px] text-fg-muted">Declared {formatDate(war.declaredAt)}</span>

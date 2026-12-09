@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/inbox/+page.svelte -->
-<!-- Broadcasts as telegrams: the ones on the wire now, and a blank to send a new one. -->
+<!-- Personal messages, the orders log from the player's chain of command, and
+     for leaders a telegraph office: broadcasts on the wire and a blank to send one. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
@@ -21,6 +22,7 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
+	import Badge from "#lib/component/ui/Badge.svelte";
 
 	const { data, form } = $props();
 
@@ -89,6 +91,18 @@
 	}
 
 	const kindIcon = { state: FluentBuildingGovernment20Filled, party: FluentPeople20Filled, bloc: FluentFlag20Filled };
+
+	const orderMeta = {
+		system: { label: "System", icon: FluentMegaphone20Filled, accent: "border-red-500", text: "text-red-300" },
+		state: {
+			label: "State",
+			icon: FluentBuildingGovernment20Filled,
+			accent: "border-politics",
+			text: "text-politics-fg"
+		},
+		party: { label: "Party", icon: FluentPeople20Filled, accent: "border-positive", text: "text-positive-fg" },
+		bloc: { label: "Bloc", icon: FluentFlag20Filled, accent: "border-friendly", text: "text-friendly-fg" }
+	} as const;
 </script>
 
 <PageContainer maxWidth="3xl">
@@ -147,6 +161,49 @@
 				{/each}
 			</ul>
 		{/if}
+	</section>
+
+	<section id="orders" class="mt-6 space-y-2 scroll-mt-4" aria-labelledby="inbox-orders">
+		<h2 id="inbox-orders" class="section-title flex items-center gap-2">
+			<FluentMegaphone20Filled class="size-4" /> Orders
+		</h2>
+		{#await data.orders}
+			<div class="space-y-2" aria-label="Loading orders">
+				{#each [0, 1] as i (i)}<div class="h-20 rounded-sm bg-surface-2 animate-pulse"></div>{/each}
+			</div>
+		{:then orders}
+			{#if orders.length === 0}
+				<p class="panel-muted rounded-sm p-6 text-center text-sm text-fg-muted">
+					No orders yet. Broadcasts from your state, party and bloc arrive here.
+				</p>
+			{:else}
+				<ul class="space-y-2">
+					{#each orders as order (order.id)}
+						{@const meta = orderMeta[order.broadcastType]}
+						<li class={["rounded-sm border-l-4 bg-surface-2 px-4 py-3", meta.accent, !order.isActive && "opacity-70"]}>
+							<div class="flex items-center gap-2">
+								<meta.icon class="size-4 shrink-0 {meta.text}" />
+								<span class="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.2em] {meta.text}">
+									{meta.label}{order.scopeName ? ` · ${order.scopeName}` : ""}
+								</span>
+								<span class="ml-auto shrink-0">
+									{#if order.isActive}<Badge tone="amber">Active</Badge>{:else}<Badge tone="neutral">
+											Revoked
+										</Badge>{/if}
+								</span>
+							</div>
+							<h3 class="mt-1.5 font-bold text-fg break-words">{order.title}</h3>
+							<p class="mt-1 text-sm text-fg-soft whitespace-pre-wrap break-words">{order.content}</p>
+							<p class="mt-2 font-mono text-xs text-fg-muted">
+								{order.issuerName ?? "Unknown"} · {formatDateTime(order.createdAt)}
+							</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{:catch}
+			<p class="text-sm text-fg-muted">Orders could not be loaded.</p>
+		{/await}
 	</section>
 
 	{#if data.canBroadcastState || data.canBroadcastParty || data.canBroadcastBloc}

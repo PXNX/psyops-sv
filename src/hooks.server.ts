@@ -162,7 +162,9 @@ const cronGuardHandle: Handle = async ({ event, resolve }) => {
 const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][] = [
 	[/^\/navy\/?$/, (_m, search) => `/training?view=navy${search ? `&${search.slice(1)}` : ""}`],
 	[/^\/(state|bloc|party)\/(\d+)\/history\/?$/, (m) => `/${m[1]}/${m[2]}#history`],
-	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`]
+	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`],
+	[/^\/broadcasts\/?$/, () => "/inbox#orders"],
+	[/^\/chat\/en\/?$/, () => "/chat/global"]
 ];
 
 const legacyRedirectHandle: Handle = async ({ event, resolve }) => {

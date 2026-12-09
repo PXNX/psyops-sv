@@ -99,7 +99,7 @@
 				{/if}
 			{/snippet}
 			{@render row({
-				href: "/chat/en",
+				href: "/chat/global",
 				name: "Global channel",
 				unread: isUnread("global", data.globalChat.lastMessage),
 				time: data.globalChat.lastMessage ? listTime(data.globalChat.lastMessage.sentAt) : null,

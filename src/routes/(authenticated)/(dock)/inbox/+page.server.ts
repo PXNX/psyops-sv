@@ -1,14 +1,66 @@
 import { db } from "#lib/server/db.js";
-import { broadcasts, partyMembers, presidents, blocLeaders, inboxMessages } from "#lib/server/schema.js";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import {
+	broadcasts,
+	partyMembers,
+	presidents,
+	blocLeaders,
+	inboxMessages,
+	residences,
+	regions,
+	states
+} from "#lib/server/schema.js";
+import { eq, and, or, desc, inArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
+
+/** Orders from the player's chain of command: system, home state, party and bloc broadcasts. */
+async function ordersFor(userId: string) {
+	const [[home], membership] = await Promise.all([
+		db
+			.select({ stateId: regions.stateId, blocId: states.blocId })
+			.from(residences)
+			.innerJoin(regions, eq(regions.id, residences.regionId))
+			.leftJoin(states, eq(states.id, regions.stateId))
+			.where(eq(residences.userId, userId))
+			.limit(1),
+		db.query.partyMembers.findFirst({ where: eq(partyMembers.userId, userId), columns: { partyId: true } })
+	]);
+
+	const conditions = [eq(broadcasts.broadcastType, "system")];
+	if (home?.stateId) conditions.push(and(eq(broadcasts.broadcastType, "state"), eq(broadcasts.stateId, home.stateId))!);
+	if (membership)
+		conditions.push(and(eq(broadcasts.broadcastType, "party"), eq(broadcasts.partyId, membership.partyId))!);
+	if (home?.blocId) conditions.push(and(eq(broadcasts.broadcastType, "bloc"), eq(broadcasts.blocId, home.blocId))!);
+
+	const rows = await db.query.broadcasts.findMany({
+		where: or(...conditions),
+		orderBy: [desc(broadcasts.createdAt)],
+		limit: 30,
+		with: {
+			issuer: { columns: { id: true }, with: { profile: { columns: { name: true } } } },
+			state: { columns: { name: true } },
+			party: { columns: { name: true } },
+			bloc: { columns: { name: true } }
+		}
+	});
+	return rows.map((b) => ({
+		id: b.id,
+		broadcastType: b.broadcastType,
+		title: b.title,
+		content: b.content,
+		isActive: b.isActive,
+		createdAt: b.createdAt,
+		issuerName: b.issuer?.profile?.name ?? null,
+		scopeName: b.state?.name ?? b.party?.name ?? b.bloc?.name ?? null
+	}));
+}
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account;
 	if (!account) {
 		return {
 			messages: [],
+			orders: Promise.resolve([] as Awaited<ReturnType<typeof ordersFor>>),
 			canBroadcastState: false,
 			canBroadcastParty: false,
 			canBroadcastBloc: false
@@ -84,6 +136,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		messages,
+		// Streamed: the orders log sits below the fold.
+		orders: ordersFor(account.id),
 		canBroadcastState: !!presidency,
 		canBroadcastParty: !!partyLeadership,
 		canBroadcastBloc: !!blocLeadership,
