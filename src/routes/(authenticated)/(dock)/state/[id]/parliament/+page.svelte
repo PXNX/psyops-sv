@@ -24,6 +24,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import ParliamentArt from "./ParliamentArt.svelte";
+	import Hemicycle from "./Hemicycle.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
 	import { formatDateTime, regionCoatUrl } from "#lib/utils/formatting.js";
 
@@ -95,33 +96,13 @@
 		Object.entries(data.partyDistribution as Record<string, number>).sort((a, b) => b[1] - a[1])
 	);
 
-	/** Seat positions on a half-circle, left to right, so parties form wedges. */
-	const seats = $derived.by(() => {
-		const n = data.totalSeats;
-		if (!n) return [];
-		const rows = Math.max(1, Math.min(8, Math.round(Math.sqrt(n / 4))));
-		const inner = 38;
-		const outer = 94;
-		const step = rows > 1 ? (outer - inner) / (rows - 1) : 0;
-		const radii = Array.from({ length: rows }, (_, i) => (rows > 1 ? inner + i * step : (inner + outer) / 2));
-		const radiusSum = radii.reduce((s, r) => s + r, 0);
-		const perRow = radii.map((r) => Math.max(1, Math.floor((n * r) / radiusSum)));
-		perRow[rows - 1] += n - perRow.reduce((s, c) => s + c, 0);
-
-		const positions: { x: number; y: number; angle: number; r: number }[] = [];
-		radii.forEach((r, i) => {
-			const k = perRow[i];
-			for (let j = 0; j < k; j++) {
-				const angle = k === 1 ? Math.PI / 2 : Math.PI - (j * Math.PI) / (k - 1);
-				positions.push({ x: 100 + r * Math.cos(angle), y: 100 - r * Math.sin(angle), angle, r });
-			}
-		});
-		positions.sort((a, b) => b.angle - a.angle || a.r - b.r);
-
-		const keys = partyOrder.flatMap(([key, count]) => Array(count).fill(key) as string[]);
-		const dot = Math.min(rows > 1 ? step * 0.42 : 6, 6, (Math.PI * outer) / (perRow[rows - 1] * 2.3));
-		return positions.map((p, i) => ({ ...p, key: keys[i] ?? "independent", dot }));
-	});
+	const majority = $derived(Math.floor(data.totalSeats / 2) + 1);
+	const groups = $derived(
+		partyOrder.map(([key, seats]) => {
+			const party = partyOf(key);
+			return { key, seats, color: colorOf(key), label: party?.name ?? "Independent" };
+		})
+	);
 
 	const roleRank = (role: string | null) => (role === "leader" ? 0 : role === "deputy" ? 1 : 2);
 	const members = $derived(
@@ -200,309 +181,306 @@
 
 	{#if data.totalSeats > 0}
 		<div class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-		<!-- The chamber -->
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
-			<div class="flex items-center justify-between gap-3">
-				<h2 class="section-title">The Chamber</h2>
-				{#if data.isParliamentMember}
-					<Badge tone="blue" size="xs" icon={FluentCheckmark20Filled}>You hold a seat</Badge>
-				{:else if data.canAutoAccept}
-					<Badge tone="amber" size="xs">Government</Badge>
-				{/if}
-			</div>
+			<!-- The chamber -->
+			<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
+				<div class="flex items-center justify-between gap-3">
+					<h2 class="section-title">The Chamber</h2>
+					{#if data.isParliamentMember}
+						<Badge tone="blue" size="xs" icon={FluentCheckmark20Filled}>You hold a seat</Badge>
+					{:else if data.canAutoAccept}
+						<Badge tone="amber" size="xs">Government</Badge>
+					{/if}
+				</div>
 
-			<svg viewBox="0 0 200 104" class="w-full max-w-xl mx-auto block" role="img" aria-label="Seat distribution">
-				{#each seats as seat, i (i)}
-					<circle
-						cx={seat.x}
-						cy={seat.y}
-						r={seat.dot}
-						fill={colorOf(seat.key)}
-						class="animate-pop-in transition-opacity duration-200"
-						style="--rise-delay: {Math.min(
-							i * 8,
-							400
-						)}ms; transform-origin: {seat.x}px {seat.y}px; opacity: {selectedParty && selectedParty !== seat.key
-							? 0.18
-							: 1}"
-					/>
-				{/each}
-				<text x="100" y="98" text-anchor="middle" class="fill-fg font-mono font-bold" font-size="16">
-					{selectedParty ? (data.partyDistribution[selectedParty] ?? 0) : data.totalSeats}
-				</text>
-			</svg>
+				<Hemicycle {groups} selected={selectedParty} />
 
-			<!-- Legend / filter -->
-			<div class="flex flex-wrap justify-center gap-2">
-				{#each partyOrder as [key, count] (key)}
-					{@const party = partyOf(key)}
-					{@const active = selectedParty === key}
-					<button
-						type="button"
-						onclick={() => (selectedParty = active ? null : key)}
-						aria-pressed={active}
-						class="press-spring tap-target relative inline-flex items-center gap-2 overflow-hidden rounded-sm border px-2.5 py-1.5 text-xs transition-colors {active
-							? 'border-primary/60 bg-primary/12 text-fg'
-							: 'border-line/20 bg-surface-4/60 text-fg-soft hover:border-primary/40'}"
-					>
-						<span class="absolute inset-y-0 left-0 z-0 opacity-15" style="width: {Math.round((count / data.totalSeats) * 100)}%; background-color: {colorOf(key)}" aria-hidden="true"></span>
-						<span class="relative z-10 size-2.5 rounded-full shrink-0" style="background-color: {colorOf(key)}"></span>
-						<span class="relative z-10 font-semibold truncate max-w-32">{party?.abbreviation || party?.name || "Independent"}</span>
-						<span class="relative z-10 font-mono text-fg-muted">{count}</span>
-					</button>
-				{/each}
-			</div>
-
-			<!-- Selected party card -->
-			{#if selectedParty && selectedParty !== "independent"}
-				{@const party = partyOf(selectedParty)}
-				{#if party}
-					<a
-						href="/party/{selectedParty}"
-						class="group panel-interactive rounded-sm p-3 flex items-center gap-3 animate-rise-in"
-					>
-						<Logo
-							src={party.logo}
-							alt=""
-							class="size-10 rounded-sm shrink-0"
-							placeholderGradient="from-surface-13 to-surface-6"
-						/>
-						<div class="flex-1 min-w-0">
-							<p class="font-bold text-fg truncate group-hover:text-primary-hover transition-colors">
-								{party.name}
-							</p>
-							<p class="text-xs text-fg-muted truncate">
-								{#if party.ideology}{party.ideology} ·
-								{/if}{Math.round(((data.partyDistribution[selectedParty] ?? 0) / data.totalSeats) * 100)}% of seats
-							</p>
-						</div>
-						<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-hover" />
-					</a>
-				{/if}
-			{/if}
-
-			<!-- Members -->
-			<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-4 border-t border-line/10">
-				{#each members as member (member.userId)}
-					{@const key = partyKeyOf(member)}
-					{@const party = partyOf(key)}
-					<li class="flex items-center gap-2 min-w-0">
-						<span
-							class="w-1 self-stretch rounded-full shrink-0"
-							style="background-color: {colorOf(key)}"
-							aria-hidden="true"
-						></span>
-						<UserLink
-							id={member.userId}
-							name={member.name}
-							avatar={member.logo}
-							party={party ? { abbreviation: party.abbreviation, color: party.color } : null}
-							subtitle={member.partyRole === "leader"
-								? "Party leader"
-								: member.partyRole === "deputy"
-									? "Deputy leader"
-									: null}
-						/>
-					</li>
-				{/each}
-			</ul>
-		</section>
-
-		<!-- Order paper: bills before the house -->
-		<section bind:this={orderPaperEl} class="space-y-3 rounded-sm">
-			<h2 class="section-title">
-				<FluentDocument20Filled class="size-5 text-politics" />
-				Order Paper
-			</h2>
-
-			{#if data.proposals.length === 0}
-				<EmptyState icon={FluentDocument20Filled} title="No bills before the house">
-					{#snippet actions()}
-						{#if canDraft}
-							<Button
-								href="/state/{data.state.id}/proposal/create"
-								variant="secondary"
-								size="sm"
-								icon={FluentAdd20Filled}
+				<!-- Seats per group; a row filters the chart and the member list. -->
+				<ul class="divide-y divide-line/10 border-y border-line/10">
+					{#each partyOrder as [key, count] (key)}
+						{@const party = partyOf(key)}
+						{@const active = selectedParty === key}
+						<li>
+							<button
+								type="button"
+								onclick={() => (selectedParty = active ? null : key)}
+								aria-pressed={active}
+								class="flex w-full items-center gap-3 px-2 py-2 text-left transition-colors {active
+									? 'bg-primary/10'
+									: 'hover:bg-surface-4/60'}"
 							>
-								Draft Bill
-							</Button>
-						{/if}
-					{/snippet}
-				</EmptyState>
-			{:else}
-				{#each data.proposals as proposal (proposal.id)}
-					{@const kind = billKinds[proposal.proposalType] ?? {
-						label: proposal.proposalType.replace(/_/g, " "),
-						tone: "neutral"
-					}}
-					{@const required = proposal.requiredMajority ?? 50}
-					<article bind:this={billEls[proposal.id]} class="panel rounded-sm overflow-hidden">
-						<!-- Bill heading -->
-						<div class="px-4 sm:px-5 pt-4 pb-3 border-b border-double border-line/25">
-							<div class="flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.2em] text-fg-muted">
-								<span class="font-serif">Bill No. {proposal.id}</span>
-								<span
-									class="font-mono normal-case tracking-normal flex items-center gap-1"
-									title="Voting ends {formatDateTime(proposal.votingEndsAt)}"
+								<span class="size-3 shrink-0 rounded-sm" style="background-color: {colorOf(key)}"></span>
+								<span class="min-w-0 flex-1 truncate text-sm text-fg">
+									{party?.name ?? "Independent"}
+									{#if party?.abbreviation}<span class="text-xs text-fg-muted">{party.abbreviation}</span>{/if}
+								</span>
+								{#if count >= majority}<Badge tone="green" size="xs">Majority</Badge>{/if}
+								<span class="w-8 text-right font-mono text-sm font-semibold tabular-nums text-fg">{count}</span>
+								<span class="w-10 text-right font-mono text-xs tabular-nums text-fg-muted">
+									{Math.round((count / data.totalSeats) * 100)}%
+								</span>
+							</button>
+						</li>
+					{/each}
+				</ul>
+
+				<!-- Selected party card -->
+				{#if selectedParty && selectedParty !== "independent"}
+					{@const party = partyOf(selectedParty)}
+					{#if party}
+						<a
+							href="/party/{selectedParty}"
+							class="group panel-interactive rounded-sm p-3 flex items-center gap-3 animate-rise-in"
+						>
+							<Logo
+								src={party.logo}
+								alt=""
+								class="size-10 rounded-sm shrink-0"
+								placeholderGradient="from-surface-13 to-surface-6"
+							/>
+							<div class="flex-1 min-w-0">
+								<p class="font-bold text-fg truncate group-hover:text-primary-hover transition-colors">
+									{party.name}
+								</p>
+								<p class="text-xs text-fg-muted truncate">
+									{#if party.ideology}{party.ideology} ·
+									{/if}{Math.round(((data.partyDistribution[selectedParty] ?? 0) / data.totalSeats) * 100)}% of seats
+								</p>
+							</div>
+							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-hover" />
+						</a>
+					{/if}
+				{/if}
+
+				<!-- Members -->
+				<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-4 border-t border-line/10">
+					{#each members as member (member.userId)}
+						{@const key = partyKeyOf(member)}
+						{@const party = partyOf(key)}
+						<li class="flex items-center gap-2 min-w-0">
+							<span
+								class="w-1 self-stretch rounded-full shrink-0"
+								style="background-color: {colorOf(key)}"
+								aria-hidden="true"
+							></span>
+							<UserLink
+								id={member.userId}
+								name={member.name}
+								avatar={member.logo}
+								party={party ? { abbreviation: party.abbreviation, color: party.color } : null}
+								subtitle={member.partyRole === "leader"
+									? "Party leader"
+									: member.partyRole === "deputy"
+										? "Deputy leader"
+										: null}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+
+			<!-- Order paper: bills before the house -->
+			<section bind:this={orderPaperEl} class="space-y-3 rounded-sm">
+				<h2 class="section-title">
+					<FluentDocument20Filled class="size-5 text-politics" />
+					Order Paper
+				</h2>
+
+				{#if data.proposals.length === 0}
+					<EmptyState icon={FluentDocument20Filled} title="No bills before the house">
+						{#snippet actions()}
+							{#if canDraft}
+								<Button
+									href="/state/{data.state.id}/proposal/create"
+									variant="secondary"
+									size="sm"
+									icon={FluentAdd20Filled}
 								>
-									<FluentClock20Filled class="size-3" />
-									{getTimeRemaining(proposal.votingEndsAt)}
-								</span>
-							</div>
-							<h3 class="mt-1.5 font-serif text-xl font-black text-fg leading-snug break-words">
-								{proposal.changeTitle}
-							</h3>
-							<div class="mt-2 flex items-center gap-2 flex-wrap text-xs text-fg-muted">
-								<Badge tone={kind.tone} size="xs">{kind.label}</Badge>
-								<span>Sponsored by</span>
-								<UserLink
-									id={proposal.proposedBy.id}
-									name={proposal.proposedBy.name}
-									avatar={proposal.proposedBy.logo}
-									party={proposal.proposedBy.party}
-									size="xs"
-								/>
-							</div>
-						</div>
-
-						<!-- Clause -->
-						<div class="px-4 sm:px-5 py-3 space-y-2">
-							<p class="text-sm text-fg-soft">
-								<span class="font-serif font-bold text-fg-muted mr-1">§ 1</span
-								>{proposal.changeDescription}{#if proposal.region}<span>
-										in
-										<a
-											href="/region/{proposal.region.id}"
-											class="inline-flex items-center gap-1 align-middle text-friendly-fg hover:text-friendly-hi"
-										>
-											<Logo
-												src={regionCoatUrl(proposal.region.id)}
-												alt=""
-												class="size-4 rounded-sm"
-												placeholderIcon={FluentShield20Filled}
-											/>{proposal.region.name}</a
-										></span
-									>{/if}.
-							</p>
-						</div>
-
-						<!-- Tally -->
-						<div class="px-4 sm:px-5 pb-4 space-y-1.5">
-							<div class="flex items-center justify-between text-xs font-mono gap-2">
-								<span class="text-positive-fg">
-									Ayes <strong>{proposal.voteCounts.for}</strong>
-								</span>
-								<span class="text-fg-muted">{proposal.totalVotes}/{data.totalSeats} voted</span>
-								<span class="text-red-300">
-									Noes <strong>{proposal.voteCounts.against}</strong>
-								</span>
-							</div>
-							<div class="relative h-2.5 rounded-full bg-surface-0 flex overflow-hidden">
+									Draft Bill
+								</Button>
+							{/if}
+						{/snippet}
+					</EmptyState>
+				{:else}
+					{#each data.proposals as proposal (proposal.id)}
+						{@const kind = billKinds[proposal.proposalType] ?? {
+							label: proposal.proposalType.replace(/_/g, " "),
+							tone: "neutral"
+						}}
+						{@const required = proposal.requiredMajority ?? 50}
+						<article bind:this={billEls[proposal.id]} class="panel rounded-sm overflow-hidden">
+							<!-- Bill heading -->
+							<div class="px-4 sm:px-5 pt-4 pb-3 border-b border-double border-line/25">
 								<div
-									class="bg-positive h-full transition-all duration-500"
-									style="width: {proposal.percentageFor}%"
-								></div>
-								<div
-									class="bg-red-500 h-full ml-auto transition-all duration-500"
-									style="width: {proposal.percentageAgainst}%"
-								></div>
-								<div
-									class="absolute inset-y-0 w-0.5 bg-fg/80"
-									style="left: {required}%"
-									title="{required}% needed"
-								></div>
+									class="flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
+								>
+									<span class="font-serif">Bill No. {proposal.id}</span>
+									<span
+										class="font-mono normal-case tracking-normal flex items-center gap-1"
+										title="Voting ends {formatDateTime(proposal.votingEndsAt)}"
+									>
+										<FluentClock20Filled class="size-3" />
+										{getTimeRemaining(proposal.votingEndsAt)}
+									</span>
+								</div>
+								<h3 class="mt-1.5 font-serif text-xl font-black text-fg leading-snug break-words">
+									{proposal.changeTitle}
+								</h3>
+								<div class="mt-2 flex items-center gap-2 flex-wrap text-xs text-fg-muted">
+									<Badge tone={kind.tone} size="xs">{kind.label}</Badge>
+									<span>Sponsored by</span>
+									<UserLink
+										id={proposal.proposedBy.id}
+										name={proposal.proposedBy.name}
+										avatar={proposal.proposedBy.logo}
+										party={proposal.proposedBy.party}
+										size="xs"
+									/>
+								</div>
 							</div>
-							<p class="text-[10px] text-fg-muted text-center">{required}% of votes cast to pass</p>
-						</div>
 
-						<!-- Division -->
-						{#if data.isParliamentMember || data.canAutoAccept}
-							<div class="px-4 sm:px-5 py-3 border-t border-line/10 bg-surface-4/50 space-y-2">
-								{#if data.isParliamentMember}
-									<form method="POST" action="?/vote" use:enhance={onBill(proposal.id)} class="flex items-center gap-2">
-										<input type="hidden" name="proposalId" value={proposal.id} />
-										<Button
-											type="submit"
-											name="voteType"
-											value="for"
-											variant={proposal.userVote === "for" ? "success" : "soft-emerald"}
-											size="sm"
-											grow
-											icon={FluentCheckmark20Filled}
-										>
-											Aye
-										</Button>
-										<Button
-											type="submit"
-											name="voteType"
-											value="against"
-											variant={proposal.userVote === "against" ? "danger" : "soft-red"}
-											size="sm"
-											grow
-											icon={FluentDismiss20Filled}
-										>
-											No
-										</Button>
-										{#if proposal.userVote}
-											{#key proposal.userVote}
-												<span
-													class="animate-stamp shrink-0 border-2 rounded-sm px-1.5 py-0.5 font-serif text-[10px] font-black uppercase tracking-widest {proposal.userVote ===
-													'for'
-														? 'border-positive/70 text-positive-fg'
-														: 'border-red-500/70 text-red-300'}"
-													style="--stamp-tilt: -8deg; --rise-delay: 0ms"
-												>
-													{proposal.userVote === "for" ? "Aye" : "No"}
-												</span>
-											{/key}
-										{/if}
-									</form>
-								{/if}
+							<!-- Clause -->
+							<div class="px-4 sm:px-5 py-3 space-y-2">
+								<p class="text-sm text-fg-soft">
+									<span class="font-serif font-bold text-fg-muted mr-1">
+										§ 1
+									</span>{proposal.changeDescription}{#if proposal.region}<span>
+											in
+											<a
+												href="/region/{proposal.region.id}"
+												class="inline-flex items-center gap-1 align-middle text-friendly-fg hover:text-friendly-hi"
+											>
+												<Logo
+													src={regionCoatUrl(proposal.region.id)}
+													alt=""
+													class="size-4 rounded-sm"
+													placeholderIcon={FluentShield20Filled}
+												/>{proposal.region.name}
+											</a>
+										</span>{/if}.
+								</p>
+							</div>
 
-								{#if data.canAutoAccept}
-									<div class="flex items-center gap-2">
+							<!-- Tally -->
+							<div class="px-4 sm:px-5 pb-4 space-y-1.5">
+								<div class="flex items-center justify-between text-xs font-mono gap-2">
+									<span class="text-positive-fg">
+										Ayes <strong>{proposal.voteCounts.for}</strong>
+									</span>
+									<span class="text-fg-muted">{proposal.totalVotes}/{data.totalSeats} voted</span>
+									<span class="text-red-300">
+										Noes <strong>{proposal.voteCounts.against}</strong>
+									</span>
+								</div>
+								<div class="relative h-2.5 rounded-full bg-surface-0 flex overflow-hidden">
+									<div
+										class="bg-positive h-full transition-all duration-500"
+										style="width: {proposal.percentageFor}%"
+									></div>
+									<div
+										class="bg-red-500 h-full ml-auto transition-all duration-500"
+										style="width: {proposal.percentageAgainst}%"
+									></div>
+									<div
+										class="absolute inset-y-0 w-0.5 bg-fg/80"
+										style="left: {required}%"
+										title="{required}% needed"
+									></div>
+								</div>
+								<p class="text-[10px] text-fg-muted text-center">{required}% of votes cast to pass</p>
+							</div>
+
+							<!-- Division -->
+							{#if data.isParliamentMember || data.canAutoAccept}
+								<div class="px-4 sm:px-5 py-3 border-t border-line/10 bg-surface-4/50 space-y-2">
+									{#if data.isParliamentMember}
 										<form
 											method="POST"
-											action="?/acceptProposal"
-											class="flex-1"
-											use:confirmSubmit={{
-												title: "Enact this bill now?",
-												body: "It passes immediately, without waiting for the vote.",
-												confirmLabel: "Enact"
-											}}
-											use:enhance={onEnact}
+											action="?/vote"
+											use:enhance={onBill(proposal.id)}
+											class="flex items-center gap-2"
 										>
 											<input type="hidden" name="proposalId" value={proposal.id} />
-											<Button type="submit" variant="soft-amber" size="sm" block icon={FluentCheckmarkCircle20Filled}>
-												Enact now
+											<Button
+												type="submit"
+												name="voteType"
+												value="for"
+												variant={proposal.userVote === "for" ? "success" : "soft-emerald"}
+												size="sm"
+												grow
+												icon={FluentCheckmark20Filled}
+											>
+												Aye
 											</Button>
-										</form>
-										<form
-											method="POST"
-											action="?/rejectProposal"
-											class="flex-1"
-											use:confirmSubmit={{
-												title: "Strike down this bill?",
-												body: "Voting ends and the bill is rejected.",
-												confirmLabel: "Reject",
-												danger: true
-											}}
-											use:enhance={withToast}
-										>
-											<input type="hidden" name="proposalId" value={proposal.id} />
-											<Button type="submit" variant="soft-red" size="sm" block icon={FluentDismiss20Filled}>
-												Strike down
+											<Button
+												type="submit"
+												name="voteType"
+												value="against"
+												variant={proposal.userVote === "against" ? "danger" : "soft-red"}
+												size="sm"
+												grow
+												icon={FluentDismiss20Filled}
+											>
+												No
 											</Button>
+											{#if proposal.userVote}
+												{#key proposal.userVote}
+													<span
+														class="animate-stamp shrink-0 border-2 rounded-sm px-1.5 py-0.5 font-serif text-[10px] font-black uppercase tracking-widest {proposal.userVote ===
+														'for'
+															? 'border-positive/70 text-positive-fg'
+															: 'border-red-500/70 text-red-300'}"
+														style="--stamp-tilt: -8deg; --rise-delay: 0ms"
+													>
+														{proposal.userVote === "for" ? "Aye" : "No"}
+													</span>
+												{/key}
+											{/if}
 										</form>
-									</div>
-								{/if}
-							</div>
-						{/if}
-					</article>
-				{/each}
-			{/if}
-		</section>
+									{/if}
+
+									{#if data.canAutoAccept}
+										<div class="flex items-center gap-2">
+											<form
+												method="POST"
+												action="?/acceptProposal"
+												class="flex-1"
+												use:confirmSubmit={{
+													title: "Enact this bill now?",
+													body: "It passes immediately, without waiting for the vote.",
+													confirmLabel: "Enact"
+												}}
+												use:enhance={onEnact}
+											>
+												<input type="hidden" name="proposalId" value={proposal.id} />
+												<Button type="submit" variant="soft-amber" size="sm" block icon={FluentCheckmarkCircle20Filled}>
+													Enact now
+												</Button>
+											</form>
+											<form
+												method="POST"
+												action="?/rejectProposal"
+												class="flex-1"
+												use:confirmSubmit={{
+													title: "Strike down this bill?",
+													body: "Voting ends and the bill is rejected.",
+													confirmLabel: "Reject",
+													danger: true
+												}}
+												use:enhance={withToast}
+											>
+												<input type="hidden" name="proposalId" value={proposal.id} />
+												<Button type="submit" variant="soft-red" size="sm" block icon={FluentDismiss20Filled}>
+													Strike down
+												</Button>
+											</form>
+										</div>
+									{/if}
+								</div>
+							{/if}
+						</article>
+					{/each}
+				{/if}
+			</section>
 		</div>
 	{:else}
 		<EmptyState
