@@ -2,6 +2,8 @@
 <!-- Broadcasts as telegrams: the ones on the wire now, and a blank to send a new one. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
+	import { invalidateAll } from "$app/navigation";
+	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import { tick } from "svelte";
 	import FluentSend20Filled from "~icons/fluent/send-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
@@ -67,20 +69,90 @@
 		].filter((t) => !!t)
 	);
 
+	const unreadCount = $derived(data.messages.filter((m) => !m.isRead).length);
+
+	const typeLabel: Record<string, string> = {
+		state_broadcast: "State broadcast",
+		party_broadcast: "Party broadcast",
+		system: "System",
+		medal_award: "Medal",
+		moderation: "Moderation"
+	};
+
+	// Opening an unread message marks it read and refreshes the unread badge.
+	async function onOpen(event: Event, id: number, isRead: boolean) {
+		if (isRead || !(event.currentTarget as HTMLDetailsElement).open) return;
+		const body = new FormData();
+		body.append("id", String(id));
+		await fetch("?/markRead", { method: "POST", body, headers: { "x-sveltekit-action": "true" } });
+		await invalidateAll();
+	}
+
 	const kindIcon = { state: FluentBuildingGovernment20Filled, party: FluentPeople20Filled, bloc: FluentFlag20Filled };
 </script>
 
-{#if !data.canBroadcastState && !data.canBroadcastParty && !data.canBroadcastBloc}
-	<PageContainer maxWidth="3xl">
-		<div class="panel-muted rounded-sm p-12 text-center">
-			<FluentMail20Filled class="size-10 text-fg-muted mx-auto mb-3 animate-idle-float" />
-			<h2 class="text-xl font-bold text-fg mb-1">No telegraph access</h2>
-			<p class="text-sm text-fg-muted">For presidents, party leaders and bloc leaders.</p>
+<PageContainer maxWidth="3xl">
+	<PageHeader title="Inbox" icon={FluentMail20Filled} />
+
+	<section class="space-y-2 animate-rise-in" aria-labelledby="inbox-messages">
+		<div class="flex items-center gap-3">
+			<h2 id="inbox-messages" class="section-title">Messages</h2>
+			{#if unreadCount > 0}
+				<span class="text-xs text-fg-muted">{unreadCount} unread</span>
+				<form method="POST" action="?/markRead" use:enhance class="ml-auto">
+					<Button type="submit" variant="subtle" size="xs" icon={FluentCheckmark20Filled}>Mark all read</Button>
+				</form>
+			{/if}
 		</div>
-	</PageContainer>
-{:else}
-	<PageContainer maxWidth="3xl">
-		<PageHeader title="Telegraph Office" icon={FluentMegaphone20Filled} />
+
+		{#if data.messages.length === 0}
+			<div class="panel-muted rounded-sm p-10 text-center">
+				<FluentMail20Filled class="size-9 text-fg-muted mx-auto mb-2 animate-idle-float" />
+				<p class="text-sm text-fg-muted">No messages yet. Medals, dividends and official notices arrive here.</p>
+			</div>
+		{:else}
+			<ul class="panel rounded-sm divide-y divide-line/10 overflow-hidden">
+				{#each data.messages as message (message.id)}
+					<li>
+						<details class="group" ontoggle={(e) => onOpen(e, message.id, message.isRead)}>
+							<summary
+								class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-7 transition-colors"
+							>
+								<span
+									class={[
+										"size-2 shrink-0 rounded-full",
+										message.isRead ? "bg-transparent" : "bg-primary shadow-[0_0_6px_var(--color-primary)]"
+									]}
+									aria-hidden="true"
+								></span>
+								<span class="min-w-0 flex-1">
+									<span class={["block truncate text-sm", message.isRead ? "text-fg-soft" : "font-semibold text-fg"]}>
+										{message.subject}
+									</span>
+									<span class="block truncate text-xs text-fg-muted">
+										{typeLabel[message.messageType] ?? "Notice"}{#if message.sender?.profile?.name}
+											· {message.sender.profile.name}{/if}
+									</span>
+								</span>
+								<time class="shrink-0 text-[11px] text-fg-muted data" datetime={new Date(message.sentAt).toISOString()}>
+									{formatDateTime(message.sentAt)}
+								</time>
+								{#if !message.isRead}<span class="sr-only">Unread</span>{/if}
+							</summary>
+							<div class="px-4 pb-4 pl-9 text-sm leading-relaxed text-fg-soft whitespace-pre-wrap break-words">
+								{message.content}
+							</div>
+						</details>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	{#if data.canBroadcastState || data.canBroadcastParty || data.canBroadcastBloc}
+		<h2 class="section-title mt-6 flex items-center gap-2">
+			<FluentMegaphone20Filled class="size-4" /> Telegraph office
+		</h2>
 
 		<!-- On the wire -->
 		{#each wire as t (t.kind)}
@@ -237,8 +309,8 @@
 				</Button>
 			</form>
 		</section>
-	</PageContainer>
-{/if}
+	{/if}
+</PageContainer>
 
 <style>
 	/* Telegram form paper: pale yellow with faint ruled lines. */

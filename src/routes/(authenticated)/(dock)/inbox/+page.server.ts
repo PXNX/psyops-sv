@@ -1,6 +1,6 @@
 import { db } from "#lib/server/db.js";
-import { broadcasts, partyMembers, presidents, blocLeaders } from "#lib/server/schema.js";
-import { eq, and, desc } from "drizzle-orm";
+import { broadcasts, partyMembers, presidents, blocLeaders, inboxMessages } from "#lib/server/schema.js";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -8,11 +8,20 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account;
 	if (!account) {
 		return {
+			messages: [],
 			canBroadcastState: false,
 			canBroadcastParty: false,
 			canBroadcastBloc: false
 		};
 	}
+
+	const messagesPromise = db.query.inboxMessages.findMany({
+		where: eq(inboxMessages.recipientId, account.id),
+		orderBy: [desc(inboxMessages.sentAt)],
+		limit: 50,
+		columns: { id: true, messageType: true, subject: true, content: true, isRead: true, sentAt: true, senderId: true },
+		with: { sender: { columns: { id: true }, with: { profile: { columns: { name: true } } } } }
+	});
 
 	// State (presidency → broadcast), party (leadership → broadcast) and bloc
 	// (leadership → broadcast) chains are independent
@@ -71,7 +80,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})()
 	]);
 
+	const messages = await messagesPromise;
+
 	return {
+		messages,
 		canBroadcastState: !!presidency,
 		canBroadcastParty: !!partyLeadership,
 		canBroadcastBloc: !!blocLeadership,
@@ -85,6 +97,23 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	// Opening a message (or "mark all read") clears it from the unread badge.
+	markRead: async ({ request, locals }) => {
+		const account = locals.account;
+		if (!account) return fail(401, { error: "Not authenticated" });
+		const formData = await request.formData();
+		const ids = formData
+			.getAll("id")
+			.map(Number)
+			.filter((id) => Number.isSafeInteger(id) && id > 0);
+		const where =
+			ids.length > 0
+				? and(eq(inboxMessages.recipientId, account.id), inArray(inboxMessages.id, ids))
+				: and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false));
+		await db.update(inboxMessages).set({ isRead: true }).where(where);
+		return { success: true };
+	},
+
 	broadcastState: async ({ request, locals }) => {
 		const account = locals.account;
 		if (!account) {
