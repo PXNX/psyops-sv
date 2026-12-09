@@ -3,7 +3,6 @@
      and the newsroom. -->
 <script lang="ts">
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentChartMultiple20Regular from "~icons/fluent/chart-multiple-20-regular";
 	import FluentBell20Filled from "~icons/fluent/alert-20-filled";
 	import FluentBellOff20Filled from "~icons/fluent/alert-off-20-filled";
@@ -35,6 +34,8 @@
 	const lead = $derived(data.articles[0]);
 	const rest = $derived(data.articles.slice(1));
 	const roleLabel = { owner: "Publisher", editor: "Editor", author: "Writer" } as const;
+
+	let showAllStaff = $state(false);
 </script>
 
 <svelte:head>
@@ -150,12 +151,6 @@
 					href="/newspaper/{data.newspaper.id}/statistics"
 				/>
 			{/if}
-			<IconButton
-				icon={FluentPeople20Filled}
-				label="Staff"
-				variant="secondary"
-				href="/newspaper/{data.newspaper.id}/staff"
-			/>
 		</div>
 	</header>
 
@@ -185,23 +180,27 @@
 		</div>
 
 		<!-- Newsroom -->
-		<aside class="panel rounded-sm p-4 space-y-3 lg:sticky lg:top-6">
+		<aside id="staff" class="panel rounded-sm p-4 space-y-3 lg:sticky lg:top-6 scroll-mt-4">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="section-title">Newsroom</h2>
-				<a
-					href="/newspaper/{data.newspaper.id}/staff"
-					class="font-mono text-xs text-friendly hover:text-friendly-fg transition-colors"
-				>
-					{data.staff.length}
-				</a>
+				<span class="font-mono text-xs text-friendly">{data.staff.length}</span>
 			</div>
 			<ul class="space-y-3">
-				{#each data.staff.slice(0, 6) as member (member.id)}
+				{#each showAllStaff ? data.staff : data.staff.slice(0, 6) as member (member.id)}
 					<li>
 						<UserLink id={member.id} name={member.name} avatar={member.logo} subtitle={roleLabel[member.role]} />
 					</li>
 				{/each}
 			</ul>
+			{#if data.staff.length > 6}
+				<button
+					type="button"
+					class="text-xs text-friendly hover:text-friendly-fg transition-colors"
+					onclick={() => (showAllStaff = !showAllStaff)}
+				>
+					{showAllStaff ? "Show fewer" : `Show all ${data.staff.length}`}
+				</button>
+			{/if}
 		</aside>
 	</div>
 </PageContainer>

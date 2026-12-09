@@ -2,6 +2,7 @@
 <!-- A party as a rally poster: emblem, name, manifesto, leader and the
      roster of membership cards. -->
 <script lang="ts">
+	import HistorySection from "#lib/component/HistorySection.svelte";
 	import { enhance } from "$app/forms";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentPersonAdd20Filled from "~icons/fluent/person-add-20-filled";
@@ -106,9 +107,6 @@
 					{data.party.state.name}
 				</a>
 				<span>· Est. {formatDate(data.party.foundedAt)}</span>
-			</div>
-			<div class="mt-3 flex justify-center">
-				<Button href="/party/{data.party.id}/history" size="sm" variant="secondary">Full history →</Button>
 			</div>
 
 			{#if data.party.description}
@@ -237,6 +235,8 @@
 			<p class="text-sm text-fg-muted">No members yet.</p>
 		{/if}
 	</section>
+
+	<HistorySection entries={data.history} />
 
 	<!-- Leave -->
 	{#if data.isMember && !data.isLeader}

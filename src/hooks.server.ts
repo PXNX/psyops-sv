@@ -158,6 +158,23 @@ const cronGuardHandle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
+// Pages that were folded into others keep their old URLs working.
+const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][] = [
+	[/^\/navy\/?$/, (_m, search) => `/training?view=navy${search ? `&${search.slice(1)}` : ""}`],
+	[/^\/(state|bloc|party)\/(\d+)\/history\/?$/, (m) => `/${m[1]}/${m[2]}#history`],
+	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`]
+];
+
+const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
+	if (event.request.method === "GET") {
+		for (const [pattern, target] of LEGACY_ROUTES) {
+			const match = event.url.pathname.match(pattern);
+			if (match) redirect(308, target(match, event.url.search));
+		}
+	}
+	return resolve(event);
+};
+
 // Staff areas: form actions and endpoints skip layout loads, so the role check
 // for everything under /admin and /moderation has to live here.
 const staffGuardHandle: Handle = async ({ event, resolve }) => {
@@ -283,6 +300,7 @@ export const handle = sequence(
 	rateLimitHandle,
 	authHandle,
 	cronGuardHandle,
+	legacyRedirectHandle,
 	staffGuardHandle,
 	paraglideHandle,
 	themesHandle

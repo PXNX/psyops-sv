@@ -1,6 +1,7 @@
 // src/routes/(authenticated)/(dock)/state/[id]/+page.server.ts
 import { creditTreasury, debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import { db } from "#lib/server/db.js";
+import { historyFor } from "#lib/server/services/military/history.js";
 import { purchaseVisa, VisaError } from "#lib/server/services/politics/visa.js";
 import {
 	states,
@@ -670,6 +671,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const supply = await stateSupply(db, stateId);
 
 	return {
+		// Streamed: the timeline renders below the fold once it arrives.
+		history: historyFor(db, "state", stateId),
 		warHistory: await warsOfState(db, stateId),
 		supply,
 		state: {

@@ -3,6 +3,7 @@
      and cabinet, regions, resources, tax schedule and the travel papers the
      viewer holds for this state. -->
 <script lang="ts">
+	import HistorySection from "#lib/component/HistorySection.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
 	import WarHistory from "#lib/component/WarHistory.svelte";
@@ -645,9 +646,7 @@
 				</section>
 			{/if}
 
-			<div class="mt-4">
-				<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
-			</div>
+			<HistorySection entries={data.history} />
 		</div>
 		<div class="space-y-6">
 			<!-- Fog of war: what the viewer's state knows here, and its dossier -->

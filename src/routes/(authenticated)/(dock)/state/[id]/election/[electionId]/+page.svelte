@@ -115,7 +115,7 @@
 			</p>
 			{#if hasEnded}
 				<a
-					href="/state/{data.state.id}/history"
+					href="/state/{data.state.id}#history"
 					class="mt-2 inline-block text-[11px] text-fg-muted hover:text-primary-fg hover:underline"
 				>
 					State timeline →
@@ -210,7 +210,7 @@
 							</a>
 							{#if data.resultsVisible}
 								<a
-									href="/party/{party.id}/history"
+									href="/party/{party.id}#history"
 									class="text-[10px] text-fg-muted hover:text-primary-fg hover:underline"
 									onclick={(e) => e.stopPropagation()}
 								>
