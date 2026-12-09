@@ -1,7 +1,7 @@
 // src/routes/(authenticated)/(dock)/posts/[id]/+page.server.ts
 import { db } from "#lib/server/db.js";
 import { articles, accounts, newspapers, upvotes, files, userProfiles, articleViews } from "#lib/server/schema.js";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, gt } from "drizzle-orm";
 import { error, fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
 import { getLogoUrl, getSignedDownloadUrl } from "#lib/server/backblaze.js";
@@ -67,15 +67,26 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		loadPoll(db, articleId, locals.account?.id),
 		loadComments(db, articleId, locals.account?.id),
 
-		// Track article view
-		// Only track if user is not the author
+		// Track the view: authors don't count, and each reader counts once a
+		// day (the load reruns after every vote, comment or poll answer).
 		(async () => {
-			if (!locals.account || locals.account.id !== articleData.authorId) {
-				await db.insert(articleViews).values({
-					articleId,
-					userId: locals.account?.id || null
-				});
+			const viewerId = locals.account?.id ?? null;
+			if (viewerId === articleData.authorId) return;
+			if (viewerId) {
+				const [recent] = await db
+					.select({ id: articleViews.id })
+					.from(articleViews)
+					.where(
+						and(
+							eq(articleViews.articleId, articleId),
+							eq(articleViews.userId, viewerId),
+							gt(articleViews.viewedAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+						)
+					)
+					.limit(1);
+				if (recent) return;
 			}
+			await db.insert(articleViews).values({ articleId, userId: viewerId });
 		})(),
 
 		articleData.authorLogoKey ? getSignedDownloadUrl(articleData.authorLogoKey) : null,
