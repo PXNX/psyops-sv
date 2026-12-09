@@ -4,15 +4,13 @@ import {
 	userTravels,
 	regions,
 	states,
-	userProfiles,
 	broadcasts,
 	partyMembers,
 	politicalParties,
 	journalists,
 	userWallets,
 	battles,
-	wars,
-	inboxMessages
+	wars
 } from "#lib/server/schema.js";
 import { and, count, desc, eq, or } from "drizzle-orm";
 import { getLogoUrl } from "#lib/server/backblaze.js";
@@ -23,8 +21,10 @@ import { fail } from "@sveltejs/kit";
 import { WAR_CONFIG } from "#lib/config/index.js";
 import type { Actions, PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, parent }) => {
 	const account = locals.account!;
+	// Profile and unread count are already loaded by the authenticated layout.
+	const layout = parent();
 
 	// Every lookup below only depends on the account or on one earlier lookup,
 	// so independent chains run concurrently instead of as one long waterfall
@@ -84,11 +84,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				.limit(1),
 			db.select({ id: journalists.id }).from(journalists).where(eq(journalists.userId, account.id)),
 			fetchFeed(account.id, { limit: 3 }),
-			db
-				.select({ value: count() })
-				.from(inboxMessages)
-				.where(and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false)))
-				.then((rows) => rows[0]?.value ?? 0)
+			layout.then((d) => d.unreadInbox)
 		]);
 
 		return {
@@ -109,9 +105,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		partyBroadcast,
 		personal
 	] = await Promise.all([
-		db.query.userProfiles.findFirst({
-			where: eq(userProfiles.accountId, account.id)
-		}),
+		layout.then((d) => d.profile ?? undefined),
 		// Account birthday (creation anniversary) reward status.
 		getBirthdayInfo(account.id, account.createdAt),
 		db.query.userTravels.findFirst({
