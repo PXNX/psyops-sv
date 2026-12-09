@@ -239,7 +239,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: result.message, cost: NAVAL_OPS[kind].cost };
 		} catch (e) {
-			return fail(400, { error: e instanceof NavalOpError ? e.message : "The operation could not be launched." });
+			if (e instanceof NavalOpError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The operation could not be launched." });
 		}
 	},
 	launchSatellite: async ({ request, locals }) => {
@@ -261,7 +263,9 @@ export const actions: Actions = {
 				cost: result.cost
 			};
 		} catch (e) {
-			return fail(400, { error: e instanceof SpaceError ? e.message : "The launch failed." });
+			if (e instanceof SpaceError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The launch failed." });
 		}
 	},
 	spaceOp: async ({ request, locals }) => {
@@ -280,7 +284,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: result.message, cost: SPACE_OPS[kind].cost };
 		} catch (e) {
-			return fail(400, { error: e instanceof SpaceError ? e.message : "The operation failed." });
+			if (e instanceof SpaceError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The operation failed." });
 		}
 	},
 	upgradeSpaceDefence: async ({ locals }) => {
@@ -288,7 +294,9 @@ export const actions: Actions = {
 			const level = await upgradeSpaceDefence(db, locals.account!.id);
 			return { success: true, message: `Space defence raised to level ${level}.` };
 		} catch (e) {
-			return fail(400, { error: e instanceof SpaceError ? e.message : "The upgrade failed." });
+			if (e instanceof SpaceError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The upgrade failed." });
 		}
 	},
 	upgradeAi: async ({ locals }) => {
@@ -296,7 +304,9 @@ export const actions: Actions = {
 			const result = await upgradeAi(db, locals.account!.id);
 			return { success: true, message: `AI programme raised to level ${result.level}: ${result.label}.` };
 		} catch (e) {
-			return fail(400, { error: e instanceof AiError ? e.message : "The upgrade failed." });
+			if (e instanceof AiError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The upgrade failed." });
 		}
 	},
 	openRoute: async ({ request, locals }) => {
@@ -314,7 +324,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: `Route opened: ${result.risk}% interception risk.`, cost: 25_000 };
 		} catch (e) {
-			return fail(400, { error: e instanceof SmugglingError ? e.message : "The route could not be opened." });
+			if (e instanceof SmugglingError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The route could not be opened." });
 		}
 	},
 	runRoute: async ({ request, locals }) => {
@@ -327,7 +339,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: result.message };
 		} catch (e) {
-			return fail(400, { error: e instanceof SmugglingError ? e.message : "The run failed." });
+			if (e instanceof SmugglingError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The run failed." });
 		}
 	},
 	convoy: async ({ request, locals }) => {
@@ -345,7 +359,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: result.message, cost: result.cost };
 		} catch (e) {
-			return fail(400, { error: e instanceof ConvoyError ? e.message : "The convoy could not be dispatched." });
+			if (e instanceof ConvoyError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The convoy could not be dispatched." });
 		}
 	},
 	repair: async ({ request, locals }) => {
@@ -354,7 +370,9 @@ export const actions: Actions = {
 			const result = await repairInfrastructure(db, int(fd, "regionId"), locals.account!.id);
 			return { success: true, message: result.message, cost: result.cost };
 		} catch (e) {
-			return fail(400, { error: e instanceof ConvoyError ? e.message : "The repair could not be funded." });
+			if (e instanceof ConvoyError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The repair could not be funded." });
 		}
 	},
 	openLane: async ({ request, locals }) => {
@@ -375,7 +393,9 @@ export const actions: Actions = {
 				cost: result.cost
 			};
 		} catch (e) {
-			return fail(400, { error: e instanceof TradeError ? e.message : "The lane could not be opened." });
+			if (e instanceof TradeError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The lane could not be opened." });
 		}
 	},
 	closeZone: async ({ request, locals }) => {
@@ -392,7 +412,9 @@ export const actions: Actions = {
 			});
 			return { success: true, message: result.message, cost: result.cost };
 		} catch (e) {
-			return fail(400, { error: e instanceof TradeError ? e.message : "The zone could not be closed." });
+			if (e instanceof TradeError) return fail(400, { error: e.message });
+			console.error("domains action failed:", e);
+			return fail(500, { error: "The zone could not be closed." });
 		}
 	}
 };
