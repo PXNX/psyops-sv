@@ -2,6 +2,7 @@
 <!-- A bloc as a treaty organisation: the charter with its signatories'
      flags, the leader, ballots on admissions and expulsions, and its wars. -->
 <script lang="ts">
+	import SearchSelect from "#lib/component/ui/SearchSelect.svelte";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
@@ -637,13 +638,19 @@
 				use:enhance={withToast}
 				class="flex flex-wrap items-end gap-2 border-t border-line/20 pt-3"
 			>
-				<label class="min-w-40 flex-1">
-					<span class="field-label">Target state</span>
-					<select name="targetStateId" required class="field-control mt-1 w-full rounded-sm px-2 py-1.5 text-sm">
-						<option value="">State…</option>
-						{#each data.embargoTargets as target (target.id)}<option value={target.id}>{target.name}</option>{/each}
-					</select>
-				</label>
+				<div class="min-w-40 flex-1">
+					<label class="field-label" for="embargo-target">Target state</label>
+					<div class="mt-1">
+						<SearchSelect
+							id="embargo-target"
+							name="targetStateId"
+							items={data.embargoTargets}
+							showId
+							placeholder="State…"
+							searchPlaceholder="Search states…"
+						/>
+					</div>
+				</div>
 				<label class="min-w-40 flex-1">
 					<span class="field-label">Reason</span>
 					<input

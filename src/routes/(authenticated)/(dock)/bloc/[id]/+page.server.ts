@@ -652,20 +652,10 @@ export const actions: Actions = {
 			return message(form, "Bloc not found", { status: 404 });
 		}
 
-		// Verify user is president of a member state
-		const memberStates = await db
-			.select({
-				stateId: states.id,
-				presidentUserId: presidents.userId
-			})
-			.from(states)
-			.leftJoin(presidents, eq(states.id, presidents.stateId))
-			.where(eq(states.blocId, blocId));
-
-		const isPresidentOfMemberState = memberStates.some((s) => s.presidentUserId === account.id);
-
-		if (!isPresidentOfMemberState) {
-			return message(form, "Only presidents of member states can edit the bloc", { status: 403 });
+		// Only the elected bloc leader edits the bloc (the page offers it to no one else).
+		const [leader] = await db.select().from(blocLeaders).where(eq(blocLeaders.blocId, blocId));
+		if (leader?.userId !== account.id) {
+			return message(form, "Only the bloc leader can edit the bloc", { status: 403 });
 		}
 
 		const { name, color, description, logo, visaFreeForMembers, defenceSpendingGuideline } = form.data;
@@ -964,14 +954,7 @@ export const actions: Actions = {
 		const [bloc] = await db.select().from(blocs).where(eq(blocs.id, blocId));
 		if (!bloc) return fail(404, { error: "Bloc not found" });
 		const [leader] = await db.select().from(blocLeaders).where(eq(blocLeaders.blocId, blocId));
-		const [memberPresident] = await db
-			.select({ id: presidents.id })
-			.from(presidents)
-			.innerJoin(states, eq(presidents.stateId, states.id))
-			.where(and(eq(states.blocId, blocId), eq(presidents.userId, account.id)))
-			.limit(1);
-		if (leader?.userId !== account.id && !memberPresident)
-			return fail(403, { error: "Only bloc leaders can declare embargoes" });
+		if (leader?.userId !== account.id) return fail(403, { error: "Only the bloc leader can declare embargoes" });
 		const [target] = await db
 			.select({ id: states.id, blocId: states.blocId })
 			.from(states)
