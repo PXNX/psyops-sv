@@ -292,16 +292,19 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		db.select().from(stateEnergy).where(eq(stateEnergy.stateId, stateId)).limit(1),
 		// Get power plants
 		db.select().from(powerPlants).where(eq(powerPlants.stateId, stateId)),
-		// Check if current user is a foreign minister of another state
+		// Can the user sanction this state: foreign minister or president of another state
 		(async () => {
 			if (!accountId) return false;
-			const [foreignMinistry] = await db
-				.select()
-				.from(ministers)
-				.where(and(eq(ministers.userId, accountId), eq(ministers.ministry, "foreign_affairs")))
-				.limit(1);
-
-			return !!foreignMinistry && foreignMinistry.stateId !== stateId;
+			const [[minister], [president]] = await Promise.all([
+				db
+					.select({ stateId: ministers.stateId })
+					.from(ministers)
+					.where(and(eq(ministers.userId, accountId), eq(ministers.ministry, "foreign_affairs")))
+					.limit(1),
+				db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, accountId)).limit(1)
+			]);
+			const own = minister ?? president;
+			return !!own && own.stateId !== stateId;
 		})(),
 		// Check if current user is president of ANOTHER state
 		(async () => {
@@ -922,15 +925,19 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const stateId = parseInt(params.id);
 
-		// Verify user is a foreign minister
-		const [foreignMinistry] = await db
-			.select()
-			.from(ministers)
-			.where(and(eq(ministers.userId, account.id), eq(ministers.ministry, "foreign_affairs")))
-			.limit(1);
+		// Foreign minister or president, as on the foreign affairs page.
+		const [[minister], [president]] = await Promise.all([
+			db
+				.select({ stateId: ministers.stateId })
+				.from(ministers)
+				.where(and(eq(ministers.userId, account.id), eq(ministers.ministry, "foreign_affairs")))
+				.limit(1),
+			db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, account.id)).limit(1)
+		]);
+		const foreignMinistry = minister ?? president;
 
 		if (!foreignMinistry) {
-			return fail(403, { message: "Only foreign ministers can impose sanctions" });
+			return fail(403, { message: "Only the Foreign Minister or President can impose sanctions" });
 		}
 
 		// Can't sanction own state

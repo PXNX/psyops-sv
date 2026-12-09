@@ -205,12 +205,16 @@ export const actions: Actions = {
 		}
 
 		const formData = await request.formData();
-		const targetStateId = parseInt(formData.get("targetStateId") as string);
-		const reason = formData.get("reason") as string;
+		const targetStateId = Number(formData.get("targetStateId"));
+		const reason = String(formData.get("reason") ?? "").trim();
 
-		if (!targetStateId || !reason) {
+		if (!Number.isSafeInteger(targetStateId) || targetStateId < 1 || !reason) {
 			return fail(400, { error: "Missing required fields" });
 		}
+		if (reason.length > 500) return fail(400, { error: "Reason too long (max 500 characters)" });
+		if (targetStateId === stateId) return fail(400, { error: "A state cannot sanction itself" });
+		const target = await db.query.states.findFirst({ where: eq(states.id, targetStateId), columns: { id: true } });
+		if (!target) return fail(404, { error: "Target state not found" });
 
 		const existingSanction = await db.query.stateSanctions.findFirst({
 			where: and(
