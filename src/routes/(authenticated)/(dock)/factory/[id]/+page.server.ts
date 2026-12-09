@@ -18,7 +18,8 @@ import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/
 import { wageUpdateFields } from "#lib/server/services/economy/strikes.js";
 import { getEmbargoReason } from "#lib/server/embargo.js";
 import { error, fail } from "@sveltejs/kit";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, or, sql, TransactionRollbackError } from "drizzle-orm";
+import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import {
 	FACTORY_FINANCE,
 	canStrike,
@@ -456,20 +457,40 @@ export const actions: Actions = {
 		}
 
 		const dueAt = expansionDueAt();
-		await db.transaction(async (tx) => {
-			await tx
-				.update(companyBudgets)
-				.set({
-					balance: sql`${companyBudgets.balance} - ${cost}`,
-					totalSpent: sql`${companyBudgets.totalSpent} + ${cost}`,
-					updatedAt: new Date()
-				})
-				.where(eq(companyBudgets.companyId, factory.companyId));
-			await tx
-				.update(factories)
-				.set({ expansionPosts: posts, expansionCompletesAt: dueAt })
-				.where(eq(factories.id, factoryId));
-		});
+		// Both writes are guarded, so a double submit or a drained budget rolls back cleanly.
+		const started = await db
+			.transaction(async (tx) => {
+				const [claimed] = await tx
+					.update(factories)
+					.set({ expansionPosts: posts, expansionCompletesAt: dueAt })
+					.where(
+						and(
+							eq(factories.id, factoryId),
+							or(isNull(factories.expansionCompletesAt), lte(factories.expansionCompletesAt, new Date()))
+						)
+					)
+					.returning({ id: factories.id });
+				if (!claimed) return "busy" as const;
+				const [debited] = await tx
+					.update(companyBudgets)
+					.set({
+						balance: sql`${companyBudgets.balance} - ${cost}`,
+						totalSpent: sql`${companyBudgets.totalSpent} + ${cost}`,
+						updatedAt: new Date()
+					})
+					.where(and(eq(companyBudgets.companyId, factory.companyId), gte(companyBudgets.balance, cost)))
+					.returning({ id: companyBudgets.id });
+				if (!debited) {
+					tx.rollback();
+				}
+				return "ok" as const;
+			})
+			.catch((err) => {
+				if (err instanceof TransactionRollbackError) return "poor" as const;
+				throw err;
+			});
+		if (started === "busy") return fail(400, { error: "An expansion is already under way" });
+		if (started === "poor") return fail(400, { error: `The company needs ${cost.toLocaleString()} to expand` });
 
 		return {
 			success: true,
@@ -561,14 +582,8 @@ export const actions: Actions = {
 		try {
 			// Use a transaction for atomicity
 			await db.transaction(async (tx) => {
-				// Deduct cost from user wallet
-				await tx
-					.update(userWallets)
-					.set({
-						balance: sql`${userWallets.balance} - ${FACTORY_EDIT_COST}`,
-						updatedAt: new Date()
-					})
-					.where(eq(userWallets.userId, account.id));
+				// Deduct cost from user wallet (re-checked atomically)
+				await debitWallet(tx, account.id, FACTORY_EDIT_COST);
 
 				// Update factory
 				await tx
@@ -598,6 +613,9 @@ export const actions: Actions = {
 
 			return message(form, "Factory updated successfully!");
 		} catch (err) {
+			if (err instanceof InsufficientFundsError) {
+				return message(form, "Insufficient funds to edit factory", { status: 400 });
+			}
 			console.error("Update factory error:", err);
 			return message(form, "Failed to update factory", { status: 500 });
 		}

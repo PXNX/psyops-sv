@@ -23,8 +23,9 @@ import {
 	partyMembers,
 	politicalParties
 } from "#lib/server/schema.js";
-import { eq, and, desc, count, sum, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, count, sum, sql, inArray, gte } from "drizzle-orm";
 import { error, fail } from "@sveltejs/kit";
+import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import {
 	ECONOMY_CONFIG,
 	STOCKS,
@@ -607,9 +608,9 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const companyId = parseInt(params.id);
 		const formData = await request.formData();
-		const amount = parseInt(formData.get("amount") as string);
+		const amount = Number(formData.get("amount"));
 
-		if (amount < 1) {
+		if (!Number.isSafeInteger(amount) || amount < 1) {
 			return fail(400, { error: "Deposit amount must be at least 1" });
 		}
 
@@ -623,37 +624,25 @@ export const actions: Actions = {
 			return fail(403, { error: "Not authorized" });
 		}
 
-		// Check owner's wallet balance
-		const [wallet] = await db
-			.select({ balance: userWallets.balance })
-			.from(userWallets)
-			.where(eq(userWallets.userId, account.id));
-
-		if (!wallet || Number(wallet.balance) < amount) {
-			return fail(400, { error: "Insufficient funds in your wallet" });
+		// Debit and credit in one transaction; the wallet check rides on the debit itself.
+		try {
+			await db.transaction(async (tx) => {
+				await debitWallet(tx, account.id, amount);
+				const [credited] = await tx
+					.update(companyBudgets)
+					.set({
+						balance: sql`${companyBudgets.balance} + ${amount}`,
+						totalDeposited: sql`${companyBudgets.totalDeposited} + ${amount}`,
+						updatedAt: new Date()
+					})
+					.where(eq(companyBudgets.companyId, companyId))
+					.returning({ id: companyBudgets.id });
+				if (!credited) throw new Error("Company budget not found");
+			});
+		} catch (err) {
+			if (err instanceof InsufficientFundsError) return fail(400, { error: "Insufficient funds in your wallet" });
+			throw err;
 		}
-
-		// Use a transaction to ensure atomicity
-		await db.transaction(async (tx) => {
-			// Deduct from owner's wallet
-			await tx
-				.update(userWallets)
-				.set({
-					balance: sql`${userWallets.balance} - ${amount}`,
-					updatedAt: new Date()
-				})
-				.where(eq(userWallets.userId, account.id));
-
-			// Add to company budget
-			await tx
-				.update(companyBudgets)
-				.set({
-					balance: sql`${companyBudgets.balance} + ${amount}`,
-					totalDeposited: sql`${companyBudgets.totalDeposited} + ${amount}`,
-					updatedAt: new Date()
-				})
-				.where(eq(companyBudgets.companyId, companyId));
-		});
 
 		return {
 			success: true,
@@ -667,9 +656,9 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const companyId = parseInt(params.id);
 		const formData = await request.formData();
-		const shifts = parseInt(formData.get("shifts") as string);
+		const shifts = Number(formData.get("shifts"));
 
-		if (shifts < 1) {
+		if (!Number.isSafeInteger(shifts) || shifts < 1 || shifts > 1000) {
 			return fail(400, { error: "Must fund at least 1 shift" });
 		}
 
@@ -747,7 +736,7 @@ export const actions: Actions = {
 			}
 		}
 
-		const totalCost = totalWageCost * shifts;
+		const totalCost = Math.round(totalWageCost * shifts);
 
 		// Check if budget has enough balance
 		if (Number(budget.balance) < totalCost) {
@@ -756,17 +745,19 @@ export const actions: Actions = {
 			});
 		}
 
-		// Use a transaction for atomicity
-		await db.transaction(async (tx) => {
-			// Deduct from company budget
-			await tx
+		// Use a transaction for atomicity; the debit re-checks the balance so two
+		// concurrent payrolls can't overdraw the budget.
+		const paid = await db.transaction(async (tx) => {
+			const [debited] = await tx
 				.update(companyBudgets)
 				.set({
 					balance: sql`${companyBudgets.balance} - ${totalCost}`,
 					totalSpent: sql`${companyBudgets.totalSpent} + ${totalCost}`,
 					updatedAt: new Date()
 				})
-				.where(eq(companyBudgets.companyId, companyId));
+				.where(and(eq(companyBudgets.companyId, companyId), gte(companyBudgets.balance, totalCost)))
+				.returning({ id: companyBudgets.id });
+			if (!debited) return false;
 
 			// OPTIMIZATION: Batch pay all workers by calculating total per user
 			const totalWagesByUser: Record<string, number> = {};
@@ -783,7 +774,7 @@ export const actions: Actions = {
 				await tx
 					.update(userWallets)
 					.set({
-						balance: sql`${userWallets.balance} + ${totalWagesByUser[userId]}`,
+						balance: sql`${userWallets.balance} + ${Math.round(totalWagesByUser[userId]!)}`,
 						updatedAt: new Date()
 					})
 					.where(eq(userWallets.userId, userId));
@@ -794,7 +785,9 @@ export const actions: Actions = {
 				.update(factoryWorkers)
 				.set({ lastWorked: new Date() })
 				.where(inArray(factoryWorkers.factoryId, factoryIds));
+			return true;
 		});
+		if (!paid) return fail(400, { error: "Insufficient company budget" });
 
 		return {
 			success: true,
@@ -1045,14 +1038,8 @@ export const actions: Actions = {
 
 			// Use a transaction for atomicity
 			await db.transaction(async (tx) => {
-				// Deduct cost from user's wallet
-				await tx
-					.update(userWallets)
-					.set({
-						balance: sql`${userWallets.balance} - ${COMPANY_EDIT_COST}`,
-						updatedAt: new Date()
-					})
-					.where(eq(userWallets.userId, account.id));
+				// Deduct cost from user's wallet (re-checked atomically)
+				await debitWallet(tx, account.id, COMPANY_EDIT_COST);
 
 				// Update company
 				await tx
@@ -1082,6 +1069,9 @@ export const actions: Actions = {
 
 			return message(form, "Company updated successfully!");
 		} catch (err) {
+			if (err instanceof InsufficientFundsError) {
+				return message(form, "Insufficient funds to edit company", { status: 400 });
+			}
 			console.error("Update company error:", err);
 			return message(form, "Failed to update company", { status: 500 });
 		}
