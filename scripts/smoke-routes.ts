@@ -19,7 +19,7 @@ const PARAMS_BY_ROUTE: Record<string, Record<string, string>> = {
 };
 
 /** Pages that are expected to fail (playgrounds etc.). */
-const SKIP = new Set<string>(["/test"]);
+const SKIP = new Set<string>([]);
 
 function findPages(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
