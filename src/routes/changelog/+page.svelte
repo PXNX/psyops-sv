@@ -4,7 +4,6 @@
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
-	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
 	import { highlight, searchChangelog } from "#lib/utils/changelog-search.js";
@@ -34,14 +33,11 @@
 	description="Every PsyOps release, grouped by features, changes and fixes. See what's new in the global political simulation."
 />
 
-<PageContainer maxWidth="4xl" class="py-12">
+<PageContainer maxWidth="3xl" class="py-10">
 	<div class="animate-soft-in space-y-6">
 		<AboutHeader
 			title="Changelog"
-			description="New features and fixes, one entry per day. Folded entries show just the date."
-			section="Releases"
-			icon={FluentHistory20Filled}
-			tone="primary"
+			description="New features and fixes, one entry per day."
 			meta="{releases.length} releases · {totalChanges} changes"
 		/>
 
