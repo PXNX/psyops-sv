@@ -1,7 +1,7 @@
-// src/routes/(authenticated)/moderation/+page.server.ts
+// src/routes/moderation/+page.server.ts
 import { db } from "#lib/server/db.js";
 import { generalReports, chatMessages, accounts, userProfiles } from "#lib/server/schema.js";
-import { eq, desc } from "drizzle-orm";
+import { count, desc, eq, inArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getLogoUrl } from "#lib/server/backblaze.js";
@@ -32,13 +32,40 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.orderBy(desc(generalReports.reportedAt))
 		.limit(100);
 
-	// Get message details for each report
+	// Reported messages and their senders in one query, logos once per sender.
+	const messageIds = [...new Set(reports.map((r) => Number(r.messageId)).filter(Number.isSafeInteger))];
+	const [messageRows, statusCounts] = await Promise.all([
+		messageIds.length
+			? db
+					.select({
+						id: chatMessages.id,
+						content: chatMessages.content,
+						senderId: chatMessages.senderId,
+						messageType: chatMessages.messageType,
+						isDeleted: chatMessages.isDeleted,
+						senderName: userProfiles.name,
+						senderLogo: userProfiles.logo
+					})
+					.from(chatMessages)
+					.leftJoin(userProfiles, eq(userProfiles.accountId, chatMessages.senderId))
+					.where(inArray(chatMessages.id, messageIds))
+			: Promise.resolve([]),
+		// Stats cover every message report, not just the 100 listed.
+		db
+			.select({ status: generalReports.status, n: count() })
+			.from(generalReports)
+			.where(eq(generalReports.targetType, "message"))
+			.groupBy(generalReports.status)
+	]);
+	const messagesById = new Map(messageRows.map((m) => [m.id, m]));
+	const logoBySender = new Map<string, Promise<string | null>>();
+	for (const m of messageRows) {
+		if (!logoBySender.has(m.senderId)) logoBySender.set(m.senderId, getLogoUrl(m.senderLogo));
+	}
+
 	const reportsWithMessages = await Promise.all(
 		reports.map(async (report) => {
-			const message = await db.query.chatMessages.findFirst({
-				where: eq(chatMessages.id, parseInt(report.messageId))
-			});
-
+			const message = messagesById.get(Number(report.messageId));
 			if (!message) {
 				return {
 					...report,
@@ -50,23 +77,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 					reportedAt: report.reportedAt.toISOString()
 				};
 			}
-
-			// Get sender info
-			const sender = await db.query.accounts.findFirst({
-				where: eq(accounts.id, message.senderId),
-				with: {
-					profile: true
-				}
-			});
-
-			const logoUrl = await getLogoUrl(sender?.profile?.logo);
-
 			return {
 				...report,
 				messageContent: message.content,
 				messageSenderId: message.senderId,
-				messageSenderName: sender?.profile?.name || "Unknown User",
-				messageSenderLogo: logoUrl,
+				messageSenderName: message.senderName || "Unknown User",
+				messageSenderLogo: await logoBySender.get(message.senderId)!,
 				messageType: message.messageType,
 				messageIsDeleted: message.isDeleted,
 				reportedAt: report.reportedAt.toISOString()
@@ -74,12 +90,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})
 	);
 
-	// Calculate stats
-	const stats = {
-		pending: reportsWithMessages.filter((r) => r.status === "pending").length,
-		resolved: reportsWithMessages.filter((r) => r.status === "resolved").length,
-		dismissed: reportsWithMessages.filter((r) => r.status === "dismissed").length
-	};
+	const countOf = (status: string) => statusCounts.find((c) => c.status === status)?.n ?? 0;
+	const stats = { pending: countOf("pending"), resolved: countOf("resolved"), dismissed: countOf("dismissed") };
 
 	return {
 		reports: reportsWithMessages,
