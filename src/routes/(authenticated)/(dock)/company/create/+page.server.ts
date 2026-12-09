@@ -1,8 +1,9 @@
 // src/routes/company/create/+page.server.ts
 import { db } from "#lib/server/db.js";
+import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import { companies, companyCreationCooldown, userWallets, files, residences } from "#lib/server/schema.js";
 import { redirect } from "@sveltejs/kit";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, TransactionRollbackError } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { uploadFileFromForm } from "#lib/server/backblaze.js";
 import { getRegionName } from "#lib/utils/formatting.js";
@@ -135,72 +136,73 @@ export const actions: Actions = {
 		}
 
 		// Create company with transaction
-		const newCompany = await db.transaction(async (tx) => {
-			// Deduct cost
-			await tx
-				.update(userWallets)
-				.set({
-					balance: userBalance - COMPANY_COST,
-					updatedAt: new Date()
-				})
-				.where(eq(userWallets.userId, account.id));
+		let newCompany;
+		try {
+			newCompany = await db.transaction(async (tx) => {
+				// Deduct cost
+				await debitWallet(tx, account.id, COMPANY_COST);
 
-			// Update or create cooldown
-			if (cooldown) {
-				await tx
-					.update(companyCreationCooldown)
-					.set({ lastCreationAt: new Date() })
-					.where(eq(companyCreationCooldown.userId, account.id));
-			} else {
-				await tx.insert(companyCreationCooldown).values({
-					userId: account.id,
-					lastCreationAt: new Date()
-				});
-			}
-
-			let logoFileId: number | null = null;
-
-			// Upload logo if provided
-			if (logo) {
-				const logoUploadResult = await uploadFileFromForm(logo);
-
-				if (!logoUploadResult.success) {
-					tx.rollback();
-					return null;
+				// Update or create cooldown
+				if (cooldown) {
+					await tx
+						.update(companyCreationCooldown)
+						.set({ lastCreationAt: new Date() })
+						.where(eq(companyCreationCooldown.userId, account.id));
+				} else {
+					await tx.insert(companyCreationCooldown).values({
+						userId: account.id,
+						lastCreationAt: new Date()
+					});
 				}
 
-				// Create file record in database
-				const [fileRecord] = await tx
-					.insert(files)
+				let logoFileId: number | null = null;
+
+				// Upload logo if provided
+				if (logo) {
+					const logoUploadResult = await uploadFileFromForm(logo);
+
+					if (!logoUploadResult.success) {
+						tx.rollback();
+						return null;
+					}
+
+					// Create file record in database
+					const [fileRecord] = await tx
+						.insert(files)
+						.values({
+							key: logoUploadResult.key,
+							fileName: logo.name,
+							contentType: "image/webp",
+							sizeBytes: logo.size,
+							uploadedBy: account.id
+						})
+						.returning();
+
+					logoFileId = fileRecord.id;
+				}
+
+				// Create company
+				const [company] = await tx
+					.insert(companies)
 					.values({
-						key: logoUploadResult.key,
-						fileName: logo.name,
-						contentType: "image/webp",
-						sizeBytes: logo.size,
-						uploadedBy: account.id
+						name: name.trim(),
+						logo: logoFileId,
+						description: description?.trim() || null,
+						regionId: residence.regionId,
+						ownerId: account.id
 					})
 					.returning();
 
-				logoFileId = fileRecord.id;
-			}
+				// The first company earns a one-off explainer on its dossier.
+				await reachFirstTime(tx, account.id, "company");
 
-			// Create company
-			const [company] = await tx
-				.insert(companies)
-				.values({
-					name: name.trim(),
-					logo: logoFileId,
-					description: description?.trim() || null,
-					regionId: residence.regionId,
-					ownerId: account.id
-				})
-				.returning();
-
-			// The first company earns a one-off explainer on its dossier.
-			await reachFirstTime(tx, account.id, "company");
-
-			return company;
-		});
+				return company;
+			});
+		} catch (err) {
+			if (err instanceof InsufficientFundsError) return message(form, "Insufficient funds", { status: 400 });
+			if (!(err instanceof TransactionRollbackError)) throw err;
+			newCompany = null;
+		}
 
 		if (!newCompany) {
 			return message(form, "Failed to create company", { status: 500 });

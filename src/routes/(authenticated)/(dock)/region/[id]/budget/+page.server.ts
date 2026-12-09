@@ -33,7 +33,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const access = region.stateId ? await canOrderConstruction(db, locals.account!.id, region.stateId, regionId) : null;
 	const canPayFromRegion = !!access?.roles.includes("governor");
 	const payFrom: "region" | "treasury" = canPayFromRegion && access!.stateTypes.length === 0 ? "region" : "treasury";
-	const buildOptions = (payFrom === "region" ? access!.regionTypes : access!.stateTypes).map((type) => {
+	const buildTypes = access ? (payFrom === "region" ? access.regionTypes : access.stateTypes) : [];
+	const buildOptions = buildTypes.map((type) => {
 		const template = BUILDING_TEMPLATES[type];
 		return {
 			type,

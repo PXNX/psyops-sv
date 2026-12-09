@@ -1,6 +1,6 @@
 // src/routes/(authenticated)/(dock)/state/[id]/economy/+page.server.ts - WITH PRESIDENT ACCESS
-import { error, redirect, fail } from "@sveltejs/kit";
-import type { PageServerLoad, Actions } from "./$types";
+import { error, redirect } from "@sveltejs/kit";
+import type { PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
 import { eq, and } from "drizzle-orm";
 import {
@@ -12,7 +12,6 @@ import {
 	stateEnergy,
 	stateResourceInventory
 } from "#lib/server/schema.js";
-import { POWER_PLANTS, type PowerPlantType } from "#lib/config/index.js";
 import { stateDebt } from "#lib/server/services/economy/bailout.js";
 import { stancesHeldBy } from "#lib/server/services/politics/civilian-stance.js";
 
@@ -111,92 +110,5 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	};
 };
 
-export const actions: Actions = {
-	buildPowerPlant: async ({ request, locals, params }) => {
-		const account = locals.account!;
-
-		const stateId = parseInt(params.id);
-
-		// Check authorization - economy minister OR president
-		const ministry = await db.query.ministers.findFirst({
-			where: and(eq(ministers.userId, account.id), eq(ministers.stateId, stateId), eq(ministers.ministry, "economy"))
-		});
-
-		const presidency = await db.query.presidents.findFirst({
-			where: and(eq(presidents.userId, account.id), eq(presidents.stateId, stateId))
-		});
-
-		if (!ministry && !presidency) {
-			return fail(403, { error: "Only the Economy Minister or President can build power plants" });
-		}
-
-		const formData = await request.formData();
-		const plantType = formData.get("plantType") as string;
-		const name = formData.get("name") as string;
-
-		// Validate
-		if (!plantType || !name || name.trim().length < 3) {
-			return fail(400, { error: "Invalid plant data" });
-		}
-
-		// Get plant costs and output
-		const specs = POWER_PLANTS[plantType as PowerPlantType];
-		if (!specs) {
-			return fail(400, { error: "Invalid plant type" });
-		}
-		const plantCost = specs.cost;
-		const plantOutput = specs.output;
-
-		// Check treasury balance
-		const [treasury] = await db.select().from(stateTreasury).where(eq(stateTreasury.stateId, stateId));
-
-		if (!treasury || Number(treasury.balance) < plantCost) {
-			return fail(400, { error: "Insufficient treasury funds" });
-		}
-
-		const treasuryBalance = Number(treasury.balance);
-		const totalSpent = Number(treasury.totalSpent);
-
-		// Deduct from treasury
-		await db
-			.update(stateTreasury)
-			.set({
-				balance: treasuryBalance - plantCost,
-				totalSpent: totalSpent + plantCost,
-				updatedAt: new Date()
-			})
-			.where(eq(stateTreasury.stateId, stateId));
-
-		// Create power plant
-		await db.insert(powerPlants).values({
-			stateId: stateId,
-			name: name.trim(),
-			plantType: plantType as PowerPlantType,
-			powerOutput: plantOutput,
-			constructionCost: plantCost,
-			isOperational: true,
-			builtBy: account.id
-		});
-
-		// Update state energy production
-		const [energyInfo] = await db.select().from(stateEnergy).where(eq(stateEnergy.stateId, stateId));
-
-		if (energyInfo) {
-			await db
-				.update(stateEnergy)
-				.set({
-					totalProduction: energyInfo.totalProduction + plantOutput,
-					updatedAt: new Date()
-				})
-				.where(eq(stateEnergy.stateId, stateId));
-		} else {
-			await db.insert(stateEnergy).values({
-				stateId: stateId,
-				totalProduction: plantOutput,
-				usedProduction: 0
-			});
-		}
-
-		return { success: true, message: `${name} constructed successfully!` };
-	}
-};
+// Power plants are built through the energy page's construction queue
+// (startPlantConstruction); this page is read-only.

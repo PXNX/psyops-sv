@@ -1,5 +1,6 @@
 // src/routes/party/create/+page.server.ts
 import { db } from "#lib/server/db.js";
+import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import {
 	politicalParties,
 	partyMembers,
@@ -12,7 +13,7 @@ import {
 	partyCreationAttempts
 } from "#lib/server/schema.js";
 import { redirect, error } from "@sveltejs/kit";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, TransactionRollbackError } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { uploadFileFromForm } from "#lib/server/backblaze.js";
 import { superValidate, message } from "sveltekit-superforms";
@@ -210,143 +211,144 @@ export const actions: Actions = {
 		}
 
 		// Use transaction for everything
-		const newParty = await db.transaction(async (tx) => {
-			// Deduct cost from wallet
-			await tx
-				.update(userWallets)
-				.set({
-					balance: userBalance - PARTY_CREATION_CONFIG.COST,
-					updatedAt: new Date()
-				})
-				.where(eq(userWallets.userId, account.id));
+		let newParty;
+		try {
+			newParty = await db.transaction(async (tx) => {
+				// Deduct cost from wallet
+				await debitWallet(tx, account.id, PARTY_CREATION_CONFIG.COST);
 
-			// Update or create cooldown record
-			if (lastAttempt) {
-				await tx
-					.update(partyCreationAttempts)
-					.set({ lastAttemptAt: new Date() })
-					.where(eq(partyCreationAttempts.userId, account.id));
-			} else {
-				await tx.insert(partyCreationAttempts).values({
+				// Update or create cooldown record
+				if (lastAttempt) {
+					await tx
+						.update(partyCreationAttempts)
+						.set({ lastAttemptAt: new Date() })
+						.where(eq(partyCreationAttempts.userId, account.id));
+				} else {
+					await tx.insert(partyCreationAttempts).values({
+						userId: account.id,
+						lastAttemptAt: new Date()
+					});
+				}
+
+				let logoFileId: number | null = null;
+
+				// Upload logo if provided
+				if (logo) {
+					const logoUploadResult = await uploadFileFromForm(logo);
+
+					if (!logoUploadResult.success) {
+						tx.rollback();
+						return null;
+					}
+
+					// Create file record in database
+					const [fileRecord] = await tx
+						.insert(files)
+						.values({
+							key: logoUploadResult.key,
+							fileName: logo.name,
+							contentType: "image/webp",
+							sizeBytes: logo.size,
+							uploadedBy: account.id
+						})
+						.returning();
+					logoFileId = fileRecord.id;
+				}
+
+				// If independent region, create state first
+				let finalStateId: number | null = stateId;
+				let isNewState = false;
+
+				if (isIndependentRegion) {
+					const region = await tx.query.regions.findFirst({
+						where: eq(regions.id, regionId)
+					});
+
+					if (!region) {
+						tx.rollback();
+						return null;
+					}
+
+					// Create new state, named after its founding region (in English, so
+					// the name doesn't depend on the founder's language).
+					const [newState] = await tx
+						.insert(states)
+						.values({
+							name: `Independent State of ${getRegionName(regionId, "en")}`
+						})
+						.returning();
+
+					// Link region to state
+					await tx.update(regions).set({ stateId: newState.id }).where(eq(regions.id, regionId));
+
+					finalStateId = newState.id;
+					isNewState = true;
+				}
+
+				// Ensure finalStateId is not null
+				if (!finalStateId) {
+					tx.rollback();
+					return null;
+				}
+
+				// Create the party
+				const [party] = await tx
+					.insert(politicalParties)
+					.values({
+						name,
+						abbreviation: abbreviation || null,
+						color,
+						logo: logoFileId,
+						ideology,
+						description: description || null,
+						founderId: account.id,
+						stateId: finalStateId,
+						memberCount: 1
+					})
+					.returning();
+
+				// Add founder as party leader
+				await tx.insert(partyMembers).values({
 					userId: account.id,
-					lastAttemptAt: new Date()
-				});
-			}
-
-			let logoFileId: number | null = null;
-
-			// Upload logo if provided
-			if (logo) {
-				const logoUploadResult = await uploadFileFromForm(logo);
-
-				if (!logoUploadResult.success) {
-					tx.rollback();
-					return null;
-				}
-
-				// Create file record in database
-				const [fileRecord] = await tx
-					.insert(files)
-					.values({
-						key: logoUploadResult.key,
-						fileName: logo.name,
-						contentType: "image/webp",
-						sizeBytes: logo.size,
-						uploadedBy: account.id
-					})
-					.returning();
-				logoFileId = fileRecord.id;
-			}
-
-			// If independent region, create state first
-			let finalStateId: number | null = stateId;
-			let isNewState = false;
-
-			if (isIndependentRegion) {
-				const region = await tx.query.regions.findFirst({
-					where: eq(regions.id, regionId)
+					partyId: party.id,
+					role: "leader"
 				});
 
-				if (!region) {
-					tx.rollback();
-					return null;
+				// ⭐ FIXED: If this is a new state, automatically schedule inaugural election
+				if (isNewState && finalStateId) {
+					const now = new Date();
+
+					// Election starts at the next full hour
+					const startDate = new Date(now);
+					startDate.setMinutes(0, 0, 0); // Reset minutes, seconds, milliseconds
+					startDate.setHours(startDate.getHours() + 1); // Move to next hour
+
+					// Election runs for 48 hours from start
+					const endDate = new Date(startDate);
+					endDate.setHours(endDate.getHours() + 48);
+
+					// Create inaugural election with default 50 seats
+					await tx.insert(parliamentaryElections).values({
+						stateId: finalStateId,
+						startDate,
+						endDate,
+						status: "scheduled",
+						totalSeats: 50,
+						isInaugural: true
+					});
+
+					console.log(`📅 Scheduled inaugural election for state ${finalStateId}`);
+					console.log(`   Start: ${startDate.toISOString()}`);
+					console.log(`   End: ${endDate.toISOString()}`);
 				}
 
-				// Create new state, named after its founding region (in English, so
-				// the name doesn't depend on the founder's language).
-				const [newState] = await tx
-					.insert(states)
-					.values({
-						name: `Independent State of ${getRegionName(regionId, "en")}`
-					})
-					.returning();
-
-				// Link region to state
-				await tx.update(regions).set({ stateId: newState.id }).where(eq(regions.id, regionId));
-
-				finalStateId = newState.id;
-				isNewState = true;
-			}
-
-			// Ensure finalStateId is not null
-			if (!finalStateId) {
-				tx.rollback();
-				return null;
-			}
-
-			// Create the party
-			const [party] = await tx
-				.insert(politicalParties)
-				.values({
-					name,
-					abbreviation: abbreviation || null,
-					color,
-					logo: logoFileId,
-					ideology,
-					description: description || null,
-					founderId: account.id,
-					stateId: finalStateId,
-					memberCount: 1
-				})
-				.returning();
-
-			// Add founder as party leader
-			await tx.insert(partyMembers).values({
-				userId: account.id,
-				partyId: party.id,
-				role: "leader"
+				return party;
 			});
-
-			// ⭐ FIXED: If this is a new state, automatically schedule inaugural election
-			if (isNewState && finalStateId) {
-				const now = new Date();
-
-				// Election starts at the next full hour
-				const startDate = new Date(now);
-				startDate.setMinutes(0, 0, 0); // Reset minutes, seconds, milliseconds
-				startDate.setHours(startDate.getHours() + 1); // Move to next hour
-
-				// Election runs for 48 hours from start
-				const endDate = new Date(startDate);
-				endDate.setHours(endDate.getHours() + 48);
-
-				// Create inaugural election with default 50 seats
-				await tx.insert(parliamentaryElections).values({
-					stateId: finalStateId,
-					startDate,
-					endDate,
-					status: "scheduled",
-					totalSeats: 50,
-					isInaugural: true
-				});
-
-				console.log(`📅 Scheduled inaugural election for state ${finalStateId}`);
-				console.log(`   Start: ${startDate.toISOString()}`);
-				console.log(`   End: ${endDate.toISOString()}`);
-			}
-
-			return party;
-		});
+		} catch (err) {
+			if (err instanceof InsufficientFundsError) return message(form, "Insufficient funds", { status: 400 });
+			if (!(err instanceof TransactionRollbackError)) throw err;
+			newParty = null;
+		}
 
 		if (!newParty) {
 			return message(form, "Failed to create party", { status: 500 });

@@ -17,9 +17,7 @@
 	import { STANCE_TONE } from "#lib/config/index.js";
 	import type { PageData } from "./$types";
 
-	import FormError from "#lib/component/FormError.svelte";
-
-	let { data, form }: { data: PageData; form?: { error?: string } } = $props();
+	let { data }: { data: PageData } = $props();
 
 	const money = new Intl.NumberFormat("en-US", {
 		style: "currency",
@@ -78,7 +76,6 @@
 </script>
 
 <PageContainer maxWidth="5xl">
-	<FormError message={form?.error} />
 	<PageHeader
 		title="Ministry of Economy"
 		subtitle={data.state.name}

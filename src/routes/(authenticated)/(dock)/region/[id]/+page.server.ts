@@ -1,6 +1,7 @@
 // src/routes/(authenticated)/(dock)/region/[id]/+page.server.ts
 import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import { db } from "#lib/server/db.js";
+import { purchaseVisa, VisaError } from "#lib/server/services/politics/visa.js";
 import {
 	regions,
 	residences,
@@ -1006,234 +1007,19 @@ export const actions: Actions = {
 		};
 	},
 
-	purchaseVisa: async ({ params, request, locals }) => {
+	purchaseVisa: async ({ params, locals }) => {
 		const account = locals.account!;
-
 		const region = await db.query.regions.findFirst({
 			where: eq(regions.id, parseInt(params.id)),
-			with: { state: true }
+			columns: { stateId: true }
 		});
-
-		if (!region || !region.stateId) {
-			return fail(400, { error: "Region has no state" });
+		if (!region?.stateId) return fail(400, { error: "Region has no state" });
+		try {
+			return { success: true, message: await purchaseVisa(account.id, region.stateId) };
+		} catch (err) {
+			if (err instanceof VisaError) return fail(400, { error: err.message });
+			throw err;
 		}
-
-		const stateId = region.stateId;
-
-		const inauguration = await db.query.parliamentaryElections.findFirst({
-			where: and(eq(parliamentaryElections.stateId, stateId), eq(parliamentaryElections.isInaugural, true))
-		});
-
-		if (!inauguration) {
-			return fail(400, { error: "This state has not held its inaugural election yet. Visas are not required." });
-		}
-
-		const residence = await db.query.residences.findFirst({
-			where: eq(residences.userId, account.id),
-			with: {
-				region: {
-					with: { state: { with: { bloc: true } } }
-				},
-				homeRegion: {
-					with: { state: { with: { bloc: true } } }
-				}
-			}
-		});
-
-		// Check citizenship (residence) state, not current region
-		const citizenshipStateId = residence?.homeRegion?.stateId ?? residence?.region.stateId;
-		if (citizenshipStateId === stateId) {
-			return fail(400, { error: "You are already a citizen of this state" });
-		}
-
-		// Block visa if at war or sanctioned (based on citizenship state)
-		if (citizenshipStateId) {
-			const userStateId = citizenshipStateId;
-			const userBlocId = residence?.homeRegion?.state?.blocId ?? residence?.region.state?.blocId ?? null;
-
-			const warBlock = await db.query.wars.findFirst({
-				where: and(
-					eq(wars.status, "active"),
-					or(
-						and(eq(wars.attackerId, userStateId), eq(wars.defenderId, stateId)),
-						and(eq(wars.attackerId, stateId), eq(wars.defenderId, userStateId)),
-						...(userBlocId
-							? [
-									and(eq(wars.attackerBlocId, userBlocId), eq(wars.defenderId, stateId)),
-									and(eq(wars.attackerId, stateId), eq(wars.defenderBlocId, userBlocId))
-								]
-							: [])
-					)
-				)
-			});
-
-			if (warBlock) {
-				return fail(400, { error: "Cannot apply for visa — your state is at war with this state" });
-			}
-
-			const sanctionBlock = await db.query.stateSanctions.findFirst({
-				where: and(
-					eq(stateSanctions.sanctioningStateId, stateId),
-					eq(stateSanctions.targetStateId, userStateId),
-					eq(stateSanctions.isActive, true)
-				)
-			});
-
-			if (sanctionBlock) {
-				return fail(400, { error: "Cannot apply for visa — this state has sanctioned your state" });
-			}
-		}
-
-		let visaSettings = await db.query.stateVisaSettings.findFirst({
-			where: eq(stateVisaSettings.stateId, stateId)
-		});
-
-		if (!visaSettings) {
-			[visaSettings] = await db
-				.insert(stateVisaSettings)
-				.values({
-					stateId,
-					visaRequired: false,
-					visaCost: 5000,
-					visaTaxRate: 20,
-					autoApprove: true
-				})
-				.returning();
-		}
-
-		if (!visaSettings.visaRequired) {
-			const expiresAt = new Date();
-			expiresAt.setDate(expiresAt.getDate() + 14);
-
-			await db.insert(userVisas).values({
-				userId: account.id,
-				stateId,
-				status: "active",
-				expiresAt,
-				cost: 0,
-				taxPaid: 0,
-				approvedAt: new Date()
-			});
-
-			return {
-				success: true,
-				message: "Free visa granted for open borders state"
-			};
-		}
-
-		const existingVisa = await db.query.userVisas.findFirst({
-			where: and(eq(userVisas.userId, account.id), eq(userVisas.stateId, stateId), eq(userVisas.status, "active"))
-		});
-
-		if (existingVisa && new Date(existingVisa.expiresAt) > new Date()) {
-			return fail(400, { error: "You already have an active visa for this state" });
-		}
-
-		const pendingApplication = await db.query.visaApplications.findFirst({
-			where: and(
-				eq(visaApplications.userId, account.id),
-				eq(visaApplications.stateId, stateId),
-				eq(visaApplications.status, "pending")
-			)
-		});
-
-		if (pendingApplication) {
-			return fail(400, { error: "You already have a pending visa application" });
-		}
-
-		if (!visaSettings.autoApprove) {
-			await db.insert(visaApplications).values({
-				userId: account.id,
-				stateId,
-				status: "pending",
-				purpose: "Visit and work"
-			});
-
-			return {
-				success: true,
-				message: "Visa application submitted for review by Foreign Minister"
-			};
-		}
-
-		const visaCost = Number(visaSettings.visaCost);
-		const taxRate = visaSettings.visaTaxRate;
-		const taxAmount = Math.floor(visaCost * (taxRate / 100));
-
-		let wallet = await db.query.userWallets.findFirst({
-			where: eq(userWallets.userId, account.id)
-		});
-
-		if (!wallet) {
-			[wallet] = await db
-				.insert(userWallets)
-				.values({
-					userId: account.id,
-					balance: 10000
-				})
-				.returning();
-		}
-
-		const walletBalance = Number(wallet.balance);
-
-		if (walletBalance < visaCost) {
-			return fail(400, {
-				error: `Insufficient funds. Need $${visaCost.toLocaleString()}, have $${walletBalance.toLocaleString()}`
-			});
-		}
-
-		await db
-			.update(userWallets)
-			.set({
-				balance: walletBalance - visaCost,
-				updatedAt: new Date()
-			})
-			.where(eq(userWallets.userId, account.id));
-
-		let treasury = await db.query.stateTreasury.findFirst({
-			where: eq(stateTreasury.stateId, stateId)
-		});
-
-		if (!treasury) {
-			[treasury] = await db
-				.insert(stateTreasury)
-				.values({
-					stateId,
-					balance: 0,
-					totalCollected: 0,
-					totalSpent: 0
-				})
-				.returning();
-		}
-
-		const treasuryBalance = Number(treasury.balance);
-		const totalCollected = Number(treasury.totalCollected);
-
-		await db
-			.update(stateTreasury)
-			.set({
-				balance: treasuryBalance + taxAmount,
-				totalCollected: totalCollected + taxAmount,
-				updatedAt: new Date()
-			})
-			.where(eq(stateTreasury.stateId, stateId));
-
-		const expiresAt = new Date();
-		expiresAt.setDate(expiresAt.getDate() + 14);
-
-		await db.insert(userVisas).values({
-			userId: account.id,
-			stateId,
-			status: "active",
-			expiresAt,
-			cost: visaCost,
-			taxPaid: taxAmount,
-			approvedAt: new Date()
-		});
-
-		return {
-			success: true,
-			message: `Visa purchased for $${visaCost.toLocaleString()} (tax: $${taxAmount.toLocaleString()})`
-		};
 	},
 
 	startBattle: async ({ request, params, locals }) => {

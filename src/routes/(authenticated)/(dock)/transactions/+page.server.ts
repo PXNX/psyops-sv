@@ -20,7 +20,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const account = locals.account!;
 
 	// Get page from URL query params (default to 1)
-	const page = parseInt(url.searchParams.get("page") || "1");
+	const requested = Number(url.searchParams.get("page") || "1");
+	const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
 	const offset = (page - 1) * PAGE_SIZE;
 
 	// Get paginated transactions with related user information, then batch-resolve
