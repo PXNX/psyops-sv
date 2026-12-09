@@ -12,10 +12,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - feat(ui): phones get the top bar and a More sheet with every section the bottom dock leaves out
 - feat(ui): the inbox lists personal messages (open to mark read, or mark all) and an Orders log of state, party and bloc broadcasts
+- feat(parliament): the chamber is a hemicycle with one wedge per group, the majority in the centre and a seat table that filters the chart and members
 - feat(ui): state, bloc and party pages show their history inline, the newspaper page lists its staff, and the richest-players leaderboard sits beside your net worth; the old subpages, /navy, /broadcasts and /chat/en redirect
 
 ### Fixed
 
+- fix(about): the about, support, licenses, terms and privacy pages are short single-column pages; terms and privacy describe what is actually stored
 - fix(auth): /admin and /moderation are guarded by role on every request, and signing out is a POST from settings
 - fix(economy): treasury spending is booked as negative amounts; company deposits, payrolls, factory expansions and edits debit atomically and reject non-numeric input; company and party founding can't overdraw a wallet
 - fix(economy): gift codes respect their redemption cap and pay currency into the wallet; every onboarding path starts with the same balance
