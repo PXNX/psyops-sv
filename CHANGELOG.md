@@ -6,6 +6,26 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
+
+### Added
+
+- feat(ui): phones get the top bar and a More sheet with every section the bottom dock leaves out
+- feat(ui): the inbox lists personal messages (open to mark read, or mark all) and an Orders log of state, party and bloc broadcasts
+- feat(ui): state, bloc and party pages show their history inline, the newspaper page lists its staff, and the richest-players leaderboard sits beside your net worth; the old subpages, /navy, /broadcasts and /chat/en redirect
+
+### Fixed
+
+- fix(auth): /admin and /moderation are guarded by role on every request, and signing out is a POST from settings
+- fix(economy): treasury spending is booked as negative amounts; company deposits, payrolls, factory expansions and edits debit atomically and reject non-numeric input; company and party founding can't overdraw a wallet
+- fix(economy): gift codes respect their redemption cap and pay currency into the wallet; every onboarding path starts with the same balance
+- fix(diplomacy): presidents can sanction from the state page, and no state can sanction itself or a missing state
+- fix(bloc): only the bloc leader edits the bloc and declares embargoes
+- fix(moderation): action pages open the right record and only staff see who reported or flagged it; report counters cover every report
+- fix(press): an article view counts once per reader per day
+- fix(market): the trade ticket follows the loaded good and its cooldown
+- fix(perf): the chat list, moderation queue and dashboard need a handful of queries instead of several per row
+
 ## [2026-12-08] - Route hardening and dead-end cleanup
 
 ### Added
