@@ -1,4 +1,5 @@
 // src/routes/(authenticated)/(dock)/settings/+page.server.ts
+import { invalidateSession } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { userProfiles, accounts } from "#lib/server/schema.js";
 import { themes } from "#lib/themes.js";
@@ -36,8 +37,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	logout: async () => {
-		return redirect(302, "/auth/logout");
+	// Ending the session happens here, behind SvelteKit's POST origin check,
+	// so a third-party page can't sign players out with a plain link.
+	logout: async ({ locals, cookies }) => {
+		if (locals.session) await invalidateSession(locals.session.id);
+		cookies.delete("session", { path: "/" });
+		redirect(303, "/");
 	},
 	disconnectTelegram: async ({ locals }) => {
 		const account = locals.account!;
