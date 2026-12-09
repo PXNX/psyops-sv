@@ -9,7 +9,7 @@ import {
 	productInventory
 } from "#lib/server/schema.js";
 import { fail } from "@sveltejs/kit";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, or, isNull, lt, inArray } from "drizzle-orm";
 import { grantPremium } from "#lib/server/service/premium.js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -23,6 +23,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			currencyReceived: giftCodeRedemptions.currencyReceived,
 			premiumDaysReceived: giftCodeRedemptions.premiumDaysReceived,
 			redeemedAt: giftCodeRedemptions.redeemedAt,
+			giftCodeId: giftCodeRedemptions.giftCodeId,
 			code: giftCodes.code,
 			description: giftCodes.description
 		})
@@ -31,30 +32,29 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.where(eq(giftCodeRedemptions.userId, account.id))
 		.orderBy(sql`${giftCodeRedemptions.redeemedAt} DESC`);
 
-	// Get resources for each redemption
-	const formattedRedemptions = await Promise.all(
-		redemptions.map(async (redemption) => {
-			const resources = await db
+	// Resources of every redeemed code in one query.
+	const codeIds = [...new Set(redemptions.map((r) => r.giftCodeId))];
+	const resourceRows = codeIds.length
+		? await db
 				.select({
+					giftCodeId: giftCodeResources.giftCodeId,
 					type: giftCodeResources.resourceType,
 					quantity: giftCodeResources.quantity
 				})
 				.from(giftCodeResources)
-				.innerJoin(giftCodes, eq(giftCodeResources.giftCodeId, giftCodes.id))
-				.innerJoin(giftCodeRedemptions, eq(giftCodeRedemptions.giftCodeId, giftCodes.id))
-				.where(eq(giftCodeRedemptions.id, redemption.redemptionId));
-
-			return {
-				id: redemption.redemptionId,
-				code: redemption.code,
-				description: redemption.description,
-				currencyReceived: redemption.currencyReceived,
-				premiumDaysReceived: redemption.premiumDaysReceived,
-				redeemedAt: redemption.redeemedAt,
-				resources
-			};
-		})
-	);
+				.where(inArray(giftCodeResources.giftCodeId, codeIds))
+		: [];
+	const formattedRedemptions = redemptions.map((redemption) => ({
+		id: redemption.redemptionId,
+		code: redemption.code,
+		description: redemption.description,
+		currencyReceived: redemption.currencyReceived,
+		premiumDaysReceived: redemption.premiumDaysReceived,
+		redeemedAt: redemption.redeemedAt,
+		resources: resourceRows
+			.filter((row) => row.giftCodeId === redemption.giftCodeId)
+			.map(({ type, quantity }) => ({ type, quantity }))
+	}));
 
 	return {
 		redemptions: formattedRedemptions
@@ -109,7 +109,20 @@ export const actions: Actions = {
 			}
 
 			// Redeem the code in a transaction
-			await db.transaction(async (tx) => {
+			const redeemed = await db.transaction(async (tx) => {
+				// Claim a slot first: the WHERE keeps simultaneous redemptions under the cap.
+				const [claimed] = await tx
+					.update(giftCodes)
+					.set({ currentRedemptions: sql`${giftCodes.currentRedemptions} + 1` })
+					.where(
+						and(
+							eq(giftCodes.id, giftCode.id),
+							or(isNull(giftCodes.maxRedemptions), lt(giftCodes.currentRedemptions, giftCodes.maxRedemptions))
+						)
+					)
+					.returning({ id: giftCodes.id });
+				if (!claimed) return false;
+
 				// Create redemption record
 				await tx.insert(giftCodeRedemptions).values({
 					giftCodeId: giftCode.id,
@@ -145,8 +158,18 @@ export const actions: Actions = {
 					}
 				}
 
-				// Add resources to inventory
+				// Add resources to inventory ("currency" entries are money, not items)
 				for (const resource of giftCode.resources) {
+					if (resource.resourceType === "currency") {
+						await tx
+							.insert(userWallets)
+							.values({ userId: account.id, balance: 10000 + resource.quantity })
+							.onConflictDoUpdate({
+								target: userWallets.userId,
+								set: { balance: sql`${userWallets.balance} + ${resource.quantity}`, updatedAt: new Date() }
+							});
+						continue;
+					}
 					// Determine if it's a resource or product based on type
 					const isProduct = ["rifles", "ammunition", "artillery", "vehicles", "explosives"].includes(
 						resource.resourceType
@@ -212,15 +235,9 @@ export const actions: Actions = {
 						}
 					}
 				}
-
-				// Increment redemption count
-				await tx
-					.update(giftCodes)
-					.set({
-						currentRedemptions: sql`${giftCodes.currentRedemptions} + 1`
-					})
-					.where(eq(giftCodes.id, giftCode.id));
+				return true;
 			});
+			if (!redeemed) return fail(400, { error: "This gift code has reached its redemption limit" });
 
 			return {
 				success: true,
