@@ -1,12 +1,13 @@
 <!-- src/routes/(authenticated)/(dock)/user/[id]/networth/+page.svelte -->
 <!-- What a player owns, priced at today's market: cash, shares, stockpiles
-     and loans to states, plus the richest players on the server. -->
+     and loans to states, plus the server-wide leaderboard (#richest). -->
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
+	import UserLink from "#lib/component/UserLink.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 
 	let { data } = $props();
@@ -27,7 +28,6 @@
 <PageContainer maxWidth="5xl">
 	<PageHeader title="Net worth" subtitle={data.userName}>
 		{#snippet actions()}
-			<Button href="/user/richest" variant="secondary" size="sm">Richest players</Button>
 			<Button href="/user/{data.userId}" variant="secondary" size="sm" icon={FluentChevronLeft20Filled}>Profile</Button>
 		{/snippet}
 	</PageHeader>
@@ -112,12 +112,27 @@
 			</section>
 		</div>
 
-		<section class="panel rounded-sm p-4 space-y-2">
-			<h2 class="section-title flex items-center gap-2">
-				<FluentTrophy20Filled class="size-4 text-warning" /> Richest players
-			</h2>
-			<p class="text-sm text-fg-muted">See how your fortune compares with everyone else on the server.</p>
-			<Button href="/user/richest" variant="secondary" size="sm" block>View leaderboard →</Button>
+		<section id="richest" class="panel rounded-sm overflow-hidden lg:sticky lg:top-4">
+			<div class="flex items-center gap-2 border-b border-line/15 px-4 py-3">
+				<FluentTrophy20Filled class="size-4 text-warning" />
+				<h2 class="section-title">Richest players</h2>
+				{#if data.rank}
+					<span class="ml-auto font-mono text-xs text-fg-muted">You: #{data.rank}</span>
+				{/if}
+			</div>
+			{#if data.players.length === 0}
+				<p class="p-4 text-sm text-fg-muted">The leaderboard fills up as players build their fortunes.</p>
+			{:else}
+				<ol class="max-h-[32rem] divide-y divide-line/10 overflow-y-auto">
+					{#each data.players as player, i (player.id)}
+						<li class="flex items-center gap-3 px-3 py-2 sm:px-4 {player.id === data.userId ? 'bg-primary/8' : ''}">
+							<span class="w-7 shrink-0 text-right font-mono text-xs text-fg-muted">{i + 1}</span>
+							<span class="min-w-0 flex-1"><UserLink id={player.id} name={player.name} size="sm" /></span>
+							<span class="font-mono text-sm font-bold text-fg">{money(player.total)}</span>
+						</li>
+					{/each}
+				</ol>
+			{/if}
 		</section>
 	</div>
 </PageContainer>
