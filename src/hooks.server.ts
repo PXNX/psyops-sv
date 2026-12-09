@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit";
+import { error, redirect } from "@sveltejs/kit";
 
 // src/hooks.server.ts
 import { TokenBucket } from "#lib/server/rate-limit.js";
@@ -158,6 +158,24 @@ const cronGuardHandle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
+// Staff areas: form actions and endpoints skip layout loads, so the role check
+// for everything under /admin and /moderation has to live here.
+const staffGuardHandle: Handle = async ({ event, resolve }) => {
+	const path = event.url.pathname;
+	const needsAdmin = path === "/admin" || path.startsWith("/admin/");
+	const needsModerator = path === "/moderation" || path.startsWith("/moderation/");
+	if (needsAdmin || needsModerator) {
+		const role = event.locals.account?.role;
+		if (!role) {
+			if (event.request.method === "GET") redirect(302, "/auth/login?next=" + encodeURIComponent(path));
+			return new Response("Unauthorized", { status: 401 });
+		}
+		const allowed = needsAdmin ? role === "admin" : role === "admin" || role === "moderator";
+		if (!allowed) error(403, needsAdmin ? "Only admins can access this page" : "Only moderators can access this page");
+	}
+	return resolve(event);
+};
+
 export const handleError: HandleServerError = async ({ kind, error, event }) => {
 	// Reuse the id from telemetryHandle so logs, traces and the user-facing
 	// error page all point at the same request.
@@ -265,6 +283,7 @@ export const handle = sequence(
 	rateLimitHandle,
 	authHandle,
 	cronGuardHandle,
+	staffGuardHandle,
 	paraglideHandle,
 	themesHandle
 );
