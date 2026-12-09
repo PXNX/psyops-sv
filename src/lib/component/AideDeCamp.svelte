@@ -27,7 +27,12 @@
 		eventId: string;
 		title: string;
 		body: string;
-		choices: { id: string; label: string; outcome: string; effect?: { kind: string; amount: number; resource?: string } }[];
+		choices: {
+			id: string;
+			label: string;
+			outcome: string;
+			effect?: { kind: string; amount: number; resource?: string };
+		}[];
 		createdAt: string;
 	};
 
@@ -119,20 +124,6 @@
 		{/if}
 	</button>
 
-	<!-- The dock's top bar is hidden on phones, so the aide floats above the rail. -->
-	<button
-		type="button"
-		class="aide-mobile"
-		onclick={toggle}
-		aria-expanded={open}
-		aria-label="Open aide-de-camp briefing"
-	>
-		<FluentChatSparkle20Filled class="size-5" />
-		{#if briefing?.away.total}
-			<span class="aide-dot" aria-hidden="true"></span>
-		{/if}
-	</button>
-
 	{#if open}
 		<div class="aide-panel panel rounded-sm" transition:fly={{ y: 12, duration: 200 }}>
 			<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-line/15">
@@ -190,13 +181,15 @@
 
 					{#if briefing.away.total > 0}
 						<section class="px-4 pt-4 space-y-2">
-							<h3 class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">
-								While you were away
-							</h3>
+							<h3 class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">While you were away</h3>
 							<p class="text-xs text-fg-muted">{awayHeading(briefing.away.total)}</p>
 							<div class="flex items-center gap-3 text-[11px] text-fg-muted">
-								<span class="flex items-center gap-1"><FluentMail20Filled class="size-3" />{briefing.away.messages} dispatches</span>
-								<span class="flex items-center gap-1"><FluentNews20Filled class="size-3" />{briefing.away.posts} posts</span>
+								<span class="flex items-center gap-1">
+									<FluentMail20Filled class="size-3" />{briefing.away.messages} dispatches
+								</span>
+								<span class="flex items-center gap-1">
+									<FluentNews20Filled class="size-3" />{briefing.away.posts} posts
+								</span>
 							</div>
 							{#if briefing.away.entries.length}
 								<ul class="space-y-1.5 border-l border-line/20 pl-3">
@@ -231,16 +224,13 @@
 								The caretaker is minding the line until {new Date(awayStatus.until!).toISOString().slice(0, 10)}.
 							</p>
 						{:else}
-							<p class="text-xs text-fg-muted">Going offline? The caretaker finishes queued work and writes a digest.</p>
+							<p class="text-xs text-fg-muted">
+								Going offline? The caretaker finishes queued work and writes a digest.
+							</p>
 						{/if}
 						<div class="flex flex-wrap gap-1.5">
 							{#each [1, 7, 30] as days (days)}
-								<button
-									type="button"
-									class="away-chip"
-									disabled={settingAway}
-									onclick={() => setAway(days)}
-								>
+								<button type="button" class="away-chip" disabled={settingAway} onclick={() => setAway(days)}>
 									{days}d
 								</button>
 							{/each}
@@ -253,7 +243,11 @@
 					</section>
 
 					<div class="px-4 pb-4 pt-2 flex justify-end">
-						<button type="button" class="text-[11px] text-fg-muted hover:text-fg-soft transition-colors" onclick={dismiss}>
+						<button
+							type="button"
+							class="text-[11px] text-fg-muted hover:text-fg-soft transition-colors"
+							onclick={dismiss}
+						>
 							Briefing complete
 						</button>
 					</div>
@@ -269,18 +263,8 @@
 	.aide {
 		position: relative;
 	}
-	.aide-btn,
-	.aide-mobile {
+	.aide-btn {
 		@apply relative grid place-items-center size-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-7 transition-colors;
-	}
-	.aide-mobile {
-		@apply fixed right-3 z-40 size-11 rounded-full border border-primary/40 bg-surface-3 text-primary-fg shadow-lg;
-		bottom: calc(4.5rem + env(safe-area-inset-bottom));
-	}
-	@media (min-width: 768px) {
-		.aide-mobile {
-			display: none;
-		}
 	}
 	.aide-dot {
 		@apply absolute top-1 right-1 size-1.5 rounded-full bg-primary;

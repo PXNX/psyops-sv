@@ -23,13 +23,8 @@
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { onMount } from "svelte";
-
-	// The main column is our scroll container, so SvelteKit's built-in scroll
-	// restoration cannot see it. Reset it on every navigation or the next page
-	// renders mid-scroll, which reads as a janky, half-loaded page.
-	afterNavigate(() => {
-		mainEl?.scrollTo({ top: 0 });
-	});
+	import { fade, fly } from "svelte/transition";
+	import FluentGrid from "~icons/fluent/grid-24-regular";
 
 	const { children, data } = $props();
 
@@ -53,6 +48,9 @@
 		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", mobile: true }
 	]);
 
+	// The main column is our scroll container, so SvelteKit's built-in scroll
+	// restoration cannot see it: afterNavigate below resets it on every
+	// navigation, or the next page renders mid-scroll.
 	const isActive = (href: string) => {
 		if (href === "/") return page.url.pathname === "/";
 		return page.url.pathname === href || page.url.pathname.startsWith(href + "/");
@@ -70,30 +68,54 @@
 	const utc = $derived(now.toISOString().slice(11, 19));
 	const date = $derived(now.toISOString().slice(0, 10));
 
-	const hideNav = $derived(page.url.pathname === "/posts/new" || page.url.pathname.startsWith("/welcome"));
-
 	let mainEl: HTMLElement | undefined;
 
+	// Phones only show the core destinations in the bottom bar; the rest live
+	// in a sheet behind the "More" button in the top bar.
+	let moreOpen = $state(false);
+	const moreItems = $derived(navItems.filter((item) => !item.mobile));
+
 	function pageKeyFor(pathname: string): string {
-		const seg = pathname.split('/')[1] || '';
+		const seg = pathname.split("/")[1] || "";
 		const map: Record<string, string> = {
-			'': 'overview', map: 'map', intel: 'intel', ops: 'ops', supply: 'supply', posts: 'posts', chat: 'comms',
-			market: 'market', bonds: 'bonds', armaments: 'armaments', civic: 'civic', training: 'training',
-			domains: 'domains', production: 'production', seasons: 'seasons', user: 'profile', admin: 'admin',
-			login: 'auth', welcome: 'other', moderation: 'admin'
+			"": "overview",
+			map: "map",
+			intel: "intel",
+			ops: "ops",
+			supply: "supply",
+			posts: "posts",
+			chat: "comms",
+			market: "market",
+			bonds: "bonds",
+			armaments: "armaments",
+			civic: "civic",
+			training: "training",
+			domains: "domains",
+			production: "production",
+			seasons: "seasons",
+			user: "profile"
 		};
-		return map[seg] ?? 'other';
+		return map[seg] ?? "other";
 	}
+
+	// Activity telemetry: seconds visible per section, flushed every 15 s, on
+	// hide and on navigation.
+	let onNavigated: ((pathname: string) => void) | undefined;
+
+	afterNavigate(({ to }) => {
+		mainEl?.scrollTo({ top: 0 });
+		moreOpen = false;
+		onNavigated?.(to?.url.pathname ?? location.pathname);
+	});
 
 	onMount(() => {
 		let last = Date.now();
 		let pending = 0;
 		let current = pageKeyFor(location.pathname);
-		let pendingHits = 1;
+		let pendingHits = 1; // the page we landed on
 		const flush = async (force = false) => {
 			const nowMs = Date.now();
-			const visible = document.visibilityState === 'visible';
-			if (visible) pending += Math.max(0, Math.round((nowMs - last) / 1000));
+			if (document.visibilityState === "visible") pending += Math.max(0, Math.round((nowMs - last) / 1000));
 			last = nowMs;
 			const hits = pendingHits;
 			if (!force && pending < 15 && hits <= 0) return;
@@ -102,9 +124,9 @@
 			pending -= seconds;
 			pendingHits = 0;
 			try {
-				await fetch('/api/telemetry/activity', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
+				await fetch("/api/telemetry/activity", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
 					keepalive: true,
 					body: JSON.stringify({ pageKey: current, seconds, hits })
 				});
@@ -113,21 +135,25 @@
 				pendingHits += hits;
 			}
 		};
-		const tick = () => { void flush(false); };
-		const onVis = () => { if (document.visibilityState !== 'visible') void flush(true); else last = Date.now(); };
-		const interval = setInterval(tick, 15000);
-		document.addEventListener('visibilitychange', onVis);
-		window.addEventListener('beforeunload', () => { void flush(true); });
-		const unsub = afterNavigate(({ to }) => {
+		const onVis = () => {
+			if (document.visibilityState !== "visible") void flush(true);
+			else last = Date.now();
+		};
+		const onUnload = () => void flush(true);
+		const interval = setInterval(() => void flush(false), 15000);
+		document.addEventListener("visibilitychange", onVis);
+		window.addEventListener("pagehide", onUnload);
+		onNavigated = (pathname) => {
 			void flush(true);
-			current = pageKeyFor(to?.url.pathname ?? location.pathname);
+			current = pageKeyFor(pathname);
 			pendingHits += 1;
 			last = Date.now();
-		});
+		};
 		return () => {
+			onNavigated = undefined;
 			clearInterval(interval);
-			document.removeEventListener('visibilitychange', onVis);
-			unsub();
+			document.removeEventListener("visibilitychange", onVis);
+			window.removeEventListener("pagehide", onUnload);
 			void flush(true);
 		};
 	});
@@ -139,7 +165,7 @@
 	<div class="nav-progress" aria-hidden="true"></div>
 {/if}
 
-<div class="shell" class:no-nav={hideNav}>
+<div class="shell">
 	<header class="topbar">
 		<a href="/" class="flex items-center gap-2 min-w-0">
 			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
@@ -165,31 +191,58 @@
 					</span>
 				{/if}
 			</a>
-			<a href="/user/{data.account.id}" class="topbar-btn" title="Profile" aria-label="Profile">
-				<FluentContactCard class="size-5" />
-			</a>
+			<button
+				type="button"
+				class="topbar-btn more-btn"
+				aria-label="More sections"
+				aria-expanded={moreOpen}
+				onclick={() => (moreOpen = !moreOpen)}
+			>
+				<FluentGrid class="size-5" />
+			</button>
 		</div>
 	</header>
 
-	{#if !hideNav}
-		<!-- Dock targets are the most common destinations: fetch their JS up front
-		     so a tap only has to wait for data, never for code. -->
-		<nav class="rail" data-sveltekit-preload-code="eager" aria-label="Main">
-			{#each navItems as item (item.href)}
+	{#if moreOpen}
+		<button
+			type="button"
+			class="more-scrim"
+			aria-label="Close menu"
+			onclick={() => (moreOpen = false)}
+			transition:fade={{ duration: 150 }}
+		></button>
+		<nav class="more-sheet" aria-label="More sections" transition:fly={{ y: -12, duration: 200 }}>
+			{#each moreItems as item (item.href)}
 				<a
 					href={item.href}
-					class="rail-item"
+					class="more-item"
 					class:active={isActive(item.href)}
-					class:desktop-only={!item.mobile}
-					title={item.label}
 					aria-current={isActive(item.href) ? "page" : undefined}
 				>
 					<item.icon class="size-5" />
-					<span class="rail-label">{item.label}</span>
+					<span>{item.label}</span>
 				</a>
 			{/each}
 		</nav>
 	{/if}
+
+	<!-- Dock targets are the most common destinations: fetch their JS up front
+		     so a tap only has to wait for data, never for code. -->
+	<nav class="rail" data-sveltekit-preload-code="eager" aria-label="Main">
+		{#each navItems as item (item.href)}
+			<a
+				href={item.href}
+				class="rail-item"
+				class:active={isActive(item.href)}
+				class:desktop-only={!item.mobile}
+				title={item.label}
+				aria-current={isActive(item.href) ? "page" : undefined}
+			>
+				<item.icon class="size-5" />
+				<span class="rail-label">{item.label}</span>
+			</a>
+		{/each}
+	</nav>
 
 	<main bind:this={mainEl} class="main">
 		{@render children()}
@@ -206,7 +259,6 @@
 		<span class="ml-auto data">{date}</span>
 		<span class="data text-fg">{utc} UTC</span>
 	</footer>
-
 </div>
 
 {#if data.needsOnboarding && data.onboardingStep != null}
@@ -220,19 +272,38 @@
 		display: grid;
 		height: 100dvh;
 		grid-template-columns: 1fr;
-		grid-template-rows: 1fr auto;
+		grid-template-rows: auto 1fr auto;
 		grid-template-areas:
+			"top"
 			"main"
 			"rail";
 	}
-	.shell.no-nav {
-		grid-template-areas: "main";
-		grid-template-rows: 1fr;
-	}
 
-	.topbar,
+	.topbar {
+		grid-area: top;
+		@apply flex items-center gap-3 px-3 border-b border-line/15 bg-surface-2 z-40;
+		padding-top: env(safe-area-inset-top);
+		min-height: calc(2.75rem + env(safe-area-inset-top));
+	}
+	.topbar-btn {
+		@apply grid place-items-center size-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-7 transition-colors;
+	}
 	.statusbar {
 		display: none;
+	}
+
+	.more-scrim {
+		@apply fixed inset-0 z-40 bg-black/40;
+	}
+	.more-sheet {
+		@apply fixed left-2 right-2 z-50 grid grid-cols-3 gap-1 p-2 rounded-sm border border-line/15 bg-surface-2 shadow-2xl;
+		top: calc(3rem + env(safe-area-inset-top));
+	}
+	.more-item {
+		@apply press-spring flex flex-col items-center justify-center gap-1 h-16 rounded-sm text-fg-muted text-[11px] font-medium hover:bg-surface-7 hover:text-fg transition-colors;
+	}
+	.more-item.active {
+		@apply bg-primary/12 text-primary-fg;
 	}
 
 	.main {
@@ -278,28 +349,21 @@
 				"rail main"
 				"status status";
 		}
-		.shell.no-nav {
-			grid-template-columns: 1fr;
-			grid-template-areas:
-				"top"
-				"main"
-				"status";
-			grid-template-rows: 2.75rem 1fr 1.75rem;
-		}
-
 		.topbar {
-			grid-area: top;
-			@apply flex items-center gap-3 px-4 border-b border-line/15 bg-surface-2;
+			@apply px-4;
 		}
-		.topbar-btn {
-			@apply grid place-items-center size-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-7 transition-colors;
+		.more-btn,
+		.more-sheet,
+		.more-scrim {
+			display: none;
 		}
 
 		.rail {
-			@apply flex-col justify-start gap-1 py-2 border-t-0 border-r;
+			@apply flex-col justify-start gap-0.5 py-2 border-t-0 border-r min-h-0 overflow-y-auto;
+			scrollbar-width: none;
 		}
 		.rail-item {
-			@apply flex-none h-14 mx-1.5 rounded-sm;
+			@apply flex-none h-12 mx-1.5 rounded-sm;
 		}
 		.rail-item:hover {
 			@apply bg-surface-7;
