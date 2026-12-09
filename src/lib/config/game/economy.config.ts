@@ -102,3 +102,6 @@ export type FactoryType =
 	| "missile_plant"
 	| "radar_plant";
 export type JobType = "miner" | "refiner" | "assembler" | "general_worker";
+
+/** Money in a new player's wallet, whichever onboarding path they take. */
+export const STARTING_BALANCE = 100_000;

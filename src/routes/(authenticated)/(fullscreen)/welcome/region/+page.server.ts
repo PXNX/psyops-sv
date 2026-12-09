@@ -1,4 +1,5 @@
 // src/routes/(authenticated)/welcome/region/+page.server.ts
+import { STARTING_BALANCE } from "#lib/config/game/economy.config.js";
 import { db } from "#lib/server/db.js";
 import { regions, residences, states, userProfiles, userWallets, files } from "#lib/server/schema.js";
 import { eq, sql } from "drizzle-orm";
@@ -241,7 +242,7 @@ export const actions: Actions = {
 			if (!existingWallet) {
 				await tx.insert(userWallets).values({
 					userId: account.id,
-					balance: 100_000,
+					balance: STARTING_BALANCE,
 					updatedAt: new Date()
 				});
 			}

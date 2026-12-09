@@ -62,14 +62,13 @@
 		<h1 class="font-serif text-4xl text-heading sm:text-5xl">You inherited more than money.</h1>
 		<div class="mx-auto max-w-2xl space-y-3 text-left font-serif text-[1.0625rem] leading-relaxed text-fg-body">
 			<p>
-				Your uncle is dead, and the lawyers have finished reading the will. There is a large account in your
-				name, a vault of contracts nobody has seen, and a network of people who used to take his calls and now
-				wait for yours.
+				Your uncle is dead, and the lawyers have finished reading the will. There is a large account in your name, a
+				vault of contracts nobody has seen, and a network of people who used to take his calls and now wait for yours.
 			</p>
 			<p>
-				He built his position the old way: a seat in the right room, an order signed at the right hour, a factory
-				on the right river, and a headline planted at the right moment. The four levers are yours now. The question
-				is no longer whether you can afford to act — it is which lever to pull first.
+				He built his position the old way: a seat in the right room, an order signed at the right hour, a factory on the
+				right river, and a headline planted at the right moment. The four levers are yours now. The question is no
+				longer whether you can afford to act — it is which lever to pull first.
 			</p>
 		</div>
 	</div>
@@ -89,8 +88,9 @@
 	<div class="panel-muted flex items-start gap-3 text-sm text-fg-soft" in:fly={{ y: 20, duration: 500, delay: 420 }}>
 		<FluentMoney20Filled class="mt-0.5 size-5 shrink-0 text-positive" />
 		<p>
-			<strong class="text-fg">In the account:</strong> {data.startingBalance?.toLocaleString() ?? "a great deal"} credits,
-			a residence of your choosing, and the family name — for better or worse.
+			<strong class="text-fg">In the account:</strong>
+			{data.startingBalance?.toLocaleString() ?? "a great deal"} credits, a residence of your choosing, and the family name
+			— for better or worse.
 		</p>
 	</div>
 
@@ -99,6 +99,8 @@
 			<span class="text-lg">Take the inheritance</span>
 			<FluentArrowRight20Filled class="size-5" />
 		</a>
-		<p class="text-sm text-fg-muted">Choose where you live and what your name means. The rest can be learned in the field.</p>
+		<p class="text-sm text-fg-muted">
+			Choose where you live and what your name means. The rest can be learned in the field.
+		</p>
 	</div>
 </div>

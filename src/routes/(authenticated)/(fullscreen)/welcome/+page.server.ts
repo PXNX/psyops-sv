@@ -1,4 +1,5 @@
 // src/routes/(authenticated)/(fullscreen)/welcome/+page.server.ts
+import { STARTING_BALANCE } from "#lib/config/game/economy.config.js";
 import { db } from "#lib/server/db.js";
 import { residences } from "#lib/server/schema.js";
 import { eq } from "drizzle-orm";
@@ -19,5 +20,5 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 
 	// If they have a residence, let them view the welcome page
-	return { startingBalance: 100_000 };
+	return { startingBalance: STARTING_BALANCE };
 };

@@ -4,7 +4,7 @@ import { residences, userProfiles, userWallets } from "#lib/server/schema.js";
 import { eq } from "drizzle-orm";
 import type { RequestHandler } from "./$types";
 
-const STARTING_BALANCE = 1000;
+import { STARTING_BALANCE } from "#lib/config/game/economy.config.js";
 const PLACEHOLDER_NAME = "New user";
 
 export const POST: RequestHandler = async ({ locals, request }) => {

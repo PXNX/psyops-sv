@@ -4,7 +4,7 @@ import { userProfiles, userWallets } from "#lib/server/schema.js";
 import { eq } from "drizzle-orm";
 import type { RequestHandler } from "./$types";
 
-const STARTING_BALANCE = 1000;
+import { STARTING_BALANCE } from "#lib/config/game/economy.config.js";
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 50;
 const NAME_REGEX = /^[a-zA-Z0-9\s]+$/;

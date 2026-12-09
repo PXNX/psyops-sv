@@ -9,7 +9,7 @@ import { superValidate, message } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters/valibot";
 import { createProfileSchema } from "./schema";
 
-const STARTING_BALANCE = 100_000;
+import { STARTING_BALANCE } from "#lib/config/game/economy.config.js";
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account!;
