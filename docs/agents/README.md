@@ -4,11 +4,12 @@ Orientation material for AI coding agents working on PsyOps. Read this index
 first, then the file that matches your task. The repository rules in
 [`AGENTS.md`](../../AGENTS.md) always win over anything written here.
 
-| File                                 | When to read it                                                                |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| [`architecture.md`](architecture.md) | Before changing anything: how routes, services, config and the DB fit together |
-| [`conventions.md`](conventions.md)   | Before writing UI or Svelte code: runes, tokens, Icons, dropdowns, formatting  |
-| [`testing.md`](testing.md)           | Before running or writing tests: rstest, PGlite mock DB, CI and memory limits  |
+| File                                 | When to read it                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| [`architecture.md`](architecture.md) | Before changing anything: how routes, services, config and the DB fit together    |
+| [`conventions.md`](conventions.md)   | Before writing UI or Svelte code: runes, tokens, Icons, dropdowns, formatting     |
+| [`testing.md`](testing.md)           | Before running or writing tests: rstest, PGlite mock DB, CI and memory limits     |
+| [`route-map.md`](route-map.md)       | When changing navigation or adding a page: every route and the links between them |
 
 ## Good habits on this codebase
 
