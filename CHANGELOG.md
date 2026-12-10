@@ -16,6 +16,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(energy): oil, tidal and small modular reactor plants join the source mix
 - feat(housing): housing blocks are a regional building; rent from occupied households pays the treasury, and rent above the fair level costs regime stability (set from the construction page)
 - feat(comms): communications links (fibre backbone, tropospheric scatter stations, satellite uplink, radio masts) give redundancy that absorbs jamming; GPS spoofing risk rises with jamming and falls with navigation satellites, slowing ships on a false fix; the Domains space panel shows the comms picture and a tropo station is a new connectivity building
+- feat(civilians): every region has a base power draw and hospitals draw more; an unmet electricity need sours opinion through hardship, and a blackout raises hospital mortality only slightly
 
 ### Fixed
 
@@ -25,6 +26,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(ui): the richest players leaderboard is a page of its own again, linked from the net worth rank instead of embedded beside the balance sheet
 - fix(visas): the travel passport page lists your previous expired or revoked visas for the state, not only the current one
 - fix(ui): a page links each destination once - empty states and repeated call-to-action buttons drop their duplicate link - except per-entity id links that lead to different pages
+- fix(energy): decentralized grids are harder to knock out in an attack but less efficient and a bit dearer to build; grid attacks now bite according to how centralized the grid is
 
 ## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
 
