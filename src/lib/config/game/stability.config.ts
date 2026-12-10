@@ -15,6 +15,7 @@
 // it back (services/stability.ts#populationTick).
 import { hardshipExtraDeaths, hardshipExtraEmigration } from "./civilian-supply.config";
 import { hospitalDeaths, hospitalReplication } from "./hospitals.config";
+import { rentStability } from "./housing.config";
 
 /** The four resource/exploitation laws a state can vote for (see schema.ts). */
 export type ExploitationPolicyLike = "conservation" | "standard" | "industrial" | "unrestricted";
@@ -119,6 +120,8 @@ export interface StabilityFactors {
 	education: number;
 	/** Mean factory wage in the state, in currency. */
 	wages: number;
+	/** Rent per household per day in public housing (0 = none). */
+	rent?: number;
 	/** Sum of active hostile cyber-effect magnitudes on the state. */
 	cyber: number;
 	/** Sum of active morale_boost magnitudes (own counter-propaganda). */
@@ -186,12 +189,13 @@ export function regimeStability(f: StabilityFactors): StabilityResult {
 			key: "wages",
 			label: "Wages & working conditions",
 			value: round1(
-				clamp(
-					(f.wages / STABILITY.WAGE_REFERENCE - 1) * STABILITY.WAGE_WEIGHT,
-					STABILITY.WAGE_MIN,
-					STABILITY.WAGE_MAX
-				)
+				clamp((f.wages / STABILITY.WAGE_REFERENCE - 1) * STABILITY.WAGE_WEIGHT, STABILITY.WAGE_MIN, STABILITY.WAGE_MAX)
 			)
+		},
+		{
+			key: "housing",
+			label: "Housing costs",
+			value: rentStability(f.rent ?? 0)
 		},
 		{
 			key: "cyber",
@@ -342,7 +346,9 @@ export function populationBreakdown(
 		{ label: "Conscription", value: perYear(conscription) },
 		{ label: "Healthcare shortfall", value: perYear(-hospitalDeaths(care)) },
 		...(emigration ? [{ label: "Emigration (instability)", value: perYear(emigration) }] : []),
-		...(hardshipExtraDeaths(p.hardship) ? [{ label: "Hardship mortality", value: perYear(-hardshipExtraDeaths(p.hardship)) }] : []),
+		...(hardshipExtraDeaths(p.hardship)
+			? [{ label: "Hardship mortality", value: perYear(-hardshipExtraDeaths(p.hardship)) }]
+			: []),
 		...(hardshipExtraEmigration(p.hardship)
 			? [{ label: "Hardship emigration", value: perYear(-hardshipExtraEmigration(p.hardship)) }]
 			: [])
@@ -359,8 +365,7 @@ export function populationDeltaRaw(population: number, p: PopulationPressure): n
 	if (!Number.isFinite(population) || population <= 0 || p.days <= 0) return 0;
 	const d = POPULATION_DYNAMICS;
 	const care = p.hospital ?? 1;
-	let annual =
-		d.BIRTHS_PER_YEAR * (p.replicationFactor ?? 1) * hospitalReplication(care) - d.DEATHS_PER_YEAR;
+	let annual = d.BIRTHS_PER_YEAR * (p.replicationFactor ?? 1) * hospitalReplication(care) - d.DEATHS_PER_YEAR;
 	if (p.atWar) annual -= d.WAR_DEATHS_PER_YEAR;
 	annual -= d.ENVIRONMENT_DEATHS_PER_YEAR[p.environment] ?? 0;
 	annual -= p.conscriptionMortality ?? Math.max(0, p.conscription) * d.CONSCRIPTION_DEATHS_PER_PERMILLE;

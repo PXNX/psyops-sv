@@ -15,6 +15,7 @@ export type BuildingType =
 	| "internet_backbone"
 	| "network_switch"
 	| "radio_mast"
+	| "housing"
 	| "airbase";
 
 /** The `regions` column a building type raises. */
@@ -28,6 +29,7 @@ export type RegionStat =
 	| "grid"
 	| "storage"
 	| "connectivity"
+	| "housing"
 	| "airbase";
 
 export interface BuildingCosts {
@@ -124,6 +126,19 @@ export const BUILDING_TEMPLATES: Record<BuildingType, BuildingTemplate> = {
 		infrastructureRequired: 2,
 		description: "Medical care for the region's people.",
 		benefits: ["+1 hospital level"]
+	},
+	housing: {
+		type: "housing",
+		name: "Housing block",
+		icon: "🏘️",
+		stat: "housing",
+		statLabel: "Housing",
+		maxLevel: 20,
+		costs: { currency: 150000, steel: 200, wood: 400 },
+		constructionTime: 4,
+		infrastructureRequired: 1,
+		description: "Apartment blocks and utilities for the region's households.",
+		benefits: ["+1 housing level", "+250 households", "Rent revenue, at the price the government sets"]
 	},
 	power_plant: {
 		type: "power_plant",

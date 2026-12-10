@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/construction/+page.svelte -->
 <script lang="ts">
+	import { enhance } from "$app/forms";
 	import FluentBuildingFactory20Filled from "~icons/fluent/building-factory-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -7,11 +8,13 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ConstructionQueue from "#lib/component/ConstructionQueue.svelte";
 	import { Button } from "#lib/component/ui/index.js";
-	import { BUILDING_TEMPLATES, VALID_BUILDING_TYPES } from "#lib/config/index.js";
+	import { BUILDING_TEMPLATES, HOUSING, VALID_BUILDING_TYPES } from "#lib/config/index.js";
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
+	import { toastResult } from "#lib/ui/toast.svelte.js";
 
 	const { data } = $props();
 	const columns = VALID_BUILDING_TYPES.map((t) => BUILDING_TEMPLATES[t]);
+	let rentDraft = $state(data.housing.rent);
 </script>
 
 <PageContainer maxWidth="6xl">
@@ -78,6 +81,88 @@
 					</tbody>
 				</table>
 			</div>
+		{/if}
+	</SectionCard>
+
+	<SectionCard>
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h2 class="section-title">Housing &amp; rents</h2>
+			<span class="text-xs text-fg-muted">{data.housing.households} of {data.housing.units} households rented</span>
+		</div>
+
+		<div class="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+			<div>
+				<p class="text-fg-muted">Daily rent</p>
+				<p class="font-mono font-bold text-positive-fg">${data.housing.dailyRevenue.toLocaleString()}</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Weekly</p>
+				<p class="font-mono font-bold text-fg">${data.housing.weeklyRevenue.toLocaleString()}</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Rent / household</p>
+				<p class="font-mono font-bold text-fg">${data.housing.rent}</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Stability</p>
+				<p class="font-mono font-bold {data.housing.stability < 0 ? 'text-red-300' : 'text-positive-fg'}">
+					{data.housing.stability}
+				</p>
+			</div>
+		</div>
+
+		{#if data.housing.stability < 0}
+			<p class="mt-2 text-xs text-red-300">
+				Rent above ${HOUSING.fairRent} per household is resented - civilians blame the government.
+			</p>
+		{/if}
+
+		{#if data.canSetRent}
+			<form
+				method="POST"
+				action="?/setRent"
+				use:enhance={() =>
+					async ({ result, update }) => {
+						await update({ reset: false });
+						toastResult(result);
+					}}
+				class="mt-3 flex flex-wrap items-end gap-3"
+			>
+				<label class="min-w-48 flex-1">
+					<span class="field-label">Rent per household per day (${HOUSING.rentMin}-${HOUSING.rentMax})</span>
+					<input
+						type="range"
+						name="rent"
+						min={HOUSING.rentMin}
+						max={HOUSING.rentMax}
+						bind:value={rentDraft}
+						class="range range-sm mt-2 w-full"
+					/>
+				</label>
+				<span class="font-mono text-sm text-fg">${rentDraft}</span>
+				<Button type="submit" size="sm">Set rent</Button>
+			</form>
+		{:else}
+			<p class="mt-2 text-xs text-fg-muted">Only the president or economy minister can change the rent.</p>
+		{/if}
+
+		{#if data.housing.regions.some((region) => region.units > 0)}
+			<ul class="mt-3 divide-y divide-line/10 text-xs">
+				{#each data.housing.regions.filter((region) => region.units > 0) as region (region.id)}
+					<li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+						<span class="text-fg-soft">
+							{data.regions.find((r) => r.id === region.id)?.name ?? `Region ${region.id}`}
+						</span>
+						<span class="font-mono text-fg-muted">
+							{region.occupied}/{region.units} rented · ${region.daily.toLocaleString()}/day
+						</span>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="mt-3 text-xs text-fg-muted">
+				No public housing yet - build a housing block in a region and it starts earning rent.
+			</p>
 		{/if}
 	</SectionCard>
 </PageContainer>

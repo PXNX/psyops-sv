@@ -1,6 +1,6 @@
 // src/routes/(authenticated)/(dock)/state/[id]/construction/+page.server.ts
-import { error } from "@sveltejs/kit";
-import type { PageServerLoad } from "./$types";
+import { error, fail } from "@sveltejs/kit";
+import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
 import { eq, and, asc, inArray } from "drizzle-orm";
 import { regions, states, stateBuildings, userProfiles } from "#lib/server/schema.js";
@@ -8,6 +8,12 @@ import { getRegionName } from "#lib/utils/formatting.js";
 import { canProposeIn } from "#lib/server/services/politics/construction-access.js";
 import { BUILDING_TEMPLATES, isBuildingType } from "#lib/config/index.js";
 import { completePendingConstructions } from "#lib/server/services/politics/construction.service.js";
+import {
+	HousingError,
+	housingSummary,
+	rentAuthority,
+	setRent as setRentPolicy
+} from "#lib/server/services/economy/housing.js";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const stateId = parseInt(params.id);
@@ -40,7 +46,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			radar: regions.radar,
 			grid: regions.grid,
 			storage: regions.storage,
-			connectivity: regions.connectivity
+			connectivity: regions.connectivity,
+			housing: regions.housing
 		})
 		.from(regions)
 		.where(eq(regions.stateId, stateId))
@@ -72,7 +79,25 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	return {
 		state: { id: state.id, name: state.name },
 		canPropose: await canProposeIn(db, locals.account!.id, stateId),
+		canSetRent: await rentAuthority(db, locals.account!.id, stateId),
+		housing: await housingSummary(db, stateId),
 		pendingConstructions,
 		regions: regionRows.map((r) => ({ ...r, name: getRegionName(r.id) }))
 	};
+};
+
+export const actions: Actions = {
+	setRent: async ({ request, locals, params }) => {
+		const account = locals.account!;
+		const stateId = parseInt(params.id);
+		if (!(await rentAuthority(db, account.id, stateId)))
+			return fail(403, { error: "Only the president or economy minister can set the rent." });
+		const rent = Number((await request.formData()).get("rent"));
+		try {
+			const value = await setRentPolicy(db, stateId, rent);
+			return { success: true, message: `Rent set to ${value} per household per day.` };
+		} catch (e) {
+			return fail(400, { error: e instanceof HousingError ? e.message : "Could not set the rent." });
+		}
+	}
 };

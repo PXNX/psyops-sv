@@ -13,6 +13,7 @@ import {
 	stabilityWarLimitFactor,
 	type StabilityFactors
 } from "../stability.config";
+import { HOUSING } from "../housing.config";
 
 const neutral: StabilityFactors = {
 	opinion: 50,
@@ -33,8 +34,16 @@ describe("regimeStability", () => {
 		const r = regimeStability(neutral);
 		expect(r.score).toBe(50);
 		expect(r.label).toBe("stable");
-		expect(r.breakdown).toHaveLength(12);
+		expect(r.breakdown).toHaveLength(13);
 		expect(r.breakdown.reduce((s, c) => s + c.value, 0)).toBe(0);
+	});
+
+	it("punishes rents above the fair level", () => {
+		const fair = regimeStability({ ...neutral, rent: HOUSING.fairRent });
+		const high = regimeStability({ ...neutral, rent: HOUSING.rentMax });
+		expect(fair.breakdown.find((c) => c.key === "housing")!.value).toBe(0);
+		expect(high.score).toBeLessThan(fair.score);
+		expect(high.breakdown.find((c) => c.key === "housing")!.value).toBe(-HOUSING.rentPenaltyCap);
 	});
 
 	it("rewards a well-run, defended state", () => {

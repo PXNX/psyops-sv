@@ -73,7 +73,7 @@ export async function stateStabilitiesInfo(
 
 	const [stateRows, regionRows, wageRows, effects, activeWars, ihl, pressure] = await Promise.all([
 		db
-			.select({ id: states.id, policy: states.exploitationPolicy, blocId: states.blocId })
+			.select({ id: states.id, policy: states.exploitationPolicy, blocId: states.blocId, rent: states.rentPerUnit })
 			.from(states)
 			.where(inArray(states.id, ids)),
 		db
@@ -126,7 +126,9 @@ export async function stateStabilitiesInfo(
 		const wages = avg((wagesByState.get(s.id) ?? []).map((r) => Number(r.wage)));
 
 		const on = effects.filter((e) => e.stateId === s.id);
-		const cyber = on.filter((e) => CYBER_KINDS.includes(e.kind as CyberEffectKind)).reduce((sum, e) => sum + e.magnitude, 0);
+		const cyber = on
+			.filter((e) => CYBER_KINDS.includes(e.kind as CyberEffectKind))
+			.reduce((sum, e) => sum + e.magnitude, 0);
 		const propagandaFor = on.filter((e) => e.kind === "morale_boost").reduce((sum, e) => sum + e.magnitude, 0);
 		const propagandaAgainst = on.filter((e) => e.kind === "morale_shaken").reduce((sum, e) => sum + e.magnitude, 0);
 
@@ -138,8 +140,7 @@ export async function stateStabilitiesInfo(
 				(s.blocId != null && w.defenderBlocId === s.blocId)
 		);
 		const defending = activeWars.some(
-			(w) =>
-				(w.defenderId === s.id || (s.blocId != null && w.defenderBlocId === s.blocId)) && w.attackerId !== s.id
+			(w) => (w.defenderId === s.id || (s.blocId != null && w.defenderBlocId === s.blocId)) && w.attackerId !== s.id
 		);
 
 		const stability = regimeStability({
@@ -149,6 +150,7 @@ export async function stateStabilitiesInfo(
 			conscription,
 			education,
 			wages: wages > 0 || (wagesByState.get(s.id) ?? []).length ? wages : STABILITY.WAGE_REFERENCE,
+			rent: s.rent,
 			cyber,
 			propagandaFor,
 			propagandaAgainst,
@@ -202,11 +204,7 @@ export interface PopulationTickResult {
  * weekly `/api/cron/population` job. Stateless regions get natural growth but
  * none of the war/environment/conscription pressures.
  */
-export async function populationTick(
-	db: Database,
-	now: Date = new Date(),
-	days = 7
-): Promise<PopulationTickResult> {
+export async function populationTick(db: Database, now: Date = new Date(), days = 7): Promise<PopulationTickResult> {
 	const [regionRows, statesWithId] = await Promise.all([
 		db
 			.select({
@@ -224,7 +222,11 @@ export async function populationTick(
 		db.select({ id: states.id }).from(states)
 	]);
 	const [info, needs, pressure] = await Promise.all([
-		stateStabilitiesInfo(db, statesWithId.map((s) => s.id), now),
+		stateStabilitiesInfo(
+			db,
+			statesWithId.map((s) => s.id),
+			now
+		),
 		regionsCivilianNeeds(
 			db,
 			regionRows.map((r) => r.id),
