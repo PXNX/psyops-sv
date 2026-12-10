@@ -12,6 +12,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - docs(agents): a route map of every page and the links between them, as a Mermaid chart
 - feat(seasons): every scenario has its own hex map with two sides and is played singleplayer after choosing a side and a difficulty (easy boosts you, hard boosts the AI); runs are saved per player
+- feat(energy): grid centralization (interties, national grid, supergrid) decides how much power can move from windy or sunny regions to high-demand ones, with line losses; battery parks add dispatchable storage and surplus or shortfall is imported/exported on the world market
+- feat(energy): oil, tidal and small modular reactor plants join the source mix
 
 ### Fixed
 
