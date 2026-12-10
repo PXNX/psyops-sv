@@ -97,11 +97,6 @@
 		income: "Income"
 	};
 
-	// Foreign populations are estimates: sort by what the viewer believes.
-	const regionPop = (id: number) => data.stats.regionPopulation[id];
-	const sortedRegions = $derived(
-		[...data.regions].sort((a, b) => (regionPop(b.id)?.value ?? 0) - (regionPop(a.id)?.value ?? 0))
-	);
 	const foreign = $derived(data.intel.relation !== "self");
 
 	const donorStance = $derived(
@@ -261,9 +256,7 @@
 							<span>Est. {formatDate(data.state.createdAt)}</span>
 							{#if data.bloc}
 								<span aria-hidden="true">·</span>
-								<a href="/bloc/{data.bloc.id}" class="font-medium hover:underline" style="color: {data.bloc.color};">
-									{data.bloc.name}
-								</a>
+								<span class="font-medium" style="color: {data.bloc.color};">{data.bloc.name}</span>
 							{/if}
 						</p>
 					</div>
@@ -392,22 +385,16 @@
 			>
 				<span class="text-fg-muted">Regions</span> <strong class="font-mono text-fg">{data.regions.length}</strong>
 			</a>
-			<a
-				href="/state/{data.state.id}/debt"
-				class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft hover:text-primary-fg"
-			>
+			<div class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft">
 				<span class="text-fg-muted">GDP (est.)</span>
 				<strong class="text-fg"><IntelValue estimate={data.stats.gdp} /></strong>
-			</a>
-			<a
-				href="/state/{data.state.id}/debt"
-				class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft hover:text-primary-fg"
-			>
+			</div>
+			<div class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft">
 				<span class="text-fg-muted">Debt / GDP</span>
 				<strong class="text-fg">
 					{#if data.stats.debtToGdp}<IntelValue estimate={data.stats.debtToGdp} unit="%" />{:else}—{/if}
 				</strong>
-			</a>
+			</div>
 			<a
 				href="/state/{data.state.id}/energyusage"
 				class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft hover:text-primary-fg"
@@ -559,44 +546,6 @@
 					</a>
 				{/each}
 			</nav>
-
-			<!-- Regions -->
-			{#if sortedRegions.length > 0}
-				<section class="space-y-3">
-					<div class="flex items-baseline justify-between gap-3">
-						<h2 class="section-title">Regions</h2>
-						<a href="/state/{data.state.id}/region" class="text-xs text-fg-muted hover:text-primary-hover">All →</a>
-					</div>
-					<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-						{#each sortedRegions.slice(0, 9) as region (region.id)}
-							<li>
-								<a
-									href="/region/{region.id}"
-									class="group panel-interactive rounded-sm p-2.5 flex items-center gap-3 min-w-0"
-								>
-									<Logo
-										src={region.logo}
-										alt=""
-										class="size-9 shrink-0 rounded-sm"
-										placeholderIcon={FluentShield20Filled}
-									/>
-									<span class="flex-1 min-w-0">
-										<span
-											class="block text-sm font-semibold text-fg truncate group-hover:text-primary-hover transition-colors"
-										>
-											{region.name}
-										</span>
-										<span class="block text-xs text-fg-muted">
-											{#if regionPop(region.id)}<IntelValue estimate={regionPop(region.id)!} />{:else}—{/if} residents · rating
-											{region.rating ?? 0}
-										</span>
-									</span>
-								</a>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
 
 			{#if data.supply}
 				<section class="panel rounded-sm p-4 animate-rise-in space-y-3">
