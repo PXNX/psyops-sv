@@ -15,7 +15,10 @@ import {
 	POWER_PLANTS,
 	POWER_TRADE,
 	effectiveStorage,
+	gridAttackExposure,
+	gridBuildCostFactor,
 	gridCentralization,
+	gridEfficiency,
 	gridUpgradeCost,
 	importedPartsCost,
 	plantOutput,
@@ -38,6 +41,7 @@ import {
 	upgradeGridCentralization
 } from "#lib/server/services/economy/energy.js";
 import { blockadeEffectsOn } from "#lib/server/services/military/naval.js";
+import { gridDegradation } from "#lib/server/services/military/state-effects.js";
 import { stateSeries } from "#lib/server/services/snapshot-history.js";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -80,7 +84,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 		const previews = POWER_PLANT_TYPES.map((type) => {
 			const recipe = PLANT_CONSTRUCTION[type];
-			const partsCost = importedPartsCost(type, blockaded);
+			const partsCost = Math.round(
+				importedPartsCost(type, blockaded) * gridBuildCostFactor(energy.gridCentralization)
+			);
 			const problems = sitingProblems(type, site);
 			if (balance < partsCost) problems.push(`Treasury short by ${(partsCost - balance).toLocaleString()}.`);
 			for (const [resource, units] of Object.entries(recipe.domestic)) {
@@ -140,6 +146,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			gridLabel: gridSpec.label,
 			gridTransfer: gridSpec.transferPerRegion,
 			gridLoss: gridSpec.loss,
+			gridEfficiency: gridEfficiency(energy.gridCentralization),
+			gridAttackExposure: gridAttackExposure(energy.gridCentralization),
+			gridAttack: await gridDegradation(db, stateId),
 			nextGridCost: gridUpgradeCost(energy.gridCentralization),
 			powerTrade: energy.powerTrade,
 			importedPower: energy.importedPower,

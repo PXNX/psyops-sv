@@ -36,6 +36,8 @@ import {
 	energyDiversityFactor,
 	exportRevenue,
 	factoryEnergyRequirement,
+	gridAttackExposure,
+	gridBuildCostFactor,
 	gridCentralization,
 	gridUpgradeCost,
 	importedPartsCost,
@@ -50,6 +52,7 @@ import {
 	type PowerPlantType
 } from "#lib/config/index.js";
 import { blockadeEffectsOn } from "../military/naval";
+import { gridDegradation } from "../military/state-effects";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -155,7 +158,15 @@ export async function quotePlant(
 	if (pending.length) problems.push("This region already has a plant under construction.");
 	problems.push(...sitingProblems(input.plantType, site));
 
-	const partsCost = importedPartsCost(input.plantType, blockaded);
+	// A patchwork grid needs more local switchgear, so capacity is dearer to add.
+	const [energyRow] = await db
+		.select({ centralization: stateEnergy.gridCentralization })
+		.from(stateEnergy)
+		.where(eq(stateEnergy.stateId, input.stateId))
+		.limit(1);
+	const partsCost = Math.round(
+		importedPartsCost(input.plantType, blockaded) * gridBuildCostFactor(energyRow?.centralization ?? 0)
+	);
 	const balance = Number(treasury?.balance ?? 0);
 	if (balance < partsCost)
 		problems.push(`The treasury is ${(partsCost - balance).toLocaleString()} short of the imported components.`);
@@ -645,11 +656,16 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 				);
 			}
 
+			// A grid attack takes a bigger bite out of a centralized grid: one hit
+			// reaches much more of it. Islanded grids only lose the attacked slice.
+			const gridAttack = await gridDegradation(db, stateId, now);
+			const attackFactor = Math.max(0, 1 - (gridAttack * gridAttackExposure(energy.gridCentralization)) / 100);
+
 			// Pool the regions as far as the centralization level allows, then
 			// trade whatever is left over with the world market.
 			const pooled = poolPower(
 				stateRegionIds.map((id) => ({
-					generation: Math.floor((generationByRegion.get(id) ?? 0) * diversity),
+					generation: Math.floor((generationByRegion.get(id) ?? 0) * diversity * attackFactor),
 					demand: demandByRegion.get(id) ?? 0
 				})),
 				energy.gridCentralization

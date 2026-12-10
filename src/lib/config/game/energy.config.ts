@@ -531,9 +531,19 @@ export interface GridCentralizationSpec {
 	transferPerRegion: number;
 	/** Share of transferred power lost on the lines. */
 	loss: number;
+	/** Share of the power that actually reaches a customer (dispatch efficiency). */
+	efficiency: number;
+	/** Share of an attack's grid damage this topology cannot dodge. */
+	attackExposure: number;
+	/** Multiplier on building new generating capacity (more local switchgear). */
+	buildCostFactor: number;
 	blurb: string;
 }
 
+// Decentralized grids are a patchwork: each region keeps its own plant and
+// switchgear, so an attack only takes a slice, but dispatch is clumsy and
+// every site needs its own equipment. Centralizing is cheaper to build and
+// runs tighter, at the price of one big target.
 export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 	{
 		level: 0,
@@ -541,7 +551,10 @@ export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 		cost: 0,
 		transferPerRegion: 0,
 		loss: 0,
-		blurb: "Every region serves only its own customers; surplus is curtailed and deficits are blackouts."
+		efficiency: 0.92,
+		attackExposure: 0.35,
+		buildCostFactor: 1.15,
+		blurb: "Every region serves only its own customers; surplus is curtailed and deficits are blackouts. Hard to knock out, clumsy to run."
 	},
 	{
 		level: 1,
@@ -549,6 +562,9 @@ export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 		cost: 250_000,
 		transferPerRegion: 120,
 		loss: 0.08,
+		efficiency: 0.95,
+		attackExposure: 0.5,
+		buildCostFactor: 1.1,
 		blurb: "Neighbouring regions share power over short lines, with real losses."
 	},
 	{
@@ -557,6 +573,9 @@ export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 		cost: 900_000,
 		transferPerRegion: 350,
 		loss: 0.05,
+		efficiency: 0.98,
+		attackExposure: 0.75,
+		buildCostFactor: 1.05,
 		blurb: "One dispatch area: a windy coast can feed an industrial heartland."
 	},
 	{
@@ -565,6 +584,9 @@ export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 		cost: 2_400_000,
 		transferPerRegion: 800,
 		loss: 0.03,
+		efficiency: 0.99,
+		attackExposure: 0.95,
+		buildCostFactor: 1,
 		blurb: "Long-distance links with low losses - and a single point of failure."
 	}
 ];
@@ -580,6 +602,21 @@ export function gridCentralization(level: number): GridCentralizationSpec {
 export function gridUpgradeCost(level: number): number | null {
 	const next = GRID_CENTRALIZATION[Math.floor(level) + 1];
 	return next ? next.cost : null;
+}
+
+/** Share of the power a grid actually delivers to customers. */
+export function gridEfficiency(level: number): number {
+	return gridCentralization(level).efficiency;
+}
+
+/** Share of an attack's grid damage a topology of this level cannot dodge. */
+export function gridAttackExposure(level: number): number {
+	return gridCentralization(level).attackExposure;
+}
+
+/** Multiplier on the build cost of new generating capacity. */
+export function gridBuildCostFactor(level: number): number {
+	return gridCentralization(level).buildCostFactor;
 }
 
 export interface RegionPower {
@@ -604,6 +641,8 @@ export interface PooledPower {
 	shortage: number;
 	transferred: number;
 	loss: number;
+	/** Power lost to the topology's clumsy dispatch, before it reaches anyone. */
+	inefficiency: number;
 	curtailed: number;
 }
 
@@ -623,10 +662,15 @@ export function poolPower(regionList: RegionPower[], centralizationLevel: number
 	const capacity = spec.transferPerRegion * regionList.length;
 	const moved = Math.min(surplus, deficit, capacity);
 	const loss = moved * spec.loss;
-	const delivered = moved - loss;
+	// A patchwork of grids runs clumsier than one dispatch area: some of what
+	// flows never reaches a customer.
+	const efficiency = spec.efficiency;
+	const delivered = (moved - loss) * efficiency;
 	const importShare = deficit > 0 ? delivered / deficit : 0;
 	const exportShare = surplus > 0 ? moved / surplus : 0;
 	const regions = regionList.map((region) => {
+		// Power made and used in the same region never crosses the grid, so the
+		// topology's inefficiency only bites on what is shared.
 		const local = Math.min(region.generation, region.demand);
 		const imported = Math.max(0, region.demand - region.generation) * importShare;
 		const exported = Math.max(0, region.generation - region.demand) * exportShare;
@@ -646,6 +690,7 @@ export function poolPower(regionList: RegionPower[], centralizationLevel: number
 		shortage: regions.reduce((sum, r) => sum + r.shortage, 0),
 		transferred: moved,
 		loss,
+		inefficiency: moved - loss - delivered,
 		curtailed: regions.reduce((sum, r) => sum + r.curtailed, 0)
 	};
 }

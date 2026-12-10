@@ -107,7 +107,9 @@
 				<h2 class="section-title">Transmission &amp; trade</h2>
 				<p class="mt-1 text-xs text-fg-muted">
 					{data.gridLevels[data.energy.gridCentralization]?.blurb}
-					{data.energy.gridTransfer} MW can move per region · {Math.round(data.energy.gridLoss * 100)}% line loss.
+					{data.energy.gridTransfer} MW can move per region · {Math.round(data.energy.gridLoss * 100)}% line loss ·
+					{Math.round(data.energy.gridEfficiency * 100)}% dispatch efficiency ·
+					{Math.round(data.energy.gridAttackExposure * 100)}% attack exposure.
 				</p>
 			</div>
 			<form
@@ -149,6 +151,14 @@
 				<p class="font-mono font-bold text-amber-300">{data.regional.curtailed} MW</p>
 			</div>
 		</div>
+
+		{#if data.energy.gridAttack > 0}
+			<p class="text-xs text-red-300">
+				Under grid attack: {data.energy.gridAttack}% damage × {Math.round(data.energy.gridAttackExposure * 100)}%
+				exposure = −{Math.round(data.energy.gridAttack * data.energy.gridAttackExposure)}% of generation lost. A
+				decentralized grid would lose less.
+			</p>
+		{/if}
 
 		<div
 			class="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line/15 bg-surface-1 px-3 py-2 text-xs"

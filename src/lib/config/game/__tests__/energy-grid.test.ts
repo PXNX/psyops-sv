@@ -11,7 +11,10 @@ import {
 	POWER_PLANT_TYPES,
 	POWER_TRADE,
 	effectiveStorage,
+	gridAttackExposure,
+	gridBuildCostFactor,
 	gridCentralization,
+	gridEfficiency,
 	gridUpgradeCost,
 	poolPower,
 	powerTrade
@@ -34,6 +37,21 @@ describe("grid centralization", () => {
 			if (i > 1) expect(GRID_CENTRALIZATION[i]!.loss).toBeLessThan(GRID_CENTRALIZATION[i - 1]!.loss);
 		}
 	});
+
+	it("keeps decentralized grids tougher but clumsier and dearer", () => {
+		const level = (n: number) => GRID_CENTRALIZATION[n]!;
+		// One hit takes a slice of a patchwork but most of a supergrid.
+		expect(gridAttackExposure(0)).toBeLessThan(gridAttackExposure(MAX_GRID_CENTRALIZATION));
+		// Patchwork dispatch wastes power; centralized runs tighter.
+		expect(gridEfficiency(0)).toBeLessThan(gridEfficiency(MAX_GRID_CENTRALIZATION));
+		// Every islanded site needs its own switchgear.
+		expect(gridBuildCostFactor(0)).toBeGreaterThan(gridBuildCostFactor(MAX_GRID_CENTRALIZATION));
+		for (let i = 1; i < GRID_CENTRALIZATION.length; i++) {
+			expect(level(i).attackExposure).toBeGreaterThan(level(i - 1).attackExposure);
+			expect(level(i).efficiency).toBeGreaterThan(level(i - 1).efficiency);
+			expect(level(i).buildCostFactor).toBeLessThan(level(i - 1).buildCostFactor);
+		}
+	});
 });
 
 describe("poolPower", () => {
@@ -45,16 +63,23 @@ describe("poolPower", () => {
 		expect(pooled.transferred).toBe(0);
 		expect(pooled.served).toBe(50);
 		expect(pooled.shortage).toBe(250);
-		expect(pooled.curtailed).toBe(350);
+		expect(pooled.inefficiency).toBe(0);
 	});
 
 	it("carries surplus to the deficit once the grid exists", () => {
+		const spec = GRID_CENTRALIZATION[2]!;
 		const pooled = poolPower([windy, city], 2);
+		const delivered = (250 - 250 * spec.loss) * spec.efficiency;
 		expect(pooled.transferred).toBe(250);
-		expect(pooled.loss).toBeCloseTo(250 * GRID_CENTRALIZATION[2]!.loss);
-		expect(pooled.served).toBe(50 + (250 - pooled.loss));
-		expect(pooled.shortage).toBeCloseTo(pooled.loss);
-		expect(pooled.curtailed).toBe(100);
+		expect(pooled.loss).toBeCloseTo(250 * spec.loss);
+		expect(pooled.served).toBeCloseTo(50 + delivered);
+		expect(pooled.shortage).toBeCloseTo(250 - delivered);
+	});
+
+	it("delivers more of the same generation when centralized", () => {
+		const decentralized = poolPower([windy, city], 0);
+		const centralized = poolPower([windy, city], 3);
+		expect(centralized.served).toBeGreaterThan(decentralized.served);
 	});
 
 	it("is limited by transfer capacity", () => {
