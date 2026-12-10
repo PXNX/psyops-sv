@@ -15,6 +15,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(energy): grid centralization (interties, national grid, supergrid) decides how much power can move from windy or sunny regions to high-demand ones, with line losses; battery parks add dispatchable storage and surplus or shortfall is imported/exported on the world market
 - feat(energy): oil, tidal and small modular reactor plants join the source mix
 - feat(housing): housing blocks are a regional building; rent from occupied households pays the treasury, and rent above the fair level costs regime stability (set from the construction page)
+- feat(comms): communications links (fibre backbone, tropospheric scatter stations, satellite uplink, radio masts) give redundancy that absorbs jamming; GPS spoofing risk rises with jamming and falls with navigation satellites, slowing ships on a false fix; the Domains space panel shows the comms picture and a tropo station is a new connectivity building
 
 ### Fixed
 
