@@ -18,6 +18,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(ui): the party page is a compact poster - manifesto, leader and an at-a-glance panel - with the roster only on its members page
 - fix(ui): the state overview leaves the region list to its region page, and a destination is linked once per page (bloc badge, debt chip)
 - fix(ui): the richest players leaderboard is a page of its own again, linked from the net worth rank instead of embedded beside the balance sheet
+- fix(visas): the travel passport page lists your previous expired or revoked visas for the state, not only the current one
 
 ## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
 
