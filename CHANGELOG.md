@@ -15,6 +15,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Fixed
 
 - fix(ui): the phone More sheet only lists the sections with no other link (supply, bonds, armaments, seasons); intel, ops, comms, market, patronage and domains are reached from the pages themselves
+- fix(ui): the party page is a compact poster - manifesto, leader and an at-a-glance panel - with the roster only on its members page
+- fix(ui): the state overview leaves the region list to its region page, and a destination is linked once per page (bloc badge, debt chip)
 
 ## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
 
