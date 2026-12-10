@@ -13,7 +13,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(ui): phones get the top bar and a More sheet with every section the bottom dock leaves out
 - feat(ui): the inbox lists personal messages (open to mark read, or mark all) and an Orders log of state, party and bloc broadcasts
 - feat(parliament): the chamber is a hemicycle with one wedge per group, the majority in the centre and a seat table that filters the chart and members
-- feat(ui): state, bloc and party pages show their history inline, the newspaper page lists its staff, and the richest-players leaderboard sits beside your net worth; the old subpages, /navy, /broadcasts and /chat/en redirect
+- feat(ui): the newspaper page lists its staff and the richest-players leaderboard sits beside your net worth; /navy, /broadcasts and /chat/en redirect
 
 ### Fixed
 
@@ -27,6 +27,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(press): an article view counts once per reader per day
 - fix(market): the trade ticket follows the loaded good and its cooldown
 - fix(perf): the chat list, moderation queue and dashboard need a handful of queries instead of several per row
+- fix(ui): state, party and bloc history lives on its own page again instead of a long inline section
+- fix(navy): hexes are picked on the map; the fleet console drops the q,r inputs and keeps the contact list
 
 ## [2026-12-08] - Route hardening and dead-end cleanup
 
