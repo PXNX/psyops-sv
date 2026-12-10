@@ -5,7 +5,7 @@ Every page route in the app and the links between them, generated from the sourc
 components they import). Dynamic segments keep their pattern (`[id]`); a link with a
 runtime value such as `/state/{id}` is matched to the route it resolves to.
 
-- **113 page routes**, **7 layouts**, **435 edges**.
+- **113 page routes**, **7 layouts**, **434 edges**.
 - Solid arrows are links between pages; dashed arrows come from a layout (the app
   shell: rail, top bar, dock), so they are available on every page under it.
 - Phones show only the six dock entries plus the More sheet; the dock layout marks
@@ -497,7 +497,6 @@ flowchart TD
   n76 --> n51
   n76 --> n53
   n76 --> n58
-  n76 --> n67
   n76 --> n77
   n76 --> n78
   n76 --> n79
