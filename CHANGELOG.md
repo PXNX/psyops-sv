@@ -6,6 +6,16 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-10] - Route map and a tighter phone menu
+
+### Added
+
+- docs(agents): a route map of every page and the links between them, as a Mermaid chart
+
+### Fixed
+
+- fix(ui): the phone More sheet only lists the sections with no other link (supply, bonds, armaments, seasons); intel, ops, comms, market, patronage and domains are reached from the pages themselves
+
 ## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
 
 ### Added
