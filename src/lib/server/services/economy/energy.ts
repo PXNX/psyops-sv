@@ -11,6 +11,7 @@
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
+	factories,
 	governmentBudgetTransactions,
 	ministers,
 	powerPlants,
@@ -23,6 +24,7 @@ import {
 } from "../../schema";
 import {
 	ALLOCATION,
+	BATTERY_PARK,
 	DEFAULT_FUEL_SHARES,
 	POWER_PLANTS,
 	PLANT_CONSTRUCTION,
@@ -30,12 +32,18 @@ import {
 	allocateFuel,
 	dailyFuelUse,
 	dailyUpkeep,
+	effectiveStorage,
 	energyDiversityFactor,
 	exportRevenue,
+	factoryEnergyRequirement,
+	gridCentralization,
+	gridUpgradeCost,
 	importedPartsCost,
 	partPrice,
 	plantOutput,
 	plantSiting,
+	poolPower,
+	powerTrade,
 	sitingProblems,
 	validShares,
 	type FuelShares,
@@ -130,7 +138,7 @@ export async function quotePlant(
 		latitude: Number(region.latitude),
 		terrain: region.terrain,
 		grid: region.grid ?? 0,
-		storage: region.storage ?? 0
+		storage: effectiveStorage(region)
 	};
 	const problems: string[] = [];
 	const pending = await db
@@ -308,7 +316,7 @@ export async function completePendingPlants(
 						latitude: Number(region.latitude),
 						terrain: region.terrain,
 						grid: region.grid ?? 0,
-						storage: region.storage ?? 0
+						storage: effectiveStorage(region)
 					})
 				: 0;
 			await tx
@@ -344,6 +352,169 @@ export async function setFuelShares(db: Database, stateId: number, shares: FuelS
 		.where(eq(stateEnergy.stateId, row.stateId));
 }
 
+/** Raise the state's grid centralization by one level, paying from treasury. */
+export async function upgradeGridCentralization(
+	db: Database,
+	stateId: number,
+	authorizedBy: string,
+	now = new Date()
+): Promise<{ level: number; cost: number }> {
+	const energy = await ensureEnergyRow(db, stateId);
+	const cost = gridUpgradeCost(energy.gridCentralization);
+	if (cost == null) throw new EnergyError("The grid is already a supergrid.");
+
+	return db.transaction(async (tx) => {
+		const paid = await tx
+			.update(stateTreasury)
+			.set({
+				balance: sql`${stateTreasury.balance} - ${cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${cost}`,
+				updatedAt: now
+			})
+			.where(and(eq(stateTreasury.stateId, stateId), gte(stateTreasury.balance, cost)))
+			.returning({ balance: stateTreasury.balance });
+		if (!paid.length) throw new EnergyError("The treasury cannot cover that grid upgrade.");
+
+		const [row] = await tx
+			.update(stateEnergy)
+			.set({ gridCentralization: energy.gridCentralization + 1, updatedAt: now })
+			.where(eq(stateEnergy.stateId, stateId))
+			.returning({ level: stateEnergy.gridCentralization });
+		await tx.insert(governmentBudgetTransactions).values({
+			stateId,
+			transactionType: "construction",
+			amount: -cost,
+			balanceAfter: Number(paid[0]!.balance),
+			description: `Grid centralization: ${gridCentralization(row!.level).label}`,
+			authorizedBy,
+			createdAt: now
+		});
+		return { level: row!.level, cost };
+	});
+}
+
+/** Add one battery park to a region, paying from treasury. */
+export async function buildBatteryPark(
+	db: Database,
+	input: { stateId: number; regionId: number; builtBy: string },
+	now = new Date()
+): Promise<{ parks: number; cost: number }> {
+	const [region] = await db.select().from(regions).where(eq(regions.id, input.regionId)).limit(1);
+	if (!region || region.stateId !== input.stateId) throw new EnergyError("That region doesn't belong to this state.");
+	if ((region.batteryParks ?? 0) >= BATTERY_PARK.maxPerRegion)
+		throw new EnergyError(`A region can hold at most ${BATTERY_PARK.maxPerRegion} battery parks.`);
+
+	return db.transaction(async (tx) => {
+		const paid = await tx
+			.update(stateTreasury)
+			.set({
+				balance: sql`${stateTreasury.balance} - ${BATTERY_PARK.cost}`,
+				totalSpent: sql`${stateTreasury.totalSpent} + ${BATTERY_PARK.cost}`,
+				updatedAt: now
+			})
+			.where(and(eq(stateTreasury.stateId, input.stateId), gte(stateTreasury.balance, BATTERY_PARK.cost)))
+			.returning({ balance: stateTreasury.balance });
+		if (!paid.length) throw new EnergyError("The treasury cannot cover a battery park.");
+		const [row] = await tx
+			.update(regions)
+			.set({ batteryParks: sql`${regions.batteryParks} + 1` })
+			.where(eq(regions.id, input.regionId))
+			.returning({ parks: regions.batteryParks });
+		await tx.insert(governmentBudgetTransactions).values({
+			stateId: input.stateId,
+			transactionType: "construction",
+			amount: -BATTERY_PARK.cost,
+			balanceAfter: Number(paid[0]!.balance),
+			description: `Battery park in region ${input.regionId}`,
+			authorizedBy: input.builtBy,
+			createdAt: now
+		});
+		return { parks: row!.parks ?? 1, cost: BATTERY_PARK.cost };
+	});
+}
+
+/** Turn electricity import/export on or off. */
+export async function setPowerTrade(db: Database, stateId: number, enabled: boolean): Promise<void> {
+	const row = await ensureEnergyRow(db, stateId);
+	await db
+		.update(stateEnergy)
+		.set({ powerTrade: enabled, updatedAt: new Date() })
+		.where(eq(stateEnergy.stateId, row.stateId));
+}
+
+/**
+ * Per-region generation, demand and what the current centralization level can
+ * actually deliver. Read-only: the energy desk uses it for its table.
+ */
+export async function regionalPower(
+	db: Db,
+	stateId: number
+): Promise<{
+	regions: {
+		id: number;
+		generation: number;
+		demand: number;
+		pooled: ReturnType<typeof poolPower>["regions"][number];
+	}[];
+	pooled: ReturnType<typeof poolPower>;
+	centralization: number;
+}> {
+	const [energy, regionRows] = await Promise.all([
+		ensureEnergyRow(db, stateId),
+		db.select().from(regions).where(eq(regions.stateId, stateId))
+	]);
+	const regionIds = regionRows.map((region) => region.id);
+	const [plants, factoryRows] = await Promise.all([
+		db
+			.select()
+			.from(powerPlants)
+			.where(and(eq(powerPlants.stateId, stateId), eq(powerPlants.isOperational, true))),
+		regionIds.length
+			? db
+					.select({
+						regionId: factories.regionId,
+						productOutput: factories.productOutput,
+						resourceOutput: factories.resourceOutput
+					})
+					.from(factories)
+					.where(inArray(factories.regionId, regionIds))
+			: Promise.resolve([])
+	]);
+	const generation = new Map<number, number>();
+	for (const plant of plants) {
+		if (plant.regionId == null) continue;
+		const region = regionRows.find((r) => r.id === plant.regionId);
+		if (!region) continue;
+		generation.set(
+			plant.regionId,
+			(generation.get(plant.regionId) ?? 0) +
+				plantOutput(plant.plantType, {
+					latitude: Number(region.latitude),
+					terrain: region.terrain,
+					grid: region.grid ?? 0,
+					storage: effectiveStorage(region)
+				})
+		);
+	}
+	const demand = new Map<number, number>();
+	for (const factory of factoryRows) {
+		demand.set(
+			factory.regionId,
+			(demand.get(factory.regionId) ?? 0) + factoryEnergyRequirement(factory.productOutput ?? factory.resourceOutput)
+		);
+	}
+	const inputs = regionRows.map((region) => ({
+		generation: generation.get(region.id) ?? 0,
+		demand: demand.get(region.id) ?? 0
+	}));
+	const pooled = poolPower(inputs, energy.gridCentralization);
+	return {
+		regions: regionRows.map((region, i) => ({ id: region.id, ...inputs[i]!, pooled: pooled.regions[i]! })),
+		pooled,
+		centralization: energy.gridCentralization
+	};
+}
+
 export interface EnergyTickResult {
 	states: number;
 	plantsCompleted: number;
@@ -373,6 +544,8 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 		const active = plants.filter((p) => p.isOperational && !p.isUnderConstruction);
 		const energy = await ensureEnergyRow(db, stateId);
 		let production = energy.totalProduction;
+		let importedPower = energy.importedPower;
+		let exportedPower = energy.exportedPower;
 		let fuelFactor = 100;
 		let maintenanceFactor = 100;
 
@@ -428,8 +601,8 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 			}
 			maintenanceFactor = upkeep > 0 ? Math.max(0, Math.min(100, Math.round((paid / upkeep) * 100))) : 100;
 
-			let total = 0;
 			const byType: Partial<Record<PowerPlantType, number>> = {};
+			const generationByRegion = new Map<number, number>();
 			for (const plant of active) {
 				const region = plant.regionId != null ? byId.get(plant.regionId) : undefined;
 				let output = region
@@ -437,16 +610,71 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 							latitude: Number(region.latitude),
 							terrain: region.terrain,
 							grid: region.grid ?? 0,
-							storage: region.storage ?? 0
+							storage: effectiveStorage(region)
 						})
 					: plant.powerOutput;
 				if (POWER_PLANTS[plant.plantType].fuel) output = Math.floor((output * fuelFactor) / 100);
 				output = Math.floor((output * maintenanceFactor) / 100);
 				await db.update(powerPlants).set({ powerOutput: output }).where(eq(powerPlants.id, plant.id));
-				total += output;
 				byType[plant.plantType] = (byType[plant.plantType] ?? 0) + 1;
+				if (plant.regionId != null)
+					generationByRegion.set(plant.regionId, (generationByRegion.get(plant.regionId) ?? 0) + output);
 			}
-			production = Math.floor(total * energyDiversityFactor(Object.keys(byType).length));
+			const diversity = energyDiversityFactor(Object.keys(byType).length);
+
+			// Every factory reserves its share of the grid in the region it stands in.
+			const stateRegionIds = (
+				await db.select({ id: regions.id }).from(regions).where(eq(regions.stateId, stateId))
+			).map((region) => region.id);
+			const factoryRows = stateRegionIds.length
+				? await db
+						.select({
+							regionId: factories.regionId,
+							productOutput: factories.productOutput,
+							resourceOutput: factories.resourceOutput
+						})
+						.from(factories)
+						.where(inArray(factories.regionId, stateRegionIds))
+				: [];
+			const demandByRegion = new Map<number, number>();
+			for (const factory of factoryRows) {
+				demandByRegion.set(
+					factory.regionId,
+					(demandByRegion.get(factory.regionId) ?? 0) +
+						factoryEnergyRequirement(factory.productOutput ?? factory.resourceOutput)
+				);
+			}
+
+			// Pool the regions as far as the centralization level allows, then
+			// trade whatever is left over with the world market.
+			const pooled = poolPower(
+				stateRegionIds.map((id) => ({
+					generation: Math.floor((generationByRegion.get(id) ?? 0) * diversity),
+					demand: demandByRegion.get(id) ?? 0
+				})),
+				energy.gridCentralization
+			);
+			const trade = powerTrade({
+				surplus: pooled.curtailed,
+				shortage: pooled.shortage,
+				enabled: energy.powerTrade,
+				treasury: Math.max(0, balance - paid)
+			});
+			if (trade.revenue > 0 || trade.cost > 0) {
+				await db
+					.update(stateTreasury)
+					.set({
+						balance: sql`${stateTreasury.balance} + ${trade.revenue} - ${trade.cost}`,
+						totalCollected: sql`${stateTreasury.totalCollected} + ${trade.revenue}`,
+						totalSpent: sql`${stateTreasury.totalSpent} + ${trade.cost}`,
+						updatedAt: now
+					})
+					.where(eq(stateTreasury.stateId, stateId));
+			}
+			importedPower = trade.imported;
+			exportedPower = trade.exported;
+			production = Math.round(pooled.served + trade.imported);
+			result.exportRevenue += trade.revenue;
 		}
 
 		// --- refined fuel -> civilian / military / export ---
@@ -489,6 +717,8 @@ export async function dailyEnergyTick(db: Database, now = new Date()): Promise<E
 				civilianFuel: Math.floor(energy.civilianFuel * (1 - ALLOCATION.CIVILIAN_FUEL_DECAY)) + pools.civilian,
 				militaryFuel: Math.min(ALLOCATION.MAX_MILITARY_FUEL, energy.militaryFuel + pools.military),
 				exportedFuel: energy.exportedFuel + pools.export,
+				importedPower,
+				exportedPower,
 				lastEnergyTickAt: now,
 				updatedAt: now
 			})

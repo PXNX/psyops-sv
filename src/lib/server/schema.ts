@@ -168,7 +168,10 @@ export const powerPlantTypeEnum = pgEnum("power_plant_type", [
 	"wind",
 	"hydro",
 	"geothermal",
-	"fusion"
+	"fusion",
+	"oil",
+	"tidal",
+	"smr"
 ]);
 export const transactionTypeEnum = pgEnum("transaction_type", [
 	"market_purchase",
@@ -378,6 +381,8 @@ export const regions = pgTable("regions", {
 	// how much power regional plants can actually deliver (energy.config.ts).
 	grid: integer("grid").default(0),
 	storage: integer("storage").default(0),
+	/** Grid-scale battery parks, each worth two storage levels (energy.config.ts). */
+	batteryParks: integer("battery_parks").default(0).notNull(),
 	/** Connectivity level from backbone, switch and mast construction. */
 	connectivity: integer("connectivity").default(0),
 	// Air-defence radar coverage (0-3), raised by the radar installation and
@@ -1798,6 +1803,13 @@ export const stateEnergy = pgTable("state_energy", {
 	/** Fuel and upkeep shortfalls, in percent (100 = fully supplied). */
 	fuelFactor: integer("fuel_factor").default(100).notNull(),
 	maintenanceFactor: integer("maintenance_factor").default(100).notNull(),
+	/** How far the regions are pooled into one dispatch area (energy.config.ts). */
+	gridCentralization: integer("grid_centralization").default(0).notNull(),
+	/** Whether surplus/shortfall is traded with the world market. */
+	powerTrade: boolean("power_trade").default(true).notNull(),
+	/** Last daily tick's electricity trade, in MW. */
+	importedPower: integer("imported_power").default(0).notNull(),
+	exportedPower: integer("exported_power").default(0).notNull(),
 	lastEnergyTickAt: timestamp("last_energy_tick_at"),
 	updatedAt: timestamp("updated_at").defaultNow().notNull()
 });

@@ -9,15 +9,7 @@
 // Pure data and pure functions only: the economy page imports this for the
 // plant catalogue, services for upkeep and diversity.
 
-export type PowerPlantType =
-	| "coal"
-	| "gas"
-	| "nuclear"
-	| "solar"
-	| "wind"
-	| "hydro"
-	| "geothermal"
-	| "fusion";
+export type PowerPlantType = "coal" | "gas" | "nuclear" | "solar" | "wind" | "hydro" | "geothermal" | "fusion";
 
 export interface PowerPlantSpec {
 	label: string;
@@ -29,7 +21,7 @@ export interface PowerPlantSpec {
 	/** Daily upkeep in treasury. */
 	upkeepPerDay: number;
 	/** Resource burned per day (null = none). */
-	fuel: { resource: "coal" | "gas" | "uranium" | "fuel" | "enriched_uranium"; units: number } | null;
+	fuel: { resource: "coal" | "gas" | "oil" | "uranium" | "fuel" | "enriched_uranium"; units: number } | null;
 	/** Renewable plants don't run out and need no fuel. */
 	renewable: boolean;
 	/** Requires a coastal or river region. */
@@ -124,6 +116,42 @@ export const POWER_PLANTS: Record<PowerPlantType, PowerPlantSpec> = {
 		fragility: 0.75,
 		blurb: "Runs day and night on the earth's heat. Only worth building where the geology allows it."
 	},
+	oil: {
+		label: "Oil-fired plant",
+		icon: "🛢️",
+		output: 120,
+		cost: 700_000,
+		upkeepPerDay: 8_000,
+		fuel: { resource: "oil", units: 180 },
+		renewable: false,
+		needsWater: false,
+		fragility: 1.1,
+		blurb: "Quick to build and easy to ramp, but it burns oil you may have to import."
+	},
+	tidal: {
+		label: "Tidal barrage",
+		icon: "🌊",
+		output: 90,
+		cost: 800_000,
+		upkeepPerDay: 3_500,
+		fuel: null,
+		renewable: true,
+		needsWater: true,
+		fragility: 0.85,
+		blurb: "Predictable coastal power, day and night. Needs a shore and a strong tide."
+	},
+	smr: {
+		label: "Small modular reactor",
+		icon: "🔋",
+		output: 220,
+		cost: 1_600_000,
+		upkeepPerDay: 12_000,
+		fuel: { resource: "enriched_uranium", units: 1 },
+		renewable: false,
+		needsWater: true,
+		fragility: 1.25,
+		blurb: "Factory-built reactors: a fraction of a full plant's output, but quicker and cheaper to site."
+	},
 	fusion: {
 		label: "Fusion pilot plant",
 		icon: "⚛️",
@@ -156,7 +184,9 @@ export const ENERGY_CONFIG = {
 /** Efficiency multiplier for a grid with this many distinct plant types. */
 export function energyDiversityFactor(distinctTypes: number): number {
 	const extra = Math.max(0, distinctTypes - 1);
-	return Math.round((1 + Math.min(ENERGY_CONFIG.DIVERSITY_MAX, extra * ENERGY_CONFIG.DIVERSITY_PER_TYPE)) * 1000) / 1000;
+	return (
+		Math.round((1 + Math.min(ENERGY_CONFIG.DIVERSITY_MAX, extra * ENERGY_CONFIG.DIVERSITY_PER_TYPE)) * 1000) / 1000
+	);
 }
 
 /** The share of total output held by the largest single plant type. */
@@ -232,21 +262,72 @@ const TERRAIN_FACTOR: Record<PowerPlantType, Record<string, number>> = {
 	gas: { urban: 0.85, city: 0.85 },
 	nuclear: { urban: 0.8, city: 0.8 },
 	solar: {
-		desert: 1.45, plains: 1.1, fields: 1.1, shore: 1, hills: 1, mountain: 0.9,
-		lake: 0.95, forest: 0.8, jungle: 0.7, town: 0.75, urban: 0.65, city: 0.6
+		desert: 1.45,
+		plains: 1.1,
+		fields: 1.1,
+		shore: 1,
+		hills: 1,
+		mountain: 0.9,
+		lake: 0.95,
+		forest: 0.8,
+		jungle: 0.7,
+		town: 0.75,
+		urban: 0.65,
+		city: 0.6
 	},
 	wind: {
-		shore: 1.45, plains: 1.2, fields: 1.15, hills: 1.2, mountain: 1.1,
-		lake: 1.1, desert: 0.9, forest: 0.75, jungle: 0.8, town: 0.8, urban: 0.7, city: 0.65
+		shore: 1.45,
+		plains: 1.2,
+		fields: 1.15,
+		hills: 1.2,
+		mountain: 1.1,
+		lake: 1.1,
+		desert: 0.9,
+		forest: 0.75,
+		jungle: 0.8,
+		town: 0.8,
+		urban: 0.7,
+		city: 0.65
 	},
 	hydro: {
-		lake: 1.6, lakes: 1.6, shore: 1.4, river: 1.5, mountain: 1.45, hills: 1.2,
-		forest: 0.9, jungle: 0.9, plains: 0.6, desert: 0.45, urban: 0.4, city: 0.35
+		lake: 1.6,
+		lakes: 1.6,
+		shore: 1.4,
+		river: 1.5,
+		mountain: 1.45,
+		hills: 1.2,
+		forest: 0.9,
+		jungle: 0.9,
+		plains: 0.6,
+		desert: 0.45,
+		urban: 0.4,
+		city: 0.35
 	},
 	geothermal: {
-		mountain: 1.6, hills: 1.15, shore: 0.95, plains: 0.6, desert: 0.7,
-		forest: 0.6, jungle: 0.6, lake: 0.7, urban: 0.5, city: 0.45
+		mountain: 1.6,
+		hills: 1.15,
+		shore: 0.95,
+		plains: 0.6,
+		desert: 0.7,
+		forest: 0.6,
+		jungle: 0.6,
+		lake: 0.7,
+		urban: 0.5,
+		city: 0.45
 	},
+	oil: { urban: 0.85, city: 0.85, desert: 1.1, shore: 1.05 },
+	tidal: {
+		shore: 1.5,
+		lake: 1.15,
+		river: 1.2,
+		hills: 0.9,
+		plains: 0.7,
+		forest: 0.8,
+		desert: 0.55,
+		urban: 0.6,
+		city: 0.5
+	},
+	smr: { urban: 0.85, city: 0.85, shore: 1.05, lake: 1.05, river: 1.05 },
 	fusion: { mountain: 1.05, shore: 1.05, desert: 1.05 }
 };
 
@@ -258,6 +339,9 @@ export const PLANT_GRID_REQUIRED: Record<PowerPlantType, number> = {
 	gas: 2,
 	hydro: 2,
 	geothermal: 2,
+	oil: 2,
+	tidal: 2,
+	smr: 3,
 	nuclear: 3,
 	fusion: 4
 };
@@ -307,6 +391,13 @@ export const PLANT_CONSTRUCTION: Record<PowerPlantType, PlantConstructionSpec> =
 	wind: { days: 6, domestic: { steel: 200, copper: 150 }, imported: { wind_turbines: 8 } },
 	hydro: { days: 10, domestic: { steel: 400, copper: 200 }, imported: { hydro_turbines: 6 } },
 	geothermal: { days: 9, domestic: { steel: 300, copper: 180 }, imported: { drill_rig: 2 } },
+	oil: { days: 7, domestic: { steel: 220, copper: 100 }, imported: { gas_turbines: 2, industrial_turbines: 1 } },
+	tidal: { days: 9, domestic: { steel: 350, copper: 150 }, imported: { hydro_turbines: 5 } },
+	smr: {
+		days: 12,
+		domestic: { steel: 500, copper: 250, uranium: 20 },
+		imported: { reactor_vessel: 1, control_systems: 3 }
+	},
 	fusion: {
 		days: 24,
 		domestic: { steel: 1500, copper: 800, rare_earth: 200 },
@@ -421,4 +512,187 @@ export function plantOutput(
 	const ceiling = grid + storageCapacity(storageLevel);
 	if (output > ceiling) output = ceiling;
 	return Math.max(0, Math.round(output));
+}
+
+// --- GRID CENTRALIZATION, TRANSPORT AND TRADE ------------------------------
+//
+// A state's regions do not automatically add up to one pot of power. Each
+// region first serves its own factories; only a centralized grid can carry the
+// surplus of a windy or sunny region to one that consumes more than it makes,
+// and it does so with line losses. Battery parks add dispatchable buffer, and
+// whatever is left over can be exported to or imported from the world market.
+
+export interface GridCentralizationSpec {
+	level: number;
+	label: string;
+	/** Treasury cost to reach this level. */
+	cost: number;
+	/** MW that can be carried between regions, per region in the state. */
+	transferPerRegion: number;
+	/** Share of transferred power lost on the lines. */
+	loss: number;
+	blurb: string;
+}
+
+export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
+	{
+		level: 0,
+		label: "Islanded grids",
+		cost: 0,
+		transferPerRegion: 0,
+		loss: 0,
+		blurb: "Every region serves only its own customers; surplus is curtailed and deficits are blackouts."
+	},
+	{
+		level: 1,
+		label: "Regional interties",
+		cost: 250_000,
+		transferPerRegion: 120,
+		loss: 0.08,
+		blurb: "Neighbouring regions share power over short lines, with real losses."
+	},
+	{
+		level: 2,
+		label: "National grid",
+		cost: 900_000,
+		transferPerRegion: 350,
+		loss: 0.05,
+		blurb: "One dispatch area: a windy coast can feed an industrial heartland."
+	},
+	{
+		level: 3,
+		label: "Supergrid",
+		cost: 2_400_000,
+		transferPerRegion: 800,
+		loss: 0.03,
+		blurb: "Long-distance links with low losses - and a single point of failure."
+	}
+];
+
+export const MAX_GRID_CENTRALIZATION = GRID_CENTRALIZATION.length - 1;
+
+export function gridCentralization(level: number): GridCentralizationSpec {
+	const index = Math.max(0, Math.min(MAX_GRID_CENTRALIZATION, Math.floor(level) || 0));
+	return GRID_CENTRALIZATION[index]!;
+}
+
+/** Cost of the next centralization level, or null at the top. */
+export function gridUpgradeCost(level: number): number | null {
+	const next = GRID_CENTRALIZATION[Math.floor(level) + 1];
+	return next ? next.cost : null;
+}
+
+export interface RegionPower {
+	/** Generation the region's plants can deliver (MW). */
+	generation: number;
+	/** What its factories and fabs draw (MW). */
+	demand: number;
+}
+
+export interface PooledRegion extends RegionPower {
+	local: number;
+	imported: number;
+	exported: number;
+	shortage: number;
+	curtailed: number;
+}
+
+export interface PooledPower {
+	regions: PooledRegion[];
+	generation: number;
+	served: number;
+	shortage: number;
+	transferred: number;
+	loss: number;
+	curtailed: number;
+}
+
+/**
+ * Balance every region, then move power between them as far as the
+ * centralization level allows. Imports are shared by deficit and exports by
+ * surplus, so the per-region table adds up to the totals.
+ */
+export function poolPower(regionList: RegionPower[], centralizationLevel: number): PooledPower {
+	const spec = gridCentralization(centralizationLevel);
+	let surplus = 0;
+	let deficit = 0;
+	for (const region of regionList) {
+		surplus += Math.max(0, region.generation - region.demand);
+		deficit += Math.max(0, region.demand - region.generation);
+	}
+	const capacity = spec.transferPerRegion * regionList.length;
+	const moved = Math.min(surplus, deficit, capacity);
+	const loss = moved * spec.loss;
+	const delivered = moved - loss;
+	const importShare = deficit > 0 ? delivered / deficit : 0;
+	const exportShare = surplus > 0 ? moved / surplus : 0;
+	const regions = regionList.map((region) => {
+		const local = Math.min(region.generation, region.demand);
+		const imported = Math.max(0, region.demand - region.generation) * importShare;
+		const exported = Math.max(0, region.generation - region.demand) * exportShare;
+		return {
+			...region,
+			local,
+			imported,
+			exported,
+			shortage: Math.max(0, region.demand - local - imported),
+			curtailed: Math.max(0, region.generation - local - exported)
+		};
+	});
+	return {
+		regions,
+		generation: regions.reduce((sum, r) => sum + r.generation, 0),
+		served: regions.reduce((sum, r) => sum + r.local + r.imported, 0),
+		shortage: regions.reduce((sum, r) => sum + r.shortage, 0),
+		transferred: moved,
+		loss,
+		curtailed: regions.reduce((sum, r) => sum + r.curtailed, 0)
+	};
+}
+
+/** Grid-scale batteries: a buildable park on top of the region storage level. */
+export const BATTERY_PARK = {
+	label: "Battery park",
+	icon: "🔋",
+	/** MW added per park, equal to two storage levels. */
+	capacityMW: 120,
+	/** Storage levels a park counts as. */
+	storageLevels: 2,
+	cost: 400_000,
+	upkeepPerDay: 1_200,
+	maxPerRegion: 6,
+	blurb: "A grid-scale battery: 120 MW of dispatchable buffer and better smoothing for solar and wind."
+} as const;
+
+/** Storage level a region counts as, including its battery parks. */
+export function effectiveStorage(region: { storage?: number | null; batteryParks?: number | null }): number {
+	return (
+		Math.max(0, Math.floor(region.storage ?? 0)) +
+		Math.max(0, Math.floor(region.batteryParks ?? 0)) * BATTERY_PARK.storageLevels
+	);
+}
+
+/** Electricity trade with the world market: sell surplus, buy shortfall. */
+export const POWER_TRADE = {
+	exportPricePerMW: 45,
+	importPricePerMW: 80,
+	maxDailyMW: 1500
+} as const;
+
+export function powerTrade(input: { surplus: number; shortage: number; enabled: boolean; treasury: number }): {
+	exported: number;
+	imported: number;
+	revenue: number;
+	cost: number;
+} {
+	if (!input.enabled) return { exported: 0, imported: 0, revenue: 0, cost: 0 };
+	const exported = Math.max(0, Math.min(input.surplus, POWER_TRADE.maxDailyMW));
+	const affordable = Math.floor(Math.max(0, input.treasury) / POWER_TRADE.importPricePerMW);
+	const imported = Math.max(0, Math.min(input.shortage, POWER_TRADE.maxDailyMW, affordable));
+	return {
+		exported,
+		imported,
+		revenue: exported * POWER_TRADE.exportPricePerMW,
+		cost: imported * POWER_TRADE.importPricePerMW
+	};
 }

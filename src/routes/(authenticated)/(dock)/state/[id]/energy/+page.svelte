@@ -67,16 +67,23 @@
 			</p>
 		</div>
 		<div class="h-2.5 rounded-full bg-surface-0 overflow-hidden">
-			<div class="h-full rounded-full bg-primary transition-all duration-700" style="width: {Math.min(utilization, 100)}%"></div>
+			<div
+				class="h-full rounded-full bg-primary transition-all duration-700"
+				style="width: {Math.min(utilization, 100)}%"
+			></div>
 		</div>
 		<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
 			<div>
 				<p class="text-fg-muted">Fuel supply</p>
-				<p class="font-mono font-bold {data.energy.fuelFactor < 100 ? 'text-red-300' : 'text-positive-fg'}">{data.energy.fuelFactor}%</p>
+				<p class="font-mono font-bold {data.energy.fuelFactor < 100 ? 'text-red-300' : 'text-positive-fg'}">
+					{data.energy.fuelFactor}%
+				</p>
 			</div>
 			<div>
 				<p class="text-fg-muted">Upkeep paid</p>
-				<p class="font-mono font-bold {data.energy.maintenanceFactor < 100 ? 'text-amber-300' : 'text-positive-fg'}">{data.energy.maintenanceFactor}%</p>
+				<p class="font-mono font-bold {data.energy.maintenanceFactor < 100 ? 'text-amber-300' : 'text-positive-fg'}">
+					{data.energy.maintenanceFactor}%
+				</p>
 			</div>
 			<div>
 				<p class="text-fg-muted">Civilian heat fuel</p>
@@ -88,8 +95,131 @@
 			</div>
 		</div>
 		<p class="text-xs text-fg-muted">
-			{data.energy.exportedFuel.toLocaleString()} fuel exported to date. Refined fuel is divided by the policy below on the daily tick.
+			{data.energy.exportedFuel.toLocaleString()} fuel exported to date. Refined fuel is divided by the policy below on the
+			daily tick.
 		</p>
+	</section>
+
+	<!-- Centralization, transport and electricity trade -->
+	<section class="panel mt-4 rounded-sm p-5 space-y-4">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="section-title">Transmission &amp; trade</h2>
+				<p class="mt-1 text-xs text-fg-muted">
+					{data.gridLevels[data.energy.gridCentralization]?.blurb}
+					{data.energy.gridTransfer} MW can move per region · {Math.round(data.energy.gridLoss * 100)}% line loss.
+				</p>
+			</div>
+			<form
+				method="POST"
+				action="?/upgradeGrid"
+				use:enhance={() =>
+					async ({ result, update }) => {
+						await update({ reset: false });
+						toastResult(result);
+					}}
+			>
+				{#if data.energy.nextGridCost != null}
+					<Button type="submit" size="sm" disabled={data.treasury < data.energy.nextGridCost}>
+						Upgrade · {formatCurrency(data.energy.nextGridCost)}
+					</Button>
+				{:else}
+					<Badge tone="green">Top level</Badge>
+				{/if}
+			</form>
+		</div>
+
+		<div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+			<div>
+				<p class="text-fg-muted">Generation</p>
+				<p class="font-mono font-bold text-fg">{data.regional.generation} MW</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Served</p>
+				<p class="font-mono font-bold text-positive-fg">{data.regional.served} MW</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Shortage</p>
+				<p class="font-mono font-bold {data.regional.shortage > 0 ? 'text-red-300' : 'text-positive-fg'}">
+					{data.regional.shortage} MW
+				</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Curtailed</p>
+				<p class="font-mono font-bold text-amber-300">{data.regional.curtailed} MW</p>
+			</div>
+		</div>
+
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line/15 bg-surface-1 px-3 py-2 text-xs"
+		>
+			<span class="text-fg-muted">
+				Electricity trade <strong class="text-fg">{data.energy.powerTrade ? "on" : "off"}</strong> · sell ${data
+					.powerPrices.exportPricePerMW}/MW · buy ${data.powerPrices.importPricePerMW}/MW · last tick
+				<span class="font-mono">{data.energy.exportedPower} out / {data.energy.importedPower} in</span>
+			</span>
+			<form
+				method="POST"
+				action="?/toggleTrade"
+				use:enhance={() =>
+					async ({ result, update }) => {
+						await update({ reset: false });
+						toastResult(result);
+					}}
+			>
+				<input type="hidden" name="enabled" value={data.energy.powerTrade ? "false" : "true"} />
+				<Button type="submit" size="xs" variant={data.energy.powerTrade ? "ghost" : "secondary"}>
+					{data.energy.powerTrade ? "Turn off" : "Turn on"}
+				</Button>
+			</form>
+		</div>
+		<p class="text-xs text-fg-muted">
+			Transfers moved {data.regional.transferred} MW between regions and lost {data.regional.loss} MW on the lines. Surplus
+			beyond that is curtailed; a shortage is a blackout unless trade can buy power in.
+		</p>
+	</section>
+
+	<!-- Per-region balance and battery parks -->
+	<section class="panel mt-4 rounded-sm overflow-hidden">
+		<div class="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-3">
+			<h2 class="section-title"><FluentBattery20Filled class="size-5 text-positive-fg" /> Regions &amp; batteries</h2>
+			<span class="text-xs text-fg-muted">{data.batteryPark.capacityMW} MW per park</span>
+		</div>
+		<ul class="divide-y divide-line/10">
+			{#each data.regions as region (region.id)}
+				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-xs">
+					<span class="min-w-0 flex-1 truncate font-semibold text-fg">{region.name}</span>
+					<span class="font-mono text-fg-muted">gen {region.generation}</span>
+					<span class="font-mono text-fg-muted">need {region.demand}</span>
+					{#if region.imported > 0}
+						<span class="font-mono text-primary-fg">in {region.imported}</span>
+					{/if}
+					{#if region.shortage > 0}
+						<span class="font-mono text-red-300">short {region.shortage}</span>
+					{/if}
+					<span class="font-mono text-fg-muted">🔋 {region.batteryParks}/{data.batteryPark.maxPerRegion}</span>
+					<form
+						method="POST"
+						action="?/buildBattery"
+						use:enhance={() =>
+							async ({ result, update }) => {
+								await update({ reset: false });
+								toastResult(result);
+							}}
+					>
+						<input type="hidden" name="regionId" value={region.id} />
+						<Button
+							type="submit"
+							size="xs"
+							variant="ghost"
+							disabled={region.batteryParks >= data.batteryPark.maxPerRegion || data.treasury < data.batteryPark.cost}
+						>
+							+ Battery · {formatCurrency(data.batteryPark.cost)}
+						</Button>
+					</form>
+				</li>
+			{/each}
+		</ul>
 	</section>
 
 	<section class="panel mt-4 rounded-sm p-5">
@@ -107,9 +237,9 @@
 			/>
 		</div>
 		<p class="mt-2 text-xs text-fg-muted">
-			Every day at midnight the grid is recorded with the rest of the world. Factors such as blockade,
-			grid degradation, fuel deliveries and unpaid upkeep reduce what the plants can actually provide.
-			Current factors: fuel {data.energy.fuelFactor}% · upkeep {data.energy.maintenanceFactor}% ·
+			Every day at midnight the grid is recorded with the rest of the world. Factors such as blockade, grid degradation,
+			fuel deliveries and unpaid upkeep reduce what the plants can actually provide. Current factors: fuel {data.energy
+				.fuelFactor}% · upkeep {data.energy.maintenanceFactor}% ·
 			{data.blockaded ? "blockade active" : "no blockade"}.
 		</p>
 	</section>
@@ -119,28 +249,54 @@
 		<form
 			method="POST"
 			action="?/setPolicy"
-			use:enhance={() => async ({ result, update }) => {
-				await update({ reset: false });
-				toastResult(result);
-			}}
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update({ reset: false });
+					toastResult(result);
+				}}
 			class="panel rounded-sm p-5 space-y-4"
 		>
 			<h2 class="section-title"><FluentCart20Filled class="size-5 text-positive-fg" /> Refined-fuel policy</h2>
 			<p class="text-xs text-fg-muted">
-				Each day the state's refined fuel is split into these three pools. Export fuel leaves the country and pays into the treasury; the military reserve funds naval operations; the civilian pool eases home heating.
+				Each day the state's refined fuel is split into these three pools. Export fuel leaves the country and pays into
+				the treasury; the military reserve funds naval operations; the civilian pool eases home heating.
 			</p>
 			<div class="grid grid-cols-3 gap-3">
 				<div>
 					<label for="civilian" class="field-label">Civilian %</label>
-					<input id="civilian" name="civilian" type="number" min="0" max="100" bind:value={civilian} class="field-control rounded-sm px-3 py-2 font-mono w-full" />
+					<input
+						id="civilian"
+						name="civilian"
+						type="number"
+						min="0"
+						max="100"
+						bind:value={civilian}
+						class="field-control rounded-sm px-3 py-2 font-mono w-full"
+					/>
 				</div>
 				<div>
 					<label for="military" class="field-label">Military %</label>
-					<input id="military" name="military" type="number" min="0" max="100" bind:value={military} class="field-control rounded-sm px-3 py-2 font-mono w-full" />
+					<input
+						id="military"
+						name="military"
+						type="number"
+						min="0"
+						max="100"
+						bind:value={military}
+						class="field-control rounded-sm px-3 py-2 font-mono w-full"
+					/>
 				</div>
 				<div>
 					<label for="export" class="field-label">Export %</label>
-					<input id="export" name="export" type="number" min="0" max="100" bind:value={exportShare} class="field-control rounded-sm px-3 py-2 font-mono w-full" />
+					<input
+						id="export"
+						name="export"
+						type="number"
+						min="0"
+						max="100"
+						bind:value={exportShare}
+						class="field-control rounded-sm px-3 py-2 font-mono w-full"
+					/>
 				</div>
 			</div>
 			<div class="flex items-center justify-between gap-3">
@@ -155,17 +311,23 @@
 		<form
 			method="POST"
 			action="?/buildPlant"
-			use:enhance={() => async ({ result, update }) => {
-				await update({ reset: false });
-				toastResult(result);
-			}}
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update({ reset: false });
+					toastResult(result);
+				}}
 			class="panel rounded-sm p-5 space-y-4"
 		>
 			<h2 class="section-title"><FluentFlash20Filled class="size-5 text-primary-fg" /> Site a power plant</h2>
 			<div class="grid grid-cols-2 gap-3">
 				<div class="min-w-0">
 					<label for="regionId" class="field-label">Region</label>
-					<select id="regionId" name="regionId" bind:value={selectedRegionId} class="field-control rounded-sm px-3 py-2 w-full">
+					<select
+						id="regionId"
+						name="regionId"
+						bind:value={selectedRegionId}
+						class="field-control rounded-sm px-3 py-2 w-full"
+					>
 						{#each data.regions as region (region.id)}
 							<option value={region.id}>{region.name} · grid {region.grid} · {region.terrain}</option>
 						{/each}
@@ -173,7 +335,14 @@
 				</div>
 				<div class="min-w-0">
 					<label for="plantName" class="field-label">Plant name</label>
-					<input id="plantName" name="name" bind:value={plantName} minlength="3" placeholder="e.g. Sahara Solar I" class="field-control rounded-sm px-3 py-2 w-full" />
+					<input
+						id="plantName"
+						name="name"
+						bind:value={plantName}
+						minlength="3"
+						placeholder="e.g. Sahara Solar I"
+						class="field-control rounded-sm px-3 py-2 w-full"
+					/>
 				</div>
 			</div>
 			<input type="hidden" name="plantType" value={selectedType} />
@@ -188,7 +357,8 @@
 							? 'border-primary bg-primary/12 text-primary-fg'
 							: 'border-line/20 text-fg-muted hover:text-fg'}"
 					>
-						{option.icon} {option.label}
+						{option.icon}
+						{option.label}
 					</button>
 				{/each}
 			</div>
@@ -258,9 +428,12 @@
 		<div class="text-xs text-fg-muted space-y-1">
 			<p class="text-fg font-semibold">Grid networks and battery storage</p>
 			<p>
-				Each grid-network level adds 120 MW of transmission capacity in a region and unlocks larger plants;
-				battery storage adds 60 MW of dispatchable capacity and smooths solar and wind. Order both from the
-				<a href="/state/{data.state.id}/construction" class="text-primary-hover hover:underline">state construction office</a>.
+				Each grid-network level adds 120 MW of transmission capacity in a region and unlocks larger plants; battery
+				storage adds 60 MW of dispatchable capacity and smooths solar and wind. Battery parks above add 120 MW each on
+				top. Base grid and storage levels still come from the
+				<a href="/state/{data.state.id}/construction" class="text-primary-hover hover:underline">
+					state construction office
+				</a>.
 			</p>
 		</div>
 	</section>
