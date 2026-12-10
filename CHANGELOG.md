@@ -11,6 +11,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Added
 
 - docs(agents): a route map of every page and the links between them, as a Mermaid chart
+- feat(seasons): every scenario has its own hex map with two sides and is played singleplayer after choosing a side and a difficulty (easy boosts you, hard boosts the AI); runs are saved per player
 
 ### Fixed
 
