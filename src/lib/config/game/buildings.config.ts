@@ -15,6 +15,7 @@ export type BuildingType =
 	| "internet_backbone"
 	| "network_switch"
 	| "radio_mast"
+	| "tropo_station"
 	| "housing"
 	| "airbase";
 
@@ -126,6 +127,23 @@ export const BUILDING_TEMPLATES: Record<BuildingType, BuildingTemplate> = {
 		infrastructureRequired: 2,
 		description: "Medical care for the region's people.",
 		benefits: ["+1 hospital level"]
+	},
+	tropo_station: {
+		type: "tropo_station",
+		name: "Tropospheric scatter station",
+		icon: "📡",
+		stat: "connectivity",
+		statLabel: "Connectivity",
+		maxLevel: 5,
+		costs: { currency: 500_000, steel: 400, copper: 300, silicon: 100 },
+		constructionTime: 12,
+		infrastructureRequired: 3,
+		description: "Big dish antennas that bounce a radio link off the atmosphere: long range and no satellite needed.",
+		benefits: [
+			"+1 connectivity level",
+			"Comms redundancy that jamming has to get through",
+			"Works without a constellation"
+		]
 	},
 	housing: {
 		type: "housing",

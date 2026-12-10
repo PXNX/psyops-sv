@@ -54,6 +54,7 @@ import {
 	smugglingAuthority
 } from "#lib/server/services/economy/smuggling.js";
 import { viewerSide } from "#lib/server/services/military/recon.js";
+import { commsStatus } from "#lib/server/services/military/comms.js";
 import { stateAutonomy } from "#lib/server/services/economy/autonomy.js";
 import { stateSupply } from "#lib/server/services/military/logistics.js";
 import {
@@ -197,6 +198,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 						navalOps: navalOps.map((o) => ({ ...o, target: stateName(o.targetStateId) })),
 						satellites: sats,
 						space: bonuses,
+						comms: await commsStatus(db, stateId),
 						spaceDefence: defence,
 						spaceOps: spaceOps.map((o) => ({ ...o, target: stateName(o.targetStateId) })),
 						ai: aiInfo,

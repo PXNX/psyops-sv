@@ -7,6 +7,8 @@
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import {
+		COMMS_LINKS,
+		COMMS_LINK_IDS,
 		ORBIT_LABEL,
 		SATELLITE_KINDS,
 		SATELLITE_KIND_IDS,
@@ -80,6 +82,38 @@
 					<Button type="submit" size="xs" variant="secondary">Harden</Button>
 				</form>
 			{/if}
+		</div>
+
+		<!-- Communications: the link mix, what jamming gets through, spoof risk -->
+		<div class="border-t border-line/10 py-3 text-xs text-fg-muted">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+				<span class="section-title text-[10px]">Comms</span>
+				{#each COMMS_LINK_IDS as id (id)}
+					<span class="flex items-center gap-1" title={COMMS_LINKS[id].blurb}>
+						<span aria-hidden="true">{COMMS_LINKS[id].icon}</span>
+						{COMMS_LINKS[id].label}
+						<span class="data text-fg">×{p.comms.sources[id]}</span>
+					</span>
+				{/each}
+			</div>
+			<div class="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-3">
+				<Meter
+					label="Redundancy"
+					value={p.comms.resilience}
+					display="{Math.round(p.comms.resilience * 100)}%"
+					tone="bg-secondary"
+				/>
+				<span>
+					Jamming <span class="data text-fg">{p.comms.jammed}%</span> → effective
+					<span class="data text-fg">{p.comms.effective}%</span>
+				</span>
+				<span>Spoof risk <span class="data text-fg">{Math.round(p.comms.spoof * 100)}%</span></span>
+			</div>
+			<p class="mt-1">
+				GPS fix quality <span class="data text-fg">×{p.comms.gpsQuality}</span> · tropo cover
+				<span class="data text-fg">{p.comms.tropoHexes}</span> hexes · navigation satellites
+				<span class="data text-fg">{p.comms.navigationSatellites}</span>
+			</p>
 		</div>
 
 		{#if p.satellites.length}

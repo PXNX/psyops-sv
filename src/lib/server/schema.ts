@@ -2817,6 +2817,7 @@ export const buildingTypeEnum = pgEnum("building_type", [
 	"internet_backbone",
 	"network_switch",
 	"radio_mast",
+	"tropo_station",
 	"housing",
 	"airbase"
 ]);

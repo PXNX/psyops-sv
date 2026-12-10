@@ -50,6 +50,7 @@ import {
 	gainCombatExperience,
 	findPath,
 	gnssSpeedFactor,
+	spoofSpeedFactor,
 	hexDistance,
 	hexFromLatLon,
 	hexKey,
@@ -94,6 +95,7 @@ import { resolveSeaIntelMissions } from "./sea-intel";
 import { resolveAirMissions } from "./air-missions";
 import { awardShipExperience, type ShipXpEntry } from "./ship-veterancy";
 import { enemiesOf, sideOf } from "./recon";
+import { commsStatus } from "./comms";
 import { militaryIndustryByState, stateMilitaryIndustry } from "./military-industry";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -527,8 +529,13 @@ export async function moveShip(db: Database, userId: string, shipId: number, tar
 
 	const now = new Date();
 	const jam = await gnssJammingAt(db, { q: ship.q, r: ship.r }, ship.stateId);
+	// A spoofed fix is worse than noise: the ship follows a false course.
+	const comms = await commsStatus(db, ship.stateId, now);
 	const legHours =
-		def.moveHours * gnssSpeedFactor(jam.strength) * seaSpeedAt(target.q, target.r, hexToLatLon(target).lat, now);
+		def.moveHours *
+		gnssSpeedFactor(jam.strength) *
+		spoofSpeedFactor(comms.spoof) *
+		seaSpeedAt(target.q, target.r, hexToLatLon(target).lat, now);
 	await db
 		.update(fleetShips)
 		.set({
@@ -554,7 +561,15 @@ export async function moveShip(db: Database, userId: string, shipId: number, tar
 			{ q: ship.q, r: ship.r },
 			`${ship.name} is navigating without GNSS (jamming ${jam.strength}).`
 		);
-	return { path, hours: (path.length - 1) * legHours, jamming: jam.strength };
+	if (comms.spoof >= 0.2)
+		await log(
+			db,
+			authority.stateId,
+			"gnss_spoof",
+			{ q: ship.q, r: ship.r },
+			`${ship.name} is steering on a suspect GPS fix (${Math.round(comms.spoof * 100)}% spoof risk).`
+		);
+	return { path, hours: (path.length - 1) * legHours, jamming: jam.strength, spoof: comms.spoof };
 }
 
 /** Stop a ship where it is and drop its movement order. */
