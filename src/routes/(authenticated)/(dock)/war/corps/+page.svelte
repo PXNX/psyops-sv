@@ -392,11 +392,7 @@
 					icon={FluentHatGraduation20Regular}
 					title="No commanders yet"
 					subtitle="The academy above graduates the first officer in a day, then they can lead a fleet, airgroup or division."
-				>
-					{#snippet actions()}
-						<Button href="/training" variant="secondary" icon={FluentPerson20Filled}>Open forces</Button>
-					{/snippet}
-				</EmptyState>
+				/>
 			{/if}
 		</section>
 
@@ -457,9 +453,7 @@
 				</form>
 			{:else if !data.targets.length}
 				<p class="text-sm text-fg-muted">
-					No fleets or formations yet. Form one on the <a href="/training" class="text-primary-hover hover:underline">
-						Forces page
-					</a>, then post a commander here.
+					No fleets or formations yet. Form one on the Forces page, then post a commander here.
 				</p>
 			{/if}
 

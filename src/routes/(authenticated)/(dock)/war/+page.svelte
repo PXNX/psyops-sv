@@ -155,7 +155,6 @@
 			subtitle="The world is quiet for now. Watch the map for flashpoints, or muster forces before the next one starts."
 		>
 			{#snippet actions()}
-				<Button href="/map" variant="primary" icon={FluentMap20Filled}>Open the map</Button>
 				<Button href="/training" variant="secondary" icon={FluentShield20Filled}>Muster forces</Button>
 			{/snippet}
 		</EmptyState>

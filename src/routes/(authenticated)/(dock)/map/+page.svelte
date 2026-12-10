@@ -3269,7 +3269,6 @@
 			{#if !data.history.dates.length}
 				<p class="text-xs text-fg-muted">No snapshots yet — the first is captured at midnight.</p>
 			{/if}
-			<Button href="/map" size="sm" variant="ghost" block>Latest (live map)</Button>
 		</div>
 	{/if}
 
@@ -3933,7 +3932,6 @@
 
 			<div class="flex gap-2">
 				<Button href="/region/{selectedId}" size="sm" variant="secondary" grow>Region page</Button>
-				<Button href="/intel" size="sm" variant="ghost" icon={IconDocument}>Intel</Button>
 			</div>
 		</div>
 	{/if}

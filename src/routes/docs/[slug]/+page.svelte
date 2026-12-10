@@ -72,8 +72,6 @@
 <footer
 	class="not-prose mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/15 pt-4 text-xs text-fg-muted"
 >
-	<a href="/docs" class="text-primary-fg hover:text-primary-hover hover:underline">Back to all guides</a>
-	<span aria-hidden="true" class="text-fg-faint">·</span>
 	<span>Something unclear?</span>
 	<a
 		href="/about/support"

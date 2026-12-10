@@ -53,11 +53,7 @@
 	</div>
 
 	{#if data.newspapers.length === 0}
-		<EmptyState icon={MdiNewspaper} title="No newspapers yet">
-			{#snippet actions()}
-				<Button variant="primary" href="/newspaper/create" icon={FluentAdd20Filled}>Found the first one</Button>
-			{/snippet}
-		</EmptyState>
+		<EmptyState icon={MdiNewspaper} title="No newspapers yet" />
 	{:else if filtered.length === 0}
 		<EmptyState icon={FluentSearch20Filled} title="Nothing matches “{searchQuery.trim()}”" />
 	{:else}
@@ -91,9 +87,9 @@
 					/>
 					<div class="min-w-0 flex-1">
 						<p class="flex items-center gap-2 min-w-0">
-							<span class="font-semibold text-fg group-hover:text-friendly-fg transition-colors truncate"
-								>{newspaper.name}</span
-							>
+							<span class="font-semibold text-fg group-hover:text-friendly-fg transition-colors truncate">
+								{newspaper.name}
+							</span>
 							{#if newspaper.rank}
 								<Badge tone={rankTone[newspaper.rank]} size="xs" class="capitalize shrink-0">{newspaper.rank}</Badge>
 							{/if}

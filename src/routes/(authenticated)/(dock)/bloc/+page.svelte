@@ -236,8 +236,6 @@
 			{#snippet actions()}
 				{#if data.search}
 					<Button variant="secondary" size="sm" onclick={clearSearch}>Clear search</Button>
-				{:else if data.canCreateBloc}
-					<Button href="/bloc/create" icon={FluentAdd20Filled}>Found a bloc</Button>
 				{/if}
 			{/snippet}
 		</EmptyState>

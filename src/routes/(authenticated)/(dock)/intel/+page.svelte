@@ -85,9 +85,8 @@
 	</header>
 
 	{#if !data.side}
-		<section class="panel flex flex-wrap items-center justify-between gap-3 p-5">
+		<section class="panel p-5">
 			<p class="text-sm text-fg-muted">You need to live in a state to receive intelligence.</p>
-			<Button href="/map" variant="secondary" size="sm">Open the map</Button>
 		</section>
 	{:else}
 		<!-- Case-file strip -->
@@ -143,9 +142,8 @@
 					{#if data.pictures.length}
 						<RegionWatch pictures={data.pictures} {now} />
 					{:else}
-						<div class="flex flex-wrap items-center justify-between gap-3 py-4">
+						<div class="py-4">
 							<p class="text-sm text-fg-muted">No fresh passes — pick a hostile region and send a sensor.</p>
-							<Button href="/map" size="sm" variant="secondary" icon={IconSend}>Order recon</Button>
 						</div>
 					{/if}
 				</section>
@@ -257,7 +255,6 @@
 						</ul>
 					{:else}
 						<p class="text-xs text-fg-muted">No passes in flight.</p>
-						<a href="/map" class="mt-1 inline-block text-xs text-primary-fg hover:underline">Order one on the map</a>
 					{/if}
 				</section>
 

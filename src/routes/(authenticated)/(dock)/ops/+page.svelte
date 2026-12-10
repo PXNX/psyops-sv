@@ -375,11 +375,11 @@
 						<dd class="data text-lg text-fg">{running.length}</dd>
 						<dd class="truncate text-[11px] text-fg-faint">
 							{#if footholds}
-								<a href="/ops/network" class="hover:text-primary-fg">
+								<span>
 									{footholds} foothold{footholds === 1 ? "" : "s"} · {footholdStates} state{footholdStates === 1
 										? ""
 										: "s"}
-								</a>
+								</span>
 							{:else if running.length}
 								on {runningTargets} state{runningTargets === 1 ? "" : "s"}
 							{:else}

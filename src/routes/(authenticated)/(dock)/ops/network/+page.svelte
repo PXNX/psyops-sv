@@ -302,7 +302,7 @@
 	{#if !data.authority}
 		<p class="mt-6 text-sm text-fg-muted">
 			Networks are run by your state's president, defence minister or foreign minister. What your state knows about
-			operations against it is on the <a class="text-primary-fg hover:underline" href="/ops">operations console</a>.
+			operations against it is on the operations console.
 		</p>
 	{:else if !data.targets.length}
 		<p class="mt-6 text-sm text-fg-muted">

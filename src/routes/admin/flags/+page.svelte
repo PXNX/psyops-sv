@@ -65,7 +65,11 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#each tabs as tab}
-			<Button href={`/admin/flags?status=${tab.value}`} size="sm" variant={data.status === tab.value ? "soft-amber" : "subtle"}>
+			<Button
+				href={`/admin/flags?status=${tab.value}`}
+				size="sm"
+				variant={data.status === tab.value ? "soft-amber" : "subtle"}
+			>
 				{tab.label} ({tab.count})
 			</Button>
 		{/each}
@@ -91,7 +95,8 @@
 								<Badge tone="amber">Pending</Badge>
 							{/if}
 							<span class="text-xs text-fg-muted flex items-center gap-1">
-								<FluentCalendar20Filled class="size-3" /> {formatDateTime(flag.flaggedAt)}
+								<FluentCalendar20Filled class="size-3" />
+								{formatDateTime(flag.flaggedAt)}
 							</span>
 						</div>
 
@@ -99,9 +104,6 @@
 							Target:
 							{#if flag.target}
 								<span class="font-semibold">{flag.target.name}</span>
-								{#if flag.targetType === "account"}
-									<a class="text-primary-fg hover:underline ml-1" href="/admin/users?id={flag.targetId}">Manage →</a>
-								{/if}
 							{:else}
 								<span class="text-fg-muted">Unavailable</span>
 							{/if}
@@ -118,7 +120,10 @@
 									method="POST"
 									action="?/resolve"
 									use:enhance
-									use:confirmSubmit={{ title: "Resolve this flag?", body: "The user will be notified that their content was reviewed." }}
+									use:confirmSubmit={{
+										title: "Resolve this flag?",
+										body: "The user will be notified that their content was reviewed."
+									}}
 								>
 									<input type="hidden" name="flagId" value={flag.id} />
 									<Button type="submit" size="sm" variant="primary" icon={FluentCheckmark20Filled}>Resolve flag</Button>
@@ -130,12 +135,7 @@
 								</form>
 							{/if}
 							{#if flag.targetType === "account"}
-								<Button
-									href="/admin/users?id={flag.targetId}"
-									size="sm"
-									variant="ghost"
-									icon={FluentEdit20Filled}
-								>
+								<Button href="/admin/users?id={flag.targetId}" size="sm" variant="ghost" icon={FluentEdit20Filled}>
 									Open user tools
 								</Button>
 							{/if}

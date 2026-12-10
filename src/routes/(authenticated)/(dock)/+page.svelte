@@ -461,7 +461,7 @@
 				<FluentGlobe20Filled class="size-5 shrink-0" />
 				<span>
 					{regionName ? `${regionName} is not controlled by any state.` : "You have not settled in a region yet."}
-					<a href="/map" class="text-primary-fg hover:text-primary-hover transition-colors">Explore the map</a>.
+					Use Explore Map below to find one.
 				</span>
 			</div>
 		{/if}
@@ -479,7 +479,7 @@
 
 		{#if data.personal.recentArticles.length === 0}
 			<p class="panel-muted rounded-sm p-5 text-sm text-fg-muted text-center">
-				Nothing in print yet. <a href="/posts/new" class="text-primary-fg hover:underline">Write the first dispatch</a>.
+				Nothing in print yet. Write the first dispatch from Quick Actions.
 			</p>
 		{:else}
 			<ul class="divide-y divide-white/[0.06]">
@@ -798,7 +798,6 @@
 		<h2 class="section-title mb-4">Quick Actions</h2>
 		<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
-			<Button href="/newspaper" variant="subtle" icon={MdiNewspaper} class="justify-start">Newspapers</Button>
 			<Button href="/map" variant="subtle" icon={FluentHome20Filled} class="justify-start">Explore Map</Button>
 			{#if data.stateSnapshot}
 				<Button

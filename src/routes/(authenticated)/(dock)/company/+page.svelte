@@ -173,12 +173,12 @@
 								size="sm"
 							/>
 							<span class="sm:hidden shrink-0 flex items-center gap-3 text-xs text-fg-muted">
-								<span class="flex items-center gap-1"
-									><FluentFactory20Filled class="size-3.5 text-politics" />{company.factoryCount}</span
-								>
-								<span class="flex items-center gap-1"
-									><FluentPeople20Filled class="size-3.5 text-friendly" />{company.workerCount}</span
-								>
+								<span class="flex items-center gap-1">
+									<FluentFactory20Filled class="size-3.5 text-politics" />{company.factoryCount}
+								</span>
+								<span class="flex items-center gap-1">
+									<FluentPeople20Filled class="size-3.5 text-friendly" />{company.workerCount}
+								</span>
 							</span>
 						</div>
 
@@ -201,14 +201,6 @@
 		<EmptyState
 			icon={searchQuery || selectedState !== "all" ? FluentLocation20Filled : FluentBuilding20Filled}
 			title={searchQuery || selectedState !== "all" ? "No matching entries" : "The register is empty"}
-		>
-			{#snippet actions()}
-				{#if !data.userCompany}
-					<Button variant="secondary" size="sm" href="/company/create" icon={FluentAdd20Filled}>
-						Register the first company
-					</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
+		/>
 	{/if}
 </PageContainer>

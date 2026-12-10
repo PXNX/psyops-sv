@@ -286,20 +286,7 @@
 				</h2>
 
 				{#if data.proposals.length === 0}
-					<EmptyState icon={FluentDocument20Filled} title="No bills before the house">
-						{#snippet actions()}
-							{#if canDraft}
-								<Button
-									href="/state/{data.state.id}/proposal/create"
-									variant="secondary"
-									size="sm"
-									icon={FluentAdd20Filled}
-								>
-									Draft Bill
-								</Button>
-							{/if}
-						{/snippet}
-					</EmptyState>
+					<EmptyState icon={FluentDocument20Filled} title="No bills before the house" />
 				{:else}
 					{#each data.proposals as proposal (proposal.id)}
 						{@const kind = billKinds[proposal.proposalType] ?? {

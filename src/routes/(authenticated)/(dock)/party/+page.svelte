@@ -175,10 +175,6 @@
 			{/each}
 		</div>
 	{:else}
-		<EmptyState icon={FluentPeople20Filled} title="No parties found">
-			{#snippet actions()}
-				<Button variant="primary" href="/party/create" icon={FluentAdd20Filled}>Found a party</Button>
-			{/snippet}
-		</EmptyState>
+		<EmptyState icon={FluentPeople20Filled} title="No parties found" />
 	{/if}
 </PageContainer>
