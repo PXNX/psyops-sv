@@ -27,6 +27,15 @@
 		hasPendingApplication: boolean;
 		settings?: { visaRequired: boolean; visaCost: number | string; visaTaxRate: number; autoApprove: boolean } | null;
 		activeVisa: { expiresAt: string; cost: number; taxPaid: number } | null;
+		/** Expired or revoked visas for this state, newest first. */
+		priorVisas?: {
+			id: number;
+			status: string;
+			issuedAt: string;
+			expiresAt: string;
+			revokedAt: string | null;
+			revocationReason: string | null;
+		}[];
 		blocVisaFree: boolean;
 		blockedReason: string | null;
 	}
@@ -226,6 +235,29 @@
 								{/if}
 							</div>
 						</div>
+
+						{#if visa.priorVisas?.length}
+							<div class="mt-3 border-t border-dashed border-[#5b3d1a]/25 pt-2">
+								<p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#7a5427]/55">Previous visas</p>
+								<ul class="mt-1 space-y-1">
+									{#each visa.priorVisas as prior (prior.id)}
+										<li class="flex flex-wrap items-baseline gap-x-2 text-[11px] font-mono text-[#7a5427]/80">
+											<span
+												class="text-[9px] font-bold uppercase tracking-wide {prior.status === 'revoked'
+													? 'text-[#a3241b]'
+													: 'text-[#7a5427]/70'}"
+											>
+												{prior.status === "revoked" ? "Void" : "Expired"}
+											</span>
+											<span>{formatDate(prior.issuedAt)} – {formatDate(prior.revokedAt ?? prior.expiresAt)}</span>
+											{#if prior.revocationReason}
+												<span class="w-full italic break-words">{prior.revocationReason}</span>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
 					</PassportPage>
 				</div>
 			{/if}

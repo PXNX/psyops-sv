@@ -24,7 +24,7 @@ import {
 	partyMembers,
 	politicalParties
 } from "#lib/server/schema.js";
-import { eq, and, sql, or, desc, gt, isNotNull, inArray } from "drizzle-orm";
+import { eq, and, sql, or, desc, gt, isNotNull, inArray, lt, ne } from "drizzle-orm";
 import { error, fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
 import { getRegionName } from "#lib/utils/formatting.js";
@@ -330,6 +330,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			let visaSettings = null;
 			let activeVisa = null;
 			let blocVisaFree = false;
+			// Older visas for this state stay visible in the passport: an expired
+			// or revoked stamp explains why entry needs a new one.
+			let priorVisas: {
+				id: number;
+				status: string;
+				issuedAt: string;
+				expiresAt: string;
+				revokedAt: string | null;
+				revocationReason: string | null;
+			}[] = [];
 
 			if (region.stateId && userResidenceState?.id !== region.stateId && hasInauguralElection) {
 				// Check bloc visa-free override: if user's residence (citizenship) state and
@@ -346,8 +356,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					needsVisa = true;
 				}
 
-				let pendingApp;
-				[visaSettings, activeVisa, pendingApp] = await Promise.all([
+				const [settings, active, pendingApp, prior] = await Promise.all([
 					db.query.stateVisaSettings.findFirst({
 						where: eq(stateVisaSettings.stateId, region.stateId)
 					}),
@@ -364,10 +373,37 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 							eq(visaApplications.stateId, region.stateId),
 							eq(visaApplications.status, "pending")
 						)
+					}),
+					db.query.userVisas.findMany({
+						where: and(
+							eq(userVisas.userId, account.id),
+							eq(userVisas.stateId, region.stateId),
+							or(ne(userVisas.status, "active"), lt(userVisas.expiresAt, new Date()))
+						),
+						orderBy: (visas, { desc }) => [desc(visas.expiresAt)],
+						limit: 3,
+						columns: {
+							id: true,
+							status: true,
+							issuedAt: true,
+							expiresAt: true,
+							revokedAt: true,
+							revocationReason: true
+						}
 					})
 				]);
+				visaSettings = settings;
+				activeVisa = active;
+				priorVisas = prior.map((v) => ({
+					id: v.id,
+					status: v.status,
+					issuedAt: v.issuedAt.toISOString(),
+					expiresAt: v.expiresAt.toISOString(),
+					revokedAt: v.revokedAt?.toISOString() ?? null,
+					revocationReason: v.revocationReason
+				}));
 
-				hasActiveVisa = !!activeVisa && new Date(activeVisa.expiresAt) > new Date();
+				hasActiveVisa = !!active && new Date(active.expiresAt) > new Date();
 				hasPendingApplication = !!pendingApp;
 			}
 
@@ -378,6 +414,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				hasPendingApplication,
 				visaSettings,
 				activeVisa,
+				priorVisas,
 				blocVisaFree
 			};
 		})(),
@@ -516,6 +553,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		hasPendingApplication,
 		visaSettings,
 		activeVisa,
+		priorVisas,
 		blocVisaFree
 	} = visaInfo;
 	const allowsFreeMovement = !region.stateId || !hasInauguralElection;
@@ -728,6 +766,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 						taxPaid: Number(activeVisa.taxPaid)
 					}
 				: null,
+			priorVisas,
 			blocVisaFree,
 			// Before a state's first election anyone may enter: nothing is refused.
 			blockedReason: allowsFreeMovement ? null : visaBlockedReason
