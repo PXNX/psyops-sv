@@ -32,7 +32,8 @@ import { executeProposal } from "#lib/server/services/politics/execute-proposal.
 import {
 	checkConstruction,
 	completePendingConstructions,
-	pendingByType
+	pendingByType,
+	regionBuildingSpace
 } from "#lib/server/services/politics/construction.service.js";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -235,7 +236,8 @@ export const actions: Actions = {
 				pending: (await pendingByType(db, region.id))[proposalType] ?? 0,
 				// Money and resources are only checked when it's built.
 				treasury: Number.MAX_SAFE_INTEGER,
-				stockpile: new Proxy({}, { get: () => Number.MAX_SAFE_INTEGER })
+				stockpile: new Proxy({}, { get: () => Number.MAX_SAFE_INTEGER }),
+				space: await regionBuildingSpace(db, region)
 			});
 			if (!check.ok) return fail(400, { form, error: check.problems.join(" ") });
 		}

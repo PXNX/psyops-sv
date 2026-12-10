@@ -11,6 +11,7 @@
 import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Database } from "#lib/server/db.js";
 import {
+	powerPlants,
 	regionBudgets,
 	regions,
 	stateBuildings,
@@ -18,7 +19,14 @@ import {
 	stateResourceInventory,
 	stateTreasury
 } from "#lib/server/schema.js";
-import { BUILDING_TEMPLATES, isGovernorBuilding, type BuildingType, type RegionStat } from "#lib/config/index.js";
+import {
+	BUILDING_SPACE,
+	BUILDING_TEMPLATES,
+	buildingSpace,
+	isGovernorBuilding,
+	type BuildingType,
+	type RegionStat
+} from "#lib/config/index.js";
 import { debitRegionBudget, isGovernorOf, RegionalBudgetError } from "./regional-budget";
 import { regionStockpile, takeRegionResource } from "./regional-stockpile";
 
@@ -58,6 +66,8 @@ export function checkConstruction(input: {
 	stockpile: Record<string, number>;
 	/** Where the money comes from; only changes the wording. */
 	fund?: "treasury" | "region";
+	/** Building levels already used and how many the region can hold. */
+	space?: { used: number; capacity: number };
 }): ConstructionCheck {
 	const template = BUILDING_TEMPLATES[input.type];
 	const level = regionLevel(input.region, template.stat);
@@ -80,6 +90,9 @@ export function checkConstruction(input: {
 			`Needs infrastructure level ${template.infrastructureRequired} in this region (it has ${infrastructure}).`
 		);
 	}
+	if (input.space && input.space.used >= input.space.capacity) {
+		problems.push(`This region is out of building space (${input.space.used}/${input.space.capacity} levels).`);
+	}
 
 	const costs = Object.entries(template.costs).map(([resource, perUnit]) => ({
 		resource,
@@ -97,6 +110,23 @@ export function checkConstruction(input: {
 	}
 
 	return { ok: problems.length === 0, problems, level, pending: input.pending, maxLevel: template.maxLevel, costs };
+}
+
+/**
+ * Building space a region has used (every standing or pending building level,
+ * plus the larger footprint of its power plants) and how much it can hold.
+ */
+export async function regionBuildingSpace(
+	db: Database | Tx,
+	region: { id: number; terrain?: string | null; infrastructure?: number | null }
+): Promise<{ used: number; capacity: number; free: number }> {
+	const [built, plants] = await Promise.all([
+		db.select({ n: count() }).from(stateBuildings).where(eq(stateBuildings.regionId, region.id)),
+		db.select({ n: count() }).from(powerPlants).where(eq(powerPlants.regionId, region.id))
+	]);
+	const used = Number(built[0]?.n ?? 0) + Number(plants[0]?.n ?? 0) * BUILDING_SPACE.SLOTS_PER_POWER_PLANT;
+	const capacity = buildingSpace(region);
+	return { used, capacity, free: Math.max(0, capacity - used) };
 }
 
 /** Buildings of each type still under construction in a region. */
@@ -176,7 +206,9 @@ export async function startConstruction(
 			pending: (await pendingByType(tx, input.regionId))[input.type] ?? 0,
 			treasury: fund?.balance ?? 0,
 			stockpile: fromRegion ? await regionStockpile(tx, input.regionId) : await stateStockpile(tx, input.stateId),
-			fund: fromRegion ? "region" : "treasury"
+			fund: fromRegion ? "region" : "treasury",
+			// The region row is locked, so nobody else can take the last slot meanwhile.
+			space: await regionBuildingSpace(tx, region)
 		});
 		if (!check.ok) throw new ConstructionError(check.problems.join(" "));
 

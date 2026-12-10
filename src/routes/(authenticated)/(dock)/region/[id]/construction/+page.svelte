@@ -124,6 +124,21 @@
 			{/if}
 		</div>
 
+		<!-- Building space: a bigger region holds more -->
+		<div class="panel rounded-sm p-4 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+			<span class="section-title">Building space</span>
+			<span class="font-mono text-fg">{data.space.used} / {data.space.capacity} levels</span>
+			<span class="text-[#8e9abb]">
+				{data.space.free} free · scales with the region's land area and infrastructure
+			</span>
+			<div class="ml-auto h-1.5 w-32 overflow-hidden rounded-full bg-line/40" aria-hidden="true">
+				<div
+					class="h-full rounded-full {data.space.free === 0 ? 'bg-red-400' : 'bg-positive'}"
+					style="width: {Math.min(100, (data.space.used / Math.max(1, data.space.capacity)) * 100)}%"
+				></div>
+			</div>
+		</div>
+
 		<!-- Building menu -->
 		<div class="flex flex-wrap items-center gap-2 mt-4 mb-3">
 			<label class="min-w-0 flex-1 sm:max-w-xs">

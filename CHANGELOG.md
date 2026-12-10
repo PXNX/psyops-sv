@@ -17,6 +17,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(housing): housing blocks are a regional building; rent from occupied households pays the treasury, and rent above the fair level costs regime stability (set from the construction page)
 - feat(comms): communications links (fibre backbone, tropospheric scatter stations, satellite uplink, radio masts) give redundancy that absorbs jamming; GPS spoofing risk rises with jamming and falls with navigation satellites, slowing ships on a false fix; the Domains space panel shows the comms picture and a tropo station is a new connectivity building
 - feat(civilians): every region has a base power draw and hospitals draw more; an unmet electricity need sours opinion through hardship, and a blackout raises hospital mortality only slightly
+- feat(construction): a region has finite building space, scaling with its land area and infrastructure; the construction page shows the levels used, and orders and proposals are refused once it is full
 
 ### Fixed
 

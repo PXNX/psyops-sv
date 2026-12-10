@@ -17,6 +17,7 @@ import {
 	checkConstruction,
 	completePendingConstructions,
 	pendingByType,
+	regionBuildingSpace,
 	regionLevel,
 	startConstruction,
 	stateStockpile
@@ -89,6 +90,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const balance = payFrom === "region" ? regionBalance : treasuryBalance;
 	const stockpile = payFrom === "region" ? regionStock : stateStock;
 	const orderable = payFrom === "region" ? access.regionTypes : access.stateTypes;
+	const space = await regionBuildingSpace(db, region);
 
 	return {
 		region: { id: region.id, infrastructure: regionLevel(region, "infrastructure") },
@@ -101,6 +103,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		canPayFromTreasury: access.stateTypes.length > 0,
 		payFrom,
 		stockpile,
+		space,
 		buildings: VALID_BUILDING_TYPES.map((type) => {
 			const template = BUILDING_TEMPLATES[type];
 			const check = checkConstruction({
@@ -110,7 +113,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 				pending: pending[type] ?? 0,
 				treasury: balance,
 				stockpile,
-				fund: payFrom
+				fund: payFrom,
+				space
 			});
 			return {
 				type,

@@ -1,7 +1,9 @@
 // Public buildings a state can construct in its regions. Each completed
 // building raises one of the region's levels by one (see
 // services/politics/construction.service.ts); a region needs some
-// infrastructure before it can host the bigger projects.
+// infrastructure before it can host the bigger projects, and only has so much
+// room: building space scales with the region's land area.
+import { regionAreaKm2 } from "./population.config";
 export type BuildingType =
 	| "hospital"
 	| "school"
@@ -331,3 +333,26 @@ export const BORDER_MAINTENANCE = {
 		gunpowder: 20
 	}
 } as const;
+
+// ── Building space ─────────────────────────────────────────────────────────
+// A region is finite: how many building levels it can hold scales with its
+// land area (and a little with infrastructure, which makes land usable).
+// The construction service counts the levels already standing or underway.
+
+export const BUILDING_SPACE = {
+	/** km² one building level occupies. */
+	KM2_PER_LEVEL: 350,
+	/** Even the smallest region holds this many levels. */
+	MIN_SLOTS: 4,
+	/** Each infrastructure level makes one more slot usable. */
+	SLOTS_PER_INFRASTRUCTURE: 1,
+	/** A power plant is a large site, not a single block. */
+	SLOTS_PER_POWER_PLANT: 2
+} as const;
+
+/** Building levels a region can hold, from its area and infrastructure. */
+export function buildingSpace(region: { id: number; terrain?: string | null; infrastructure?: number | null }): number {
+	const byArea = Math.floor(regionAreaKm2(region) / BUILDING_SPACE.KM2_PER_LEVEL);
+	const byInfrastructure = Math.max(0, region.infrastructure ?? 0) * BUILDING_SPACE.SLOTS_PER_INFRASTRUCTURE;
+	return Math.max(BUILDING_SPACE.MIN_SLOTS, byArea) + byInfrastructure;
+}

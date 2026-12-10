@@ -1,6 +1,6 @@
 // Public construction against a real (in-memory) Postgres with the demo world.
 import { afterAll, beforeAll, describe, expect, it } from "@rstest/core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
 import { accounts, regions, stateBuildings, stateResourceInventory, stateTreasury } from "../schema";
 import {
@@ -10,7 +10,7 @@ import {
 	completePendingConstructions,
 	startConstruction
 } from "../services/politics/construction.service";
-import { BUILDING_TEMPLATES } from "#lib/config/index.js";
+import { BUILDING_SPACE, BUILDING_TEMPLATES, buildingSpace } from "#lib/config/index.js";
 
 let handle: MockDbHandle;
 let stateId: number;
@@ -80,6 +80,29 @@ describe("checkConstruction", () => {
 		expect(checkConstruction({ type: "school", quantity: 1, region: full, pending: 0, ...rich }).ok).toBe(false);
 	});
 
+	it("refuses when the region has no building space left", () => {
+		const crowded = checkConstruction({
+			type: "infrastructure",
+			quantity: 1,
+			region,
+			pending: 0,
+			...rich,
+			space: { used: 12, capacity: 12 }
+		});
+		expect(crowded.ok).toBe(false);
+		expect(crowded.problems.join(" ")).toMatch(/building space/);
+		expect(
+			checkConstruction({
+				type: "infrastructure",
+				quantity: 1,
+				region,
+				pending: 0,
+				...rich,
+				space: { used: 11, capacity: 12 }
+			}).ok
+		).toBe(true);
+	});
+
 	it("names what the state is short of", () => {
 		const check = checkConstruction({
 			type: "infrastructure",
@@ -92,6 +115,18 @@ describe("checkConstruction", () => {
 		expect(check.ok).toBe(false);
 		expect(check.problems.some((p) => p.includes("treasury"))).toBe(true);
 		expect(check.problems.some((p) => p.includes("steel"))).toBe(true);
+	});
+});
+
+describe("building space", () => {
+	it("scales with the region's area and infrastructure", () => {
+		const base = buildingSpace({ id: 1, terrain: "plains", infrastructure: 0 });
+		expect(base).toBeGreaterThanOrEqual(BUILDING_SPACE.MIN_SLOTS);
+		expect(buildingSpace({ id: 1, terrain: "plains", infrastructure: 4 })).toBe(
+			base + 4 * BUILDING_SPACE.SLOTS_PER_INFRASTRUCTURE
+		);
+		// A dense city region is smaller than open plains.
+		expect(buildingSpace({ id: 1, terrain: "urban", infrastructure: 0 })).toBeLessThanOrEqual(base);
 	});
 });
 
@@ -175,5 +210,43 @@ describe("startConstruction / completePendingConstructions", () => {
 				builtBy: userId
 			})
 		).rejects.toThrow("doesn't belong");
+	});
+
+	it("refuses and charges nothing once the region is out of building space", async () => {
+		const [region] = await handle.db.select().from(regions).where(eq(regions.id, regionId));
+		const capacity = buildingSpace(region!);
+		const standing = await handle.db
+			.select({ id: stateBuildings.id })
+			.from(stateBuildings)
+			.where(eq(stateBuildings.regionId, regionId));
+		const fillers = await handle.db
+			.insert(stateBuildings)
+			.values(
+				Array.from({ length: Math.max(0, capacity - standing.length) }, (_, i) => ({
+					name: `Space filler ${i}`,
+					buildingType: "infrastructure" as const,
+					regionId,
+					stateId,
+					builtBy: userId
+				}))
+			)
+			.returning({ id: stateBuildings.id });
+		try {
+			await fund(1e7, { steel: 1000, wood: 1000, coal: 1000 });
+			const before = await treasury();
+			await expect(
+				startConstruction(handle.db, { stateId, regionId, type: "infrastructure", builtBy: userId })
+			).rejects.toThrow("building space");
+			expect(await treasury()).toBe(before);
+		} finally {
+			if (fillers.length > 0) {
+				await handle.db.delete(stateBuildings).where(
+					inArray(
+						stateBuildings.id,
+						fillers.map((f) => f.id)
+					)
+				);
+			}
+		}
 	});
 });
