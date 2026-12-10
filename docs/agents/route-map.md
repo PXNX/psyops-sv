@@ -5,7 +5,7 @@ Every page route in the app and the links between them, generated from the sourc
 components they import). Dynamic segments keep their pattern (`[id]`); a link with a
 runtime value such as `/state/{id}` is matched to the route it resolves to.
 
-- **113 page routes**, **7 layouts**, **434 edges**.
+- **114 page routes**, **7 layouts**, **435 edges**.
 - Solid arrows are links between pages; dashed arrows come from a layout (the app
   shell: rail, top bar, dock), so they are available on every page under it.
 - Phones show only the six dock entries plus the More sheet; the dock layout marks
@@ -194,28 +194,29 @@ flowchart TD
     n103["/user/[id]/karma"]
     n104["/user/[id]/networth"]
     n105["/user/[id]/reputation"]
+    n106["/user/richest"]
   end
   subgraph s_visas["visas"]
-    n106["/visas"]
+    n107["/visas"]
   end
   subgraph s_war["war"]
-    n107["/war"]
-    n108["/war/[id]"]
-    n109["/war/corps"]
+    n108["/war"]
+    n109["/war/[id]"]
+    n110["/war/corps"]
   end
   subgraph s_welcome["welcome"]
-    n110["/welcome"]
-    n111["/welcome/create"]
-    n112["/welcome/region"]
+    n111["/welcome"]
+    n112["/welcome/create"]
+    n113["/welcome/region"]
   end
   subgraph layouts["layouts (wrap every page under them)"]
-    n113["layout /"]
-    n114["layout /(authenticated)"]
-    n115["layout /(authenticated)/(dock)"]
-    n116["layout /(authenticated)/(fullscreen)/welcome"]
-    n117["layout /(unauthenticated)/about"]
-    n118["layout /admin"]
-    n119["layout /docs"]
+    n114["layout /"]
+    n115["layout /(authenticated)"]
+    n116["layout /(authenticated)/(dock)"]
+    n117["layout /(authenticated)/(fullscreen)/welcome"]
+    n118["layout /(unauthenticated)/about"]
+    n119["layout /admin"]
+    n120["layout /docs"]
   end
   n72 --> n5
   n72 --> n13
@@ -237,7 +238,7 @@ flowchart TD
   n72 --> n76
   n72 --> n98
   n72 --> n99
-  n72 --> n108
+  n72 --> n109
   n0 --> n72
   n0 --> n1
   n0 --> n2
@@ -294,17 +295,17 @@ flowchart TD
   n13 --> n67
   n13 --> n76
   n13 --> n98
-  n13 --> n100
-  n13 --> n108
+  n13 --> n106
+  n13 --> n109
   n14 --> n15
-  n14 --> n100
+  n14 --> n106
   n15 --> n16
   n15 --> n35
   n15 --> n76
-  n15 --> n100
-  n15 --> n108
+  n15 --> n106
+  n15 --> n109
   n16 --> n15
-  n16 --> n100
+  n16 --> n106
   n17 --> n14
   n19 --> n72
   n19 --> n0
@@ -316,22 +317,22 @@ flowchart TD
   n20 --> n22
   n20 --> n23
   n21 --> n20
-  n21 --> n100
+  n21 --> n106
   n22 --> n20
   n22 --> n54
   n22 --> n58
-  n22 --> n100
+  n22 --> n106
   n23 --> n20
-  n23 --> n100
+  n23 --> n106
   n24 --> n70
   n24 --> n76
   n25 --> n26
-  n25 --> n100
+  n25 --> n106
   n26 --> n32
   n26 --> n39
   n26 --> n65
   n26 --> n76
-  n26 --> n100
+  n26 --> n106
   n27 --> n25
   n27 --> n67
   n28 --> n72
@@ -348,19 +349,19 @@ flowchart TD
   n31 --> n26
   n31 --> n39
   n31 --> n67
-  n31 --> n100
+  n31 --> n106
   n32 --> n26
   n32 --> n39
   n32 --> n65
   n33 --> n72
   n33 --> n76
-  n35 --> n100
+  n35 --> n106
   n36 --> n13
   n36 --> n30
   n36 --> n37
   n36 --> n53
   n36 --> n67
-  n36 --> n100
+  n36 --> n106
   n37 --> n13
   n37 --> n36
   n37 --> n67
@@ -370,39 +371,39 @@ flowchart TD
   n38 --> n26
   n38 --> n39
   n39 --> n38
-  n39 --> n100
+  n39 --> n106
   n40 --> n20
-  n40 --> n100
+  n40 --> n106
   n41 --> n20
   n41 --> n40
   n41 --> n42
   n41 --> n44
   n41 --> n46
-  n41 --> n100
+  n41 --> n106
   n42 --> n41
   n42 --> n43
   n42 --> n46
-  n42 --> n100
+  n42 --> n106
   n43 --> n42
-  n43 --> n100
+  n43 --> n106
   n44 --> n41
   n44 --> n42
   n44 --> n58
-  n44 --> n100
+  n44 --> n106
   n45 --> n44
   n45 --> n58
-  n45 --> n100
+  n45 --> n106
   n46 --> n42
   n46 --> n43
   n46 --> n44
-  n46 --> n100
+  n46 --> n106
   n47 --> n48
   n47 --> n59
   n48 --> n39
   n48 --> n49
   n48 --> n60
   n48 --> n63
-  n48 --> n100
+  n48 --> n106
   n49 --> n48
   n49 --> n63
   n50 --> n47
@@ -417,7 +418,7 @@ flowchart TD
   n53 --> n51
   n53 --> n76
   n54 --> n58
-  n54 --> n100
+  n54 --> n106
   n55 --> n20
   n55 --> n35
   n55 --> n39
@@ -425,11 +426,11 @@ flowchart TD
   n55 --> n57
   n55 --> n76
   n55 --> n90
-  n55 --> n100
+  n55 --> n106
   n56 --> n58
-  n56 --> n100
+  n56 --> n106
   n57 --> n58
-  n57 --> n100
+  n57 --> n106
   n58 --> n39
   n58 --> n54
   n59 --> n41
@@ -437,17 +438,17 @@ flowchart TD
   n59 --> n48
   n59 --> n60
   n59 --> n63
-  n59 --> n100
+  n59 --> n106
   n60 --> n48
   n60 --> n61
-  n60 --> n100
+  n60 --> n106
   n61 --> n63
   n63 --> n41
   n63 --> n47
   n63 --> n48
   n63 --> n59
   n63 --> n60
-  n63 --> n100
+  n63 --> n106
   n64 --> n74
   n65 --> n25
   n65 --> n26
@@ -468,8 +469,8 @@ flowchart TD
   n67 --> n70
   n67 --> n71
   n67 --> n76
-  n67 --> n100
-  n67 --> n108
+  n67 --> n106
+  n67 --> n109
   n68 --> n38
   n68 --> n39
   n68 --> n67
@@ -479,9 +480,9 @@ flowchart TD
   n70 --> n24
   n70 --> n67
   n70 --> n76
-  n70 --> n100
+  n70 --> n106
   n71 --> n67
-  n71 --> n100
+  n71 --> n106
   n74 --> n72
   n74 --> n0
   n74 --> n19
@@ -489,7 +490,7 @@ flowchart TD
   n74 --> n64
   n75 --> n33
   n75 --> n76
-  n75 --> n100
+  n75 --> n106
   n76 --> n14
   n76 --> n15
   n76 --> n35
@@ -512,21 +513,21 @@ flowchart TD
   n76 --> n94
   n76 --> n95
   n76 --> n96
-  n76 --> n100
   n76 --> n106
-  n76 --> n108
+  n76 --> n107
+  n76 --> n109
   n77 --> n38
   n77 --> n67
   n77 --> n76
   n77 --> n87
-  n77 --> n100
+  n77 --> n106
   n78 --> n67
   n78 --> n76
   n79 --> n69
   n79 --> n76
   n79 --> n93
   n80 --> n76
-  n80 --> n100
+  n80 --> n106
   n81 --> n76
   n81 --> n77
   n81 --> n83
@@ -536,33 +537,33 @@ flowchart TD
   n82 --> n58
   n82 --> n76
   n82 --> n86
-  n82 --> n100
+  n82 --> n106
   n83 --> n79
   n83 --> n81
   n84 --> n76
   n85 --> n15
   n85 --> n76
   n86 --> n76
-  n86 --> n100
+  n86 --> n106
   n87 --> n76
   n87 --> n81
   n88 --> n76
   n88 --> n89
-  n88 --> n100
+  n88 --> n106
   n89 --> n88
-  n89 --> n100
+  n89 --> n106
   n90 --> n58
   n90 --> n67
   n90 --> n76
   n90 --> n82
   n90 --> n92
   n90 --> n93
-  n90 --> n100
+  n90 --> n106
   n91 --> n76
   n91 --> n84
   n92 --> n67
   n92 --> n90
-  n92 --> n100
+  n92 --> n106
   n93 --> n39
   n93 --> n90
   n94 --> n67
@@ -574,7 +575,7 @@ flowchart TD
   n96 --> n91
   n98 --> n37
   n98 --> n39
-  n99 --> n100
+  n99 --> n106
   n100 --> n15
   n100 --> n23
   n100 --> n26
@@ -593,62 +594,63 @@ flowchart TD
   n100 --> n103
   n100 --> n104
   n100 --> n105
-  n100 --> n106
+  n100 --> n107
   n101 --> n48
   n101 --> n60
   n101 --> n63
-  n101 --> n100
+  n101 --> n106
   n102 --> n48
   n102 --> n58
   n102 --> n76
-  n102 --> n100
   n102 --> n104
+  n102 --> n106
   n103 --> n63
-  n103 --> n100
-  n104 --> n100
+  n103 --> n106
+  n104 --> n106
   n105 --> n67
-  n105 --> n100
-  n106 --> n75
-  n106 --> n76
-  n107 --> n37
-  n107 --> n98
-  n107 --> n108
-  n108 --> n13
+  n105 --> n106
+  n106 --> n104
+  n107 --> n75
+  n107 --> n76
   n108 --> n37
-  n108 --> n67
-  n108 --> n76
-  n108 --> n100
+  n108 --> n98
+  n108 --> n109
+  n109 --> n13
   n109 --> n37
-  n109 --> n39
-  n109 --> n98
-  n109 --> n107
-  n110 --> n111
-  n115 -.-> n72
-  n115 -.-> n11
-  n115 -.-> n18
-  n115 -.-> n20
-  n115 -.-> n24
-  n115 -.-> n30
-  n115 -.-> n35
-  n115 -.-> n36
-  n115 -.-> n37
-  n115 -.-> n38
-  n115 -.-> n51
-  n115 -.-> n59
-  n115 -.-> n60
-  n115 -.-> n65
-  n115 -.-> n73
-  n115 -.-> n97
-  n115 -.-> n98
-  n116 -.-> n110
-  n116 -.-> n111
-  n116 -.-> n112
-  n118 -.-> n5
-  n118 -.-> n6
-  n118 -.-> n7
-  n118 -.-> n8
-  n118 -.-> n10
-  n119 -.-> n72
-  n119 -.-> n28
-  n119 -.-> n29
+  n109 --> n67
+  n109 --> n76
+  n109 --> n106
+  n110 --> n37
+  n110 --> n39
+  n110 --> n98
+  n110 --> n108
+  n111 --> n112
+  n116 -.-> n72
+  n116 -.-> n11
+  n116 -.-> n18
+  n116 -.-> n20
+  n116 -.-> n24
+  n116 -.-> n30
+  n116 -.-> n35
+  n116 -.-> n36
+  n116 -.-> n37
+  n116 -.-> n38
+  n116 -.-> n51
+  n116 -.-> n59
+  n116 -.-> n60
+  n116 -.-> n65
+  n116 -.-> n73
+  n116 -.-> n97
+  n116 -.-> n98
+  n117 -.-> n111
+  n117 -.-> n112
+  n117 -.-> n113
+  n119 -.-> n5
+  n119 -.-> n6
+  n119 -.-> n7
+  n119 -.-> n8
+  n119 -.-> n10
+  n120 -.-> n72
+  n120 -.-> n28
+  n120 -.-> n29
 ```
