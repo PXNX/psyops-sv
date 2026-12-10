@@ -28,23 +28,25 @@
 
 	const { children, data } = $props();
 
-	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean };
+	// `mobile`: in the phone bottom bar. `more`: in the phone More sheet -
+	// only for sections a phone cannot reach from another page.
+	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean; more?: boolean };
 	const navItems: NavItem[] = $derived([
 		{ href: "/", icon: FluentChartMultiple, label: "Overview", mobile: true },
 		{ href: "/map", icon: FluentMap, label: "Map", mobile: true },
 		{ href: "/intel", icon: FluentEye, label: "Intel" },
 		{ href: "/ops", icon: FluentIncognito, label: "Ops" },
-		{ href: "/supply", icon: FluentBox, label: "Supply" },
+		{ href: "/supply", icon: FluentBox, label: "Supply", more: true },
 		{ href: "/posts", icon: FluentNews, label: "Posts", mobile: true },
 		{ href: "/chat", icon: FluentChat, label: "Comms" },
 		{ href: "/market", icon: FluentDataTrending, label: "Market" },
-		{ href: "/bonds", icon: FluentMoney, label: "Bonds" },
-		{ href: "/armaments", icon: FluentShield, label: "Armaments" },
+		{ href: "/bonds", icon: FluentMoney, label: "Bonds", more: true },
+		{ href: "/armaments", icon: FluentShield, label: "Armaments", more: true },
 		{ href: "/civic", icon: FluentHeart, label: "Patronage" },
 		{ href: "/training", icon: FluentTarget, label: "Forces", mobile: true },
 		{ href: "/domains", icon: FluentGlobeShield, label: "Domains" },
 		{ href: "/production", icon: FluentBuildingFactory, label: "Production", mobile: true },
-		{ href: "/seasons", icon: FluentTrophy, label: "Seasons" },
+		{ href: "/seasons", icon: FluentTrophy, label: "Seasons", more: true },
 		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", mobile: true }
 	]);
 
@@ -70,10 +72,11 @@
 
 	let mainEl: HTMLElement | undefined;
 
-	// Phones only show the core destinations in the bottom bar; the rest live
-	// in a sheet behind the "More" button in the top bar.
+	// Phones show the core destinations in the bottom bar; the few sections
+	// without another link on a phone live in the "More" sheet. Everything
+	// else is reached from the pages themselves (see docs/agents/route-map.md).
 	let moreOpen = $state(false);
-	const moreItems = $derived(navItems.filter((item) => !item.mobile));
+	const moreItems = $derived(navItems.filter((item) => item.more));
 
 	function pageKeyFor(pathname: string): string {
 		const seg = pathname.split("/")[1] || "";
