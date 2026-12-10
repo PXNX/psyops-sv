@@ -3,6 +3,7 @@
 // companies. All of it is pure arithmetic, so it is tested without a database.
 import { describe, expect, it } from "@rstest/core";
 import {
+	CIVILIAN_SUPPLY,
 	factoryWaterDraw,
 	factoryWaterFactor,
 	hardshipExtraDeaths,
@@ -37,6 +38,14 @@ describe("regionNeeds", () => {
 		expect(n.shortages).toEqual([]);
 	});
 
+	it("gives every region a base power draw, and hospitals more", () => {
+		const empty = regionNeeds({ ...served, population: 0, gridCapacity: 0 });
+		expect(empty.electricity.demand).toBe(CIVILIAN_SUPPLY.BASE_ELEC_MW);
+		const plain = regionNeeds(served);
+		const withHospitals = regionNeeds({ ...served, hospitals: 3 });
+		expect(withHospitals.electricity.demand - plain.electricity.demand).toBe(3 * CIVILIAN_SUPPLY.HOSPITAL_ELEC_MW);
+	});
+
 	it("starves a city that cannot import food under blockade", () => {
 		const n = regionNeeds({
 			...served,
@@ -53,7 +62,8 @@ describe("regionNeeds", () => {
 
 	it("cuts electricity and heat when the grid is degraded", () => {
 		const n = regionNeeds({ ...served, gridCapacity: 3 });
-		expect(n.electricity.sufficiency).toBeCloseTo(0.6, 3);
+		const elecDemand = served.population * CIVILIAN_SUPPLY.ELEC_PER_CAPITA_MW + CIVILIAN_SUPPLY.BASE_ELEC_MW;
+		expect(n.electricity.sufficiency).toBeCloseTo(3 / elecDemand, 3);
 		expect(n.heat.sufficiency).toBeCloseTo(0.6, 3);
 		expect(n.shortages).toEqual(["electricity", "heat"]);
 	});

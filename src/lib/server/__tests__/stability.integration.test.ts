@@ -30,7 +30,7 @@ describe("regime stability", () => {
 		expect(result).not.toBeNull();
 		expect(result!.score).toBeGreaterThanOrEqual(0);
 		expect(result!.score).toBeLessThanOrEqual(100);
-		expect(result!.breakdown).toHaveLength(12);
+		expect(result!.breakdown).toHaveLength(13);
 	});
 
 	it("computes many states at once", async () => {
@@ -44,7 +44,10 @@ describe("regime stability", () => {
 	});
 
 	it("drops when the state turns to unrestricted extraction", async () => {
-		const [before] = await handle.db.select({ policy: states.exploitationPolicy }).from(states).where(eq(states.id, stateId));
+		const [before] = await handle.db
+			.select({ policy: states.exploitationPolicy })
+			.from(states)
+			.where(eq(states.id, stateId));
 		const base = (await stateStability(handle.db, stateId, now))!.score;
 		await handle.db.update(states).set({ exploitationPolicy: "unrestricted" }).where(eq(states.id, stateId));
 		const harsh = (await stateStability(handle.db, stateId, now))!.score;

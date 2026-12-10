@@ -26,7 +26,9 @@ export const HOSPITALS = {
 	/** Birth multiplier when nobody can get care. */
 	SHORTFALL_REPLICATION: 0.85,
 	/** Share of the labour pool still well enough to work when care collapses. */
-	SHORTFALL_WORKFORCE: 0.7
+	SHORTFALL_WORKFORCE: 0.7,
+	/** Share of hospital care that keeps running on generators with no grid power. */
+	POWERED_FLOOR: 0.85
 } as const;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -34,7 +36,10 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 /** Beds actually usable after power and supply disruption (0-100 percent effects). */
 export function hospitalCapacity(hospitalLevels: number, gridPercent: number, supplyPercent: number): number {
 	const power = Math.max(HOSPITALS.MIN_CAPACITY_SHARE, 1 - (Math.max(0, gridPercent) / 100) * HOSPITALS.POWER_SHARE);
-	const supply = Math.max(HOSPITALS.MIN_CAPACITY_SHARE, 1 - (Math.max(0, supplyPercent) / 100) * HOSPITALS.SUPPLY_SHARE);
+	const supply = Math.max(
+		HOSPITALS.MIN_CAPACITY_SHARE,
+		1 - (Math.max(0, supplyPercent) / 100) * HOSPITALS.SUPPLY_SHARE
+	);
 	return Math.max(0, Math.round(hospitalLevels * HOSPITALS.BEDS_PER_LEVEL * power * supply));
 }
 
@@ -55,6 +60,15 @@ export function hospitalAvailability(capacity: number, demand: number): number {
 /** Health staff is one more limit on who can work. */
 export function healthyWorkforce(availability: number): number {
 	return HOSPITALS.SHORTFALL_WORKFORCE + (1 - HOSPITALS.SHORTFALL_WORKFORCE) * clamp01(availability);
+}
+
+/**
+ * Hospital availability adjusted for the civilian power supply: a blackout
+ * costs some care (backup generators keep the rest), so mortality rises only
+ * a little.
+ */
+export function hospitalPowerFactor(electricitySufficiency: number): number {
+	return HOSPITALS.POWERED_FLOOR + (1 - HOSPITALS.POWERED_FLOOR) * clamp01(electricitySufficiency);
 }
 
 /** Extra deaths a region suffers when its hospitals cannot cope. */

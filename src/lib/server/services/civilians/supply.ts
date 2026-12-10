@@ -62,45 +62,54 @@ export async function regionsCivilianNeeds(
 	if (!regionRows.length) return out;
 
 	const stateIds = [...new Set(regionRows.map((r) => r.stateId).filter((id): id is number => id != null))];
-	const [stateRows, stateRegionRows, energyRows, waterWorksRows, factoryRows, blockades, degradations] = await Promise.all([
-		stateIds.length
-			? db
-					.select({ id: states.id, policy: states.exploitationPolicy })
-					.from(states)
-					.where(inArray(states.id, stateIds))
-			: Promise.resolve([]),
-		stateIds.length
-			? db
-					.select({
-						id: regions.id,
-						stateId: regions.stateId,
-						population: regions.population,
-						terrain: regions.terrain,
-						infrastructure: regions.infrastructure,
-						economy: regions.economy,
-						education: regions.education,
-						hospitals: regions.hospitals
-					})
-					.from(regions)
-					.where(inArray(regions.stateId, stateIds))
-			: Promise.resolve([]),
-		stateIds.length ? db.select().from(stateEnergy).where(inArray(stateEnergy.stateId, stateIds)) : Promise.resolve([]),
-		db
-			.select({ regionId: civicProjects.regionId, n: count() })
-			.from(civicProjects)
-			.where(and(eq(civicProjects.completed, true), eq(civicProjects.buildingType, "water_works"), inArray(civicProjects.regionId, ids)))
-			.groupBy(civicProjects.regionId),
-		db
-			.select({
-				regionId: factories.regionId,
-				resourceOutput: factories.resourceOutput,
-				productOutput: factories.productOutput
-			})
-			.from(factories)
-			.where(inArray(factories.regionId, ids)),
-		Promise.all(stateIds.map((id) => blockadeEffectsOn(db, id, now).then((e) => [id, e] as const))),
-		Promise.all(stateIds.map((id) => gridDegradation(db, id, now).then((d) => [id, d] as const)))
-	]);
+	const [stateRows, stateRegionRows, energyRows, waterWorksRows, factoryRows, blockades, degradations] =
+		await Promise.all([
+			stateIds.length
+				? db
+						.select({ id: states.id, policy: states.exploitationPolicy })
+						.from(states)
+						.where(inArray(states.id, stateIds))
+				: Promise.resolve([]),
+			stateIds.length
+				? db
+						.select({
+							id: regions.id,
+							stateId: regions.stateId,
+							population: regions.population,
+							terrain: regions.terrain,
+							infrastructure: regions.infrastructure,
+							economy: regions.economy,
+							education: regions.education,
+							hospitals: regions.hospitals
+						})
+						.from(regions)
+						.where(inArray(regions.stateId, stateIds))
+				: Promise.resolve([]),
+			stateIds.length
+				? db.select().from(stateEnergy).where(inArray(stateEnergy.stateId, stateIds))
+				: Promise.resolve([]),
+			db
+				.select({ regionId: civicProjects.regionId, n: count() })
+				.from(civicProjects)
+				.where(
+					and(
+						eq(civicProjects.completed, true),
+						eq(civicProjects.buildingType, "water_works"),
+						inArray(civicProjects.regionId, ids)
+					)
+				)
+				.groupBy(civicProjects.regionId),
+			db
+				.select({
+					regionId: factories.regionId,
+					resourceOutput: factories.resourceOutput,
+					productOutput: factories.productOutput
+				})
+				.from(factories)
+				.where(inArray(factories.regionId, ids)),
+			Promise.all(stateIds.map((id) => blockadeEffectsOn(db, id, now).then((e) => [id, e] as const))),
+			Promise.all(stateIds.map((id) => gridDegradation(db, id, now).then((d) => [id, d] as const)))
+		]);
 
 	const policyByState = new Map(stateRows.map((s) => [s.id, s.policy]));
 	const populationByState = new Map<number, number>();
@@ -149,6 +158,7 @@ export async function regionsCivilianNeeds(
 			// Keep the full precision: a small region in a huge state still
 			// deserves its sliver of the grid.
 			populationShare: statePop > 0 ? pop / statePop : 0,
+			hospitals: Math.max(0, row.hospitals ?? 0),
 			waterWorks: waterWorksByRegion.get(row.id) ?? 0,
 			factoryWaterDemand: factoryWaterByRegion.get(row.id) ?? 0,
 			tradeFactor: blockade?.tradeFactor ?? 1,
@@ -181,10 +191,7 @@ export async function regionCivilianNeeds(
 
 /** Mean and worst hardship across a state's regions, plus the short regional snapshots. */
 export async function stateCivilianNeeds(db: Db, stateId: number, now: Date = new Date()) {
-	const rows = await db
-		.select({ id: regions.id })
-		.from(regions)
-		.where(eq(regions.stateId, stateId));
+	const rows = await db.select({ id: regions.id }).from(regions).where(eq(regions.stateId, stateId));
 	const snapshots = await regionsCivilianNeeds(
 		db,
 		rows.map((r) => r.id),

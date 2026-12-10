@@ -21,7 +21,8 @@ export const NEED_META: Record<CivilianNeed, { label: string; icon: string; blur
 	electricity: {
 		label: "Electricity",
 		icon: "⚡",
-		blurb: "Civilians draw from the part of the state grid left over after industry. Grid attacks and blockades cause brownouts."
+		blurb:
+			"Civilians draw from the part of the state grid left over after industry. Grid attacks and blockades cause brownouts."
 	},
 	heat: {
 		label: "Heat",
@@ -62,6 +63,10 @@ export const CIVILIAN_SUPPLY = {
 	WATER_PER_CAPITA: 1,
 	ELEC_PER_CAPITA_MW: 0.00005,
 	HEAT_PER_CAPITA_MW: 0.00005,
+	/** A region's fixed draw: pumps, lighting, communications (MW). */
+	BASE_ELEC_MW: 3,
+	/** Extra draw of one hospital level (MW). */
+	HOSPITAL_ELEC_MW: 2,
 
 	// How a region's own land covers its needs. The remainder of food is
 	// imported and so depends on trade access.
@@ -153,6 +158,8 @@ export interface NeedsInput {
 	gridUsed: number;
 	/** This region's share of the state's population, 0..1. */
 	populationShare: number;
+	/** Hospital levels in the region (they draw power too). */
+	hospitals?: number;
 	/** Completed water_works civic projects in the region. */
 	waterWorks: number;
 	/** Extra water demand from water-hungry factories (civilian-equivalents). */
@@ -182,14 +189,23 @@ export function regionNeeds(input: NeedsInput): RegionNeeds {
 	const terrain = input.terrain ?? "plains";
 
 	const foodDemand = pop * CIVILIAN_SUPPLY.FOOD_PER_CAPITA;
-	const foodLocal = pop * (FOOD_TERRAIN[terrain] ?? 1) * (1 + Math.max(0, input.infrastructure) * CIVILIAN_SUPPLY.FOOD_INFRASTRUCTURE_BONUS);
+	const foodLocal =
+		pop *
+		(FOOD_TERRAIN[terrain] ?? 1) *
+		(1 + Math.max(0, input.infrastructure) * CIVILIAN_SUPPLY.FOOD_INFRASTRUCTURE_BONUS);
 	const food = supply(foodDemand, foodLocal + pop * CIVILIAN_SUPPLY.FOOD_IMPORT_SHARE * clamp01(input.tradeFactor));
 
 	const waterDemand = pop * CIVILIAN_SUPPLY.WATER_PER_CAPITA + Math.max(0, input.factoryWaterDemand);
-	const waterRaw = pop * (WATER_TERRAIN[terrain] ?? 1) + Math.max(0, input.waterWorks) * CIVILIAN_SUPPLY.WATER_WORKS_CAPACITY;
+	const waterRaw =
+		pop * (WATER_TERRAIN[terrain] ?? 1) + Math.max(0, input.waterWorks) * CIVILIAN_SUPPLY.WATER_WORKS_CAPACITY;
 	const water = supply(waterDemand, waterRaw * (CIVILIAN_SUPPLY.WATER_QUALITY[input.environment] ?? 1));
 
-	const elecDemand = pop * CIVILIAN_SUPPLY.ELEC_PER_CAPITA_MW;
+	// Homes, the streets and the hospitals all draw from the same grid: even a
+	// tiny region needs its base load, and every hospital level needs more.
+	const elecDemand =
+		pop * CIVILIAN_SUPPLY.ELEC_PER_CAPITA_MW +
+		CIVILIAN_SUPPLY.BASE_ELEC_MW +
+		Math.max(0, input.hospitals ?? 0) * CIVILIAN_SUPPLY.HOSPITAL_ELEC_MW;
 	const availableGrid = Math.max(0, input.gridCapacity - input.gridUsed) * clamp01(input.populationShare);
 	const electricity = supply(elecDemand, availableGrid);
 

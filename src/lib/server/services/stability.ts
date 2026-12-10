@@ -16,6 +16,7 @@ import { factories, regions, states, wars } from "../schema";
 import {
 	POPULATION_FLOOR,
 	STABILITY,
+	hospitalPowerFactor,
 	regionPopulation,
 	populationDeltaRaw,
 	regimeStability,
@@ -244,6 +245,9 @@ export async function populationTick(db: Database, now: Date = new Date(), days 
 		const s = row.stateId != null ? info.get(row.stateId) : undefined;
 		const strain = row.stateId != null ? pressure.get(row.stateId) : undefined;
 		const current = regionPopulation(row);
+		// Hospitals run on the grid too: a blackout costs a little care, so a
+		// little more people die than with power.
+		const electricity = needs.get(row.id)?.electricity.sufficiency ?? 1;
 		const raw =
 			populationDeltaRaw(current, {
 				days,
@@ -254,7 +258,7 @@ export async function populationTick(db: Database, now: Date = new Date(), days 
 				hardship: needs.get(row.id)?.hardship ?? 0,
 				replicationFactor: strain?.band.replicationFactor,
 				conscriptionMortality: strain?.band.mortalityAdd,
-				hospital: strain?.hospital
+				hospital: (strain?.hospital ?? 1) * hospitalPowerFactor(electricity)
 			}) + (row.populationRemainder ?? 0);
 		// Carry the fraction: a region growing by 0.2 people a week must still
 		// gain one person every five ticks instead of being rounded to zero.

@@ -7,6 +7,7 @@ import {
 	hospitalCapacity,
 	hospitalDeaths,
 	hospitalDemand,
+	hospitalPowerFactor,
 	hospitalReplication,
 	healthyWorkforce
 } from "../hospitals.config";
@@ -53,5 +54,14 @@ describe("the cost of no care", () => {
 		expect(hospitalReplication(1)).toBe(1);
 		expect(healthyWorkforce(0)).toBeLessThan(1);
 		expect(healthyWorkforce(1)).toBe(1);
+	});
+
+	it("keeps most care running on generators during a blackout", () => {
+		expect(hospitalPowerFactor(1)).toBe(1);
+		expect(hospitalPowerFactor(0)).toBe(HOSPITALS.POWERED_FLOOR);
+		expect(hospitalPowerFactor(0.5)).toBeGreaterThan(HOSPITALS.POWERED_FLOOR);
+		// Less care means a little more mortality, not a cliff.
+		expect(hospitalDeaths(0.5 * hospitalPowerFactor(0))).toBeGreaterThan(hospitalDeaths(0.5));
+		expect(hospitalDeaths(0.5 * hospitalPowerFactor(0)) - hospitalDeaths(0.5)).toBeLessThan(0.01);
 	});
 });
