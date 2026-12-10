@@ -18,6 +18,7 @@ import {
 	varchar
 } from "drizzle-orm/pg-core";
 import type { FieldEventChoice } from "#lib/config/game/field-events.config.js";
+import type { ScenarioRunState } from "#lib/config/game/seasons.config.js";
 
 // --- ENUMS ---
 export const journalistRankEnum = pgEnum("journalist_rank", ["author", "editor", "owner"]);
@@ -1602,6 +1603,24 @@ export const seasonParticipations = pgTable(
 		lastScoredAt: timestamp("last_scored_at").defaultNow().notNull()
 	},
 	(t) => ({ userSeasonIdx: uniqueIndex("idx_season_participation").on(t.userId, t.seasonId) })
+);
+
+// One singleplayer run per player and scenario: the player's side, turn and
+// the whole hex-map state (units, city owners, log) as a JSON snapshot.
+export const scenarioRuns = pgTable(
+	"scenario_runs",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		seasonId: varchar("season_id", { length: 40 }).notNull(),
+		sideId: varchar("side_id", { length: 40 }).notNull(),
+		state: jsonb("state").$type<ScenarioRunState>().notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at").defaultNow().notNull()
+	},
+	(t) => ({ userSeasonIdx: uniqueIndex("idx_scenario_run").on(t.userId, t.seasonId) })
 );
 
 // A field event offered to a player. Choices are snapshotted so an old letter

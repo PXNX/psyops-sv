@@ -1,0 +1,315 @@
+<!-- src/routes/(authenticated)/(dock)/seasons/[id]/+page.svelte -->
+<!-- One scenario: the briefing and side picker, then the singleplayer hex
+     skirmish against the scenario's AI. -->
+<script lang="ts">
+	import { enhance, type SubmitFunction } from "$app/forms";
+	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
+	import { Badge, Button } from "#lib/component/ui/index.js";
+	import FluentTrophy20Regular from "~icons/fluent/trophy-20-regular";
+	import {
+		SCENARIO_DIFFICULTIES,
+		hexDistance,
+		scenarioDifficulty,
+		scenarioReachable,
+		scenarioSide,
+		scenarioUnitAt,
+		scenarioUnitSpec,
+		startScenarioRun,
+		type ScenarioDifficultyId,
+		type ScenarioTile
+	} from "#lib/config/index.js";
+	import ScenarioMap from "./ScenarioMap.svelte";
+
+	let { data, form } = $props();
+
+	let selectedId = $state<string | null>(null);
+	let difficulty = $state<ScenarioDifficultyId>("normal");
+	let commandForm: HTMLFormElement | undefined = $state();
+	let pending = $state({ command: "", unitId: "", q: 0, r: 0, targetId: "" });
+
+	const battle = $derived(data.battle);
+	const run = $derived(data.run?.state ?? null);
+	const playerSide = $derived(run ? scenarioSide(battle, run.side) : null);
+	const enemySide = $derived(run ? battle.sides.find((side) => side.id !== run.side) : null);
+	const selected = $derived(run?.units.find((unit) => unit.id === selectedId) ?? null);
+	const reachable = $derived(selected && run ? scenarioReachable(battle, run, selected) : []);
+	// The lobby shows the opening position of the first side as a preview.
+	const preview = $derived(run ?? startScenarioRun(battle, battle.sides[0]!.id));
+
+	function send(command: string, unitId: string, q = 0, r = 0, targetId = "") {
+		pending = { command, unitId, q, r, targetId };
+		commandForm?.requestSubmit();
+	}
+
+	function onhex(tile: ScenarioTile) {
+		if (!run || run.outcome !== "playing") return;
+		const unit = scenarioUnitAt(run, tile.q, tile.r);
+		if (unit && unit.side === run.side) {
+			selectedId = unit.id;
+			return;
+		}
+		if (!selected) return;
+		if (unit && unit.side !== run.side && hexDistance(selected, unit) === 1) {
+			send("attack", selected.id, 0, 0, unit.id);
+			return;
+		}
+		if (!unit && reachable.some((hex) => hex.q === tile.q && hex.r === tile.r))
+			send("move", selected.id, tile.q, tile.r);
+	}
+
+	const resetSelection: SubmitFunction =
+		() =>
+		async ({ update }) => {
+			await update();
+			selectedId = null;
+		};
+</script>
+
+<svelte:head>
+	<title>{data.season?.name ?? "Scenario"} · PsyOps</title>
+</svelte:head>
+
+<PageContainer maxWidth="6xl">
+	<PageHeader
+		title={data.season?.name ?? "Scenario"}
+		subtitle={run
+			? `Turn ${run.turn} · ${playerSide?.name ?? run.side}`
+			: (data.season?.tagline ?? "Singleplayer scenario")}
+		icon={FluentTrophy20Regular}
+		backHref="/seasons"
+		backLabel="Scenarios"
+	/>
+
+	{#if form?.error}
+		<div class="mb-4 rounded-sm border border-red-500/30 bg-red-600/10 p-3 text-sm text-red-300">{form.error}</div>
+	{/if}
+
+	{#snippet difficultyPicker()}
+		<fieldset>
+			<legend class="text-[10px] uppercase tracking-wide text-fg-muted">Difficulty</legend>
+			<div class="mt-1 grid grid-cols-3 gap-1">
+				{#each SCENARIO_DIFFICULTIES as option (option.id)}
+					<label
+						class="cursor-pointer rounded-sm border px-2 py-1.5 text-center text-xs transition-colors {difficulty ===
+						option.id
+							? 'border-primary/60 bg-primary/10 text-fg'
+							: 'border-line/20 bg-surface-1 text-fg-muted hover:border-primary/40'}"
+					>
+						<input type="radio" name="difficulty" value={option.id} bind:group={difficulty} class="sr-only" />
+						{option.label}
+					</label>
+				{/each}
+			</div>
+			<p class="mt-1 text-[11px] text-fg-muted">{scenarioDifficulty(difficulty).blurb}</p>
+		</fieldset>
+	{/snippet}
+
+	{#if !run}
+		<!-- ── Briefing and side picker ─────────────────────────────────── -->
+		<section class="panel rounded-sm p-5 space-y-2">
+			<h2 class="section-title">Briefing</h2>
+			<p class="text-sm leading-relaxed text-fg-soft">{data.season?.blurb}</p>
+			<p class="text-xs italic leading-relaxed text-fg-muted">{data.season?.briefing}</p>
+			<p class="text-xs text-fg-muted">
+				<span class="font-semibold text-fg-soft">Objective:</span>
+				{battle.objective}
+			</p>
+		</section>
+
+		<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+			<div class="panel min-w-0 rounded-sm p-3">
+				<ScenarioMap {battle} state={preview} />
+			</div>
+
+			<aside class="min-w-0 space-y-4">
+				<section class="panel rounded-sm p-4">
+					<h2 class="section-title">Choose a side</h2>
+					<p class="mt-1 text-xs text-fg-muted">You command one side; the other is run by the scenario.</p>
+					<form method="POST" action="?/start" use:enhance class="mt-3 space-y-2">
+						{@render difficultyPicker()}
+						{#each battle.sides as side (side.id)}
+							<button
+								type="submit"
+								name="side"
+								value={side.id}
+								class="press-spring block w-full rounded-sm border border-line/25 bg-surface-1 p-3 text-left transition-colors hover:border-primary/50 hover:bg-surface-7"
+							>
+								<span class="flex items-center gap-2 text-sm font-semibold text-fg">
+									<span class="size-2.5 rounded-full" style:background-color={side.color}></span>
+									{side.name}
+								</span>
+								<span class="mt-1 block text-xs leading-relaxed text-fg-muted">{side.brief}</span>
+							</button>
+						{/each}
+					</form>
+				</section>
+
+				<section class="panel rounded-sm p-4">
+					<h2 class="section-title">Forces</h2>
+					<ul class="mt-2 space-y-2 text-xs text-fg-muted">
+						{#each battle.sides as side (side.id)}
+							<li>
+								<span class="flex items-center gap-1.5 font-semibold text-fg-soft">
+									<span class="size-2 rounded-full" style:background-color={side.color}></span>
+									{side.name}
+								</span>
+								<span class="mt-1 flex flex-wrap gap-1">
+									{#each battle.units.filter((unit) => unit.side === side.id) as unit, i (i)}
+										<span class="rounded-sm border border-line/20 bg-surface-1 px-1.5 py-0.5">
+											{scenarioUnitSpec(unit.kind).icon}
+											{scenarioUnitSpec(unit.kind).label}
+										</span>
+									{/each}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			</aside>
+		</div>
+	{:else}
+		<!-- ── The skirmish ─────────────────────────────────────────────── -->
+		<div class="mb-3 flex flex-wrap items-center gap-2">
+			<Badge tone="blue">Turn {run.turn}</Badge>
+			<Badge tone="neutral">{scenarioDifficulty(run.difficulty).label}</Badge>
+			<span class="flex items-center gap-1.5 text-xs text-fg-muted">
+				<span class="size-2 rounded-full" style:background-color={playerSide?.color}></span>
+				You: {playerSide?.name}
+			</span>
+			<span class="flex items-center gap-1.5 text-xs text-fg-muted">
+				<span class="size-2 rounded-full" style:background-color={enemySide?.color}></span>
+				AI: {enemySide?.name}
+			</span>
+			{#if run.outcome !== "playing"}
+				<span class="ml-auto">
+					<Badge tone={run.outcome === "won" ? "green" : "red"}>
+						{run.outcome === "won" ? "You won the scenario" : "You lost the scenario"}
+					</Badge>
+				</span>
+			{/if}
+		</div>
+
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div class="panel min-w-0 rounded-sm p-3">
+				<ScenarioMap {battle} state={run} selectedId={selected?.id ?? null} {reachable} {onhex} />
+				<p class="mt-2 px-1 text-[11px] text-fg-muted">
+					{#if selected}
+						Click a highlighted hex to move, or an adjacent enemy to attack.
+					{:else}
+						Click one of your units (or a card on the right) to give it an order.
+					{/if}
+				</p>
+			</div>
+
+			<aside class="min-w-0 space-y-4">
+				<!-- Your units -->
+				<section class="panel rounded-sm p-4">
+					<h2 class="section-title">Your units</h2>
+					<ul class="mt-2 space-y-2">
+						{#each run.units.filter((unit) => unit.side === run.side) as unit (unit.id)}
+							{@const spec = scenarioUnitSpec(unit.kind)}
+							<li>
+								<button
+									type="button"
+									class="w-full rounded-sm border p-2 text-left transition-colors {selectedId === unit.id
+										? 'border-primary/60 bg-primary/10'
+										: 'border-line/20 bg-surface-1 hover:border-primary/40'} {unit.acted ? 'opacity-55' : ''}"
+									onclick={() => (selectedId = unit.id)}
+									aria-pressed={selectedId === unit.id}
+								>
+									<span class="flex items-center gap-2 text-sm text-fg">
+										<span aria-hidden="true">{spec.icon}</span>
+										<span class="font-semibold">{spec.label}</span>
+										<span class="ml-auto font-mono text-xs text-fg-muted">{unit.hp}/{spec.hp}</span>
+									</span>
+									<span class="mt-1 block text-[11px] text-fg-muted">
+										{unit.acted
+											? "Acted this turn"
+											: `At ${unit.q},${unit.r} · atk ${spec.attack} · def ${spec.defence}`}
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</section>
+
+				<!-- Selected unit -->
+				{#if selected}
+					{@const spec = scenarioUnitSpec(selected.kind)}
+					<section class="panel rounded-sm p-4 space-y-2">
+						<h2 class="section-title">{spec.icon} {spec.label}</h2>
+						<dl class="grid grid-cols-3 gap-2 text-center text-xs">
+							<div class="panel-muted rounded-sm py-1.5">
+								<dt class="text-[9px] uppercase tracking-wide text-fg-muted">Attack</dt>
+								<dd class="font-mono text-sm text-fg">{spec.attack}</dd>
+							</div>
+							<div class="panel-muted rounded-sm py-1.5">
+								<dt class="text-[9px] uppercase tracking-wide text-fg-muted">Defence</dt>
+								<dd class="font-mono text-sm text-fg">{spec.defence}</dd>
+							</div>
+							<div class="panel-muted rounded-sm py-1.5">
+								<dt class="text-[9px] uppercase tracking-wide text-fg-muted">Move</dt>
+								<dd class="font-mono text-sm text-fg">{spec.move}</dd>
+							</div>
+						</dl>
+					</section>
+				{/if}
+
+				<!-- Dispatches -->
+				<section class="panel rounded-sm p-4">
+					<h2 class="section-title">Dispatches</h2>
+					<ul class="mt-2 space-y-1 text-[11px] leading-relaxed text-fg-muted">
+						{#each run.log.slice(-8).reverse() as line, i (i)}
+							<li class={i === 0 ? "text-fg-soft" : ""}>{line}</li>
+						{/each}
+					</ul>
+				</section>
+
+				<!-- Turn controls -->
+				{#if run.outcome === "playing"}
+					<div class="flex gap-2">
+						<form method="POST" action="?/command" use:enhance={resetSelection} class="flex-1">
+							<input type="hidden" name="command" value="end" />
+							<Button type="submit" size="sm" block>End turn</Button>
+						</form>
+						<form method="POST" action="?/command" use:enhance={resetSelection}>
+							<input type="hidden" name="command" value="resign" />
+							<Button type="submit" size="sm" variant="ghost">Resign</Button>
+						</form>
+					</div>
+				{:else}
+					<section class="panel rounded-sm p-4">
+						<h2 class="section-title">{run.outcome === "won" ? "Victory" : "Defeat"}</h2>
+						<p class="mt-1 text-xs text-fg-muted">Pick a side to play the scenario again.</p>
+						<form method="POST" action="?/start" use:enhance class="mt-3 space-y-2">
+							{@render difficultyPicker()}
+							{#each battle.sides as side (side.id)}
+								<button
+									type="submit"
+									name="side"
+									value={side.id}
+									class="press-spring block w-full rounded-sm border border-line/25 bg-surface-1 p-2 text-left text-sm text-fg transition-colors hover:border-primary/50 hover:bg-surface-7"
+								>
+									<span class="flex items-center gap-2">
+										<span class="size-2 rounded-full" style:background-color={side.color}></span>
+										Play as {side.name}
+									</span>
+								</button>
+							{/each}
+						</form>
+					</section>
+				{/if}
+			</aside>
+		</div>
+
+		<!-- Map clicks land here -->
+		<form method="POST" action="?/command" use:enhance={resetSelection} bind:this={commandForm} class="hidden">
+			<input type="hidden" name="command" value={pending.command} />
+			<input type="hidden" name="unitId" value={pending.unitId} />
+			<input type="hidden" name="q" value={pending.q} />
+			<input type="hidden" name="r" value={pending.r} />
+			<input type="hidden" name="targetId" value={pending.targetId} />
+		</form>
+	{/if}
+</PageContainer>

@@ -129,6 +129,7 @@
 						</Button>
 					</form>
 				{/if}
+				<Button href="/seasons/{season.id}" variant="secondary" size="sm" block>Briefing &amp; map</Button>
 			</section>
 		{/each}
 	</div>
