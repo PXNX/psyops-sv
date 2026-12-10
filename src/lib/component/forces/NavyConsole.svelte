@@ -1,6 +1,6 @@
 <!-- The fleet console: the fleet overview and its orders. The hex grid itself
-     lives on the map in naval mode; pick a hex there (or by q,r / a contact
-     below) to inspect it, then move ships, refuel, load cargo, queue hulls and
+     lives on the map in naval mode; pick a hex there (or from a contact below)
+     to inspect it, then move ships, refuel, load cargo, queue hulls and
      repairs at docks, and lay minefields. -->
 <script lang="ts">
 	import EmojiAnchor from "~icons/fluent-emoji/anchor";
@@ -42,7 +42,6 @@
 		FACILITY,
 		hexDistance,
 		hexKey,
-		inBounds,
 		portUpgradeCost,
 		seaZoneIds,
 		shipReachHexes,
@@ -61,7 +60,7 @@
 		{
 			id: "hex",
 			title: "1. Select a hex",
-			body: "Enter q,r here or click a hex on the map's naval mode. The panel then shows the port, ships and mines on that tile.",
+			body: "Hexes are picked on the hex map: open it, switch to naval mode and click a hex (or open one from the fleet console). The panel then shows the port, ships and mines on that tile.",
 			target: '[data-tutorial="navy-hex"]',
 			done: "hex-selected",
 			art: "hex" as const
@@ -125,8 +124,6 @@
 
 	let selectedHex = $state<Hex | null>(null);
 	let selectedShipId = $state<number | null>(null);
-	let hexQ = $state<number | string>("");
-	let hexR = $state<number | string>("");
 	let moveQ = $state<number | string>("");
 	let moveR = $state<number | string>("");
 	let orderClass = $state<ShipClassId>("corvette");
@@ -209,8 +206,6 @@
 
 	function hexClicked(h: Hex) {
 		selectedHex = h;
-		hexQ = h.q;
-		hexR = h.r;
 		moveQ = h.q;
 		moveR = h.r;
 		const ship = shipsAt(h)[0];
@@ -221,19 +216,10 @@
 	/** Inspecting one hull, not just its hex: several ships can share a port. */
 	function selectShip(ship: (typeof data.ships)[number]) {
 		selectedHex = { q: ship.q, r: ship.r };
-		hexQ = ship.q;
-		hexR = ship.r;
 		moveQ = ship.q;
 		moveR = ship.r;
 		selectedShipId = ship.id;
 		window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "hex-selected" }));
-	}
-
-	function selectHexFromInput() {
-		const q = Number(hexQ);
-		const r = Number(hexR);
-		if (!inBounds({ q, r })) return;
-		hexClicked({ q, r });
 	}
 
 	function pickOrderDock() {
@@ -289,72 +275,31 @@
 
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
 			<!-- ── Hex selection (the grid itself lives on /map) ────────────── -->
-			<section class="min-w-0 rounded-lg border border-line/20 bg-surface-2 p-3">
+			<section class="min-w-0 rounded-lg border border-line/20 bg-surface-2 p-3" data-tutorial="navy-hex">
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<h2 class="text-sm font-semibold text-heading">Select a hex</h2>
+					<h2 class="text-sm font-semibold text-heading">Hexes with contacts</h2>
 					<a href="/map" class="text-xs text-primary-fg hover:underline">Open the hex map →</a>
 				</div>
 				<p class="mt-1 text-xs text-fg-muted">
-					The hex grid is drawn on the real world map in naval mode. Pick a hex there, or jump to one with contacts
-					below.
+					Hexes are selected on the map in naval mode. Every hex with a port, dock, ship or minefield is listed here.
 				</p>
-				<form
-					class="mt-2 flex flex-wrap items-end gap-2"
-					onsubmit={(e) => {
-						e.preventDefault();
-						selectHexFromInput();
-					}}
-					data-tutorial="navy-hex"
-				>
-					<label class="text-[11px] text-fg-muted">
-						Q
-						<input
-							type="number"
-							min={HEX_BOUNDS.minQ}
-							max={HEX_BOUNDS.maxQ}
-							bind:value={hexQ}
-							class="mt-1 w-20 rounded border border-line/30 bg-surface-2 px-2 py-1 text-sm"
-						/>
-					</label>
-					<label class="text-[11px] text-fg-muted">
-						R
-						<input
-							type="number"
-							min={HEX_BOUNDS.minR}
-							max={HEX_BOUNDS.maxR}
-							bind:value={hexR}
-							class="mt-1 w-20 rounded border border-line/30 bg-surface-2 px-2 py-1 text-sm"
-						/>
-					</label>
-					<Button type="submit" size="sm" variant="secondary">Inspect</Button>
-					{#if selectedHex}
-						<button
-							type="button"
-							class="ml-auto text-xs text-primary-fg hover:underline"
-							onclick={() => hexClicked(selectedHex!)}
-						>
-							Reopen {selectedHex.q},{selectedHex.r}
-						</button>
-					{/if}
-				</form>
 				{#if activeHexes.length}
-					<div class="mt-3 border-t border-line/15 pt-2">
-						<div class="mb-1 text-[11px] uppercase tracking-wide text-fg-muted">Hexes with contacts</div>
-						<div class="flex flex-wrap gap-1">
-							{#each activeHexes as h (hexKey(h))}
-								<button
-									type="button"
-									class="rounded-sm border border-line/20 bg-surface-1 px-2 py-1 font-mono text-[11px] text-fg-soft hover:border-primary/50 {selectedHex &&
-									hexKey(selectedHex) === hexKey(h)
-										? 'border-primary text-primary-fg'
-										: ''}"
-									onclick={() => hexClicked(h)}
-								>
-									{h.q},{h.r}
-								</button>
-							{/each}
-						</div>
+					<div class="mt-2 flex flex-wrap gap-1">
+						{#each activeHexes as h (hexKey(h))}
+							<button
+								type="button"
+								class="rounded-sm border border-line/20 bg-surface-1 px-2 py-1 font-mono text-[11px] text-fg-soft hover:border-primary/50 {selectedHex &&
+								hexKey(selectedHex) === hexKey(h)
+									? 'border-primary text-primary-fg'
+									: ''}"
+								onclick={() => hexClicked(h)}
+							>
+								{h.q},{h.r}
+							</button>
+						{/each}
 					</div>
+				{:else}
+					<p class="mt-2 text-xs text-fg-muted">No ports, docks, ships or mines yet.</p>
 				{/if}
 			</section>
 
