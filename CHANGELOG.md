@@ -19,6 +19,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - fix(ui): the state overview leaves the region list to its region page, and a destination is linked once per page (bloc badge, debt chip)
 - fix(ui): the richest players leaderboard is a page of its own again, linked from the net worth rank instead of embedded beside the balance sheet
 - fix(visas): the travel passport page lists your previous expired or revoked visas for the state, not only the current one
+- fix(ui): a page links each destination once - empty states and repeated call-to-action buttons drop their duplicate link - except per-entity id links that lead to different pages
 
 ## [2026-12-09] - Cleanup pass: fewer pages, safer money, faster loads
 
