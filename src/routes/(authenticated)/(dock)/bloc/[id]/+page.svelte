@@ -2,7 +2,6 @@
 <!-- A bloc as a treaty organisation: the charter with its signatories'
      flags, the leader, ballots on admissions and expulsions, and its wars. -->
 <script lang="ts">
-	import HistorySection from "#lib/component/HistorySection.svelte";
 	import SearchSelect from "#lib/component/ui/SearchSelect.svelte";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
@@ -674,7 +673,9 @@
 		</section>
 	{/if}
 
-	<HistorySection entries={data.history} />
+	<div class="mt-4">
+		<Button href="/bloc/{data.bloc.id}/history" size="sm" variant="secondary">Full history →</Button>
+	</div>
 </PageContainer>
 
 <!-- Edit Bloc Bottom Sheet -->

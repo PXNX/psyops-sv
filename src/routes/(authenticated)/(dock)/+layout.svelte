@@ -103,7 +103,7 @@
 	let onNavigated: ((pathname: string) => void) | undefined;
 
 	afterNavigate(({ to }) => {
-		// Honour #anchors (e.g. /state/1#history); otherwise start at the top.
+		// Honour #anchors (e.g. /newspaper/1#staff); otherwise start at the top.
 		const anchor = to?.url.hash ? document.getElementById(decodeURIComponent(to.url.hash.slice(1))) : null;
 		if (anchor) anchor.scrollIntoView({ block: "start" });
 		else mainEl?.scrollTo({ top: 0 });

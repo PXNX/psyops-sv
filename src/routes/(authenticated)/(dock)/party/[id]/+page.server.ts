@@ -1,6 +1,5 @@
 // src/routes/party/[id]/+page.server.ts
 import { db } from "#lib/server/db.js";
-import { historyFor } from "#lib/server/services/military/history.js";
 import {
 	politicalParties,
 	partyMembers,
@@ -226,8 +225,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	return {
-		// Streamed: the timeline renders below the fold once it arrives.
-		history: historyFor(db, "party", partyId),
 		editForm,
 		partyEditCost,
 		partyEditUserBalance,

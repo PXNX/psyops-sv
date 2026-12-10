@@ -161,7 +161,6 @@ const cronGuardHandle: Handle = async ({ event, resolve }) => {
 // Pages that were folded into others keep their old URLs working.
 const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][] = [
 	[/^\/navy\/?$/, (_m, search) => `/training?view=navy${search ? `&${search.slice(1)}` : ""}`],
-	[/^\/(state|bloc|party)\/(\d+)\/history\/?$/, (m) => `/${m[1]}/${m[2]}#history`],
 	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`],
 	[/^\/broadcasts\/?$/, () => "/inbox#orders"],
 	[/^\/chat\/en\/?$/, () => "/chat/global"],
