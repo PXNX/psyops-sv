@@ -91,8 +91,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				.where(inArray(regions.stateId, allIds))
 				.groupBy(regions.stateId)
 		: [];
-	const regionsOf = (ids: number[]) =>
-		regionCounts.filter((r) => ids.includes(r.stateId!)).reduce((s, r) => s + r.n, 0);
+	const regionCountByState = new Map<number, number>();
+	for (const r of regionCounts) if (r.stateId != null) regionCountByState.set(r.stateId, r.n);
+	const regionsOf = (ids: number[]) => ids.reduce((sum, id) => sum + (regionCountByState.get(id) ?? 0), 0);
 
 	// Front line: defender regions that border an attacker region. That's
 	// where battles can be started (from the attacker's side of the border).
@@ -123,11 +124,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					id: s.id,
 					name: s.name,
 					logo: await getLogoUrl(s.logo),
+					regions: regionCountByState.get(s.id) ?? 0,
 					capitulated: s.capitulated,
 					isMain: s.id === mainId
 				}))
 			),
 			regionsHeld: regionsOf(ids),
+			capitulated: list.filter((s) => s.capitulated).length,
 			battlesWon: warBattles.filter((b) => b.status === (side === "attacker" ? "attacker_won" : "defender_won")).length
 		};
 	};
@@ -136,6 +139,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		describeSide("defender", defenderStates, war.defenderId, defenderBloc ?? null)
 	]);
 	const nameOf = new Map([...attackerStates, ...defenderStates].map((s) => [s.id, s.name]));
+	// Last time a shot was fired in this war (or the declaration, if none).
+	const lastActivity = warBattles.reduce<Date>((best, b) => {
+		const at = new Date(b.endedAt ?? b.startedAt);
+		return at > best ? at : best;
+	}, new Date(war.declaredAt));
 	const declarerAvatar = declarer?.logo ? await getLogoUrl(declarer.logo) : null;
 
 	// Which side the viewer's state is on, and whether they may surrender for it.
@@ -166,7 +174,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			// Shown live from the declaration date, like the hourly job computes it.
 			exhaustion: war.status === "active" ? exhaustionAt(war.declaredAt, new Date()) : war.exhaustion,
 			exhaustionLimit: WAR_CONFIG.EXHAUSTION_LIMIT,
+			exhaustionPerHour: WAR_CONFIG.EXHAUSTION_PER_HOUR,
 			stalemateDays: WAR_CONFIG.STALEMATE_DAYS,
+			lastActivity,
 			declaredBy: war.declaredBy
 				? { id: war.declaredBy, name: declarer?.name ?? "Unknown", avatar: declarerAvatar }
 				: null
@@ -178,6 +188,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			regionId: b.regionId,
 			status: b.status,
 			phase: b.phase,
+			terrain: b.terrain,
+			amphibious: b.amphibious,
+			buildingsDestroyed: b.buildingsDestroyed ?? null,
 			startedAt: b.startedAt,
 			endedAt: b.endedAt,
 			attackerName: nameOf.get(b.attackerStateId) ?? "Unknown",

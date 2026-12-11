@@ -1,7 +1,9 @@
 <!-- src/routes/(authenticated)/(dock)/war/+page.svelte -->
-<!-- The war room: every active conflict as a dispatch card, the viewer's own
-     wars first, with both sides, battle tallies and exhaustion. -->
+<!-- The war room: a conflict board of every active war (yours first), each with
+     both belligerents, fronts, battle score, live exhaustion and stance, plus
+     the recently finished wars and their outcomes. -->
 <script lang="ts">
+	import { onMount } from "svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -14,30 +16,128 @@
 	import FluentMap20Filled from "~icons/fluent/map-20-filled";
 	import FluentFire20Filled from "~icons/fluent/fire-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
+	import FluentHistory20Regular from "~icons/fluent/history-20-regular";
+	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
+	import FluentTarget20Regular from "~icons/fluent/target-20-regular";
+	import FluentChevronDown20Regular from "~icons/fluent/chevron-down-20-regular";
 
 	const { data } = $props();
 
-	type War = (typeof data.wars)[number];
-	const mine = $derived(data.wars.filter((w) => w.mySide));
-	const others = $derived(data.wars.filter((w) => !w.mySide));
-	const exhaustionPct = (war: War) => Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100);
+	type ActiveWar = (typeof data.activeWars)[number];
+	type FinishedWar = (typeof data.finishedWars)[number];
+	type StanceFilter = "all" | "mine" | "attacker" | "defender" | "neutral";
+
+	// A minute tick keeps "time at war" honest without a reload.
+	let now = $state(Date.now());
+	onMount(() => {
+		const timer = setInterval(() => (now = Date.now()), 60_000);
+		return () => clearInterval(timer);
+	});
+
+	let stance = $state<StanceFilter>("all");
+
+	const filters = [
+		{ id: "all", label: "All" },
+		{ id: "mine", label: "Yours" },
+		{ id: "attacker", label: "Attacker" },
+		{ id: "defender", label: "Defender" },
+		{ id: "neutral", label: "Bystander" }
+	] as const satisfies readonly { id: StanceFilter; label: string }[];
+
+	const counts: Record<StanceFilter, number> = $derived({
+		all: data.activeWars.length,
+		mine: data.activeWars.filter((w: ActiveWar) => w.mySide !== null).length,
+		attacker: data.activeWars.filter((w: ActiveWar) => w.mySide === "attacker").length,
+		defender: data.activeWars.filter((w: ActiveWar) => w.mySide === "defender").length,
+		neutral: data.activeWars.filter((w: ActiveWar) => w.mySide === null).length
+	});
+
+	const matches = (war: ActiveWar, filter: StanceFilter) => {
+		if (filter === "all") return true;
+		if (filter === "mine") return war.mySide !== null;
+		if (filter === "neutral") return war.mySide === null;
+		return war.mySide === filter;
+	};
+
+	const filtered = $derived(data.activeWars.filter((w: ActiveWar) => matches(w, stance)));
+	const mine = $derived(filtered.filter((w: ActiveWar) => w.mySide !== null));
+	const others = $derived(filtered.filter((w: ActiveWar) => w.mySide === null));
+
+	/** Precise time on station: "3d 4h" while it runs, exact span once ended. */
+	function duration(from: Date | string, to?: Date | string | null): string {
+		const end = to ? new Date(to).getTime() : now;
+		const mins = Math.max(0, Math.floor((end - new Date(from).getTime()) / 60_000));
+		const d = Math.floor(mins / 1440);
+		const h = Math.floor((mins % 1440) / 60);
+		if (d > 0) return `${d}d ${h}h`;
+		const m = mins % 60;
+		return h > 0 ? `${h}h ${m}m` : `${m}m`;
+	}
+
+	const exhaustionPct = (war: ActiveWar) => Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100);
+
+	const DRAW_LABELS: Record<string, string> = {
+		exhaustion: "White peace",
+		stalemate: "Frozen front",
+		ceasefire: "Ceasefire",
+		surrender: "Surrender",
+		capitulation: "Capitulation"
+	};
+	const outcome = (war: FinishedWar) => {
+		if (war.winnerSide === "attacker") return { label: `${war.attacker.state.name} won`, tone: "red" as const };
+		if (war.winnerSide === "defender") return { label: `${war.defender.state.name} won`, tone: "green" as const };
+		return { label: DRAW_LABELS[war.endedReasonKey ?? ""] ?? war.endedReason, tone: "neutral" as const };
+	};
 </script>
 
 <svelte:head>
 	<title>War room · PsyOps</title>
 </svelte:head>
 
-{#snippet warCard(war: War)}
+{#snippet stanceBadge(mySide: "attacker" | "defender" | null)}
+	{#if mySide === "attacker"}
+		<Badge tone="red" size="xs">You: attacker</Badge>
+	{:else if mySide === "defender"}
+		<Badge tone="green" size="xs">You: defender</Badge>
+	{:else}
+		<Badge tone="neutral" size="xs">Neutral</Badge>
+	{/if}
+{/snippet}
+
+{#snippet exhaustionBar(war: ActiveWar)}
+	<div class="flex items-center gap-2">
+		<div
+			class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+			role="progressbar"
+			aria-valuenow={Math.round(exhaustionPct(war))}
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-label="War exhaustion"
+		>
+			<div
+				class="h-full rounded-full transition-[width] duration-700 {exhaustionPct(war) > 80
+					? 'bg-hostile'
+					: 'bg-gradient-to-r from-primary to-friendly'}"
+				style:width="{exhaustionPct(war)}%"
+			></div>
+		</div>
+		<span class="shrink-0 font-mono text-[10px] {exhaustionPct(war) > 80 ? 'text-hostile-fg' : 'text-fg-muted'}">
+			{war.exhaustion}%
+		</span>
+	</div>
+{/snippet}
+
+{#snippet warCard(war: ActiveWar)}
 	<li>
-		<a href="/war/{war.id}" class="panel-interactive group block rounded-sm p-3 sm:p-4">
+		<a href="/war/{war.id}" class="panel-interactive group block space-y-2.5 rounded-sm p-3 sm:p-4">
 			<div class="flex items-center gap-2 sm:gap-4">
 				<div class="flex min-w-0 flex-1 items-center gap-2">
 					<Logo
 						src={war.attacker.state.logo}
 						alt={war.attacker.state.name}
-						class="size-9 shrink-0 rounded-sm border border-red-500/30 sm:size-11"
+						class="size-9 shrink-0 rounded-sm border border-hostile/30 sm:size-11"
 						placeholderIcon={FluentFlag20Filled}
-						placeholderGradient="from-red-700 to-red-900"
+						placeholderGradient="from-hostile to-surface-8"
 					/>
 					<div class="min-w-0">
 						<p class="truncate text-sm font-semibold text-fg group-hover:text-primary-hover sm:text-base">
@@ -52,7 +152,10 @@
 					</div>
 				</div>
 
-				<span class="shrink-0 font-serif text-xs italic text-fg-muted">vs</span>
+				<div class="flex shrink-0 flex-col items-center gap-0.5">
+					<span class="font-serif text-xs italic text-fg-muted">vs</span>
+					<span class="font-mono text-[10px] text-fg-faint">{duration(war.declaredAt)}</span>
+				</div>
 
 				<div class="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
 					<div class="min-w-0">
@@ -76,16 +179,32 @@
 				</div>
 			</div>
 
-			<div
-				class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/10 pt-2 text-[11px] text-fg-muted"
-			>
-				{#if war.mySide}
-					<Badge tone="red" size="xs">{war.mySide === "attacker" ? "Your offensive" : "Your defence"}</Badge>
-				{/if}
-				<span>{war.battles} {war.battles === 1 ? "battle" : "battles"}</span>
+			<div class="grid grid-cols-3 gap-1.5 border-y border-line/10 py-2 text-center">
+				<div>
+					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Fronts</p>
+					<p class="font-mono text-sm font-bold text-fg">{war.fronts}</p>
+				</div>
+				<div>
+					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Battle score</p>
+					<p class="font-mono text-sm font-bold">
+						<span class="text-hostile-fg">{war.attackerWon}</span>
+						<span class="text-fg-faint"> : </span>
+						<span class="text-positive-fg">{war.defenderWon}</span>
+					</p>
+				</div>
+				<div>
+					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Engagements</p>
+					<p class="font-mono text-sm font-bold text-fg">{war.battles}</p>
+				</div>
+			</div>
+
+			{@render exhaustionBar(war)}
+
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted">
+				{@render stanceBadge(war.mySide)}
 				{#if war.ongoingBattles}
-					<span class="flex items-center gap-1 text-red-300">
-						<span class="size-1.5 animate-pulse rounded-full bg-red-500"></span>
+					<span class="flex items-center gap-1 text-hostile-fg">
+						<span class="size-1.5 animate-pulse rounded-full bg-hostile"></span>
 						{war.ongoingBattles} live
 					</span>
 				{/if}
@@ -94,25 +213,44 @@
 					<span class="font-mono text-fg-soft">{formatDateTime(war.lastActivity)}</span>
 				</span>
 			</div>
+		</a>
+	</li>
+{/snippet}
 
-			<div class="mt-2 flex items-center gap-2">
-				<div
-					class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
-					role="progressbar"
-					aria-valuenow={Math.round(exhaustionPct(war))}
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-label="War exhaustion"
-				>
-					<div
-						class="h-full rounded-full transition-[width] duration-700 {exhaustionPct(war) > 80
-							? 'bg-gradient-to-r from-red-600 to-red-400'
-							: 'bg-gradient-to-r from-primary to-friendly'}"
-						style:width="{exhaustionPct(war)}%"
-					></div>
-				</div>
-				<span class="shrink-0 font-mono text-[10px] text-fg-muted">{war.exhaustion}% exhausted</span>
+{#snippet finishedRow(war: FinishedWar)}
+	{@const result = outcome(war)}
+	<li>
+		<a href="/war/{war.id}" class="panel-interactive flex items-center gap-3 rounded-sm p-3">
+			<div class="flex shrink-0 -space-x-2">
+				<Logo
+					src={war.attacker.state.logo}
+					alt={war.attacker.state.name}
+					class="size-7 rounded-full ring-2 ring-surface-4"
+					placeholderIcon={FluentFlag20Filled}
+				/>
+				<Logo
+					src={war.defender.state.logo}
+					alt={war.defender.state.name}
+					class="size-7 rounded-full ring-2 ring-surface-4"
+					placeholderIcon={FluentFlag20Filled}
+				/>
 			</div>
+			<div class="min-w-0 flex-1">
+				<p class="truncate text-sm text-fg">
+					{war.attacker.state.name}
+					<span class="text-fg-muted">vs</span>
+					{war.defender.state.name}
+				</p>
+				<p class="truncate text-[11px] text-fg-muted">
+					{duration(war.declaredAt, war.endedAt)} · {war.battles}
+					{war.battles === 1 ? "battle" : "battles"} · {war.fronts} fronts · score
+					<span class="font-mono text-hostile-fg">{war.attackerWon}</span>:<span class="font-mono text-positive-fg">
+						{war.defenderWon}
+					</span>
+					{#if war.loser}· {war.loser.name} gave up{/if}
+				</p>
+			</div>
+			<Badge tone={result.tone} size="xs" class="shrink-0">{result.label}</Badge>
 		</a>
 	</li>
 {/snippet}
@@ -121,7 +259,7 @@
 	<PageHeader
 		title="War room"
 		subtitle={data.stats.active
-			? `${data.stats.active} active ${data.stats.active === 1 ? "war" : "wars"} · ${data.stats.ongoingBattles} battles raging`
+			? `${data.stats.active} active ${data.stats.active === 1 ? "war" : "wars"} · ${data.stats.ongoingBattles} battles raging · ${data.stats.fronts} front sectors`
 			: "No active wars"}
 		icon={FluentFlag20Filled}
 	>
@@ -130,25 +268,32 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-3 gap-2">
+	<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 		<div class="panel-muted rounded-sm p-3">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Active wars</p>
 			<p class="font-mono text-2xl font-bold text-fg">{data.stats.active}</p>
 		</div>
 		<div class="panel-muted rounded-sm p-3">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Yours</p>
-			<p class="font-mono text-2xl font-bold {data.stats.mine ? 'text-red-300' : 'text-fg'}">{data.stats.mine}</p>
+			<p class="font-mono text-2xl font-bold {data.stats.mine ? 'text-hostile-fg' : 'text-fg'}">{data.stats.mine}</p>
 		</div>
 		<div class="panel-muted rounded-sm p-3">
 			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Battles raging</p>
 			<p class="flex items-center gap-1.5 font-mono text-2xl font-bold text-fg">
-				{#if data.stats.ongoingBattles}<FluentFire20Filled class="size-5 text-red-400" />{/if}
+				{#if data.stats.ongoingBattles}<FluentFire20Filled class="size-5 text-hostile" />{/if}
 				{data.stats.ongoingBattles}
+			</p>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Front sectors</p>
+			<p class="flex items-center gap-1.5 font-mono text-2xl font-bold text-fg">
+				{#if data.stats.fronts}<FluentTarget20Regular class="size-5 text-fg-muted" />{/if}
+				{data.stats.fronts}
 			</p>
 		</div>
 	</div>
 
-	{#if data.wars.length === 0}
+	{#if data.activeWars.length === 0 && data.finishedWars.length === 0}
 		<EmptyState
 			icon={FluentFlag20Filled}
 			title="No wars are being fought"
@@ -156,13 +301,39 @@
 		>
 			{#snippet actions()}
 				<Button href="/training" variant="secondary" icon={FluentShield20Filled}>Muster forces</Button>
+				<Button href="/map" variant="ghost" icon={FluentMap20Filled}>Open the map</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}
+		{#if data.activeWars.length}
+			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter active conflicts">
+				{#each filters as filter (filter.id)}
+					<button
+						type="button"
+						onclick={() => (stance = filter.id)}
+						aria-pressed={stance === filter.id}
+						class="rounded-full border px-2.5 py-1 text-[11px] transition-colors {stance === filter.id
+							? 'border-primary/60 bg-primary/15 text-primary-fg'
+							: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
+					>
+						{filter.label}
+						<span class="ml-0.5 font-mono">{counts[filter.id]}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
+
+		{#if filtered.length === 0 && data.activeWars.length}
+			<div class="panel-muted flex flex-col items-center gap-2 rounded-sm p-6 text-center">
+				<p class="text-sm text-fg-muted">No active conflict matches this filter.</p>
+				<Button size="xs" variant="ghost" onclick={() => (stance = "all")}>Show all</Button>
+			</div>
+		{/if}
+
 		{#if mine.length}
 			<section class="space-y-2">
 				<h2 class="section-title">
-					<FluentShield20Filled class="size-4 text-red-300" /> Your wars
+					<FluentShield20Filled class="size-4 text-hostile" /> Your wars
 					<Badge tone="red" size="xs">{mine.length}</Badge>
 				</h2>
 				<ul class="space-y-2 rise-stagger">
@@ -174,7 +345,7 @@
 		{#if others.length}
 			<section class="space-y-2">
 				<h2 class="section-title">
-					Elsewhere in the world
+					<FluentPeople20Filled class="size-4" /> Elsewhere in the world
 					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
 						{others.length}
 						{others.length === 1 ? "conflict" : "conflicts"}
@@ -184,6 +355,23 @@
 					{#each others as war (war.id)}{@render warCard(war)}{/each}
 				</ul>
 			</section>
+		{/if}
+
+		{#if data.finishedWars.length}
+			<details class="group space-y-2" open={data.activeWars.length === 0}>
+				<summary class="section-title cursor-pointer list-none select-none hover:text-fg">
+					<FluentHistory20Regular class="size-4" /> Finished wars
+					<span class="ml-auto flex items-center gap-1 text-xs font-normal normal-case tracking-normal text-fg-muted">
+						{data.finishedWars.length} recent
+						<FluentChevronDown20Regular class="size-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+					</span>
+				</summary>
+				<ul class="mt-2 space-y-2">
+					{#each data.finishedWars as war (war.id)}{@render finishedRow(war)}{/each}
+				</ul>
+			</details>
+		{:else if data.activeWars.length}
+			<p class="text-center text-xs text-fg-faint">No war has ended yet.</p>
 		{/if}
 	{/if}
 

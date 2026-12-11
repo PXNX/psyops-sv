@@ -1,6 +1,8 @@
 <!-- src/routes/(authenticated)/(dock)/war/corps/+page.svelte -->
-<!-- The officer corps: every commander with level, traits, wounds and post,
-     the academy queue, and (for the president or defence minister) postings. -->
+<!-- The officer corps and its formations: every commander with level, traits,
+     wounds and post, the formations with their strength, organisation and
+     readiness, the academy queue, and (for the president or defence minister)
+     postings. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import type { SubmitFunction } from "$app/forms";
@@ -13,7 +15,7 @@
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
-	import { formatDate } from "#lib/utils/formatting.js";
+	import { formatDate, getRegionName } from "#lib/utils/formatting.js";
 	import {
 		COMMANDER_MAX_LEVEL,
 		COMMANDER_MEDALS,
@@ -29,8 +31,15 @@
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentDismiss12Filled from "~icons/fluent/dismiss-12-filled";
 	import FluentMap20Filled from "~icons/fluent/map-20-filled";
+	import FluentGrid20Filled from "~icons/fluent/grid-20-filled";
+	import FluentAirplane20Filled from "~icons/fluent/airplane-20-filled";
+	import FluentVehicleShip20Filled from "~icons/fluent/vehicle-ship-20-filled";
+	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
+	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 
 	const { data } = $props();
+
+	type Formation = (typeof data.formations)[number];
 
 	let now = $state(Date.now());
 	onMount(() => {
@@ -96,6 +105,21 @@
 		const minutes = Math.floor((diff % 3_600_000) / 60_000);
 		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 	}
+
+	// Readiness colour ramp shared by the formation cards and the posting list.
+	const readinessBar = (value: number) => (value >= 70 ? "bg-positive" : value >= 40 ? "bg-primary" : "bg-hostile");
+	const readinessText = (value: number) =>
+		value >= 70 ? "text-positive-fg" : value >= 40 ? "text-primary-fg" : "text-hostile-fg";
+
+	/** Where a formation is: the regions of its units, or a fleet's sea sectors. */
+	function stationLabel(formation: Formation): string {
+		if (formation.regionIds.length) {
+			const names = formation.regionIds.slice(0, 2).map((id) => getRegionName(id));
+			return `${names.join(", ")}${formation.regionIds.length > 2 ? ` +${formation.regionIds.length - 2}` : ""}`;
+		}
+		if (formation.sectors.length) return `Sector ${formation.sectors.join(", ")}`;
+		return formation.kind === "fleet" ? "Open sea" : "No region";
+	}
 </script>
 
 <svelte:head>
@@ -148,12 +172,134 @@
 			</div>
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Wounded</p>
-				<p class="font-mono text-2xl font-bold {data.stats.wounded ? 'text-red-300' : 'text-fg'}">
+				<p class="font-mono text-2xl font-bold {data.stats.wounded ? 'text-hostile-fg' : 'text-fg'}">
 					{data.stats.wounded}
 					{#if data.stats.killed}<span class="text-sm text-fg-faint"> · {data.stats.killed} lost</span>{/if}
 				</p>
 			</div>
 		</div>
+
+		<!-- Formations summary -->
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<div class="panel-muted rounded-sm p-3">
+				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Formations</p>
+				<p class="font-mono text-2xl font-bold text-fg">{data.formationStats.formations}</p>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Under command</p>
+				<p class="font-mono text-2xl font-bold text-fg">
+					{data.formationStats.commanded}<span class="text-sm text-fg-faint"> / {data.formationStats.formations}</span>
+				</p>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Units & hulls</p>
+				<p class="font-mono text-2xl font-bold text-fg">
+					{data.formationStats.units}<span class="text-sm text-fg-faint"> · {data.formationStats.regions} reg</span>
+				</p>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Avg readiness</p>
+				<p class="font-mono text-2xl font-bold {readinessText(data.formationStats.readiness)}">
+					{data.formationStats.readiness}%
+				</p>
+			</div>
+		</div>
+
+		<!-- Formations -->
+		<section class="space-y-2">
+			<h2 class="section-title">
+				<FluentGrid20Filled class="size-4" /> Formations
+				<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+					{data.formations.length} under the corps
+				</span>
+			</h2>
+			{#if data.formations.length}
+				<ul class="grid gap-3 sm:grid-cols-2 rise-stagger">
+					{#each data.formations as formation (formation.id)}
+						<li class="panel space-y-2.5 rounded-sm p-3 sm:p-4">
+							<div class="flex items-start gap-2.5">
+								<span
+									class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-sm border border-line/20 bg-surface-2 text-fg-soft"
+								>
+									{#if formation.kind === "fleet"}
+										<FluentVehicleShip20Filled class="size-4" />
+									{:else if formation.kind === "airgroup"}
+										<FluentAirplane20Filled class="size-4" />
+									{:else}
+										<FluentPeople20Filled class="size-4" />
+									{/if}
+								</span>
+								<div class="min-w-0 flex-1">
+									<div class="flex flex-wrap items-center gap-1.5">
+										<p class="truncate font-semibold text-fg">{formation.name}</p>
+										<Badge tone="neutral" size="xs" class="capitalize">{formation.kind}</Badge>
+										{#if formation.training}
+											<Badge tone="amber" size="xs">{formation.training} training</Badge>
+										{/if}
+									</div>
+									<p class="truncate text-[11px] text-fg-muted">
+										{formation.commanderName ?? "No commander"} · {data.stateName}
+									</p>
+									<p class="truncate text-[11px] text-fg-faint">{stationLabel(formation)}</p>
+								</div>
+								<span class="shrink-0 font-mono text-sm font-bold {readinessText(formation.readiness)}">
+									{formation.readiness}%
+								</span>
+							</div>
+
+							<div class="grid grid-cols-3 gap-1.5 text-center">
+								<div class="panel-muted rounded-sm px-1.5 py-1">
+									<p class="text-[9px] uppercase tracking-wide text-fg-muted">Strength</p>
+									<p class="font-mono text-xs text-fg">{formation.strength}%</p>
+								</div>
+								<div class="panel-muted rounded-sm px-1.5 py-1">
+									<p class="text-[9px] uppercase tracking-wide text-fg-muted">Org</p>
+									<p class="font-mono text-xs text-fg">
+										{formation.organisation === null ? "–" : `${formation.organisation}%`}
+									</p>
+								</div>
+								<div class="panel-muted rounded-sm px-1.5 py-1">
+									<p class="text-[9px] uppercase tracking-wide text-fg-muted capitalize">
+										{formation.supplyLabel}
+									</p>
+									<p class="font-mono text-xs text-fg">{formation.supply}%</p>
+								</div>
+							</div>
+
+							<div class="flex items-center gap-2">
+								<div
+									class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+									role="progressbar"
+									aria-valuenow={formation.readiness}
+									aria-valuemin={0}
+									aria-valuemax={100}
+									aria-label="Formation readiness"
+								>
+									<div
+										class="h-full rounded-full {readinessBar(formation.readiness)} transition-[width] duration-700"
+										style:width="{formation.readiness}%"
+									></div>
+								</div>
+								<span class="shrink-0 text-[10px] text-fg-muted">
+									{formation.unitCount}
+									{formation.unitLabel}
+								</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<EmptyState
+					icon={FluentGrid20Filled}
+					title="No formations yet"
+					subtitle="A corps is its formations: a division, an airgroup or a fleet, each led by one commander. Form one on the Forces page."
+				>
+					{#snippet actions()}
+						<Button href="/training" variant="secondary" icon={FluentShield20Filled}>Open Forces</Button>
+					{/snippet}
+				</EmptyState>
+			{/if}
+		</section>
 
 		<!-- Academy -->
 		<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
@@ -272,10 +418,10 @@
 							</div>
 
 							<div class="flex items-center gap-2 text-[11px] text-fg-muted">
-								<FluentHeart20Filled class="size-3.5 {officer.health < 50 ? 'text-red-400' : 'text-positive'}" />
+								<FluentHeart20Filled class="size-3.5 {officer.health < 50 ? 'text-hostile' : 'text-positive'}" />
 								<div class="h-1 flex-1 overflow-hidden rounded-full bg-surface-0">
 									<div
-										class="h-full rounded-full {officer.health < 50 ? 'bg-red-500' : 'bg-positive'}"
+										class="h-full rounded-full {officer.health < 50 ? 'bg-hostile' : 'bg-positive'}"
 										style:width="{officer.health}%"
 									></div>
 								</div>
@@ -335,9 +481,21 @@
 								{/if}
 							</div>
 
-							<div class="flex flex-wrap gap-1 border-t border-line/10 pt-2">
+							<div class="flex flex-wrap items-center gap-1 border-t border-line/10 pt-2">
 								{#each officer.posts as post (post.kind + post.id)}
-									<Badge tone="blue" size="xs">{post.name} · {post.kind}</Badge>
+									<span
+										class="inline-flex items-center gap-1 rounded-sm border border-friendly/30 bg-friendly-bg/15 px-1.5 py-0.5 text-[10px] text-friendly-fg"
+									>
+										<span class="max-w-32 truncate">{post.name}</span>
+										<span class="text-fg-muted">· {post.kind}</span>
+										{#if post.readiness !== null}
+											<span class="inline-flex h-1 w-8 overflow-hidden rounded-full bg-surface-0">
+												<span class="{readinessBar(post.readiness ?? 0)} h-full" style:width="{post.readiness ?? 0}%"
+												></span>
+											</span>
+											<span class="font-mono {readinessText(post.readiness ?? 0)}">{post.readiness}%</span>
+										{/if}
+									</span>
 								{:else}
 									<Badge tone="neutral" size="xs">Unassigned</Badge>
 								{/each}
@@ -463,7 +621,14 @@
 						{@const holder = commanderName(post.commanderId)}
 						<li class="flex flex-wrap items-center gap-2 py-2">
 							<span class="min-w-0 flex-1 truncate text-sm text-fg">{post.name}</span>
-							<Badge tone="neutral" size="xs">{post.hint}</Badge>
+							<Badge tone="neutral" size="xs">{post.kind}</Badge>
+							<span class="flex items-center gap-1.5 text-[10px] text-fg-muted">
+								<span class="inline-flex h-1 w-14 overflow-hidden rounded-full bg-surface-0">
+									<span class="{readinessBar(post.readiness)} h-full" style:width="{post.readiness}%"></span>
+								</span>
+								<span class="font-mono {readinessText(post.readiness)}">{post.readiness}%</span>
+								<span class="text-fg-faint">{post.unitCount} {post.unitLabel}</span>
+							</span>
 							{#if holder}
 								<span class="text-xs text-fg-soft">{holder}</span>
 								{#if data.canCommand}
