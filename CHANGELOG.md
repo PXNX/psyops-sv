@@ -10,6 +10,15 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(bonds): the lending desk shows a portfolio summary (outstanding, interest, next coupon, average coupon), offerings as cards with grade, capacity and an expandable rate breakdown, and certificates with maturity progress and next coupon
+- feat(stability): the regime stability page draws the score as a gauge with gains/losses and a diverging contribution bar per lever
+- feat(power): the power rating page leads with the score and rank, shows the exact components as a stacked composition bar and ranks every state with relative power bars
+- feat(blocs): the alliance directory gets summary tiles and a pinned "your alliance" banner, the bloc profile gets status badges, a membership panel, strength stats and signatory state cards, and founding gets a live charter preview and requirements panel
+- feat(companies): the company directory becomes a filterable business register with sectors, share quotes and market caps, the profile gets a stat strip, price chart, ownership and your stake, and incorporation gets a live register preview
+- feat(politics): the civic hub shows works in progress and regional desks, party profiles show leadership and newest members, the roster is searchable by rank, the proposal docket has tabs, decision bars and countdowns, and the drafting desk previews the motion with a requirements checklist
+- feat(war): the war room lists active conflicts with belligerents, fronts, scores and stances plus a finished-war archive, the war detail is a situation report with aims, tally, front line and filterable engagements, and the corps page adds formation and readiness cards
+- feat(ops): the spy network becomes a region-grouped asset board with exposure and access meters, and the Kommando desk gets live odds, garrison intel, team cards and a mission feed
+
 - feat(housing): housing is owned by the player who built it: rent from occupied households is split between owners by the levels they own, and each owner pays a 20% property tax on it into the state treasury; the construction page shows gross rent, tax, owner payouts, your own share and the landlord list
 
 ## [2026-12-10] - Route map and a tighter phone menu

@@ -2,10 +2,10 @@
 // An oligarch's lending desk: buy state bonds, watch the coupons arrive and
 // cash them in. The money itself is handled by the bonds service.
 import { fail } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
-import { userWallets } from "#lib/server/schema.js";
+import { states, userWallets } from "#lib/server/schema.js";
 import { INVESTMENTS_CONFIG } from "#lib/config/game/investments.config.js";
 import { BOND_RISK } from "#lib/config/index.js";
 import { bondRiskFor } from "#lib/server/services/economy/bond-risk.js";
@@ -33,10 +33,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	);
 	const invested = bonds.filter((b) => !b.redeemedAt).reduce((sum, b) => sum + b.principal, 0);
 	const interest = bonds.reduce((sum, b) => sum + b.earned, 0);
+	// Names for the certificates' links back to the borrowing state.
+	const stateIds = [...new Set(bonds.map((b) => b.stateId))];
+	const stateRows = stateIds.length
+		? await db.select({ id: states.id, name: states.name }).from(states).where(inArray(states.id, stateIds))
+		: [];
 	return {
 		walletBalance: Number(wallet[0]?.balance ?? 0),
 		offerings,
 		bonds,
+		stateNames: Object.fromEntries(stateRows.map((s) => [s.id, s.name])) as Record<number, string>,
 		invested,
 		interest,
 		config: INVESTMENTS_CONFIG,
