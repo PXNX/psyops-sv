@@ -295,11 +295,14 @@ describe("smuggling", () => {
 });
 
 describe("energy and industry", () => {
-	it("offers eight plant types including renewables and fusion", () => {
-		expect(Object.keys(POWER_PLANTS)).toHaveLength(8);
+	it("offers every plant type including renewables and fusion", () => {
+		expect(Object.keys(POWER_PLANTS)).toHaveLength(11);
 		expect(POWER_PLANTS.geothermal.renewable).toBe(true);
 		expect(POWER_PLANTS.fusion.output).toBeGreaterThan(POWER_PLANTS.coal.output);
 		expect(POWER_PLANTS.nuclear.fuel!.resource).toBe("enriched_uranium");
+		expect(POWER_PLANTS.oil.fuel!.resource).toBe("oil");
+		expect(POWER_PLANTS.tidal.renewable).toBe(true);
+		expect(POWER_PLANTS.smr.renewable).toBe(false);
 	});
 
 	it("rewards a diversified grid and flags concentration", () => {
