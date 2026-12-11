@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	const sortBy = url.searchParams.get("sort") || "members";
 
 	// All queries are independent, so run them in parallel
-	const [allBlocs, memberCounts, blocPopulations, [userPresidency]] = await Promise.all([
+	const [allBlocs, memberCounts, blocPopulations, blocRegions, [userPresidency]] = await Promise.all([
 		// Get all blocs
 		db
 			.select({
@@ -53,6 +53,16 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 			.from(states)
 			.innerJoin(regions, eq(regions.stateId, states.id))
 			.innerJoin(residences, eq(residences.regionId, regions.id))
+			.where(sql`${states.blocId} IS NOT NULL`)
+			.groupBy(states.blocId),
+		// Regions held by each bloc's member states
+		db
+			.select({
+				blocId: states.blocId,
+				count: sql<number>`count(${regions.id})::int`
+			})
+			.from(states)
+			.innerJoin(regions, eq(regions.stateId, states.id))
 			.where(sql`${states.blocId} IS NOT NULL`)
 			.groupBy(states.blocId),
 		// Check if user is a president
@@ -114,12 +124,14 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 
 	const memberCountMap = new Map(memberCounts.map((m) => [m.blocId, m.count]));
 	const populationMap = new Map(blocPopulations.map((p) => [p.blocId, p.totalPopulation]));
+	const regionMap = new Map(blocRegions.map((r) => [r.blocId, r.count]));
 
 	// Combine data
 	let blocsWithStats = allBlocs.map((b) => ({
 		...b,
 		memberCount: memberCountMap.get(b.id) || 0,
 		totalPopulation: populationMap.get(b.id) || 0,
+		regionCount: regionMap.get(b.id) || 0,
 		isUserMember: userPresidency?.blocId === b.id,
 		isPendingApplication: pendingApplication?.blocId === b.id,
 		members: memberFlags.get(b.id) ?? [],

@@ -3,6 +3,7 @@ import { db } from "#lib/server/db.js";
 import {
 	blocs,
 	states,
+	regions,
 	presidents,
 	blocActionCooldowns,
 	blocLeaders,
@@ -506,9 +507,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	// A bloc's combined weight: the same power model the state pages use,
 	// aggregated over its members, plus their average regime stability.
-	const [powerReport, stabilities] = await Promise.all([
+	const [powerReport, stabilities, [regionCount]] = await Promise.all([
 		statePowerReport(db, memberStateIds[0] ?? 0),
-		stateStabilities(db, memberStateIds)
+		stateStabilities(db, memberStateIds),
+		memberStateIds.length
+			? db
+					.select({ count: sql<number>`count(*)::int` })
+					.from(regions)
+					.where(inArray(regions.stateId, memberStateIds))
+			: Promise.resolve([{ count: 0 }])
 	]);
 	const powerById = new Map(powerReport.ranking.map((row) => [row.id, row]));
 	const memberPower = memberStatesWithLogos
@@ -527,6 +534,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const strength = {
 		power: memberPower.reduce((sum, s) => sum + s.score, 0),
 		population: memberPower.reduce((sum, s) => sum + s.population, 0),
+		regions: regionCount?.count ?? 0,
 		stability: memberPower.length
 			? Math.round(memberPower.reduce((sum, s) => sum + s.stability, 0) / memberPower.length)
 			: 0,

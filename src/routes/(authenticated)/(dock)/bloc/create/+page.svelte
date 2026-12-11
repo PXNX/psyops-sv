@@ -2,15 +2,23 @@
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createBlocSchema } from "./schema";
+	import { SCHEMA_LIMITS } from "#lib/config/validation/schema-limits.js";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentColor20Filled from "~icons/fluent/color-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
+	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
+	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
+	import FluentPeopleTeam20Filled from "~icons/fluent/people-team-20-filled";
+	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
+	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
+	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
+	import Logo from "#lib/component/Logo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Button, buttonClass } from "#lib/component/ui/index.js";
+	import { Badge, Button, buttonClass } from "#lib/component/ui/index.js";
 
 	let { data } = $props();
 
@@ -37,6 +45,8 @@
 		{ name: "Teal", value: "#14b8a6" },
 		{ name: "Amber", value: "#f59e0b" }
 	];
+
+	const errorCount = $derived(Object.values($errors).filter(Boolean).length);
 
 	function handleFileSelect(event: Event) {
 		const target = event.target as HTMLInputElement;
@@ -143,26 +153,101 @@
 		backLabel="Blocs"
 	/>
 
+	<!-- Live preview of the charter while it is drafted -->
+	<section class="panel relative overflow-hidden rounded-sm" aria-label="Charter preview">
+		<div class="h-2 transition-colors" style:background-color={$form.color}></div>
+		<div class="flex items-center gap-4 p-4 sm:p-5">
+			<div
+				class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-2"
+				style="border-color: {$form.color}; background-color: {$form.color}26;"
+			>
+				{#if previewUrl}
+					<img decoding="async" src={previewUrl} alt="Bloc seal preview" class="size-full object-cover" />
+				{:else}
+					<FluentFlag20Filled class="size-8" style="color: {$form.color}" />
+				{/if}
+			</div>
+			<div class="min-w-0 flex-1">
+				<p class="text-[10px] tracking-[0.25em] text-fg-muted uppercase">Charter preview</p>
+				<p class="truncate font-serif text-2xl font-black text-fg">{$form.name || "Your Alliance"}</p>
+				<p class="truncate text-xs text-fg-muted">{$form.description || "No preamble yet"}</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- Requirements and cost, in full before the charter is signed -->
+	<section class="panel-muted mt-3 space-y-3 rounded-sm p-4">
+		<div class="flex items-center gap-3">
+			<Logo
+				src={data.state.logo}
+				alt={data.state.name}
+				class="size-10"
+				placeholderIcon={FluentBuildingGovernment20Filled}
+			/>
+			<div class="min-w-0 flex-1">
+				<p class="text-[10px] tracking-[0.2em] text-fg-muted uppercase">Founding state</p>
+				<a
+					href="/state/{data.state.id}"
+					class="block truncate font-serif text-lg font-bold text-fg hover:text-primary-hover"
+				>
+					{data.state.name}
+				</a>
+			</div>
+			<Badge
+				tone={data.onCooldown ? "amber" : "green"}
+				icon={data.onCooldown ? FluentClock20Filled : FluentCheckmark20Filled}
+			>
+				{data.onCooldown ? `${data.timeRemaining}h cooldown` : "Ready to found"}
+			</Badge>
+		</div>
+		<ul class="grid gap-1.5 text-xs text-fg-muted sm:grid-cols-2">
+			<li class="flex items-start gap-2">
+				<FluentFlag20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
+				<span>Your state joins the new bloc as its first signatory.</span>
+			</li>
+			<li class="flex items-start gap-2">
+				<FluentCrown20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
+				<span>You lead it until the member states elect a leader.</span>
+			</li>
+			<li class="flex items-start gap-2">
+				<FluentPeopleTeam20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
+				<span>Other states apply; member states vote on admission.</span>
+			</li>
+			<li class="flex items-start gap-2">
+				<FluentMoney20Filled class="mt-0.5 size-4 shrink-0 text-positive-fg" />
+				<span>Founding is free. A 24h cooldown follows bloc changes.</span>
+			</li>
+		</ul>
+	</section>
+
 	{#if data.onCooldown}
-		<div class="bg-primary/12 border border-primary/35 rounded-sm p-4 flex items-center gap-3">
-			<p class="text-primary-fg text-sm font-medium">
-				⏰ {data.timeRemaining}h until your state may found, join or leave a bloc.
+		<div class="mt-3 flex items-center gap-3 rounded-sm border border-primary/35 bg-primary/12 p-4">
+			<FluentClock20Filled class="size-5 shrink-0 text-primary-fg" />
+			<p class="text-sm font-medium text-primary-fg">
+				{data.timeRemaining}h until your state may found, join or leave a bloc.
 			</p>
 		</div>
 	{/if}
 
 	{#if $message}
 		<div
-			class="rounded-sm p-4 flex items-center gap-3 border {$message.includes('success')
-				? 'bg-positive-bg/18 border-positive/30 text-positive-fg'
-				: 'bg-red-600/10 border-red-500/30 text-red-300'}"
+			class="mt-3 flex items-center gap-3 rounded-sm border p-4 {$message.includes('success')
+				? 'border-positive/30 bg-positive-bg/18 text-positive-fg'
+				: 'border-hostile/30 bg-hostile/10 text-hostile-fg'}"
+			role="status"
+			aria-live="polite"
 		>
+			{#if $message.includes("success")}
+				<FluentCheckmark20Filled class="size-5 shrink-0" />
+			{:else}
+				<FluentWarning20Filled class="size-5 shrink-0" />
+			{/if}
 			<p class="text-sm font-medium">{$message}</p>
 		</div>
 	{/if}
 
-	<form method="POST" enctype="multipart/form-data" use:enhance class="space-y-6">
-		<div class="panel rounded-sm p-5 space-y-3">
+	<form method="POST" enctype="multipart/form-data" use:enhance class="mt-3 space-y-6">
+		<div class="panel space-y-3 rounded-sm p-5">
 			<div class="flex items-center gap-2">
 				<FluentFlag20Filled class="size-5 text-primary-fg" />
 				<h2 class="section-title">Name</h2>
@@ -170,7 +255,7 @@
 
 			<div>
 				<label for="name" class="field-label">
-					Bloc Name <span class="text-red-400">*</span>
+					Bloc Name <span class="text-hostile-fg">*</span>
 				</label>
 				<input
 					type="text"
@@ -178,20 +263,20 @@
 					name="name"
 					bind:value={$form.name}
 					placeholder="e.g., Eastern Defense Alliance"
-					maxlength="100"
-					class="field-control rounded-sm px-3 py-2.5 w-full"
+					maxlength={SCHEMA_LIMITS.BLOC_NAME_MAX}
+					class="field-control w-full rounded-sm px-3 py-2.5"
 					class:input-error={$errors.name}
 					disabled={$submitting || data.onCooldown}
 				/>
 				{#if $errors.name}
 					<p class="field-error">{$errors.name}</p>
 				{:else}
-					<p class="field-hint">{$form.name?.length || 0}/100</p>
+					<p class="field-hint">{$form.name?.length || 0}/{SCHEMA_LIMITS.BLOC_NAME_MAX} characters</p>
 				{/if}
 			</div>
 		</div>
 
-		<div class="panel rounded-sm p-5 space-y-3">
+		<div class="panel space-y-3 rounded-sm p-5">
 			<div class="flex items-center gap-2">
 				<FluentImage20Filled class="size-5 text-primary-fg" />
 				<h2 class="section-title">Seal</h2>
@@ -228,7 +313,7 @@
 									{:else if $submitting}
 										Uploading...
 									{:else}
-										Tap to upload bloc logo
+										Tap to upload bloc seal
 									{/if}
 								</p>
 								{#if !$submitting}
@@ -238,13 +323,13 @@
 						</div>
 					{:else}
 						<div class="relative">
-							<div class="flex items-center justify-center p-6 bg-surface-4/70">
+							<div class="flex items-center justify-center bg-surface-4/70 p-6">
 								<img
 									loading="lazy"
 									decoding="async"
 									src={previewUrl}
 									alt="Bloc logo preview"
-									class="size-24 object-contain rounded-sm"
+									class="size-24 rounded-sm object-contain"
 								/>
 							</div>
 							<div
@@ -254,7 +339,7 @@
 							</div>
 						</div>
 						{#if $form.logo}
-							<div class="border-t border-line/15 p-3 bg-surface-4/70">
+							<div class="border-t border-line/15 bg-surface-4/70 p-3">
 								<p class="truncate text-sm font-medium text-fg" title={$form.logo.name}>
 									{$form.logo.name}
 								</p>
@@ -293,13 +378,13 @@
 			{/if}
 		</div>
 
-		<div class="panel rounded-sm p-5 space-y-3">
+		<div class="panel space-y-3 rounded-sm p-5">
 			<div class="flex items-center gap-2">
 				<FluentColor20Filled class="size-5 text-primary-fg" />
 				<h2 class="section-title">Colour</h2>
 			</div>
 
-			<div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+			<div class="grid grid-cols-5 gap-2 sm:grid-cols-10">
 				{#each colorPresets as color}
 					<button
 						type="button"
@@ -320,35 +405,14 @@
 					id="color"
 					name="color"
 					bind:value={$form.color}
-					class="field-control h-10 w-20 rounded-sm cursor-pointer"
+					class="field-control h-10 w-20 cursor-pointer rounded-sm"
 					disabled={$submitting || data.onCooldown}
 				/>
 				<span class="text-sm text-fg-muted">{$form.color}</span>
 			</div>
-
-			<!-- Charter preview -->
-			<div class="panel-muted rounded-sm overflow-hidden mt-4 text-center">
-				<div class="h-1.5" style:background-color={$form.color}></div>
-				<div class="p-4">
-					<div
-						class="mx-auto mb-2 size-14 overflow-hidden rounded-full border-2 flex items-center justify-center"
-						style="border-color: {$form.color}; background-color: {$form.color}26"
-					>
-						{#if previewUrl}
-							<img decoding="async" src={previewUrl} alt="Logo preview" class="size-full object-cover" />
-						{:else}
-							<FluentFlag20Filled class="size-7" style="color: {$form.color}" />
-						{/if}
-					</div>
-					<p class="font-serif text-xl font-black text-fg break-words">{$form.name || "Your Alliance"}</p>
-					{#if $form.description}
-						<p class="mt-2 font-serif text-sm italic text-fg-soft line-clamp-3">{$form.description}</p>
-					{/if}
-				</div>
-			</div>
 		</div>
 
-		<div class="panel rounded-sm p-5 space-y-3">
+		<div class="panel space-y-3 rounded-sm p-5">
 			<div class="flex items-center gap-2">
 				<FluentDocument20Filled class="size-5 text-primary-fg" />
 				<h2 class="section-title">Preamble</h2>
@@ -359,10 +423,28 @@
 				name="description"
 				bind:value={$form.description}
 				rows="6"
+				maxlength={SCHEMA_LIMITS.BLOC_DESCRIPTION_MAX}
 				placeholder="We, the undersigned states…"
-				class="field-control rounded-sm px-3 py-2.5 w-full"
+				class="field-control w-full rounded-sm px-3 py-2.5"
+				class:input-error={$errors.description}
 				disabled={$submitting || data.onCooldown}></textarea>
+			{#if $errors.description}
+				<p class="field-error">{$errors.description}</p>
+			{:else}
+				<p class="field-hint">
+					{$form.description?.length || 0}/{SCHEMA_LIMITS.BLOC_DESCRIPTION_MAX} characters
+				</p>
+			{/if}
 		</div>
+
+		{#if errorCount > 0}
+			<div
+				class="flex items-center gap-2 rounded-sm border border-hostile/30 bg-hostile/10 p-3 text-sm text-hostile-fg"
+			>
+				<FluentWarning20Filled class="size-5 shrink-0" />
+				<span>{errorCount} field{errorCount === 1 ? "" : "s"} need{errorCount === 1 ? "s" : ""} attention.</span>
+			</div>
+		{/if}
 
 		<Button
 			type="submit"

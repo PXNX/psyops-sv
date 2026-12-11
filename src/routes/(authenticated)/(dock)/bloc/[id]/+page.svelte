@@ -11,6 +11,14 @@
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentPersonDelete20Filled from "~icons/fluent/person-delete-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
+	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
+	import FluentStar20Filled from "~icons/fluent/star-20-filled";
+	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
+	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
+	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
+	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
+	import FluentHourglass20Filled from "~icons/fluent/hourglass-20-filled";
+	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import type { SubmitFunction } from "$app/forms";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -143,6 +151,24 @@
 				</p>
 			{/if}
 
+			<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+				<Badge tone="neutral" icon={FluentFlag20Filled}>
+					{data.memberCount}
+					{data.memberCount === 1 ? "signatory" : "signatories"}
+				</Badge>
+				{#if data.bloc.visaFreeForMembers}
+					<Badge tone="green" icon={FluentShield20Filled}>Visa-free travel</Badge>
+				{/if}
+				{#if data.bloc.defenceSpendingGuideline != null}
+					<Badge tone="amber" icon={FluentShield20Filled}>
+						Defence {data.bloc.defenceSpendingGuideline}%
+					</Badge>
+				{/if}
+				{#if data.activeWars.length}
+					<Badge tone="red" icon={FluentFlag20Filled}>{data.activeWars.length} at war</Badge>
+				{/if}
+			</div>
+
 			<!-- Signatories' flags -->
 			{#if data.memberStates.length}
 				<div class="mt-5 flex flex-wrap justify-center gap-2">
@@ -166,6 +192,54 @@
 		</div>
 	</article>
 
+	<!-- Your state's standing in this alliance -->
+	<section class="panel mt-4 rounded-sm p-4 sm:p-5">
+		{#if data.userState}
+			<div class="flex items-center gap-3">
+				<Logo
+					src={data.userState.logo}
+					alt={data.userState.name}
+					class="size-10 rounded-sm"
+					placeholderIcon={FluentBuildingGovernment20Filled}
+				/>
+				<div class="min-w-0 flex-1">
+					<p class="text-[10px] tracking-[0.2em] text-fg-muted uppercase">Your state</p>
+					<a
+						href="/state/{data.userState.id}"
+						class="block truncate font-serif text-lg font-bold text-fg hover:text-primary-hover"
+					>
+						{data.userState.name}
+					</a>
+				</div>
+				{#if data.isMemberPresident}
+					<Badge tone="green" icon={FluentCheckmarkCircle20Filled}>Member</Badge>
+				{:else if data.myApplication}
+					<Badge tone="amber" icon={FluentHourglass20Filled}>Application pending</Badge>
+				{:else if data.canJoin}
+					<Badge tone="neutral" icon={FluentPersonAdd20Filled}>Not a member</Badge>
+				{:else}
+					<Badge tone="neutral">No open action</Badge>
+				{/if}
+			</div>
+			<p class="mt-2 text-xs text-fg-muted">
+				{#if data.isMemberPresident}
+					Your state signed this charter. The leave action sits in the header above.
+				{:else if data.myApplication}
+					Your state's application is open; the member states vote on it.
+				{:else if data.canJoin}
+					Your state is not in a bloc. Applying signs this charter.
+				{:else}
+					Your state is already in another bloc, or has another application pending.
+				{/if}
+			</p>
+		{:else}
+			<div class="flex items-center gap-3 text-sm text-fg-muted">
+				<FluentInfo20Filled class="size-5 shrink-0 text-primary-fg" />
+				<p>Only state presidents can join or leave a bloc.</p>
+			</div>
+		{/if}
+	</section>
+
 	<!-- Combined weight of the signatories, in the same power units as the state pages. -->
 	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-4">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -178,7 +252,7 @@
 				</a>
 			</p>
 		</div>
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Combined power</p>
 				<p class="font-mono text-lg font-bold text-positive-fg">{data.strength.power.toLocaleString()}</p>
@@ -190,6 +264,10 @@
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Population</p>
 				<p class="font-mono text-lg font-bold text-fg">{data.strength.population.toLocaleString()}</p>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Regions</p>
+				<p class="font-mono text-lg font-bold text-fg">{data.strength.regions.toLocaleString()}</p>
 			</div>
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Top member power</p>
@@ -540,22 +618,22 @@
 			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">{data.memberCount}</span>
 		</h2>
 		{#if data.memberStates.length}
-			<ul class="divide-y divide-line/10">
+			<div class="grid gap-2 sm:grid-cols-2">
 				{#each data.memberStates as state (state.id)}
-					<li out:vanish class="flex items-center gap-3 py-2.5">
-						<a href="/state/{state.id}" class="shrink-0">
-							<Logo
-								src={state.logo}
-								alt={state.name}
-								class="size-10 rounded-sm"
-								placeholderIcon={FluentBuildingGovernment20Filled}
-							/>
-						</a>
-						<div class="min-w-0 flex-1">
-							<a href="/state/{state.id}" class="block truncate font-semibold text-fg hover:text-primary-hover">
-								{state.name}
+					<article out:vanish class="panel-muted flex flex-col gap-2 rounded-sm p-3">
+						<div class="flex items-center gap-3">
+							<a href="/state/{state.id}" class="shrink-0">
+								<Logo
+									src={state.logo}
+									alt={state.name}
+									class="size-10 rounded-sm"
+									placeholderIcon={FluentBuildingGovernment20Filled}
+								/>
 							</a>
-							<div class="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+							<div class="min-w-0 flex-1">
+								<a href="/state/{state.id}" class="block truncate font-semibold text-fg hover:text-primary-hover">
+									{state.name}
+								</a>
 								{#if state.president}
 									<UserLink
 										size="xs"
@@ -563,45 +641,56 @@
 										name={state.president.name}
 										avatar={state.presidentAvatar}
 									/>
-								{/if}
-								<span>{state.population.toLocaleString()} citizens</span>
-								{#if state.rating}<span>· #{state.rating}</span>{/if}
-								{#if data.bloc.defenceSpendingGuideline != null}
-									{@const guideline = data.bloc.defenceSpendingGuideline}
-									<Badge
-										tone={state.defence.income > 0 && state.defence.percent >= guideline ? "green" : "amber"}
-										size="xs"
-									>
-										{state.defence.income > 0 ? `${state.defence.percent}% / ${guideline}% defence` : "No budget data"}
-									</Badge>
+								{:else}
+									<p class="text-xs text-fg-muted">No president</p>
 								{/if}
 							</div>
+							{#if data.expellableStateIds.includes(state.id)}
+								<form
+									method="POST"
+									action="?/proposeExpulsion"
+									use:confirmSubmit={{
+										title: `Vote on expelling ${state.name}?`,
+										body: "The other member states vote for 3 days. Your state's vote counts as in favour.",
+										confirmLabel: "Open vote",
+										danger: true
+									}}
+									use:enhance={withToast}
+								>
+									<input type="hidden" name="stateId" value={state.id} />
+									<IconButton
+										type="submit"
+										icon={FluentPersonDelete20Filled}
+										label="Propose expelling {state.name}"
+										variant="soft-red"
+										size="sm"
+									/>
+								</form>
+							{/if}
 						</div>
-						{#if data.expellableStateIds.includes(state.id)}
-							<form
-								method="POST"
-								action="?/proposeExpulsion"
-								use:confirmSubmit={{
-									title: `Vote on expelling ${state.name}?`,
-									body: "The other member states vote for 3 days. Your state's vote counts as in favour.",
-									confirmLabel: "Open vote",
-									danger: true
-								}}
-								use:enhance={withToast}
-							>
-								<input type="hidden" name="stateId" value={state.id} />
-								<IconButton
-									type="submit"
-									icon={FluentPersonDelete20Filled}
-									label="Propose expelling {state.name}"
-									variant="soft-red"
-									size="sm"
-								/>
-							</form>
-						{/if}
-					</li>
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+							<span class="flex items-center gap-1">
+								<FluentPeople20Filled class="size-3.5" />
+								{state.population.toLocaleString()}
+							</span>
+							{#if state.rating}
+								<span class="flex items-center gap-1">
+									<FluentStar20Filled class="size-3.5 text-primary-fg" />#{state.rating}
+								</span>
+							{/if}
+							{#if data.bloc.defenceSpendingGuideline != null}
+								{@const guideline = data.bloc.defenceSpendingGuideline}
+								<Badge
+									tone={state.defence.income > 0 && state.defence.percent >= guideline ? "green" : "amber"}
+									size="xs"
+								>
+									{state.defence.income > 0 ? `${state.defence.percent}% / ${guideline}% defence` : "No budget data"}
+								</Badge>
+							{/if}
+						</div>
+					</article>
 				{/each}
-			</ul>
+			</div>
 		{:else}
 			<p class="py-4 text-center text-sm text-fg-muted">No signatories yet.</p>
 		{/if}
@@ -673,8 +762,11 @@
 		</section>
 	{/if}
 
-	<div class="mt-4">
-		<Button href="/bloc/{data.bloc.id}/history" size="sm" variant="secondary">Full history →</Button>
+	<div class="mt-4 flex flex-wrap gap-2">
+		<Button href="/bloc/{data.bloc.id}/history" size="sm" variant="secondary" icon={FluentHistory20Filled}>
+			Full history
+		</Button>
+		<Button href="/chat" size="sm" variant="secondary" icon={FluentChat20Filled}>Chat</Button>
 	</div>
 </PageContainer>
 

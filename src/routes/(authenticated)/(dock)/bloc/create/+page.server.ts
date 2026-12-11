@@ -7,7 +7,7 @@ import type { PageServerLoad, Actions } from "./$types";
 import { superValidate, message } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters/valibot";
 import { createBlocSchema } from "./schema";
-import { uploadFileFromForm } from "#lib/server/backblaze.js";
+import { uploadFileFromForm, getLogoUrl } from "#lib/server/backblaze.js";
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account!;
@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select({
 				stateId: presidents.stateId,
 				stateName: states.name,
+				stateLogo: states.logo,
 				currentBlocId: states.blocId
 			})
 			.from(presidents)
@@ -48,7 +49,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		form,
 		state: {
 			id: presidency.stateId,
-			name: presidency.stateName
+			name: presidency.stateName,
+			logo: await getLogoUrl(presidency.stateLogo)
 		},
 		onCooldown,
 		timeRemaining
