@@ -21,6 +21,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - feat(housing): housing is owned by the player who built it: rent from occupied households is split between owners by the levels they own, and each owner pays a 20% property tax on it into the state treasury; the construction page shows gross rent, tax, owner payouts, your own share and the landlord list
 
+### Fixed
+
+- fix(ui): every Svelte compiler warning is cleared - form state seeded from page data is explicitly untracked, drop zones have ARIA roles, colour swatches are labelled, and the ballot is a real radiogroup
+- fix(ui): the dock shell fits very narrow screens (280-320px) - the topbar, rail and main column can shrink and rail labels ellipsize instead of pushing the page wider
+- fix(energy): the plant-type test covers all eleven power sources, including oil, tidal and SMR
+
 ## [2026-12-10] - Route map and a tighter phone menu
 
 ### Added
