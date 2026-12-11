@@ -182,8 +182,8 @@ export async function netWorth(db: Database, userId: string): Promise<NetWorth> 
 	return (await netWorths(db, [userId])).get(userId) ?? empty();
 }
 
-/** Richest players first, with their display names. */
-export async function richestPlayers(db: Database, limit = 50) {
+/** Every player, richest first, with their display names. */
+export async function richestRanking(db: Database) {
 	const accountRows = await db.select({ id: accounts.id }).from(accounts);
 	const [rows, worths] = await Promise.all([
 		db
@@ -201,6 +201,10 @@ export async function richestPlayers(db: Database, limit = 50) {
 			name: row.name || row.id,
 			total: worths.get(row.id)?.total ?? 0
 		}))
-		.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
-		.slice(0, limit);
+		.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+/** Richest players first, cut off at `limit`. */
+export async function richestPlayers(db: Database, limit = 50) {
+	return (await richestRanking(db)).slice(0, limit);
 }
