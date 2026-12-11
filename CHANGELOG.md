@@ -18,7 +18,14 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(politics): the civic hub shows works in progress and regional desks, party profiles show leadership and newest members, the roster is searchable by rank, the proposal docket has tabs, decision bars and countdowns, and the drafting desk previews the motion with a requirements checklist
 - feat(war): the war room lists active conflicts with belligerents, fronts, scores and stances plus a finished-war archive, the war detail is a situation report with aims, tally, front line and filterable engagements, and the corps page adds formation and readiness cards
 - feat(ops): the spy network becomes a region-grouped asset board with exposure and access meters, and the Kommando desk gets live odds, garrison intel, team cards and a mission feed
-
+- feat(history): state, party and bloc timelines get a richer shared ledger with milestones, grouped entries and counts
+- feat(government): the cabinet and ministry desk screens get fuller layouts
+- feat(chat): the chat rooms are finished with identity, roster and composer polish
+- feat(fallen): a memorial ledger for fallen states and blocs with aggregate stats, falls by year, bloc grouping and lifespan bars
+- feat(economy): the richest-players list becomes a wealth board with overview tiles, a distribution strip, your position, a podium and the full ranked list
+- feat(press): the newspaper pages become a newsstand and newsroom - real analytics with 30-day charts and best-article ranking, and a create form with live masthead preview and preflight checklist
+- feat(profile): the reputation (gauge, signed factor bars, recent changes), karma (standing band, source split, activity feed), articles (portfolio aggregates, publication chips) and net worth (composition, exact rank, neighbours, balance sheet) pages are filled in
+- feat(moderation): a command centre, searchable grouped action and report lists, full case-file detail pages and a my-moderation record with standing and timeline
 - feat(housing): housing is owned by the player who built it: rent from occupied households is split between owners by the levels they own, and each owner pays a 20% property tax on it into the state treasury; the construction page shows gross rent, tax, owner payouts, your own share and the landlord list
 
 ### Fixed
