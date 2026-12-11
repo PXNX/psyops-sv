@@ -1,9 +1,10 @@
-// Public housing: stock, occupancy, the rent roll and the stability price of
-// high rents.
+// Housing: stock, occupancy, the rent roll, property tax and the stability
+// price of high rents.
 import { describe, expect, it } from "@rstest/core";
 import {
 	HOUSING,
 	housingDailyRevenue,
+	housingPropertyTax,
 	housingUnits,
 	occupiedHousing,
 	rentHate,
@@ -30,6 +31,12 @@ describe("housing stock", () => {
 		expect(housingDailyRevenue(1, 0, 10)).toBe(0);
 		expect(housingDailyRevenue(1, HOUSING.peoplePerUnit * 10, 6)).toBe(60);
 		expect(housingDailyRevenue(1, 1_000_000, 6)).toBe(housingUnits(1) * 6);
+	});
+
+	it("taxes the rent the owners collect", () => {
+		expect(housingPropertyTax(0)).toBe(0);
+		expect(housingPropertyTax(1_000)).toBe(Math.round(1_000 * HOUSING.propertyTaxRate));
+		expect(housingPropertyTax(-50)).toBe(0);
 	});
 });
 

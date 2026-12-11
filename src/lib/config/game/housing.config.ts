@@ -1,6 +1,6 @@
 // src/lib/config/game/housing.config.ts
-// Public housing: the state builds apartment blocks, rents them out, and the
-// rent it sets cuts both ways - higher rent pays the treasury, but civilians
+// Housing: players build apartment blocks, rent them out, and the rent they
+// earn is taxed by the state. Higher rent pays the owners more - but civilians
 // who pay over the odds lose faith in the government.
 //
 // Pure data and pure functions only (client and server): the construction page
@@ -21,7 +21,9 @@ export const HOUSING = {
 	/** Stability points lost per unit of rent above the fair rent. */
 	rentPenaltyPerUnit: 2,
 	/** Most stability a rent policy can ever cost. */
-	rentPenaltyCap: 18
+	rentPenaltyCap: 18,
+	/** Share of the gross rent a housing owner pays as property tax (0-1). */
+	propertyTaxRate: 0.2
 } as const;
 
 /** Households a housing level provides. */
@@ -37,6 +39,11 @@ export function occupiedHousing(level: number, population: number): number {
 /** Rent collected per day from one region's housing. */
 export function housingDailyRevenue(level: number, population: number, rent: number): number {
 	return occupiedHousing(level, population) * Math.max(0, rent);
+}
+
+/** Property tax on a gross rent payment. The owner keeps the rest. */
+export function housingPropertyTax(gross: number): number {
+	return Math.max(0, Math.round(Math.max(0, gross) * HOUSING.propertyTaxRate));
 }
 
 /** How angry the rent makes civilians, 0 (fair) to 1 (scorched earth). */

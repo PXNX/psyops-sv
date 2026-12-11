@@ -7,6 +7,7 @@
 	import SectionCard from "#lib/component/SectionCard.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ConstructionQueue from "#lib/component/ConstructionQueue.svelte";
+	import UserLink from "#lib/component/UserLink.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { BUILDING_TEMPLATES, HOUSING, VALID_BUILDING_TYPES } from "#lib/config/index.js";
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
@@ -92,16 +93,33 @@
 
 		<div class="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
 			<div>
-				<p class="text-fg-muted">Daily rent</p>
-				<p class="font-mono font-bold text-positive-fg">${data.housing.dailyRevenue.toLocaleString()}</p>
+				<p class="text-fg-muted">Gross rent / day</p>
+				<p class="font-mono font-bold text-fg">${data.housing.dailyRevenue.toLocaleString()}</p>
 			</div>
 			<div>
-				<p class="text-fg-muted">Weekly</p>
-				<p class="font-mono font-bold text-fg">${data.housing.weeklyRevenue.toLocaleString()}</p>
+				<p class="text-fg-muted">Property tax / day</p>
+				<p class="font-mono font-bold text-warning">
+					${data.housing.taxDaily.toLocaleString()}
+					<span class="text-[10px] font-normal text-fg-muted">
+						({Math.round(data.housing.propertyTaxRate * 100)}%)
+					</span>
+				</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">To owners / day</p>
+				<p class="font-mono font-bold text-positive-fg">${data.housing.ownerDaily.toLocaleString()}</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">To treasury / day</p>
+				<p class="font-mono font-bold text-fg-soft">${data.housing.treasuryDaily.toLocaleString()}</p>
 			</div>
 			<div>
 				<p class="text-fg-muted">Rent / household</p>
 				<p class="font-mono font-bold text-fg">${data.housing.rent}</p>
+			</div>
+			<div>
+				<p class="text-fg-muted">Weekly gross</p>
+				<p class="font-mono font-bold text-fg">${data.housing.weeklyRevenue.toLocaleString()}</p>
 			</div>
 			<div>
 				<p class="text-fg-muted">Stability</p>
@@ -110,6 +128,35 @@
 				</p>
 			</div>
 		</div>
+
+		<p class="mt-3 text-xs text-fg-muted">
+			Rent goes to the players who built the housing; the state takes
+			{Math.round(data.housing.propertyTaxRate * 100)}% property tax from it. Housing with no recorded owner pays into
+			the treasury.
+		</p>
+
+		{#if data.housing.you}
+			<div class="panel-muted mt-3 rounded-sm p-3">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<p class="text-[10px] tracking-wide text-fg-muted uppercase">Your housing</p>
+					<span class="font-mono text-[11px] text-fg-faint">{data.housing.you.levels} levels owned</span>
+				</div>
+				<div class="mt-2 grid grid-cols-3 gap-3 text-xs">
+					<div>
+						<p class="text-fg-muted">Net / day</p>
+						<p class="font-mono font-bold text-positive-fg">${data.housing.you.daily.toLocaleString()}</p>
+					</div>
+					<div>
+						<p class="text-fg-muted">Net / week</p>
+						<p class="font-mono font-bold text-fg">${data.housing.you.weekly.toLocaleString()}</p>
+					</div>
+					<div>
+						<p class="text-fg-muted">Tax withheld / day</p>
+						<p class="font-mono font-bold text-warning">${data.housing.you.taxDaily.toLocaleString()}</p>
+					</div>
+				</div>
+			</div>
+		{/if}
 
 		{#if data.housing.stability < 0}
 			<p class="mt-2 text-xs text-red-300">
@@ -146,6 +193,23 @@
 			<p class="mt-2 text-xs text-fg-muted">Only the president or economy minister can change the rent.</p>
 		{/if}
 
+		{#if data.housing.owners.length}
+			<div class="mt-4">
+				<h3 class="text-[10px] tracking-wide text-fg-muted uppercase">Landlords</h3>
+				<ul class="mt-1 divide-y divide-line/10 text-xs">
+					{#each data.housing.owners as owner (owner.id)}
+						<li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+							<UserLink id={owner.id} name={owner.name} size="xs" />
+							<span class="font-mono text-fg-muted">
+								{owner.levels} levels · ${owner.daily.toLocaleString()}/day net
+								<span class="text-warning">· ${owner.taxDaily.toLocaleString()} tax</span>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+
 		{#if data.housing.regions.some((region) => region.units > 0)}
 			<ul class="mt-3 divide-y divide-line/10 text-xs">
 				{#each data.housing.regions.filter((region) => region.units > 0) as region (region.id)}
@@ -154,14 +218,15 @@
 							{data.regions.find((r) => r.id === region.id)?.name ?? `Region ${region.id}`}
 						</span>
 						<span class="font-mono text-fg-muted">
-							{region.occupied}/{region.units} rented · ${region.daily.toLocaleString()}/day
+							{region.occupied}/{region.units} rented · ${region.daily.toLocaleString()}/day · {region.owned}
+							owned · ${region.taxDaily.toLocaleString()} tax
 						</span>
 					</li>
 				{/each}
 			</ul>
 		{:else}
 			<p class="mt-3 text-xs text-fg-muted">
-				No public housing yet - build a housing block in a region and it starts earning rent.
+				No housing yet - build a housing block in a region and it starts earning rent for its owner.
 			</p>
 		{/if}
 	</SectionCard>

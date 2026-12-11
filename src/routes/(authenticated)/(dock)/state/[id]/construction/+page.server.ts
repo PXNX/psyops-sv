@@ -80,7 +80,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		state: { id: state.id, name: state.name },
 		canPropose: await canProposeIn(db, locals.account!.id, stateId),
 		canSetRent: await rentAuthority(db, locals.account!.id, stateId),
-		housing: await housingSummary(db, stateId),
+		housing: await housingSummary(db, stateId, locals.account!.id),
 		pendingConstructions,
 		regions: regionRows.map((r) => ({ ...r, name: getRegionName(r.id) }))
 	};

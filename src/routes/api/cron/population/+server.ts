@@ -17,7 +17,7 @@ export const GET: RequestHandler = async () => {
 	try {
 		const result = await populationTick(db, now, TICK_DAYS);
 		// Rent is collected for the same period, on the new population.
-		const housing = await housingTick(db, now, TICK_DAYS);
+		const housing = await housingTick(db, TICK_DAYS);
 		return cronResponse("population", { ...result, housing }, 0);
 	} catch (error) {
 		return cronCrash("population", error);

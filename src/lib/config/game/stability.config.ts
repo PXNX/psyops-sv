@@ -120,7 +120,7 @@ export interface StabilityFactors {
 	education: number;
 	/** Mean factory wage in the state, in currency. */
 	wages: number;
-	/** Rent per household per day in public housing (0 = none). */
+	/** Rent per household per day in player-built housing (0 = none). */
 	rent?: number;
 	/** Sum of active hostile cyber-effect magnitudes on the state. */
 	cyber: number;

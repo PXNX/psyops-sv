@@ -362,8 +362,9 @@ export const states = pgTable("states", {
 	// Percent of the tax raised in each region that goes to that region's own
 	// budget instead of the treasury (regional-budget.config.ts, 0-50).
 	regionalTaxShare: integer("regional_tax_share").default(20).notNull(),
-	// Rent charged per occupied household per day in publicly built housing.
-	// Higher rent pays the treasury but costs regime stability (housing.config.ts).
+	// Rent charged per occupied household per day in player-built housing.
+	// It is paid to the housing's owners, minus the property tax that goes to
+	// the treasury; higher rent costs regime stability (housing.config.ts).
 	rentPerUnit: integer("rent_per_unit").default(6).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull()
 });
@@ -378,8 +379,9 @@ export const regions = pgTable("regions", {
 	economy: integer("powerplants").default(0),
 	education: integer("education").default(0),
 	hospitals: integer("hospitals").default(0),
-	// Public housing levels (housing.config.ts): each level is 250 households
-	// that can be rented out, and rent above the fair level costs stability.
+	// Housing levels (housing.config.ts): each level is 250 households that can
+	// be rented out. The players who built the levels own them and earn the
+	// rent; rent above the fair level costs stability.
 	housing: integer("housing").default(0),
 	fortifications: integer("fortifications").default(0),
 	// Energy network: grid = transmission/distribution levels, storage =

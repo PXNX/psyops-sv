@@ -6,6 +6,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-11]
+
+### Added
+
+- feat(housing): housing is owned by the player who built it: rent from occupied households is split between owners by the levels they own, and each owner pays a 20% property tax on it into the state treasury; the construction page shows gross rent, tax, owner payouts, your own share and the landlord list
+
 ## [2026-12-10] - Route map and a tighter phone menu
 
 ### Added

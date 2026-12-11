@@ -46,6 +46,20 @@ export async function creditWallet(db: Executor, userId: string, amount: number)
 	return row.balance;
 }
 
+/** Add `amount` to a wallet, opening one first if the player has none yet. */
+export async function creditWalletOrCreate(db: Executor, userId: string, amount: number): Promise<number> {
+	assertAmount(amount);
+	const [row] = await db
+		.insert(userWallets)
+		.values({ userId, balance: amount })
+		.onConflictDoUpdate({
+			target: userWallets.userId,
+			set: { balance: sql`${userWallets.balance} + ${amount}`, updatedAt: new Date() }
+		})
+		.returning({ balance: userWallets.balance });
+	return row!.balance;
+}
+
 /** Pay `amount` into a state's treasury, creating the treasury on first use. */
 export async function creditTreasury(db: Executor, stateId: number, amount: number): Promise<number> {
 	assertAmount(amount);
