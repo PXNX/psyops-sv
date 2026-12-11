@@ -290,6 +290,7 @@
 		@apply flex items-center gap-3 px-3 border-b border-line/15 bg-surface-2 z-40;
 		padding-top: env(safe-area-inset-top);
 		min-height: calc(2.75rem + env(safe-area-inset-top));
+		min-width: 0;
 	}
 	.topbar-btn {
 		@apply grid place-items-center size-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-7 transition-colors;
@@ -315,6 +316,7 @@
 	.main {
 		grid-area: main;
 		@apply flex flex-col min-h-0 overflow-y-auto overflow-x-hidden;
+		min-width: 0;
 	}
 
 	/* Phones: a flat bar along the bottom edge. */
@@ -323,10 +325,12 @@
 		view-transition-name: dock-nav;
 		@apply flex items-stretch justify-around border-t border-line/15 bg-surface-2 z-40;
 		padding-bottom: env(safe-area-inset-bottom);
+		min-width: 0;
 	}
 	.rail-item {
 		@apply press-spring relative flex flex-1 flex-col items-center justify-center gap-0.5 h-14 text-fg-muted transition-colors;
 		--press-scale: 0.92;
+		min-width: 0;
 	}
 	.rail-item:hover {
 		@apply text-fg;
@@ -340,6 +344,10 @@
 	}
 	.rail-label {
 		@apply text-[10px] font-medium tracking-wide;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.desktop-only {
 		display: none;
