@@ -14,6 +14,10 @@
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentSettings20Filled from "~icons/fluent/settings-20-filled";
 	import FluentPersonAvailable20Filled from "~icons/fluent/person-available-20-filled";
+	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
+	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
+	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
+	import FluentDismissCircle20Filled from "~icons/fluent/dismiss-circle-20-filled";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import PartyTag from "#lib/component/PartyTag.svelte";
 	import { celebrate } from "#lib/utils/celebrate.js";
@@ -36,9 +40,33 @@
 	const disbandConfirmed = $derived(disbandConfirmText.trim() === data.party.name);
 	let togglingAutoAccept = $state(false);
 	let processingApplicationId = $state<number | null>(null);
+	let search = $state("");
 
 	const canManageMembers = $derived(data.isLeader || data.isDeputy);
 	const isOnlyMember = $derived(data.members.length === 1 && data.isLeader);
+	const leaderId = $derived(data.members.find((m) => m.role === "leader")?.userId);
+	const officerCount = $derived(data.members.filter((m) => m.role === "leader" || m.role === "deputy").length);
+
+	const query = $derived(search.trim().toLowerCase());
+	const matchesQuery = (name: string | null) => !query || (name ?? "Anonymous").toLowerCase().includes(query);
+
+	// The roster reads top-down by rank: leader, then deputies, then members.
+	const roster = $derived(
+		(
+			[
+				{ role: "leader", label: "Leader", blurb: "heads the party" },
+				{ role: "deputy", label: "Deputy", blurb: "runs the party day to day" },
+				{ role: "member", label: "Members", blurb: "the floor of the party" }
+			] as const
+		)
+			.map((group) => ({
+				...group,
+				total: data.members.filter((m) => m.role === group.role).length,
+				members: data.members.filter((m) => m.role === group.role && matchesQuery(m.user.name))
+			}))
+			.filter((group) => group.members.length > 0)
+	);
+	const shownCount = $derived(roster.reduce((sum, group) => sum + group.members.length, 0));
 
 	function openKickModal(userId: string, name: string) {
 		memberToKick = { id: userId, name };
@@ -50,7 +78,9 @@
 	<!-- Header -->
 	<PageHeader
 		title="Roster"
-		subtitle="{data.members.length} {data.members.length === 1 ? 'member' : 'members'}"
+		subtitle="{data.members.length} {data.members.length === 1
+			? 'member'
+			: 'members'} · {officerCount} {officerCount === 1 ? 'officer' : 'officers'}"
 		icon={FluentPeople20Filled}
 		backHref="/party/{data.party.id}"
 		backLabel={data.party.name}
@@ -212,113 +242,169 @@
 			</div>
 		{/if}
 
-		<!-- Membership cards -->
+		<!-- Roster: grouped by rank, searchable, one row per member -->
 		<section id="party-roster" class="space-y-3">
-			<h2 class="section-title">
-				<FluentPeople20Filled class="size-5" style="color: {data.party.color}" />
-				Membership cards
-			</h2>
-			<ul class="grid gap-3 sm:grid-cols-2">
-				{#each data.members as member, i (member.userId)}
-					<li out:vanish class="panel rounded-sm overflow-hidden flex flex-col">
-						<div
-							class="flex items-center justify-between gap-2 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em]"
-							style="background-color: {data.party.color}33; color: {data.party.color}"
-						>
-							<span class="flex min-w-0 items-center gap-1.5 font-bold">
-								<PartyTag abbreviation={data.party.abbreviation} color={data.party.color} />
-								<span class="truncate">Member card</span>
-							</span>
-							<span class="font-mono shrink-0">No. {String(i + 1).padStart(3, "0")}</span>
-						</div>
-						<div class="flex items-center gap-3 p-3">
-							<UserLink
-								size="md"
-								id={member.userId}
-								name={member.user.name || "Anonymous"}
-								avatar={member.user.logo}
-								subtitle="Since {formatDate(member.joinedAt)}{member.acceptedByName
-									? ` · by ${member.acceptedByName}`
-									: ''}"
-								class="flex-1"
-							/>
-							{#if member.role === "leader" || member.role === "deputy"}
-								<span
-									class="shrink-0 animate-stamp rounded-sm border-2 px-1.5 py-0.5 font-serif text-[10px] font-black uppercase tracking-widest"
-									style="border-color: {data.party.color}; color: {data.party.color}; --stamp-tilt: -8deg"
-								>
-									{member.role === "leader" ? "Leader" : "Deputy"}
-								</span>
+			<div class="flex items-center gap-2">
+				<h2 class="section-title">
+					<FluentPeople20Filled class="size-5" style="color: {data.party.color}" />
+					Roster
+				</h2>
+				<PartyTag abbreviation={data.party.abbreviation} color={data.party.color} />
+				<span class="h-px flex-1 bg-line/15"></span>
+				<span class="data text-xs text-fg-faint">{data.members.length}</span>
+			</div>
+
+			<!-- Search -->
+			<div class="relative">
+				<FluentSearch20Filled
+					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
+				/>
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Search the roster…"
+					aria-label="Search members by name"
+					class="field-control w-full rounded-sm py-2 pr-9 pl-9 text-sm"
+				/>
+				{#if search}
+					<button
+						type="button"
+						class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
+						onclick={() => (search = "")}
+						aria-label="Clear search"
+					>
+						<FluentDismissCircle20Filled class="size-5" />
+					</button>
+				{/if}
+			</div>
+
+			{#if roster.length === 0}
+				<div class="panel-muted rounded-sm p-8 text-center">
+					<FluentPeople20Filled class="mx-auto mb-3 size-10 text-fg-faint/40" />
+					{#if query}
+						<p class="text-sm text-fg-soft">No member matches “{search.trim()}”.</p>
+						<Button variant="ghost" size="xs" class="mt-2" onclick={() => (search = "")}>Clear the search</Button>
+					{:else}
+						<p class="text-sm text-fg-soft">This party has no members yet.</p>
+					{/if}
+				</div>
+			{:else}
+				{#each roster as group (group.role)}
+					<div class="space-y-2">
+						<div class="flex items-center gap-2 px-1">
+							{#if group.role === "leader"}
+								<FluentCrown20Filled class="size-4 text-primary" />
+							{:else if group.role === "deputy"}
+								<FluentShield20Filled class="size-4 text-friendly-fg" />
+							{:else}
+								<FluentPerson20Filled class="size-4 text-fg-muted" />
 							{/if}
+							<h3 class="section-title">{group.label}</h3>
+							<span class="text-[10px] text-fg-faint">{group.blurb}</span>
+							<span class="h-px flex-1 bg-line/10"></span>
+							<Badge tone={group.role === "leader" ? "amber" : group.role === "deputy" ? "blue" : "neutral"} size="xs">
+								{query ? `${group.members.length}/${group.total}` : group.total}
+							</Badge>
 						</div>
+						<ul class="space-y-2">
+							{#each group.members as member (member.userId)}
+								<li out:vanish class="panel overflow-hidden rounded-sm">
+									<div class="flex items-center gap-3 p-3">
+										<UserLink
+											size="md"
+											id={member.userId}
+											name={member.user.name || "Anonymous"}
+											avatar={member.user.logo}
+											subtitle="Since {formatDate(member.joinedAt)}{member.acceptedByName
+												? ` · by ${member.acceptedByName}`
+												: ''}"
+											class="flex-1"
+										/>
+										{#if member.role === "leader" || member.role === "deputy"}
+											<span
+												class="animate-stamp shrink-0 rounded-sm border-2 px-1.5 py-0.5 font-serif text-[10px] font-black tracking-widest uppercase"
+												style="border-color: {data.party.color}; color: {data.party.color}; --stamp-tilt: -8deg"
+											>
+												{member.role === "leader" ? "Leader" : "Deputy"}
+											</span>
+										{/if}
+									</div>
 
-						{#if canManageMembers && member.userId !== data.members.find((m) => m.role === "leader")?.userId}
-							<div class="mt-auto flex items-center justify-end gap-1 border-t border-line/10 px-3 py-2">
-								{#if data.isLeader && member.role !== "leader"}
-									{#if member.role === "member"}
-										<form
-											method="POST"
-											action="?/promote"
-											use:enhance={() => {
-												promotingMemberId = member.userId;
-												return async ({ update }) => {
-													await update();
-													promotingMemberId = null;
-												};
-											}}
-										>
-											<input type="hidden" name="userId" value={member.userId} />
-											<IconButton
-												type="submit"
-												icon={FluentArrowUp20Filled}
-												label="Promote"
-												variant="soft-emerald"
-												size="sm"
-												shape="square"
-												disabled={promotingMemberId === member.userId}
-											/>
-										</form>
-									{:else if member.role === "deputy"}
-										<form
-											method="POST"
-											action="?/demote"
-											use:enhance={() => {
-												demotingMemberId = member.userId;
-												return async ({ update }) => {
-													await update();
-													demotingMemberId = null;
-												};
-											}}
-										>
-											<input type="hidden" name="userId" value={member.userId} />
-											<IconButton
-												type="submit"
-												icon={FluentArrowDown20Filled}
-												label="Demote"
-												variant="soft-amber"
-												size="sm"
-												shape="square"
-												disabled={demotingMemberId === member.userId}
-											/>
-										</form>
+									{#if canManageMembers && member.userId !== leaderId}
+										<div class="flex items-center justify-end gap-1 border-t border-line/10 px-3 py-2">
+											{#if data.isLeader && member.role !== "leader"}
+												{#if member.role === "member"}
+													<form
+														method="POST"
+														action="?/promote"
+														use:enhance={() => {
+															promotingMemberId = member.userId;
+															return async ({ update }) => {
+																await update();
+																promotingMemberId = null;
+															};
+														}}
+													>
+														<input type="hidden" name="userId" value={member.userId} />
+														<IconButton
+															type="submit"
+															icon={FluentArrowUp20Filled}
+															label="Promote"
+															variant="soft-emerald"
+															size="sm"
+															shape="square"
+															disabled={promotingMemberId === member.userId}
+														/>
+													</form>
+												{:else if member.role === "deputy"}
+													<form
+														method="POST"
+														action="?/demote"
+														use:enhance={() => {
+															demotingMemberId = member.userId;
+															return async ({ update }) => {
+																await update();
+																demotingMemberId = null;
+															};
+														}}
+													>
+														<input type="hidden" name="userId" value={member.userId} />
+														<IconButton
+															type="submit"
+															icon={FluentArrowDown20Filled}
+															label="Demote"
+															variant="soft-amber"
+															size="sm"
+															shape="square"
+															disabled={demotingMemberId === member.userId}
+														/>
+													</form>
+												{/if}
+											{/if}
+
+											{#if (data.isLeader && member.userId !== leaderId) || (data.isDeputy && member.role === "member")}
+												<IconButton
+													icon={FluentDismiss20Filled}
+													label="Kick"
+													variant="soft-red"
+													size="sm"
+													shape="square"
+													onclick={() => openKickModal(member.userId, member.user.name || "this member")}
+												/>
+											{/if}
+										</div>
 									{/if}
-								{/if}
-
-								{#if (data.isLeader && member.userId !== data.members.find((m) => m.role === "leader")?.userId) || (data.isDeputy && member.role === "member")}
-									<IconButton
-										icon={FluentDismiss20Filled}
-										label="Kick"
-										variant="soft-red"
-										size="sm"
-										shape="square"
-										onclick={() => openKickModal(member.userId, member.user.name || "this member")}
-									/>
-								{/if}
-							</div>
-						{/if}
-					</li>
+								</li>
+							{/each}
+						</ul>
+					</div>
 				{/each}
-			</ul>
+				{#if query}
+					<p class="px-1 text-xs text-fg-muted">
+						{shownCount} of {data.members.length} members match “{search.trim()}”.
+					</p>
+				{/if}
+			{/if}
 		</section>
 
 		<!-- Join CTA -->

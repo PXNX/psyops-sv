@@ -1,13 +1,14 @@
 <!-- src/routes/(authenticated)/(dock)/civic/+page.svelte -->
 <!-- Patronage: the oligarch's ledger across every region. A hero with the
-     patron's standing, stat tiles, every building paid for (each links to its
-     region's patronage page, where funding, expansions and plaques happen),
-     goodwill per region and a timeline of everything paid for. -->
+     patron's standing, stat tiles, works in progress, every building paid for
+     (each links to its region's patronage page, where funding, expansions and
+     plaques happen), the regional desks and a timeline of everything paid for. -->
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge, Button, OddsRing } from "#lib/component/ui/index.js";
 	import { dtgDate } from "#lib/utils/dtg.js";
+	import { CIVIC_BUILDINGS, isCivicBuildingType } from "#lib/config/game/civic.config.js";
 	import CivicArt from "#lib/component/civic/CivicArt.svelte";
 	import CivicProjectCard from "#lib/component/civic/CivicProjectCard.svelte";
 	import IconWallet from "~icons/fluent/wallet-20-regular";
@@ -24,6 +25,7 @@
 	import IconPlaque from "~icons/fluent/signature-20-regular";
 	import IconWrench from "~icons/fluent/wrench-20-regular";
 	import IconPeople from "~icons/fluent/people-community-20-regular";
+	import IconChevron from "~icons/fluent/chevron-right-20-regular";
 
 	let { data } = $props();
 
@@ -32,6 +34,34 @@
 	const landmarks = $derived(data.projects.filter((p) => p.tier >= 3).length);
 	const plaques = $derived(data.projects.filter((p) => p.plaque).length);
 	const homeHref = $derived(data.homeRegionId != null ? `/region/${data.homeRegionId}/patronage` : null);
+
+	const buildingName = (type: string) => (isCivicBuildingType(type) ? CIVIC_BUILDINGS[type].name : type);
+	const progressOf = (start: Date | string | null, end: Date | string | null) => {
+		if (!start || !end) return null;
+		const from = new Date(start).getTime();
+		const to = new Date(end).getTime();
+		if (to <= from) return data.now >= to ? 100 : 0;
+		return Math.max(0, Math.min(100, Math.round(((data.now - from) / (to - from)) * 100)));
+	};
+
+	// Everything still being built or expanded, soonest deadline first.
+	const activeWorks = $derived(
+		data.projects
+			.map((p) => {
+				const expanding = !!p.completedAt && !!p.upgradeCompletesAt;
+				const start = expanding ? (p.upgradedAt ?? p.completedAt) : p.startedAt;
+				const end = expanding ? p.upgradeCompletesAt : p.completesAt;
+				return { ...p, expanding, end, progress: progressOf(start, end) };
+			})
+			.filter((p) => !p.completedAt || p.upgradeCompletesAt)
+			.sort((a, b) => new Date(a.end ?? 0).getTime() - new Date(b.end ?? 0).getTime())
+	);
+
+	const regionTotals = $derived({
+		regions: data.goodwillView.length,
+		buildings: data.goodwillView.reduce((sum, r) => sum + r.buildings, 0),
+		mine: data.goodwillView.reduce((sum, r) => sum + r.mine, 0)
+	});
 
 	const money = (n: number) =>
 		n >= 1_000_000
@@ -99,6 +129,9 @@
 				</p>
 				<div class="mt-2 flex flex-wrap gap-1.5">
 					<Badge tone="green" icon={IconWallet}>{money(data.walletBalance)} in wallet</Badge>
+					{#if activeWorks.length}
+						<Badge tone="amber" icon={IconWrench}>{activeWorks.length} works under way</Badge>
+					{/if}
 					{#if data.homeRegionId}
 						{@const home = data.goodwillView.find((g) => g.home)}
 						{#if home}
@@ -173,6 +206,65 @@
 		</div>
 	</dl>
 
+	<!-- Works in progress: what your money is currently building -->
+	<section class="mt-8" aria-labelledby="works-title">
+		<h2 id="works-title" class="section-title mb-2">
+			<IconWrench class="size-4" /> Works in progress
+			<span class="h-px flex-1 bg-line/15"></span>
+			<span class="data normal-case tracking-normal text-fg-faint">{activeWorks.length}</span>
+		</h2>
+		{#if !activeWorks.length}
+			<div class="panel flex flex-wrap items-center gap-3 p-4 text-sm text-fg-muted">
+				<IconCheck class="size-5 shrink-0 text-positive-fg" />
+				<p class="min-w-0 flex-1">
+					Every building is finished. Commission the next one from a region's patronage desk.
+				</p>
+				{#if homeHref}
+					<Button href={homeHref} variant="secondary" size="sm" iconRight={IconChevron}>
+						Open {data.homeRegionName}
+					</Button>
+				{/if}
+			</div>
+		{:else}
+			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+				{#each activeWorks as work (work.id)}
+					<li class="panel p-3">
+						<div class="flex items-start gap-2">
+							<span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
+								{#if work.expanding}
+									<IconExpand class="size-4" />
+								{:else}
+									<IconBuilding class="size-4" />
+								{/if}
+							</span>
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-sm font-semibold text-fg">{buildingName(work.buildingType)}</p>
+								<p class="truncate text-[11px] text-fg-muted">
+									{work.regionName} · {work.expanding ? "expansion" : "construction"}
+								</p>
+							</div>
+							<span class="data shrink-0 text-[11px] text-fg-faint">{dtgDate(work.end ?? work.completesAt)}</span>
+						</div>
+						<div
+							class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4"
+							role="progressbar"
+							aria-label="Build progress"
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-valuenow={work.progress ?? 0}
+						>
+							<div class="h-full rounded-full bg-primary" style:width="{work.progress ?? 0}%"></div>
+						</div>
+						<div class="data mt-1 flex items-center justify-between text-[10px] text-fg-faint">
+							<span>{work.progress ?? 0}%</span>
+							<span>{work.expanding ? money(work.upgrade?.cost ?? 0) : money(work.invested)} committed</span>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
 	<!-- Your buildings -->
 	<section class="mt-8" aria-labelledby="mine-title">
 		<h2 id="mine-title" class="section-title mb-2">
@@ -207,8 +299,11 @@
 		<!-- Goodwill per region -->
 		<section class="min-w-0" aria-labelledby="regions-title">
 			<h2 id="regions-title" class="section-title mb-2">
-				<IconPeople class="size-4" /> Goodwill by region
+				<IconPeople class="size-4" /> Regional desks
 				<span class="h-px flex-1 bg-line/15"></span>
+				<span class="data normal-case tracking-normal text-fg-faint">
+					{regionTotals.regions} regions · {regionTotals.buildings} buildings · +{fmt(regionTotals.mine)} yours
+				</span>
 			</h2>
 			{#if !data.goodwillView.length}
 				<p class="panel p-4 text-sm text-fg-muted">Settle somewhere or fund a building to follow a region's mood.</p>
@@ -260,6 +355,29 @@
 							<p class="mt-1 text-[10px] text-fg-faint">
 								Next civic building here counts <span class="data">{pct(row.nextMultiplier)}</span>
 							</p>
+							<div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+								<a
+									href="/region/{row.regionId}/patronage"
+									class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
+								>
+									<IconRibbon class="size-3.5" /> Patronage desk
+								</a>
+								<a
+									href="/region/{row.regionId}"
+									class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
+								>
+									<IconMap class="size-3.5" /> Region
+								</a>
+								{#if row.stateId}
+									<a
+										href="/state/{row.stateId}"
+										class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
+									>
+										<IconBuilding class="size-3.5" />
+										{row.stateName}
+									</a>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>

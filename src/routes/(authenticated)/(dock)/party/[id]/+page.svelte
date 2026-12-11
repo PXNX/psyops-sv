@@ -11,6 +11,10 @@
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
 	import FluentMail20Filled from "~icons/fluent/mail-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
+	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
+	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
+	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
+	import FluentClock20Regular from "~icons/fluent/clock-20-regular";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import PartyTag from "#lib/component/PartyTag.svelte";
@@ -25,7 +29,12 @@
 	let joining = $state(false);
 
 	const leader = $derived(data.members.find((m) => m.role === "leader"));
+	const deputies = $derived(data.members.filter((m) => m.role === "deputy"));
+	const officers = $derived(data.members.filter((m) => m.role === "leader" || m.role === "deputy"));
 	const tag = $derived({ abbreviation: data.party.abbreviation, color: data.party.color });
+	const newestMembers = $derived(
+		[...data.members].sort((a, b) => new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime()).slice(0, 5)
+	);
 </script>
 
 <svelte:head>
@@ -97,6 +106,24 @@
 							</a>
 							<span>· Est. {formatDate(data.party.foundedAt)}</span>
 						</div>
+
+						<!-- The numbers that define the party, right under its name -->
+						<div class="mt-3 flex flex-wrap items-center gap-1.5">
+							<Badge tone="neutral" size="xs" icon={FluentPeople20Filled}>
+								{data.party.memberCount}
+								{data.party.memberCount === 1 ? "member" : "members"}
+							</Badge>
+							<Badge tone="purple" size="xs" icon={FluentShield20Filled}>
+								{officers.length}
+								{officers.length === 1 ? "officer" : "officers"}
+							</Badge>
+							<Badge tone="amber" size="xs" icon={FluentBuildingGovernment20Filled}>
+								{data.parliamentSeats || 0} seats
+							</Badge>
+							{#if data.partyRank}
+								<Badge tone="green" size="xs" icon={FluentTrophy20Filled}>Rank #{data.partyRank}</Badge>
+							{/if}
+						</div>
 					</div>
 					{#if data.isLeader}
 						<IconButton
@@ -139,6 +166,15 @@
 					{#if data.isLeader}
 						<Button href="/inbox" variant="soft-blue" size="sm" icon={FluentMail20Filled}>Broadcast</Button>
 					{/if}
+					<Button
+						href="/party/{data.party.id}/member"
+						variant="ghost"
+						size="sm"
+						icon={FluentPeople20Filled}
+						iconRight={FluentArrowRight20Filled}
+					>
+						Roster
+					</Button>
 					<Button href="/party/{data.party.id}/history" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
 						History
 					</Button>
@@ -180,24 +216,59 @@
 				{/if}
 			</section>
 
-			<!-- Leadership: one card, the roster lives elsewhere -->
+			<!-- Leadership: the leader, then any deputies, then the way to the roster -->
 			<section class="panel rounded-sm p-5 space-y-3">
-				<h2 class="section-title">Leadership</h2>
+				<div class="flex items-center gap-2">
+					<h2 class="section-title">Leadership</h2>
+					<span class="h-px flex-1 bg-line/15"></span>
+					<Badge tone="neutral" size="xs">{officers.length}</Badge>
+				</div>
 				{#if leader}
-					<div class="panel-muted rounded-sm p-3 flex items-center gap-3" style="border-color: {data.party.color}66">
+					<div class="panel-muted rounded-sm p-3" style="border-color: {data.party.color}66">
+						<div class="flex items-center gap-2">
+							<FluentCrown20Filled class="size-4 text-primary" />
+							<span class="text-[10px] tracking-[0.14em] text-fg-muted uppercase">Party leader</span>
+						</div>
 						<UserLink
 							size="md"
 							id={leader.userId}
 							name={leader.user.profile?.name}
 							avatar={leader.user.profile?.logo}
 							party={tag}
-							subtitle="Party leader"
-							class="flex-1"
+							subtitle="Heads the party"
+							class="mt-2 flex-1"
 						/>
 					</div>
 				{:else}
 					<p class="text-sm text-fg-muted">No leader yet.</p>
 				{/if}
+				{#if deputies.length}
+					<ul class="space-y-2">
+						{#each deputies as deputy (deputy.userId)}
+							<li class="panel-muted rounded-sm p-3">
+								<div class="flex items-center gap-2">
+									<FluentShield20Filled class="size-4 text-friendly-fg" />
+									<span class="text-[10px] tracking-[0.14em] text-fg-muted uppercase">Deputy leader</span>
+								</div>
+								<UserLink
+									size="md"
+									id={deputy.userId}
+									name={deputy.user.profile?.name}
+									avatar={deputy.user.profile?.logo}
+									party={tag}
+									subtitle="Runs the party day to day"
+									class="mt-2 flex-1"
+								/>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<a
+					href="/party/{data.party.id}/member"
+					class="inline-flex items-center gap-1 text-xs font-medium text-primary-fg hover:text-primary-hover"
+				>
+					Full roster <FluentArrowRight20Filled class="size-3" />
+				</a>
 			</section>
 		</div>
 
@@ -245,11 +316,46 @@
 				</dl>
 			</section>
 
+			<!-- Newest members: recent activity the roster already carries -->
+			<section class="panel rounded-sm p-4 space-y-2">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="section-title"><FluentClock20Regular class="size-4" /> Newest members</h2>
+					<a href="/party/{data.party.id}/member" class="text-xs text-primary-fg hover:text-primary-hover">All</a>
+				</div>
+				{#if newestMembers.length}
+					<ul class="divide-y divide-line/10">
+						{#each newestMembers as member (member.userId)}
+							<li class="py-2">
+								<UserLink
+									size="sm"
+									id={member.userId}
+									name={member.user.profile?.name}
+									avatar={member.user.profile?.logo}
+									party={tag}
+									subtitle="Joined {formatDate(member.joinedAt)}"
+								/>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="text-sm text-fg-muted">The party has no members yet.</p>
+				{/if}
+			</section>
+
 			<!-- Your membership -->
 			{#if data.isMember}
 				<section class="panel rounded-sm p-4 space-y-3">
 					<h2 class="section-title">Your membership</h2>
-					<p class="text-xs text-fg-muted">Member since {formatDate(data.memberSince!)}.</p>
+					<div class="flex flex-wrap items-center gap-2">
+						{#if data.membershipRole === "leader"}
+							<Badge tone="amber" size="xs" icon={FluentCrown20Filled}>Leader</Badge>
+						{:else if data.membershipRole === "deputy"}
+							<Badge tone="blue" size="xs" icon={FluentShield20Filled}>Deputy leader</Badge>
+						{:else}
+							<Badge tone="neutral" size="xs" icon={FluentPeople20Filled}>Member</Badge>
+						{/if}
+						<p class="text-xs text-fg-muted">Since {formatDate(data.memberSince!)}.</p>
+					</div>
 					{#if !data.isLeader}
 						<form method="POST" action="?/leave" use:enhance>
 							<Button type="submit" variant="soft-red" size="xs" icon={FluentDismiss20Filled}>Leave party</Button>

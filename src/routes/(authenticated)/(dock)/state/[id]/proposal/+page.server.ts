@@ -215,10 +215,12 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 
 			const voteCounts = {
 				for: votes.filter((v) => v.voteType === "for").length,
-				against: votes.filter((v) => v.voteType === "against").length
+				against: votes.filter((v) => v.voteType === "against").length,
+				abstain: votes.filter((v) => v.voteType === "abstain").length
 			};
 
 			const totalVotes = voteCounts.for + voteCounts.against;
+			const votesCast = totalVotes + voteCounts.abstain;
 			const percentageFor = totalVotes > 0 ? (voteCounts.for / totalVotes) * 100 : 0;
 			const percentageAgainst = totalVotes > 0 ? (voteCounts.against / totalVotes) * 100 : 0;
 
@@ -237,6 +239,7 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 				...proposal,
 				voteCounts,
 				totalVotes,
+				votesCast,
 				percentageFor,
 				percentageAgainst,
 				didPass,
@@ -260,6 +263,7 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 	// whose voting window closed without reaching the required majority are
 	// rejected (there's no separate "expired" state — the cron job just
 	// hasn't flipped the status yet).
+	const activeProposals = proposalsWithVotes.filter((p) => p.isActive);
 	const passedProposals = proposalsWithVotes.filter((p) => p.status === "passed");
 	const rejectedProposals = proposalsWithVotes.filter(
 		(p) => p.status === "rejected" || p.status === "failed" || (p.status === "active" && p.votingEnded)
@@ -270,8 +274,11 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 
 	return {
 		state,
+		activeProposals,
 		passedProposals,
 		rejectedProposals,
-		allProposals: historicalProposals
+		allProposals: historicalProposals,
+		// A fixed clock so the deadline countdown renders the same on the server and in the browser.
+		now: Date.now()
 	};
 };

@@ -252,6 +252,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		members: membersWithProfiles,
 		isMember,
 		isLeader,
+		membershipRole: membership?.role ?? null,
 		memberSince,
 		canJoin,
 		hasApplied,
