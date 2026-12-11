@@ -22,6 +22,8 @@
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentLockClosed20Filled from "~icons/fluent/lock-closed-20-filled";
 	import FluentLightbulb20Filled from "~icons/fluent/lightbulb-20-filled";
+	import FluentTag20Filled from "~icons/fluent/tag-20-filled";
+	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Logo from "#lib/component/Logo.svelte";
@@ -30,6 +32,8 @@
 	import EditCompanySheet from "./EditCompanySheet.svelte";
 	import DividendsPanel from "./DividendsPanel.svelte";
 	import PriceChart from "../../market/PriceChart.svelte";
+	import { changePct } from "../../market/series";
+	import { companySector } from "../sector";
 
 	let { data } = $props();
 
@@ -57,7 +61,53 @@
 
 	const maxRate = $derived(Math.max(1, ...data.resourceProduction.map((r) => r.productionRate)));
 	const myPercent = $derived(data.shares ? Math.round((data.myHolding / data.shares.totalShares) * 1000) / 10 : 0);
+	const founderPercent = $derived(
+		data.shares ? Math.round((data.shares.founderLockedShares / data.shares.totalShares) * 1000) / 10 : 0
+	);
 	const today = formatDate(new Date());
+
+	// The trade a company is known for, read off the types of its works.
+	const sector = $derived(companySector(data.factories.map((f) => f.factoryType)));
+	// The current quote comes from the same service the exchange uses; a private
+	// company has none, so the price panels fall back to "not quoted".
+	const currentPrice = $derived(data.dividends?.overview.sharePrice ?? (data.shares ? data.stockChart.last : null));
+	const valuation = $derived(
+		data.marketCap ?? (data.isOwner && data.ipoQuote ? data.ipoQuote.price * data.ipoConfig.totalShares : null)
+	);
+	const chartSeries = $derived(data.stockChart.series);
+	const chartHigh = $derived(chartSeries.length ? Math.max(...chartSeries.map((p) => p.high)) : null);
+	const chartLow = $derived(chartSeries.length ? Math.min(...chartSeries.map((p) => p.low)) : null);
+	const chartVolume = $derived(chartSeries.reduce((n, p) => n + p.volume, 0));
+	const chartChange = $derived(changePct(chartSeries));
+	const myValue = $derived(currentPrice !== null ? data.myHolding * currentPrice : null);
+	const totalPosts = $derived(data.factories.reduce((n, f) => n + f.maxWorkers, 0));
+
+	type StatTile = { label: string; value: string; hint?: string };
+	const statTiles = $derived.by(() => {
+		const tiles: StatTile[] = [];
+		if (valuation !== null) {
+			tiles.push({
+				label: "Valuation",
+				value: `$${money(valuation)}`,
+				hint: data.shares ? "At the current quote" : "Indicative, pre-IPO"
+			});
+		}
+		if (currentPrice !== null) {
+			tiles.push({
+				label: "Share price",
+				value: `$${money(currentPrice)}`,
+				hint: data.shares?.isListed ? "Last quote" : "Issue price"
+			});
+		}
+		tiles.push({
+			label: "Shares issued",
+			value: data.shares ? data.shares.totalShares.toLocaleString() : "None"
+		});
+		if (data.isOwner) tiles.push({ label: "Cash at bank", value: `$${money(data.budget.balance)}` });
+		tiles.push({ label: "Factories", value: data.factories.length.toLocaleString() });
+		tiles.push({ label: "Employees", value: data.totalWorkers.toLocaleString(), hint: `${totalPosts} posts` });
+		return tiles;
+	});
 
 	/** Successes celebrate the part of the page that changed; failures toast. */
 	function settle(target: () => HTMLElement | null) {
@@ -146,6 +196,14 @@
 						{data.company.description}
 					</p>
 				{/if}
+				<div class="mt-2 flex flex-wrap items-center gap-1.5">
+					{#if sector}
+						<Badge tone="purple" size="xs" icon={FluentTag20Filled}>{sector}</Badge>
+					{/if}
+					<Badge tone="neutral" size="xs" icon={FluentCalendar20Filled}>
+						Est. {formatDate(data.company.foundedAt)}
+					</Badge>
+				</div>
 			</div>
 			<span
 				class="hidden sm:inline-block shrink-0 self-center animate-stamp border-2 rounded-sm px-3 py-1 font-serif text-sm font-black uppercase tracking-widest {data.shares
@@ -224,11 +282,7 @@
 				</dd>
 			</div>
 
-			<div class="py-3 sm:pr-4 border-b sm:border-b-0 border-line/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
-				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Established</dt>
-					<dd class="text-sm font-semibold text-fg">{formatDate(data.company.foundedAt)}</dd>
-				</div>
+			<div class="py-3 sm:pr-4 border-b sm:border-b-0 border-line/10 grid grid-cols-2 sm:grid-cols-3 gap-3">
 				<div>
 					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Workforce</dt>
 					<dd class="text-sm font-semibold text-fg">
@@ -273,6 +327,19 @@
 		</dl>
 	</header>
 
+	<!-- The register at a glance: valuation, quote, capital, cash, works, staff -->
+	<dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+		{#each statTiles as tile (tile.label)}
+			<div class="panel-muted rounded-sm p-3">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">{tile.label}</dt>
+				<dd class="mt-1 font-mono text-lg font-bold leading-tight text-fg">{tile.value}</dd>
+				{#if tile.hint}
+					<p class="mt-0.5 text-[10px] text-fg-muted">{tile.hint}</p>
+				{/if}
+			</div>
+		{/each}
+	</dl>
+
 	{#if data.embargoReason}
 		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
 			<FluentWarning20Filled class="size-5 text-red-400 shrink-0" />
@@ -281,17 +348,73 @@
 	{/if}
 
 	<!-- Share price history -->
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-2">
+	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Share price</h2>
-			<p class="font-mono text-sm text-fg">
-				${money(data.stockChart.last)}
-				<span class="text-[11px] font-sans text-fg-muted">· last 30 days of trades</span>
-			</p>
+			<div class="text-right">
+				<p class="font-mono text-sm text-fg">
+					{#if currentPrice !== null}
+						${money(currentPrice)}
+						{#if chartChange !== null}
+							<span
+								class="ml-2 font-sans text-xs font-semibold {chartChange >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}"
+							>
+								{chartChange >= 0 ? "▲" : "▼"}
+								{Math.abs(chartChange).toFixed(1)}%
+							</span>
+						{/if}
+					{:else}
+						<span class="text-fg-muted">Private · not quoted</span>
+					{/if}
+				</p>
+				<p class="text-[11px] text-fg-muted">last 30 days of trades</p>
+			</div>
 		</div>
-		<PriceChart points={data.stockChart.series} start={data.stockChart.start} end={data.stockChart.end} height={200} />
-		{#if !data.stockChart.series.length}
-			<p class="text-xs text-fg-muted">No share trades recorded yet — the chart starts with the first sale.</p>
+
+		{#if chartSeries.length}
+			<PriceChart points={chartSeries} start={data.stockChart.start} end={data.stockChart.end} height={200} />
+			<dl class="grid grid-cols-3 gap-2 border-t border-line/10 pt-3 text-xs">
+				<div>
+					<dt class="text-fg-muted">30d high</dt>
+					<dd class="font-mono text-fg">${money(chartHigh ?? 0)}</dd>
+				</div>
+				<div>
+					<dt class="text-fg-muted">30d low</dt>
+					<dd class="font-mono text-fg">${money(chartLow ?? 0)}</dd>
+				</div>
+				<div>
+					<dt class="text-fg-muted">Volume</dt>
+					<dd class="font-mono text-fg">{chartVolume.toLocaleString()} shares</dd>
+				</div>
+			</dl>
+		{:else}
+			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+				{#if currentPrice !== null && data.shares}
+					<div class="panel-muted rounded-sm p-3">
+						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Last quote</p>
+						<p class="font-mono text-lg font-bold text-fg">${money(currentPrice)}</p>
+					</div>
+					<div class="panel-muted rounded-sm p-3">
+						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Issue price</p>
+						<p class="font-mono text-lg font-bold text-primary-fg">${money(data.shares.ipoPrice)}</p>
+					</div>
+					<div class="panel-muted rounded-sm p-3">
+						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Market cap</p>
+						<p class="font-mono text-lg font-bold text-positive-fg">${money(data.marketCap ?? 0)}</p>
+					</div>
+				{:else}
+					<div class="panel-muted col-span-2 rounded-sm p-3 sm:col-span-3">
+						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Status</p>
+						<p class="text-sm font-semibold text-fg">Privately held · no shares issued</p>
+						<p class="mt-0.5 text-xs text-fg-muted">
+							There is no quote to chart yet. An owner can file for an IPO from the share capital section.
+						</p>
+					</div>
+				{/if}
+			</div>
+			{#if data.shares}
+				<p class="text-xs text-fg-muted">No share trades recorded yet — the chart starts with the first sale.</p>
+			{/if}
 		{/if}
 	</section>
 
@@ -511,6 +634,11 @@
 						shares of <span class="not-italic font-semibold text-fg">{data.company.name}</span>
 						· {myPercent}% of the issued capital
 					</p>
+					{#if myValue !== null}
+						<p class="mt-1 font-mono text-xs text-positive-fg">
+							valued at ${money(myValue)} · ${money(currentPrice ?? 0)}/share
+						</p>
+					{/if}
 					<div
 						class="mx-auto mt-4 size-12 rounded-full border-2 border-line/50 overflow-hidden animate-stamp"
 						style="transform: rotate(-8deg)"
@@ -557,6 +685,48 @@
 					</dd>
 				</div>
 			</dl>
+
+			<!-- Who owns the capital: the founder's locked block, the holders and
+			     the float, plus your own position when you hold shares. -->
+			<div class="grid gap-3 sm:grid-cols-2">
+				<div class="panel-muted rounded-sm p-3">
+					<h3 class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">Ownership</h3>
+					<dl class="space-y-1.5 text-sm">
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">Founder block (locked)</dt>
+							<dd class="font-mono text-fg">
+								{data.shares.founderLockedShares.toLocaleString()} · {founderPercent}%
+							</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">Held by shareholders</dt>
+							<dd class="font-mono text-fg">{(data.dividends?.heldShares ?? 0).toLocaleString()}</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">On offer</dt>
+							<dd class="font-mono text-fg">{data.floatOutstanding.toLocaleString()}</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">Registered holders</dt>
+							<dd class="font-mono text-fg">{(data.dividends?.holderCount ?? 0).toLocaleString()}</dd>
+						</div>
+					</dl>
+				</div>
+
+				{#if data.myHolding > 0}
+					<div class="panel-muted rounded-sm border-primary/30 p-3">
+						<h3 class="mb-2 text-[10px] uppercase tracking-wide text-primary-fg">Your stake</h3>
+						<p class="font-mono text-2xl font-bold leading-none text-fg">{data.myHolding.toLocaleString()}</p>
+						<p class="mt-1 text-xs text-fg-muted">shares · {myPercent}% of the issued capital</p>
+						{#if myValue !== null}
+							<p class="mt-1 text-xs text-fg-muted">
+								Worth <span class="font-mono font-semibold text-positive-fg">${money(myValue)}</span>
+								at the current quote
+							</p>
+						{/if}
+					</div>
+				{/if}
+			</div>
 
 			{#if !data.shares.isListed}
 				<div class="panel-muted rounded-sm p-3 text-sm text-fg-muted">
@@ -833,6 +1003,14 @@
 				<Button href="/factory/create" variant="secondary" size="sm" icon={FluentAdd20Filled}>New factory</Button>
 			{/if}
 		</div>
+		<p class="text-xs text-fg-muted">
+			{data.factories.length}
+			{data.factories.length === 1 ? "factory" : "factories"} · {data.totalWorkers} of {totalPosts} posts filled
+			{#if data.uniqueStates.length}
+				· operating in {data.uniqueStates.length}
+				{data.uniqueStates.length === 1 ? "state" : "states"}
+			{/if}
+		</p>
 
 		{#if data.factories.length > 0}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
