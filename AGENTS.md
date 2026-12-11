@@ -34,6 +34,7 @@ Other agent sessions may be working in this same checkout at the same time and m
 # UI conventions
 
 - Fluent icon imports (`~icons/fluent/<name>`) must exist in `@iconify-json/fluent`: a wrong name passes dev but fails the production build, so verify the icon set when adding one.
+- Do a visual check after changing a page's layout or adding a screen - the smoke test only proves it renders, not that it looks right. Start the mock dev server (`bun run dev:mock`, port 5180), open the route in the browser preview, and inspect it at desktop (~1280px) and narrow (~390px) widths. Look for horizontal overflow, collapsed or overlapping cards, empty states, broken links and console errors. Fix what you find and re-check before committing.
 - Pages under `about/` are prerendered (`prerender = true` in its layout): never render a relative or non-http(s) link there (normalize external URLs to absolute), or the build fails.
 - Format changed files with `bun --smol x prettier --write <files>`.
 
