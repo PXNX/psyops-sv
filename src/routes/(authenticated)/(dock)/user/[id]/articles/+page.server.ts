@@ -1,7 +1,7 @@
 // src/routes/(authenticated)/(dock)/user/[id]/articles/+page.server.ts
 import { db } from "#lib/server/db.js";
 import { articles, newspapers, upvotes, accounts, userProfiles, files } from "#lib/server/schema.js";
-import { eq, desc, asc, count, and, ilike, inArray } from "drizzle-orm";
+import { eq, desc, asc, count, and, ilike, inArray, sql } from "drizzle-orm";
 import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { getLogoUrl, getSignedDownloadUrl } from "#lib/server/backblaze.js";
@@ -120,27 +120,52 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	})();
 
 	// User lookup, total count and the article page are independent reads, so run them in parallel
-	const [userAccount, totalCountResult, articlesData] = await Promise.all([
-		// Get user info with profile (404 as soon as the lookup misses)
-		db.query.accounts
-			.findFirst({
-				where: eq(accounts.id, userId),
-				with: {
-					profile: {
-						with: {
-							logoFile: true
+	const [userAccount, totalCountResult, articlesData, authoredStats, publicationRows, upvoteTotalResult] =
+		await Promise.all([
+			// Get user info with profile (404 as soon as the lookup misses)
+			db.query.accounts
+				.findFirst({
+					where: eq(accounts.id, userId),
+					with: {
+						profile: {
+							with: {
+								logoFile: true
+							}
 						}
 					}
-				}
-			})
-			.then((u) => u ?? error(404, "User not found")),
-		// Get total count
-		db
-			.select({ count: count() })
-			.from(articles)
-			.where(and(...whereConditions)),
-		articlesPromise
-	]);
+				})
+				.then((u) => u ?? error(404, "User not found")),
+			// Get total count
+			db
+				.select({ count: count() })
+				.from(articles)
+				.where(and(...whereConditions)),
+			articlesPromise,
+			// All-time portfolio figures, independent of the current search/page.
+			db
+				.select({ total: count(), first: sql<Date | null>`min(${articles.createdAt})` })
+				.from(articles)
+				.where(eq(articles.authorId, userId)),
+			// Newspapers this author has published in, with a piece count each.
+			db
+				.select({
+					newspaperId: newspapers.id,
+					name: newspapers.name,
+					logo: newspapers.logo,
+					count: count()
+				})
+				.from(articles)
+				.innerJoin(newspapers, eq(articles.newspaperId, newspapers.id))
+				.where(eq(articles.authorId, userId))
+				.groupBy(newspapers.id, newspapers.name, newspapers.logo)
+				.orderBy(desc(count())),
+			// Every upvote the author has received, all time.
+			db
+				.select({ total: count() })
+				.from(upvotes)
+				.innerJoin(articles, eq(upvotes.articleId, articles.id))
+				.where(eq(articles.authorId, userId))
+		]);
 
 	const totalArticles = totalCountResult[0]?.count || 0;
 
@@ -149,6 +174,21 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	if (userAccount.profile?.logoFile?.key) {
 		userLogo = await getSignedDownloadUrl(userAccount.profile.logoFile.key);
 	}
+
+	const publications = await Promise.all(
+		publicationRows.map(async (row) => ({
+			id: row.newspaperId,
+			name: row.name,
+			logo: await getLogoUrl(row.logo),
+			count: Number(row.count)
+		}))
+	);
+	// PGlite hands raw min() aggregates back as strings, Postgres as Dates.
+	const firstRaw = authoredStats[0]?.first ?? null;
+	const firstValue = firstRaw as unknown as string | Date;
+	const firstPublishedAt = firstRaw
+		? new Date(firstValue instanceof Date ? firstValue.getTime() : firstValue)
+		: null;
 
 	// Bodies only for the articles on this page, for excerpts.
 	const bodies = articlesData.length
@@ -190,6 +230,12 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		},
 		articles: articlesWithUpvotes,
 		totalArticles,
+		portfolio: {
+			total: Number(authoredStats[0]?.total ?? 0),
+			firstPublishedAt: firstPublishedAt ? firstPublishedAt.toISOString() : null,
+			upvotes: Number(upvoteTotalResult[0]?.total ?? 0),
+			publications
+		},
 		currentPage,
 		pageSize: PAGE_SIZE,
 		sortBy,

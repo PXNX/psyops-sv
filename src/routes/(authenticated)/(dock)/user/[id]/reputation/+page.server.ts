@@ -58,7 +58,9 @@ export const load: PageServerLoad = async ({ params }) => {
 					}
 				: null,
 		homeRegionId: profile.homeRegionId,
+		homeRegionName: profile.homeRegionId != null ? getRegionName(profile.homeRegionId) : null,
 		reputation: breakdown?.score ?? null,
+		rawReputation: breakdown?.raw ?? null,
 		components:
 			breakdown?.components.map((c) => ({
 				key: c.key,
@@ -66,7 +68,10 @@ export const load: PageServerLoad = async ({ params }) => {
 				detail: c.detail,
 				points: c.points
 			})) ?? [],
-		ownGoodwill: ownProjects.reduce((sum, p) => sum + CIVIC_BUILDINGS[p.buildingType as keyof typeof CIVIC_BUILDINGS].opinion, 0),
+		ownGoodwill: ownProjects.reduce(
+			(sum, p) => sum + CIVIC_BUILDINGS[p.buildingType as keyof typeof CIVIC_BUILDINGS].opinion,
+			0
+		),
 		ownProjects: ownProjects.map((p) => ({
 			id: p.id,
 			name: CIVIC_BUILDINGS[p.buildingType as keyof typeof CIVIC_BUILDINGS].name,

@@ -1,11 +1,15 @@
 <!-- src/routes/(authenticated)/(dock)/user/[id]/articles/+page.svelte -->
-<!-- Everything a player has written, newest or most liked first. -->
+<!-- Everything a player has written, newest or most liked first, with the
+     author's all-time portfolio and the newspapers they publish in. -->
 <script lang="ts">
+	import type { PageData } from "./$types";
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
+	import FluentNews20Filled from "~icons/fluent/news-20-filled";
+	import FluentArrowTrending20Filled from "~icons/fluent/arrow-trending-20-filled";
 	import FluentArrowSortDown20Filled from "~icons/fluent/arrow-sort-down-20-filled";
 	import FluentArrowSortUp20Filled from "~icons/fluent/arrow-sort-up-20-filled";
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
@@ -14,10 +18,12 @@
 	import UserLink from "#lib/component/UserLink.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
+	import Logo from "#lib/component/Logo.svelte";
 	import ArticleCard from "#lib/component/press/ArticleCard.svelte";
 	import { Button, IconButton, BackLink } from "#lib/component/ui/index.js";
+	import { formatDate } from "#lib/utils/formatting.js";
 
-	const { data } = $props();
+	let { data }: { data: PageData } = $props();
 
 	let searchQuery = $state(page.url.searchParams.get("q") ?? "");
 	let debounceTimer: ReturnType<typeof setTimeout>;
@@ -44,6 +50,15 @@
 	const totalPages = $derived(Math.max(1, Math.ceil(data.totalArticles / data.pageSize)));
 	// Keep the controls while a search is active, even if it narrows things to one or none.
 	const showControls = $derived(data.totalArticles > 1 || !!data.searchQuery);
+
+	const portfolio = $derived(data.portfolio);
+	const hasArticles = $derived(portfolio.total > 0);
+	const averageUpvotes = $derived(hasArticles ? Math.round(portfolio.upvotes / portfolio.total) : 0);
+	const publishedInNewspapers = $derived(portfolio.publications.reduce((sum, p) => sum + p.count, 0));
+	const independentCount = $derived(Math.max(0, portfolio.total - publishedInNewspapers));
+	const showingLatest = $derived(
+		data.sortBy === "date" && data.sortOrder === "desc" && data.currentPage === 1 && !data.searchQuery
+	);
 </script>
 
 <svelte:head>
@@ -53,14 +68,115 @@
 <PageContainer maxWidth="3xl">
 	<header class="space-y-3">
 		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />
-		<div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+		<div class="flex items-center justify-between gap-3 border-b border-line/15 pb-3">
 			<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="md" />
 			<p class="shrink-0 text-xs text-fg-muted">
-				<span class="font-mono text-fg">{data.totalArticles}</span>
-				{data.totalArticles === 1 ? "article" : "articles"}
+				<span class="font-mono text-fg">{portfolio.total}</span>
+				{portfolio.total === 1 ? "article" : "articles"}
 			</p>
 		</div>
+	</header>
 
+	{#if hasArticles}
+		<!-- Author portfolio: all-time figures plus the mastheads they write for. -->
+		<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="section-title flex items-center gap-2">
+					<FluentDocument20Filled class="size-4 text-primary-fg" /> Author portfolio
+				</h2>
+				<span class="text-[10px] uppercase tracking-wide text-fg-muted">All time</span>
+			</div>
+
+			<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+				<div class="panel-muted rounded-sm p-3">
+					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
+						<FluentDocument20Filled class="size-3.5" /> Articles
+					</dt>
+					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.total.toLocaleString()}</dd>
+				</div>
+				<div class="panel-muted rounded-sm p-3">
+					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
+						<FluentNews20Filled class="size-3.5" /> Publications
+					</dt>
+					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.publications.length}</dd>
+				</div>
+				<div class="panel-muted rounded-sm p-3">
+					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
+						<FluentHeart20Filled class="size-3.5" /> Upvotes
+					</dt>
+					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.upvotes.toLocaleString()}</dd>
+				</div>
+				<div class="panel-muted rounded-sm p-3">
+					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
+						<FluentArrowTrending20Filled class="size-3.5" /> Avg upvotes
+					</dt>
+					<dd class="mt-1 font-mono text-xl font-bold text-fg">{averageUpvotes.toLocaleString()}</dd>
+				</div>
+			</dl>
+
+			{#if portfolio.firstPublishedAt}
+				<p class="text-xs text-fg-muted">Writing since {formatDate(portfolio.firstPublishedAt)}.</p>
+			{/if}
+
+			{#if portfolio.publications.length || independentCount > 0}
+				<div>
+					<p class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">Publications</p>
+					<ul class="flex flex-wrap gap-2">
+						{#each portfolio.publications as publication (publication.id)}
+							<li>
+								<a
+									href="/newspaper/{publication.id}"
+									class="panel-interactive flex items-center gap-2 rounded-sm px-2.5 py-2 no-underline"
+								>
+									<Logo
+										src={publication.logo}
+										alt=""
+										class="size-6! rounded-[2px]!"
+										placeholderIcon={FluentNews20Filled}
+									/>
+									<span class="min-w-0">
+										<span class="block max-w-40 truncate text-sm font-medium text-fg">{publication.name}</span>
+										<span class="block text-[10px] text-fg-muted">
+											{publication.count}
+											{publication.count === 1 ? "piece" : "pieces"}
+										</span>
+									</span>
+								</a>
+							</li>
+						{/each}
+						{#if independentCount > 0}
+							<li
+								class="flex items-center gap-2 rounded-sm border border-line/15 bg-surface-2 px-2.5 py-2 text-sm text-fg-soft"
+							>
+								<FluentDocument20Filled class="size-4 shrink-0 text-fg-muted" />
+								<span class="min-w-0">
+									<span class="block text-sm font-medium text-fg">Independent</span>
+									<span class="block text-[10px] text-fg-muted">
+										{independentCount}
+										{independentCount === 1 ? "piece" : "pieces"}
+									</span>
+								</span>
+							</li>
+						{/if}
+					</ul>
+				</div>
+			{/if}
+		</section>
+	{/if}
+
+	{#if !hasArticles && !data.searchQuery}
+		<EmptyState
+			icon={FluentDocument20Filled}
+			title="No articles yet"
+			subtitle="Nothing has been published from this pen so far."
+		>
+			{#snippet actions()}
+				{#if data.isOwnProfile}
+					<Button href="/posts/new" variant="primary" icon={FluentDocument20Filled}>Write an article</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
+	{:else}
 		{#if showControls}
 			<div class="flex flex-col sm:flex-row gap-2">
 				<div class="relative flex-1">
@@ -105,53 +221,67 @@
 				</div>
 			</div>
 		{/if}
-	</header>
 
-	{#if data.articles.length === 0}
-		<EmptyState
-			icon={data.searchQuery ? FluentSearch20Filled : FluentDocument20Filled}
-			title={data.searchQuery ? `Nothing matches “${data.searchQuery}”` : "No articles yet"}
-		>
-			{#snippet actions()}
-				{#if data.isOwnProfile && !data.searchQuery}
-					<Button href="/posts/new" variant="primary" icon={FluentDocument20Filled}>Write an article</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<div class="flex flex-col gap-2">
-			{#each data.articles as article (article.id)}
-				<ArticleCard
-					article={{
-						...article,
-						authorId: data.user.id,
-						authorName: data.user.name,
-						authorLogo: data.user.logo
-					}}
-				/>
-			{/each}
-		</div>
+		{#if data.articles.length === 0}
+			<EmptyState
+				icon={FluentSearch20Filled}
+				title={data.searchQuery ? `Nothing matches “${data.searchQuery}”` : "No pieces on this page"}
+				subtitle={data.searchQuery
+					? "Try a shorter headline fragment."
+					: "This page is empty; jump back to the first one."}
+			>
+				{#snippet actions()}
+					{#if !data.searchQuery && data.currentPage > 1}
+						<Button variant="secondary" onclick={() => navigate({ page: null })}>First page</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		{:else}
+			<section class="space-y-2">
+				<div class="flex items-baseline justify-between gap-2">
+					<h2 class="section-title">{showingLatest ? "Latest pieces" : "Pieces"}</h2>
+					{#if data.searchQuery}
+						<span class="text-xs text-fg-muted">
+							{data.totalArticles}
+							{data.totalArticles === 1 ? "match" : "matches"}
+						</span>
+					{/if}
+				</div>
+				<div class="flex flex-col gap-2">
+					{#each data.articles as article (article.id)}
+						<ArticleCard
+							article={{
+								...article,
+								authorId: data.user.id,
+								authorName: data.user.name,
+								authorLogo: data.user.logo
+							}}
+						/>
+					{/each}
+				</div>
+			</section>
 
-		{#if totalPages > 1}
-			<div class="flex items-center justify-center gap-3 pt-2">
-				<IconButton
-					icon={FluentChevronLeft20Filled}
-					label="Previous page"
-					variant="secondary"
-					size="sm"
-					disabled={data.currentPage <= 1}
-					onclick={() => navigate({ page: String(data.currentPage - 1) })}
-				/>
-				<span class="text-sm font-mono text-fg-muted">{data.currentPage} / {totalPages}</span>
-				<IconButton
-					icon={FluentChevronRight20Filled}
-					label="Next page"
-					variant="secondary"
-					size="sm"
-					disabled={data.currentPage >= totalPages}
-					onclick={() => navigate({ page: String(data.currentPage + 1) })}
-				/>
-			</div>
+			{#if totalPages > 1}
+				<div class="flex items-center justify-center gap-3 pt-2">
+					<IconButton
+						icon={FluentChevronLeft20Filled}
+						label="Previous page"
+						variant="secondary"
+						size="sm"
+						disabled={data.currentPage <= 1}
+						onclick={() => navigate({ page: String(data.currentPage - 1) })}
+					/>
+					<span class="text-sm font-mono text-fg-muted">{data.currentPage} / {totalPages}</span>
+					<IconButton
+						icon={FluentChevronRight20Filled}
+						label="Next page"
+						variant="secondary"
+						size="sm"
+						disabled={data.currentPage >= totalPages}
+						onclick={() => navigate({ page: String(data.currentPage + 1) })}
+					/>
+				</div>
+			{/if}
 		{/if}
 	{/if}
 </PageContainer>
