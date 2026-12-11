@@ -8,11 +8,76 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentHome20Filled from "~icons/fluent/home-20-filled";
+	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
+	import FluentHourglass20Filled from "~icons/fluent/hourglass-20-filled";
+	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import { formatDate, getDurationText } from "#lib/utils/formatting.js";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
+
+	const DAY = 86_400_000;
+	const days = (start: Date | string, end?: Date | string | null) =>
+		end ? Math.max(1, Math.round((new Date(end).getTime() - new Date(start).getTime()) / DAY)) : 0;
+
+	// Everything below is derived from the same rows the lists render.
+	const fallen = $derived(data.fallenStates);
+	const blocs = $derived(data.fallenBlocs);
+
+	const stats = $derived.by(() => {
+		const lifespans = [
+			...fallen.map((s) => days(s.createdAt, s.capitulatedAt)),
+			...blocs.map((b) => days(b.createdAt, b.capitulatedAt))
+		];
+		const longest = Math.max(0, ...lifespans);
+		return {
+			states: fallen.length,
+			blocs: blocs.length,
+			people: fallen.reduce((sum, s) => sum + s.population, 0),
+			longest,
+			years: new Set(
+				[...fallen, ...blocs].filter((x) => x.capitulatedAt).map((x) => new Date(x.capitulatedAt!).getUTCFullYear())
+			).size
+		};
+	});
+
+	// Falls per year, oldest first, to give the memorial a sense of time.
+	const byYear = $derived.by(() => {
+		const counts = new Map<number, number>();
+		for (const entry of [...fallen, ...blocs]) {
+			if (!entry.capitulatedAt) continue;
+			const year = new Date(entry.capitulatedAt).getUTCFullYear();
+			counts.set(year, (counts.get(year) ?? 0) + 1);
+		}
+		const rows = [...counts.entries()].sort((a, b) => a[0] - b[0]);
+		const peak = Math.max(1, ...rows.map((r) => r[1]));
+		return rows.map(([year, count]) => ({ year, count, share: count / peak }));
+	});
+
+	// States grouped by the bloc they belonged to when they fell.
+	const stateGroups = $derived.by(() => {
+		const groups = new Map<string, { key: string; name: string; color: string | null; states: typeof fallen }>();
+		for (const state of fallen) {
+			const key = state.bloc ? String(state.bloc.id) : "none";
+			const group = groups.get(key) ?? {
+				key,
+				name: state.bloc?.name ?? "Unaffiliated",
+				color: state.bloc?.color ?? null,
+				states: [] as typeof fallen
+			};
+			group.states.push(state);
+			groups.set(key, group);
+		}
+		return [...groups.values()].sort((a, b) => b.states.length - a.states.length);
+	});
+
+	const lifespanShare = (start: Date | string, end?: Date | string | null) =>
+		stats.longest === 0 ? 0 : Math.max(4, Math.round((days(start, end) / stats.longest) * 100));
 </script>
+
+<svelte:head>
+	<title>Fallen States & Blocs · PsyOps</title>
+</svelte:head>
 
 <PageContainer maxWidth="4xl">
 	<PageHeader
@@ -24,9 +89,75 @@
 		{/snippet}
 	</PageHeader>
 
+	<!-- The memorial ledger: one quiet panel with everything the lists add up to. -->
+	<section class="panel animate-soft-in relative overflow-hidden rounded-sm p-5 sm:p-6">
+		<div class="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full border border-line/10"></div>
+		<div class="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full border border-line/10"></div>
+		<p class="text-[10px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
+		<h2 class="mt-2 font-serif text-2xl text-heading">The map remembers</h2>
+		<p class="mt-1 max-w-2xl text-sm text-fg-muted">
+			Every state that capitulated and every bloc that dissolved, kept here after the living map has moved on.
+		</p>
+
+		<dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="panel-muted rounded-sm p-3">
+				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
+					<FluentBuildingGovernment20Filled class="size-3.5" /> States
+				</dt>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.states.toLocaleString()}</dd>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
+					<FluentFlag20Filled class="size-3.5" /> Blocs
+				</dt>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.blocs.toLocaleString()}</dd>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
+					<FluentPeople20Filled class="size-3.5" /> People
+				</dt>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.people.toLocaleString()}</dd>
+				<dd class="text-[11px] text-fg-faint">in fallen states</dd>
+			</div>
+			<div class="panel-muted rounded-sm p-3">
+				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
+					<FluentHourglass20Filled class="size-3.5" /> Longest reign
+				</dt>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.longest.toLocaleString()}d</dd>
+				<dd class="text-[11px] text-fg-faint">state or bloc</dd>
+			</div>
+		</dl>
+
+		{#if byYear.length > 0}
+			<div class="mt-5 border-t border-line/15 pt-4">
+				<div class="flex items-center justify-between gap-2">
+					<h3 class="section-title flex items-center gap-1.5">
+						<FluentHistory20Filled class="size-3.5" /> Falls by year
+					</h3>
+					<span class="font-mono text-[11px] text-fg-faint">{stats.years} year{stats.years === 1 ? "" : "s"}</span>
+				</div>
+				<div class="mt-3 flex items-end gap-2">
+					{#each byYear as row (row.year)}
+						<div class="group flex min-w-0 flex-1 flex-col items-center gap-1">
+							<span class="font-mono text-[10px] text-fg-muted">{row.count}</span>
+							<div class="flex h-16 w-full items-end">
+								<div
+									class="w-full rounded-t-sm bg-hostile-fg/45 transition-all duration-500 group-hover:bg-hostile-fg/70"
+									style="height: {Math.max(6, Math.round(row.share * 100))}%"
+									title="{row.count} fell in {row.year}"
+								></div>
+							</div>
+							<span class="font-mono text-[10px] text-fg-faint">{row.year}</span>
+						</div>
+					{/each}
+				</div>
+			</div>
+		{/if}
+	</section>
+
 	<!-- Fallen States -->
-	<section class="space-y-3">
-		<h2 class="text-sm font-bold text-fg-muted uppercase tracking-wide flex items-center gap-2">
+	<section class="mt-6 space-y-3">
+		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentBuildingGovernment20Filled class="size-4" />
 			Fallen States
 			<span class="text-fg-muted/70">({data.fallenStates.length})</span>
@@ -34,60 +165,82 @@
 
 		{#if data.fallenStates.length === 0}
 			<SectionCard>
-				<p class="text-fg-muted text-sm text-center py-4">
+				<p class="py-4 text-center text-sm text-fg-muted">
 					No states have fallen yet. The map still belongs to the living.
 				</p>
 			</SectionCard>
 		{:else}
-			<div class="grid gap-2">
-				{#each data.fallenStates as state (state.id)}
-					<a href="/state/{state.id}" class="group panel-interactive rounded-sm p-4 flex items-center gap-4">
-						<Logo
-							src={state.logo}
-							alt={state.name}
-							class="size-12 rounded-sm border border-line/15 grayscale opacity-80"
-							placeholderIcon={FluentBuildingGovernment20Filled}
-							placeholderGradient="from-surface-11 to-surface-11"
-						/>
-						<div class="flex-1 min-w-0">
-							<div class="flex items-center gap-2 flex-wrap">
-								<span class="font-bold text-fg group-hover:text-primary-hover transition-colors truncate"
-									>{state.name}</span
-								>
-								{#if state.bloc}
-									<span
-										class="text-[10px] px-1.5 py-0.5 rounded-sm border"
-										style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
-									>
-										{state.bloc.name}
-									</span>
-								{/if}
-							</div>
-							<div class="flex items-center gap-3 mt-1 text-xs text-fg-muted">
-								<span class="flex items-center gap-1">
-									<FluentPeople20Filled class="size-3.5" />
-									{state.population.toLocaleString()}
-								</span>
-								{#if state.capitulatedAt}
-									<span>Fell {formatDate(state.capitulatedAt)}</span>
-								{/if}
-							</div>
+			<div class="space-y-4">
+				{#each stateGroups as group (group.key)}
+					<div class="animate-rise-in">
+						<div class="mb-2 flex items-center gap-2 text-[11px] tracking-wide text-fg-muted uppercase">
+							{#if group.color}
+								<span class="size-2 rounded-full" style="background-color: {group.color};"></span>
+							{/if}
+							<span class="truncate">{group.name}</span>
+							<span class="text-fg-faint">· {group.states.length}</span>
 						</div>
-						<div class="text-right shrink-0">
-							<div class="text-[10px] text-fg-muted uppercase tracking-wide">Existed</div>
-							<div class="text-sm font-bold text-fg-soft">
-								{getDurationText(state.createdAt, state.capitulatedAt)}
-							</div>
+						<div class="grid gap-2">
+							{#each group.states as state (state.id)}
+								<a href="/state/{state.id}" class="group panel-interactive flex items-center gap-4 rounded-sm p-4">
+									<Logo
+										src={state.logo}
+										alt={state.name}
+										class="size-12 rounded-sm border border-line/15 opacity-80 grayscale"
+										placeholderIcon={FluentBuildingGovernment20Filled}
+										placeholderGradient="from-surface-11 to-surface-11"
+									/>
+									<div class="min-w-0 flex-1">
+										<div class="flex flex-wrap items-center gap-2">
+											<span class="truncate font-bold text-fg transition-colors group-hover:text-primary-hover">
+												{state.name}
+											</span>
+											{#if state.bloc}
+												<span
+													class="rounded-sm border px-1.5 py-0.5 text-[10px]"
+													style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
+												>
+													{state.bloc.name}
+												</span>
+											{/if}
+										</div>
+										<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+											<span class="flex items-center gap-1">
+												<FluentPeople20Filled class="size-3.5" />
+												{state.population.toLocaleString()}
+											</span>
+											{#if state.capitulatedAt}
+												<span class="flex items-center gap-1">
+													<FluentCalendar20Filled class="size-3.5" />
+													Fell {formatDate(state.capitulatedAt)}
+												</span>
+											{/if}
+										</div>
+										<div class="mt-2 h-1 overflow-hidden rounded-full bg-line/15" aria-hidden="true">
+											<div
+												class="h-full rounded-full bg-hostile-fg/50"
+												style="width: {lifespanShare(state.createdAt, state.capitulatedAt)}%"
+											></div>
+										</div>
+									</div>
+									<div class="shrink-0 text-right">
+										<div class="text-[10px] tracking-wide text-fg-muted uppercase">Existed</div>
+										<div class="text-sm font-bold text-fg-soft">
+											{getDurationText(state.createdAt, state.capitulatedAt)}
+										</div>
+									</div>
+								</a>
+							{/each}
 						</div>
-					</a>
+					</div>
 				{/each}
 			</div>
 		{/if}
 	</section>
 
 	<!-- Fallen Blocs -->
-	<section class="space-y-3">
-		<h2 class="text-sm font-bold text-fg-muted uppercase tracking-wide flex items-center gap-2">
+	<section class="mt-6 space-y-3">
+		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentFlag20Filled class="size-4" />
 			Dissolved Blocs
 			<span class="text-fg-muted/70">({data.fallenBlocs.length})</span>
@@ -95,22 +248,25 @@
 
 		{#if data.fallenBlocs.length === 0}
 			<SectionCard>
-				<p class="text-fg-muted text-sm text-center py-4">No blocs have been dissolved yet.</p>
+				<p class="py-4 text-center text-sm text-fg-muted">No blocs have been dissolved yet.</p>
 			</SectionCard>
 		{:else}
-			<div class="grid gap-2">
+			<div class="grid gap-2 sm:grid-cols-2">
 				{#each data.fallenBlocs as bloc (bloc.id)}
-					<div class="panel rounded-sm p-4 flex items-center gap-4" style="border-left: 3px solid {bloc.color};">
+					<div
+						class="panel animate-rise-in flex items-center gap-4 rounded-sm p-4"
+						style="border-left: 3px solid {bloc.color};"
+					>
 						<Logo
 							src={bloc.logo}
 							alt={bloc.name}
-							class="size-12 rounded-sm border border-line/15 grayscale opacity-80"
+							class="size-12 rounded-sm border border-line/15 opacity-80 grayscale"
 							placeholderIcon={FluentFlag20Filled}
 							placeholderGradient="from-surface-11 to-surface-11"
 						/>
-						<div class="flex-1 min-w-0">
-							<span class="font-bold text-fg truncate">{bloc.name}</span>
-							<div class="flex items-center gap-3 mt-1 text-xs text-fg-muted">
+						<div class="min-w-0 flex-1">
+							<span class="truncate font-bold text-fg">{bloc.name}</span>
+							<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
 								<span class="flex items-center gap-1">
 									<FluentBuildingGovernment20Filled class="size-3.5" />
 									{bloc.memberStates} member{bloc.memberStates === 1 ? "" : "s"}
@@ -120,8 +276,8 @@
 								{/if}
 							</div>
 						</div>
-						<div class="text-right shrink-0">
-							<div class="text-[10px] text-fg-muted uppercase tracking-wide">Existed</div>
+						<div class="shrink-0 text-right">
+							<div class="text-[10px] tracking-wide text-fg-muted uppercase">Existed</div>
 							<div class="text-sm font-bold text-fg-soft">
 								{getDurationText(bloc.createdAt, bloc.capitulatedAt)}
 							</div>
