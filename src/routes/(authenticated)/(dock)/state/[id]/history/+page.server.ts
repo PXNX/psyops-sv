@@ -9,5 +9,5 @@ export const load: PageServerLoad = async ({ params }) => {
 	const id = Number(params.id);
 	const [state] = await db.select({ name: states.name }).from(states).where(eq(states.id, id));
 	if (!state) error(404, "State not found");
-	return { id, title: state.name, entries: await historyFor(db, "state", id) };
+	return { id, title: state.name, now: Date.now(), entries: await historyFor(db, "state", id) };
 };

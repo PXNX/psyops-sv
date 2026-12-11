@@ -2,6 +2,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import HistoryTimeline from "#lib/component/HistoryTimeline.svelte";
+	import FluentHistory20Regular from "~icons/fluent/history-20-regular";
 	import type { PageData } from "./$types";
 	let { data }: { data: PageData } = $props();
 </script>
@@ -9,8 +10,12 @@
 <svelte:head><title>History of {data.title} – PsyOps</title></svelte:head>
 
 <PageContainer>
-	<PageHeader title="History" subtitle={data.title} backHref="/party/{data.id}" />
-	<div class="panel animate-soft-in rounded-sm p-4">
-		<HistoryTimeline entries={data.entries} />
-	</div>
+	<PageHeader
+		title="History"
+		subtitle={data.title}
+		icon={FluentHistory20Regular}
+		backHref="/party/{data.id}"
+		documentTitle={false}
+	/>
+	<HistoryTimeline entries={data.entries} now={data.now} entityLabel="Party" entityHref="/party/{data.id}" />
 </PageContainer>

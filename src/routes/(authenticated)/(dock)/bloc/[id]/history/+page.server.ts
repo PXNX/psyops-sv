@@ -9,5 +9,5 @@ export const load: PageServerLoad = async ({ params }) => {
 	const id = Number(params.id);
 	const [bloc] = await db.select({ name: blocs.name }).from(blocs).where(eq(blocs.id, id));
 	if (!bloc) error(404, "Bloc not found");
-	return { id, title: bloc.name, entries: await historyFor(db, "bloc", id) };
+	return { id, title: bloc.name, now: Date.now(), entries: await historyFor(db, "bloc", id) };
 };
