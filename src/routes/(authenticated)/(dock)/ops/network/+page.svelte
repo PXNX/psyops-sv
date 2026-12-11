@@ -60,7 +60,10 @@
 	import IconFire from "~icons/fluent/fire-20-regular";
 	import IconClose from "~icons/fluent/dismiss-20-regular";
 	import IconStar from "~icons/fluent/star-20-filled";
+	import IconRegion from "~icons/fluent/location-20-regular";
 	import OddsRing from "../OddsRing.svelte";
+	import Meter from "../Meter.svelte";
+	import type { PageData } from "./$types";
 
 	type Outcome = {
 		success: boolean;
@@ -128,6 +131,78 @@
 	);
 	const dossierHref = $derived(data.selectedTargetId ? `/state/${data.selectedTargetId}#dossier-title` : null);
 	const atCapacity = $derived(activeAssets.length >= INFILTRATION.MAX_ASSETS_PER_TARGET);
+
+	// ── The network board ───────────────────────────────────────────────────
+	// An asset has no region of its own: its station is the target site of its
+	// latest intrusion session, or of its latest logged action (both come
+	// newest first). Assets with neither sit in the unassigned group at the end
+	// of the board.
+	type Asset = PageData["assets"][number];
+	type Session = PageData["sessions"][number];
+	type Site = PageData["sites"][number];
+	type ActionEntry = PageData["actions"][number];
+
+	const stationOf = $derived.by(() => {
+		const byAsset = new Map<number, { site: Site; stage: string }>();
+		for (const s of data.sessions as Session[]) {
+			if (byAsset.has(s.assetId)) continue;
+			const site = (data.sites as Site[]).find((x) => x.id === s.siteId);
+			if (site) byAsset.set(s.assetId, { site, stage: s.stage });
+		}
+		// No live session: the site of its latest logged action is the best
+		// station we know of.
+		for (const entry of data.actions as ActionEntry[]) {
+			if (byAsset.has(entry.action.assetId)) continue;
+			const site = (data.sites as Site[]).find((x) => x.id === entry.action.siteId);
+			if (site) byAsset.set(entry.action.assetId, { site, stage: "seen" });
+		}
+		return byAsset;
+	});
+
+	const board = $derived.by(() => {
+		const groups = new Map<string, { key: string; region: string; cells: Asset[] }>();
+		for (const asset of data.assets as Asset[]) {
+			const region = stationOf.get(asset.id)?.site.region ?? "";
+			const group = groups.get(region) ?? { key: region, region: region || "No station yet", cells: [] };
+			group.cells.push(asset);
+			groups.set(region, group);
+		}
+		// Live cells first inside a group, then the most exposed.
+		for (const g of groups.values()) g.cells.sort((a, b) => Number(b.usable) - Number(a.usable) || b.heat - a.heat);
+		// Named stations alphabetically, the unassigned group last.
+		return [...groups.values()].sort((a, b) =>
+			a.key === "" ? 1 : b.key === "" ? -1 : a.region.localeCompare(b.region)
+		);
+	});
+
+	const exposedCells = $derived(activeAssets.filter((a: Asset) => a.heat >= 75).length);
+	const hotCells = $derived(activeAssets.filter((a: Asset) => a.heat >= 45 && a.heat < 75).length);
+	const turnedCells = $derived((data.assets as Asset[]).filter((a) => a.compromised).length);
+	const burnedCells = $derived((data.assets as Asset[]).filter((a) => a.status === "burned").length);
+	const avgHeat = $derived(
+		activeAssets.length
+			? Math.round(activeAssets.reduce((n: number, a: Asset) => n + a.heat, 0) / activeAssets.length)
+			: 0
+	);
+	const accessScale = $derived(Math.max(3, ...(data.assets as Asset[]).map((a) => a.access)));
+
+	function cellStatus(a: Asset): { label: string; tone: "green" | "amber" | "red" | "neutral" } {
+		if (a.compromised) return { label: "Turned", tone: "amber" };
+		if (a.status === "burned") return { label: "Burned", tone: "red" };
+		if (a.heat >= 75) return { label: "Exposed", tone: "red" };
+		if (a.heat >= 45) return { label: "Hot", tone: "amber" };
+		return { label: "Active", tone: "green" };
+	}
+	const heatBg = (heat: number) =>
+		heat >= 75 ? "bg-hostile" : heat >= 45 ? "bg-warning" : heat >= 20 ? "bg-primary" : "bg-positive";
+	const ago = (iso: string, from: Date) => {
+		const ms = Math.max(0, from.getTime() - new Date(iso).getTime());
+		const m = Math.floor(ms / 60_000);
+		if (m < 1) return "just now";
+		if (m < 60) return `${m}m ago`;
+		const h = Math.floor(m / 60);
+		return h < 48 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`;
+	};
 
 	// A ticking clock for the recruitment cooldown and burned-asset timers.
 	let clock = $state(new Date());
@@ -401,114 +476,174 @@
 						</Button>
 					</div>
 					{#if data.assets.length}
-						<ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-							{#each data.assets as asset (asset.id)}
-								{@const selected = selectedAsset?.id === asset.id}
-								{@const KindIcon = ASSET_ICON[asset.kind as AssetKind] ?? IconAgent}
-								<li
-									class="flex flex-col rounded-sm border bg-surface-2 transition-colors {selected
-										? 'border-primary bg-primary/10'
-										: 'border-line/15'} {asset.usable ? '' : 'opacity-60'}"
-								>
-									<button
-										type="button"
-										onclick={() => (selectedAssetId = asset.id)}
-										disabled={!asset.usable}
-										aria-pressed={selected}
-										class="flex w-full items-center gap-3 p-3 text-left"
-									>
-										<OddsRing value={asset.heat / 100} color={heatColor(asset.heat)} size={52} label="Heat">
-											<SpyPortrait seed={asset.portrait} alive={asset.status === "active"} size={38} />
-										</OddsRing>
-										<span class="min-w-0 flex-1">
-											<span class="block truncate text-sm font-medium text-fg">“{asset.codename}”</span>
-											<span class="block truncate text-[11px] text-fg-muted">{asset.name}</span>
-											<span class="mt-1 flex items-center gap-1.5 text-[11px] text-fg-soft">
-												<KindIcon class="size-3.5" />
-												{INFILTRATION_ASSETS[asset.kind as AssetKind]?.label ?? "Asset"}
-											</span>
-										</span>
-										<span class="flex shrink-0 flex-col items-end gap-1">
-											{#if asset.compromised}
-												<Badge size="xs" tone="red">Double</Badge>
-											{:else if asset.status === "burned"}
-												{@const left = asset.goneAt ? countdown(asset.goneAt, clock) : null}
-												<Badge size="xs" tone="red">Burned</Badge>
-												{#if left}
-													<span
-														class="data text-[10px] text-fg-faint"
-														title="Burned assets leave the network {INFILTRATION.BURNED_VISIBLE_HOURS}h after burning."
-													>
-														gone in {left}
-													</span>
-												{/if}
-											{:else}
-												<span class="flex gap-0.5" title="Access level {asset.access}">
-													{#each [1, 2, 3] as l (l)}
-														<span class="h-3 w-1.5 rounded-[1px] {l <= asset.access ? 'bg-primary' : 'bg-surface-8'}"
-														></span>
-													{/each}
-												</span>
-											{/if}
-											<span class="data text-[10px] {heatText(asset.heat)}">{asset.heat}°</span>
-										</span>
-									</button>
-									{#if asset.traitIds.length}
-										<span class="flex flex-wrap gap-1 px-3 pb-2">
-											{#each asset.traitIds as traitId (traitId)}
-												{@const trait = SPY_TRAITS[traitId as keyof typeof SPY_TRAITS]}
-												{#if trait?.rare}
-													<span title={trait.description} class="cursor-help">
-														<Badge
-															size="xs"
-															tone="amber"
-															icon={IconStar}
-															class="shadow-[0_0_6px_rgb(216_178_76/0.45)] ring-1 ring-[#d8b24c]/70"
-														>
-															{trait.label}
-														</Badge>
-													</span>
-												{:else if trait}
-													<Badge size="xs" tone="cyan" class="cursor-help">
-														<span title={trait.description}>{trait.label}</span>
-													</Badge>
-												{/if}
-											{/each}
-										</span>
-									{/if}
-									{#if asset.usable}
-										<form
-											method="POST"
-											action="?/act"
-											class="mt-auto flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5"
-											use:enhance={actForm("cover", "")}
-										>
-											<input type="hidden" name="assetId" value={asset.id} />
-											<input type="hidden" name="action" value="cover" />
-											<ResourceRequirements
-												inline
-												title="Cover tracks cost"
-												costs={{ currency: INFILTRATION_ACTIONS.cover.cost, heat: INFILTRATION_ACTIONS.cover.heat }}
-												{available}
-											/>
-											<button
-												type="submit"
-												disabled={treasury < INFILTRATION_ACTIONS.cover.cost || acting === `cover-`}
-												class="inline-flex items-center gap-1 text-xs text-fg-soft hover:text-primary-fg disabled:opacity-40"
+						<div class="mb-3 flex flex-wrap items-center gap-1.5">
+							<Badge size="xs" tone="green">{activeAssets.length} live</Badge>
+							{#if exposedCells}<Badge size="xs" tone="red">{exposedCells} exposed</Badge>{/if}
+							{#if hotCells}<Badge size="xs" tone="amber">{hotCells} hot</Badge>{/if}
+							{#if turnedCells}<Badge size="xs" tone="orange">{turnedCells} turned</Badge>{/if}
+							{#if burnedCells}<Badge size="xs">{burnedCells} burned</Badge>{/if}
+							<span class="data ml-auto text-[11px] text-fg-muted">avg exposure {avgHeat}°</span>
+						</div>
+						<div class="space-y-4">
+							{#each board as group (group.key)}
+								<div>
+									<h3 class="mb-2 flex items-center gap-1.5 text-xs font-medium text-fg-soft">
+										<IconRegion class="size-3.5 text-fg-muted" />
+										{group.region}
+										<span class="data text-fg-faint">{group.cells.length}</span>
+										<span class="h-px flex-1 bg-line/10"></span>
+									</h3>
+									<ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+										{#each group.cells as asset (asset.id)}
+											{@const selected = selectedAsset?.id === asset.id}
+											{@const KindIcon = ASSET_ICON[asset.kind as AssetKind] ?? IconAgent}
+											{@const station = stationOf.get(asset.id) ?? null}
+											{@const status = cellStatus(asset)}
+											<li
+												class="flex flex-col rounded-sm border bg-surface-2 transition-colors {selected
+													? 'border-primary bg-primary/10'
+													: 'border-line/15'} {asset.usable ? '' : 'opacity-70'}"
 											>
-												<IconCover class="size-3.5" /> Cover
-											</button>
-										</form>
-										{#if lastAction && lastAction.siteId === "" && lastAction.codename === asset.codename}
-											<div class="px-3 pb-3">{@render actionResult(lastAction)}</div>
-										{/if}
-									{/if}
-								</li>
+												<button
+													type="button"
+													onclick={() => (selectedAssetId = asset.id)}
+													disabled={!asset.usable}
+													aria-pressed={selected}
+													class="flex w-full items-start gap-3 p-3 text-left"
+												>
+													<OddsRing value={asset.heat / 100} color={heatColor(asset.heat)} size={52} label="Heat">
+														<SpyPortrait seed={asset.portrait} alive={asset.status === "active"} size={38} />
+													</OddsRing>
+													<span class="min-w-0 flex-1">
+														<span class="flex items-start justify-between gap-2">
+															<span class="truncate text-sm font-medium text-fg">“{asset.codename}”</span>
+															<Badge size="xs" tone={status.tone}>{status.label}</Badge>
+														</span>
+														<span class="block truncate text-[11px] text-fg-muted">{asset.name}</span>
+														<span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-fg-soft">
+															<span class="inline-flex items-center gap-1">
+																<KindIcon class="size-3.5" />
+																{INFILTRATION_ASSETS[asset.kind as AssetKind]?.label ?? "Asset"}
+															</span>
+															{#if station}
+																<span class="inline-flex min-w-0 items-center gap-1">
+																	<IconRegion class="size-3.5 shrink-0" />
+																	<span class="truncate">
+																		{station.site.region} · <span class="data">{station.site.code}</span>
+																	</span>
+																	{#if station.stage === "pivot"}<Badge size="xs" tone="green">inside</Badge>{/if}
+																</span>
+															{:else}
+																<span class="text-fg-faint">no station yet</span>
+															{/if}
+														</span>
+													</span>
+												</button>
+												<div class="space-y-1.5 px-3 pb-2">
+													<Meter
+														label="Exposure"
+														value={asset.heat}
+														display="{asset.heat}/100"
+														tone={heatBg(asset.heat)}
+														title="Heat: how close the asset is to being burned"
+													/>
+													<div class="flex items-center gap-2">
+														<span class="section-title">Access</span>
+														<span
+															class="flex flex-1 gap-0.5"
+															role="meter"
+															aria-label="Access level"
+															aria-valuemin={0}
+															aria-valuemax={accessScale}
+															aria-valuenow={asset.access}
+														>
+															{#each Array.from({ length: accessScale }, (_, i) => i) as l (l)}
+																<span
+																	class="h-2 flex-1 rounded-[1px] {l < asset.access ? 'bg-primary' : 'bg-surface-8'}"
+																></span>
+															{/each}
+														</span>
+														<span class="data text-[10px] text-fg-soft">L{asset.access}</span>
+													</div>
+												</div>
+												{#if asset.traitIds.length}
+													<span class="flex flex-wrap gap-1 px-3 pb-2">
+														{#each asset.traitIds as traitId (traitId)}
+															{@const trait = SPY_TRAITS[traitId as keyof typeof SPY_TRAITS]}
+															{#if trait?.rare}
+																<span title={trait.description} class="cursor-help">
+																	<Badge
+																		size="xs"
+																		tone="amber"
+																		icon={IconStar}
+																		class="shadow-[0_0_6px] shadow-warning/45 ring-1 ring-warning/70"
+																	>
+																		{trait.label}
+																	</Badge>
+																</span>
+															{:else if trait}
+																<Badge size="xs" tone="cyan" class="cursor-help">
+																	<span title={trait.description}>{trait.label}</span>
+																</Badge>
+															{/if}
+														{/each}
+													</span>
+												{/if}
+												<p class="px-3 pb-2 text-[10px] text-fg-faint">
+													Planted {ago(asset.plantedAt, clock)}
+													{#if asset.handler}
+														· handler {asset.handler}{/if}
+													{#if asset.goneAt}
+														· leaves in {countdown(asset.goneAt, clock) ?? "soon"}{/if}
+												</p>
+												{#if asset.usable}
+													<form
+														method="POST"
+														action="?/act"
+														class="mt-auto flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5"
+														use:enhance={actForm("cover", "")}
+													>
+														<input type="hidden" name="assetId" value={asset.id} />
+														<input type="hidden" name="action" value="cover" />
+														<ResourceRequirements
+															inline
+															title="Cover tracks cost"
+															costs={{
+																currency: INFILTRATION_ACTIONS.cover.cost,
+																heat: INFILTRATION_ACTIONS.cover.heat
+															}}
+															{available}
+														/>
+														<button
+															type="submit"
+															disabled={treasury < INFILTRATION_ACTIONS.cover.cost || acting === `cover-`}
+															class="inline-flex items-center gap-1 text-xs text-fg-soft hover:text-primary-fg disabled:opacity-40"
+														>
+															<IconCover class="size-3.5" /> Cover
+														</button>
+													</form>
+													{#if lastAction && lastAction.siteId === "" && lastAction.codename === asset.codename}
+														<div class="px-3 pb-3">{@render actionResult(lastAction)}</div>
+													{/if}
+												{/if}
+											</li>
+										{/each}
+									</ul>
+								</div>
 							{/each}
-						</ul>
+						</div>
 					{:else}
-						<div class="panel">
-							{@render emptyState(IconAgent, "No assets here yet. Plant one for a first foothold.")}
+						<div class="panel flex flex-col items-center gap-3 px-4 py-8 text-center">
+							<span class="grid size-12 place-items-center rounded-full bg-primary/10 text-primary-fg">
+								<IconAgent class="size-6" />
+							</span>
+							<div>
+								<p class="text-sm font-medium text-fg">No assets in {targetName} yet</p>
+								<p class="mt-1 max-w-sm text-xs text-fg-muted">
+									Plant a first foothold and the board fills with cells, their covers and their exposure.
+								</p>
+							</div>
+							<Button size="sm" icon={IconAdd} href="#plant-form">Recruit your first asset</Button>
 						</div>
 					{/if}
 				</section>
@@ -852,7 +987,7 @@
 
 			<!-- ── Side rail: planting, enemy assets ─────────────────────── -->
 			<div class="min-w-0 space-y-6 self-start lg:sticky lg:top-4">
-				<form method="POST" action="?/plant" class="panel" use:enhance={plantForm}>
+				<form id="plant-form" method="POST" action="?/plant" class="panel scroll-mt-4" use:enhance={plantForm}>
 					<input type="hidden" name="targetStateId" value={data.selectedTargetId} />
 					<h3
 						class="section-title px-4 pt-3 pb-2"
