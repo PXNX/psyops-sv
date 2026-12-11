@@ -6,7 +6,6 @@
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
@@ -14,13 +13,82 @@
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
+	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import Logo from "#lib/component/Logo.svelte";
-	import { formatDate } from "#lib/utils/formatting.js";
+	import { formatDateTime } from "#lib/utils/formatting.js";
+	import { VIOLATION_LABELS, REPORT_ACTION_LABELS, humanize } from "#lib/utils/moderation.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
 
 	const { data } = $props();
+
+	type Tone = "red" | "amber" | "green" | "purple" | "neutral" | "blue" | "orange";
+
+	interface UserActor {
+		kind: "account";
+		id: string;
+		name: string;
+		role: string;
+		logoUrl: string | null;
+	}
+
+	interface PartyTarget {
+		kind: "party";
+		id: number;
+		name: string;
+		color: string | null;
+		logoUrl: string | null;
+	}
+
+	interface MessageTarget {
+		kind: "message";
+		id: number;
+		content: string;
+		isDeleted: boolean;
+		messageType: string | null;
+		sentAt: Date | string | null;
+		sender: UserActor | null;
+	}
+
+	type Target = UserActor | PartyTarget | MessageTarget;
+
+	interface ReportView {
+		id: number;
+		targetType: string;
+		target: Target | null;
+		reason: string;
+		violationType: string | null;
+		status: string;
+		actionTaken: string | null;
+		reviewNote: string | null;
+		reporter: UserActor | null;
+		reviewer: UserActor | null;
+		reportedAt: Date | string;
+		reviewedAt: Date | string | null;
+	}
+
+	interface RelatedReport {
+		id: number;
+		status: string;
+		violationType: string | null;
+		actionTaken: string | null;
+		reportedAt: Date | string;
+		reviewedAt: Date | string | null;
+	}
+
+	interface RelatedAction {
+		id: number;
+		type: string;
+		reason: string | null;
+		note: string | null;
+		timestamp: Date | string;
+	}
+
+	const report = $derived(data.report as ReportView);
+	const relatedReports = $derived(data.relatedReports as RelatedReport[]);
+	const relatedActions = $derived(data.relatedActions as RelatedAction[]);
+	const isStaff = $derived(Boolean(data.isStaff));
 
 	function getStatusColor(status: string) {
 		switch (status) {
@@ -48,48 +116,64 @@
 		}
 	}
 
+	function getStatusTone(status: string): Tone {
+		switch (status) {
+			case "pending":
+				return "amber";
+			case "resolved":
+				return "green";
+			case "dismissed":
+				return "neutral";
+			default:
+				return "neutral";
+		}
+	}
+
 	function getStatusTitle(status: string) {
 		switch (status) {
 			case "pending":
-				return "Report Pending Review";
+				return "Report pending review";
 			case "resolved":
-				return "Report Resolved";
+				return "Report resolved";
 			case "dismissed":
-				return "Report Dismissed";
+				return "Report dismissed";
 			default:
 				return "Report";
 		}
 	}
 
-	function getViolationLabel(violation: string | null) {
-		if (!violation) return "General";
-
-		const labels: Record<string, string> = {
-			insult: "Insult",
-			spam: "Spam",
-			pornography: "Pornography",
-			hate_speech: "Hate Speech",
-			graphic_violence: "Graphic Violence",
-			privacy_violation: "Privacy Violation",
-			other: "Other"
-		};
-
-		return labels[violation] || violation;
+	function getStatusLabel(status: string) {
+		switch (status) {
+			case "pending":
+				return "Pending";
+			case "resolved":
+				return "Resolved";
+			case "dismissed":
+				return "Dismissed";
+			default:
+				return humanize(status);
+		}
 	}
 
-	function getActionLabel(action: string | null) {
-		if (!action) return null;
+	function getViolationLabel(violation: string | null) {
+		if (!violation) return "General";
+		return VIOLATION_LABELS[violation] ?? humanize(violation);
+	}
 
-		const labels: Record<string, string> = {
-			warning: "Warning Issued",
-			message_delete: "Message Deleted",
-			restriction: "Chat Restricted",
-			ban: "User Banned",
-			name_reset: "Name Reset",
-			logo_reset: "Logo Reset"
-		};
-
-		return labels[action] || action;
+	function getViolationTone(violation: string | null): Tone {
+		switch (violation) {
+			case "hate_speech":
+			case "graphic_violence":
+			case "pornography":
+				return "red";
+			case "privacy_violation":
+			case "insult":
+				return "orange";
+			case "spam":
+				return "amber";
+			default:
+				return "neutral";
+		}
 	}
 
 	function getTargetIcon(targetType: string) {
@@ -105,113 +189,172 @@
 		}
 	}
 
-	const StatusIcon = $derived(getStatusIcon(data.report.status));
-	const TargetIcon = $derived(getTargetIcon(data.report.targetType));
+	function getActionLabel(action: string | null) {
+		if (!action) return null;
+		return REPORT_ACTION_LABELS[action] ?? humanize(action);
+	}
+
+	function formatStamp(value: Date | string | null | undefined) {
+		return value ? formatDateTime(value) : "Unknown";
+	}
+
+	function targetLabel(targetType: string) {
+		switch (targetType) {
+			case "account":
+				return "User";
+			case "party":
+				return "Party";
+			case "message":
+				return "Message";
+			default:
+				return "Target";
+		}
+	}
+
+	const StatusIcon = $derived(getStatusIcon(report.status));
+	const TargetIcon = $derived(getTargetIcon(report.targetType));
 </script>
 
 <svelte:head>
-	<title>Report #{data.report.id} - My Reports</title>
+	<title>Report #{report.id} - My Reports</title>
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
-	<!-- Header -->
 	<PageHeader
 		documentTitle={false}
-		title="Report #{data.report.id}"
+		title="Report #{report.id}"
+		subtitle="What you reported, how it was handled and what else is attached to this case."
 		backHref="/moderators/reports"
-		backLabel="My Reports"
+		backLabel="My reports"
 	/>
 
-	<!-- Status Card -->
-	<div class="panel rounded-sm p-5">
-		<div class="flex items-center gap-4">
+	<!-- Status hero -->
+	<div class="panel rounded-sm p-4 sm:p-5">
+		<div class="flex items-start gap-4">
 			<div
-				class="size-16 rounded-sm border flex items-center justify-center shrink-0 {getStatusColor(data.report.status)}"
+				class="size-14 sm:size-16 rounded-sm border flex items-center justify-center shrink-0 {getStatusColor(
+					report.status
+				)}"
 			>
-				<StatusIcon class="size-8" />
+				<StatusIcon class="size-7 sm:size-8" />
 			</div>
 			<div class="flex-1 min-w-0">
-				<h2 class="text-3xl font-bold text-fg">{getStatusTitle(data.report.status)}</h2>
+				<div class="flex items-center gap-2 flex-wrap">
+					<h2 class="text-xl sm:text-2xl font-bold text-fg">{getStatusTitle(report.status)}</h2>
+					<Badge tone={getStatusTone(report.status)}>{getStatusLabel(report.status)}</Badge>
+					<Badge tone={getViolationTone(report.violationType)}>{getViolationLabel(report.violationType)}</Badge>
+				</div>
+				<p class="text-sm text-fg-muted mt-1">Filed {formatStamp(report.reportedAt)}</p>
 			</div>
 		</div>
 	</div>
 
+	<!-- Summary -->
+	<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Report</p>
+			<p class="text-sm font-semibold text-fg mt-1">#{report.id}</p>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Target</p>
+			<p class="text-sm font-semibold text-fg mt-1 truncate">{targetLabel(report.targetType)}</p>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Status</p>
+			<p class="text-sm font-semibold text-fg mt-1 truncate">{getStatusLabel(report.status)}</p>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Action taken</p>
+			<p class="text-sm font-semibold text-fg mt-1 truncate">{getActionLabel(report.actionTaken) ?? "None recorded"}</p>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Reviewed</p>
+			<p class="text-sm font-semibold text-fg mt-1 truncate">{formatStamp(report.reviewedAt)}</p>
+		</div>
+	</div>
+
 	<!-- Timeline -->
-	<div class="panel rounded-sm p-5">
+	<div class="panel rounded-sm p-4 sm:p-5">
 		<h2 class="section-title mb-4">
-			<FluentCalendar20Filled class="size-5 text-primary-fg" />
-			Timeline
+			<FluentClock20Filled class="size-4 text-primary-fg" />
+			Handling history
 		</h2>
-		<ul class="timeline timeline-vertical">
-			<li>
-				<div class="timeline-start text-sm text-fg-muted">{formatDate(data.report.reportedAt)}</div>
-				<div class="timeline-middle">
-					<div class="size-4 rounded-full bg-friendly"></div>
-				</div>
-				<div class="timeline-end timeline-box rounded-sm bg-friendly-bg/18 border-friendly/30">
-					<div class="font-semibold text-friendly-fg">Report Filed</div>
-					<div class="text-sm text-fg-soft">You submitted this report</div>
-				</div>
-				<hr class="bg-friendly" />
-			</li>
-			{#if data.report.reviewedAt}
-				<li>
-					<hr class="bg-positive" />
-					<div class="timeline-start text-sm text-fg-muted">{formatDate(data.report.reviewedAt)}</div>
-					<div class="timeline-middle">
-						<div class="size-4 rounded-full bg-positive"></div>
+
+		<ol class="space-y-4">
+			<li class="flex gap-3">
+				<span class="size-3.5 rounded-full bg-friendly mt-1 shrink-0 ring-4 ring-surface-4"></span>
+				<div class="min-w-0 flex-1">
+					<div class="flex items-center gap-2 flex-wrap">
+						<span class="font-semibold text-fg">Report filed</span>
+						<span class="text-xs text-fg-muted">{formatStamp(report.reportedAt)}</span>
 					</div>
-					<div class="timeline-end timeline-box rounded-sm bg-positive-bg/18 border-positive/30">
-						<div class="font-semibold text-positive-fg">
-							{data.report.status === "resolved" ? "Resolved" : "Reviewed"}
-						</div>
-						{#if data.report.reviewer}
-							<div class="text-sm text-fg-soft">By {data.report.reviewer.name}</div>
+					<p class="text-sm text-fg-soft mt-0.5">
+						{#if report.reporter}
+							Submitted by {report.reporter.name}.
+						{:else}
+							Submitted to the moderation team.
 						{/if}
+					</p>
+				</div>
+			</li>
+
+			{#if report.reviewedAt}
+				<li class="flex gap-3">
+					<span
+						class="size-3.5 rounded-full mt-1 shrink-0 ring-4 ring-surface-4 {report.status === 'resolved'
+							? 'bg-positive'
+							: 'bg-surface-8'}"
+					></span>
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-2 flex-wrap">
+							<span class="font-semibold text-fg">
+								{report.status === "resolved" ? "Resolved" : "Reviewed and dismissed"}
+							</span>
+							<span class="text-xs text-fg-muted">{formatStamp(report.reviewedAt)}</span>
+						</div>
+						<p class="text-sm text-fg-soft mt-0.5">
+							{#if report.reviewer}
+								Handled by {report.reviewer.name}.
+							{:else}
+								Handled by the moderation team.
+							{/if}
+							{#if report.actionTaken}
+								Action: {getActionLabel(report.actionTaken)}.
+							{/if}
+						</p>
 					</div>
 				</li>
 			{:else}
-				<li>
-					<hr class="bg-primary" />
-					<div class="timeline-start"></div>
-					<div class="timeline-middle">
-						<div class="size-4 rounded-full bg-primary animate-pulse"></div>
-					</div>
-					<div class="timeline-end timeline-box rounded-sm bg-primary/12 border-primary/35">
-						<div class="font-semibold text-primary-fg">Awaiting Review</div>
-						<div class="text-sm text-fg-soft">A moderator will review this soon</div>
+				<li class="flex gap-3">
+					<span
+						class="size-3.5 rounded-full bg-primary mt-1 shrink-0 ring-4 ring-surface-4 animate-pulse motion-reduce:animate-none"
+					></span>
+					<div class="min-w-0 flex-1">
+						<span class="font-semibold text-primary-fg">Awaiting review</span>
+						<p class="text-sm text-fg-soft mt-0.5">A moderator will pick this up. The outcome appears here.</p>
 					</div>
 				</li>
 			{/if}
-		</ul>
+		</ol>
 	</div>
 
-	<!-- Reported Target -->
-	<div class="panel rounded-sm p-5">
+	<!-- Target -->
+	<div class="panel rounded-sm p-4 sm:p-5">
 		<h2 class="section-title mb-4">
-			<TargetIcon class="size-5 text-friendly" />
-			Reported {data.report.targetType === "account"
-				? "User"
-				: data.report.targetType === "party"
-					? "Party"
-					: "Message"}
+			<TargetIcon class="size-4 text-friendly" />
+			Reported {targetLabel(report.targetType)}
 		</h2>
 
-		{#if data.report.target}
-			<div class="panel-muted rounded-sm p-4">
-				{#if data.report.targetType === "account"}
-					<UserLink
-						id={data.report.target.id}
-						name={data.report.target.name}
-						avatar={data.report.target.logoUrl}
-						size="md"
-					/>
-				{:else if data.report.targetType === "party"}
-					<a href="/party/{data.report.target.id}" class="flex items-center gap-3 group">
-						<div class="size-16 rounded-sm overflow-hidden transition-all">
+		{#if report.target}
+			<div class="panel-muted rounded-sm p-3">
+				{#if report.target.kind === "account"}
+					<UserLink id={report.target.id} name={report.target.name} avatar={report.target.logoUrl} size="md" />
+				{:else if report.target.kind === "party"}
+					<a href="/party/{report.target.id}" class="flex items-center gap-3 group">
+						<div class="size-14 rounded-sm overflow-hidden">
 							<Logo
-								src={data.report.target.logoUrl}
-								alt={data.report.target.name}
+								src={report.target.logoUrl}
+								alt={report.target.name}
 								class="size-full"
 								placeholderIcon={FluentShield20Filled}
 								placeholderGradient="from-surface-13 to-surface-6"
@@ -219,122 +362,218 @@
 						</div>
 						<div class="flex-1 min-w-0">
 							<p class="font-semibold text-fg group-hover:text-primary-hover transition-colors truncate">
-								{data.report.target.name}
+								{report.target.name}
 							</p>
-							<p class="text-sm text-fg-muted">Political Party</p>
+							<p class="text-sm text-fg-muted">Political party</p>
 						</div>
 					</a>
-				{:else if data.report.targetType === "message"}
+				{:else if report.target.kind === "message"}
 					<div class="space-y-3">
-						{#if data.report.target.sender}
-							<div class="flex items-center gap-2">
-								<span class="text-sm text-fg-muted">From:</span>
+						{#if report.target.sender}
+							<div class="flex items-center gap-2 flex-wrap">
+								<span class="text-sm text-fg-muted">From</span>
 								<UserLink
-									id={data.report.target.sender.id}
-									name={data.report.target.sender.name}
-									avatar={data.report.target.sender.logoUrl}
+									id={report.target.sender.id}
+									name={report.target.sender.name}
+									avatar={report.target.sender.logoUrl}
+									size="xs"
 								/>
 							</div>
 						{/if}
-						{#if data.report.target.sentAt}
+						{#if report.target.sentAt}
 							<div class="flex items-center gap-2 text-sm text-fg-muted">
 								<FluentCalendar20Filled class="size-4" />
-								<span>Sent {formatDate(data.report.target.sentAt)}</span>
+								<span>Sent {formatStamp(report.target.sentAt)}</span>
 							</div>
 						{/if}
-						<div class="bg-surface-0 rounded-sm p-4 border border-line/10">
-							<p class="text-fg-soft" class:italic={data.report.target.isDeleted}>
-								{data.report.target.content}
+						<blockquote class="bg-surface-0 rounded-sm p-4 border border-line/10 border-l-2 border-l-friendly/50">
+							<p class="text-fg-soft whitespace-pre-wrap" class:italic={report.target.isDeleted}>
+								{report.target.content}
 							</p>
-							{#if data.report.target.isDeleted}
+							{#if report.target.isDeleted}
 								<div class="flex items-center gap-2 mt-2">
-									<FluentWarning20Filled class="size-4 text-red-400" />
-									<span class="text-sm text-red-400">This message has been deleted</span>
+									<FluentWarning20Filled class="size-4 text-hostile-fg" />
+									<span class="text-sm text-hostile-fg">This message has been deleted</span>
 								</div>
 							{/if}
-						</div>
+						</blockquote>
 					</div>
 				{/if}
 			</div>
 		{:else}
 			<div class="bg-primary/12 border border-primary/35 text-primary-fg rounded-sm p-4 flex items-center gap-3">
 				<FluentWarning20Filled class="size-5 shrink-0" />
-				<span>Target information is no longer available</span>
+				<span>Target information is no longer available.</span>
 			</div>
 		{/if}
 	</div>
 
-	<!-- Report Details -->
-	<div class="panel rounded-sm p-5">
+	<!-- Report body -->
+	<div class="panel rounded-sm p-4 sm:p-5">
 		<h2 class="section-title mb-4">
-			<FluentInfo20Filled class="size-5 text-primary-fg" />
-			Report Details
+			<FluentInfo20Filled class="size-4 text-primary-fg" />
+			Report details
 		</h2>
 
 		<div class="space-y-4">
-			<!-- Violation Type -->
-			<div>
-				<p class="text-sm text-fg-muted mb-2">Violation Type:</p>
-				<Badge tone="red" size="md">{getViolationLabel(data.report.violationType)}</Badge>
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="text-sm text-fg-muted">Violation type</span>
+				<Badge tone={getViolationTone(report.violationType)}>{getViolationLabel(report.violationType)}</Badge>
 			</div>
 
-			<!-- Your Report -->
 			<div>
-				<p class="text-sm text-fg-muted mb-2">Your Report:</p>
+				<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Your report</p>
 				<div class="panel-muted rounded-sm p-4">
-					<p class="text-fg-soft">{data.report.reason}</p>
+					<p class="text-fg-soft whitespace-pre-wrap">{report.reason}</p>
 				</div>
 			</div>
 
-			<!-- Review Information -->
-			{#if data.report.status !== "pending"}
-				<div class="border-t border-line/15"></div>
-
-				<h3 class="font-semibold text-fg flex items-center gap-2 mt-4">
-					<FluentShield20Filled class="size-5 text-politics" />
-					Moderator Review
-				</h3>
-
-				{#if data.report.reviewer}
-					<div class="flex items-center gap-3 mt-3">
-						<UserLink
-							id={data.report.reviewer.id}
-							name={data.report.reviewer.name}
-							avatar={data.report.reviewer.logoUrl}
-							size="md"
-							subtitle="Reviewed by"
-						/>
-					</div>
-				{/if}
-
-				{#if data.report.actionTaken}
-					<div class="mt-4">
-						<p class="text-sm text-fg-muted mb-2">Action Taken:</p>
-						<Badge tone="green" size="md" icon={FluentCheckmark20Filled}>
-							{getActionLabel(data.report.actionTaken)}
-						</Badge>
-					</div>
-				{/if}
-
-				{#if data.report.reviewNote}
-					<div class="mt-4">
-						<p class="text-sm text-fg-muted mb-2">Moderator's Note:</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft">{data.report.reviewNote}</p>
-						</div>
-					</div>
-				{/if}
-			{:else}
-				<div class="bg-primary/12 border border-primary/35 text-primary-fg rounded-sm p-4 flex items-center gap-3">
-					<FluentClock20Filled class="size-5 shrink-0" />
-					<div>
-						<h3 class="font-bold">Pending Review</h3>
-						<p class="text-sm text-fg-soft">
-							A moderator will review your report soon. You'll be able to see the outcome here.
-						</p>
-					</div>
+			{#if report.reporter}
+				<div class="flex items-center gap-2">
+					<span class="text-sm text-fg-muted">Filed by</span>
+					<UserLink id={report.reporter.id} name={report.reporter.name} avatar={report.reporter.logoUrl} size="xs" />
 				</div>
 			{/if}
 		</div>
 	</div>
+
+	<!-- Moderator review -->
+	<div class="panel rounded-sm p-4 sm:p-5">
+		<h2 class="section-title mb-4">
+			<FluentShield20Filled class="size-4 text-politics" />
+			Moderator review
+		</h2>
+
+		{#if report.status !== "pending"}
+			<div class="space-y-4">
+				{#if report.reviewer}
+					<UserLink
+						id={report.reviewer.id}
+						name={report.reviewer.name}
+						avatar={report.reviewer.logoUrl}
+						size="md"
+						subtitle="Reviewed by"
+					/>
+				{/if}
+
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-sm text-fg-muted">Action taken</span>
+					{#if report.actionTaken}
+						<Badge tone="green" icon={FluentCheckmark20Filled}>{getActionLabel(report.actionTaken)}</Badge>
+					{:else}
+						<Badge tone="neutral">No action recorded</Badge>
+					{/if}
+					{#if report.reviewedAt}
+						<span class="inline-flex items-center gap-1 text-xs text-fg-muted">
+							<FluentCalendar20Filled class="size-3" />
+							{formatStamp(report.reviewedAt)}
+						</span>
+					{/if}
+				</div>
+
+				{#if report.reviewNote}
+					<div>
+						<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Moderator's note</p>
+						<div class="panel-muted rounded-sm p-4">
+							<p class="text-fg-soft whitespace-pre-wrap">{report.reviewNote}</p>
+						</div>
+					</div>
+				{/if}
+			</div>
+		{:else}
+			<div class="bg-primary/12 border border-primary/35 text-primary-fg rounded-sm p-4 flex items-start gap-3">
+				<FluentClock20Filled class="size-5 shrink-0 mt-0.5" />
+				<div>
+					<h3 class="font-bold">Pending review</h3>
+					<p class="text-sm text-fg-soft">
+						A moderator will review your report soon. You'll be able to see the outcome here.
+					</p>
+				</div>
+			</div>
+		{/if}
+	</div>
+
+	<!-- Related reports -->
+	{#if relatedReports.length > 0}
+		<div class="panel rounded-sm p-4 sm:p-5">
+			<div class="flex items-center justify-between gap-3 mb-3">
+				<h2 class="section-title">
+					<FluentDocument20Filled class="size-4 text-friendly" />
+					Related reports
+				</h2>
+				<Badge tone="neutral" size="xs">{relatedReports.length}</Badge>
+			</div>
+			<p class="text-xs text-fg-muted mb-3">Other reports about the same target.</p>
+
+			<div class="divide-y divide-line/10">
+				{#each relatedReports as related (related.id)}
+					<div class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
+						<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
+							<FluentDocument20Filled class="size-4 text-friendly" />
+						</span>
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2 flex-wrap">
+								<Badge tone={getStatusTone(related.status)} size="xs">{getStatusLabel(related.status)}</Badge>
+								{#if related.violationType}
+									<Badge tone={getViolationTone(related.violationType)} size="xs">
+										{getViolationLabel(related.violationType)}
+									</Badge>
+								{/if}
+								{#if related.actionTaken}
+									<Badge tone="green" size="xs">{getActionLabel(related.actionTaken)}</Badge>
+								{/if}
+							</div>
+							<p class="text-xs text-fg-muted mt-1">
+								Report #{related.id} · {formatStamp(related.reportedAt)}
+								{#if related.reviewedAt}· reviewed {formatStamp(related.reviewedAt)}{/if}
+							</p>
+						</div>
+						{#if isStaff}
+							<a
+								href="/moderators/reports/{related.id}"
+								class="text-primary-fg hover:underline shrink-0"
+								aria-label="Open report #{related.id}"
+							>
+								<FluentChevronRight20Filled class="size-5" />
+							</a>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+
+	<!-- Related moderation actions -->
+	{#if relatedActions.length > 0}
+		<div class="panel rounded-sm p-4 sm:p-5">
+			<div class="flex items-center justify-between gap-3 mb-3">
+				<h2 class="section-title">
+					<FluentShield20Filled class="size-4 text-politics" />
+					Moderation record of this target
+				</h2>
+				<Badge tone="neutral" size="xs">{relatedActions.length}</Badge>
+			</div>
+
+			<div class="divide-y divide-line/10">
+				{#each relatedActions as action (action.type + action.id)}
+					<a
+						href="/moderators/actions/{action.id}?type={action.type}"
+						class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3 group"
+					>
+						<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
+							<FluentShield20Filled class="size-4 text-primary-fg" />
+						</span>
+						<div class="min-w-0 flex-1">
+							<p class="text-sm text-fg group-hover:text-primary-hover transition-colors truncate">
+								{humanize(action.type)}
+								{#if action.reason}<span class="text-fg-muted">· {action.reason}</span>{/if}
+							</p>
+							<p class="text-xs text-fg-muted mt-0.5">{formatStamp(action.timestamp)}</p>
+						</div>
+						<FluentChevronRight20Filled class="size-4 text-fg-muted shrink-0" />
+					</a>
+				{/each}
+			</div>
+		</div>
+	{/if}
 </PageContainer>

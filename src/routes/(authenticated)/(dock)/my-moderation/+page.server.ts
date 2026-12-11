@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		actions: record.actions,
 		counts: record.counts,
+		total: record.total,
 		currentUserId: account.id,
 		warningCount: warningCount[0]?.count ?? 0,
 		restriction: restriction

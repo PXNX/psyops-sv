@@ -1,10 +1,36 @@
 // src/routes/moderators/reports/+page.server.ts
 import { db } from "#lib/server/db.js";
-import { accounts, userProfiles, files, generalReports, chatMessages, politicalParties } from "#lib/server/schema.js";
+import { generalReports, chatMessages, politicalParties } from "#lib/server/schema.js";
 import { eq, desc } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { redirect } from "@sveltejs/kit";
+
+type UserTarget = {
+	kind: "account";
+	id: string;
+	name: string;
+	role: string;
+	logoUrl: string | null;
+};
+
+type PartyTarget = {
+	kind: "party";
+	id: number;
+	name: string;
+	color: string | null;
+	logoUrl: string | null;
+};
+
+type MessageTarget = {
+	kind: "message";
+	id: number;
+	content: string;
+	isDeleted: boolean;
+	sender: { id: string; name: string } | null;
+};
+
+type ReportTarget = UserTarget | PartyTarget | MessageTarget;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account;
@@ -117,38 +143,41 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	// Format reports
 	const formattedReports = reports.map((report) => {
-		let target: any = null;
+		let target: ReportTarget | null = null;
 
 		if (report.targetType === "account") {
+			const user = userMap.get(report.targetId);
 			target = {
-				type: "account",
-				...userMap.get(report.targetId),
-				id: report.targetId
+				kind: "account",
+				id: report.targetId,
+				name: user?.name ?? "Unknown",
+				role: user?.role ?? "user",
+				logoUrl: user?.logoUrl ?? null
 			};
 		} else if (report.targetType === "party") {
 			const partyId = parseInt(report.targetId);
-			target = {
-				type: "party",
-				...(partyMap.get(partyId) || { id: partyId, name: "Unknown Party", color: "#6366f1", logoUrl: null })
-			};
+			const party = partyMap.get(partyId);
+			target = party
+				? { kind: "party", ...party }
+				: { kind: "party", id: partyId, name: "Unknown Party", color: null, logoUrl: null };
 		} else if (report.targetType === "message") {
 			const messageId = parseInt(report.targetId);
 			const message = messageMap.get(messageId);
 			target = {
-				type: "message",
+				kind: "message",
 				id: messageId,
-				content: message?.content || "[Message deleted or unavailable]",
-				isDeleted: message?.isDeleted || true,
+				content: message?.content ?? "[Message deleted or unavailable]",
+				isDeleted: message?.isDeleted ?? true,
 				sender: message?.sender
 					? {
 							id: message.sender.id,
-							name: message.sender.profile?.name || "Unknown"
+							name: message.sender.profile?.name ?? "Unknown"
 						}
 					: null
 			};
 		}
 
-		const reviewer = report.reviewedBy ? userMap.get(report.reviewedBy) : null;
+		const reviewer = report.reviewedBy ? (userMap.get(report.reviewedBy) ?? null) : null;
 
 		return {
 			id: report.id,

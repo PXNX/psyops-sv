@@ -12,14 +12,50 @@
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
 	import FluentOrganization20Filled from "~icons/fluent/organization-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
+	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
+	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
+	import FluentFilter20Filled from "~icons/fluent/filter-20-filled";
 	import Logo from "#lib/component/Logo.svelte";
-	import { formatDate } from "#lib/utils/formatting.js";
+	import { formatDateTime } from "#lib/utils/formatting.js";
+	import { VIOLATION_LABELS, REPORT_ACTION_LABELS, humanize } from "#lib/utils/moderation.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
 
 	const { data } = $props();
+
+	type Tone = "red" | "amber" | "green" | "purple" | "neutral" | "blue" | "orange";
+
+	interface ReportTarget {
+		type?: string;
+		id?: string | number;
+		name?: string;
+		logoUrl?: string | null;
+		color?: string | null;
+		content?: string;
+		isDeleted?: boolean;
+		sender?: { id: string; name: string } | null;
+	}
+
+	interface ReportRow {
+		id: number;
+		targetType: string;
+		target: ReportTarget | null;
+		reason: string;
+		violationType: string | null;
+		status: string;
+		actionTaken: string | null;
+		reviewNote: string | null;
+		reviewer: { id: string; name: string; logoUrl: string | null } | null;
+		reportedAt: Date | string;
+		reviewedAt: Date | string | null;
+	}
+
+	const reports = $derived(data.reports as ReportRow[]);
+
+	let statusFilter = $state("all");
+	let search = $state("");
 
 	function getStatusIcon(status: string) {
 		switch (status) {
@@ -34,61 +70,51 @@
 		}
 	}
 
-	function getStatusColor(status: string) {
+	function getStatusTone(status: string): Tone {
 		switch (status) {
 			case "pending":
-				return "text-primary-fg bg-primary/15 border-primary/35";
+				return "amber";
 			case "resolved":
-				return "text-positive-fg bg-positive-bg/20 border-positive/30";
+				return "green";
 			case "dismissed":
-				return "text-fg-soft bg-surface-6 border-line/20";
+				return "neutral";
 			default:
-				return "text-fg-soft bg-surface-6 border-line/20";
+				return "neutral";
 		}
 	}
 
 	function getStatusLabel(status: string) {
 		switch (status) {
 			case "pending":
-				return "Pending Review";
+				return "Pending review";
 			case "resolved":
 				return "Resolved";
 			case "dismissed":
 				return "Dismissed";
 			default:
-				return status;
+				return humanize(status);
 		}
 	}
 
 	function getViolationLabel(violation: string | null) {
 		if (!violation) return "General";
-
-		const labels: Record<string, string> = {
-			insult: "Insult",
-			spam: "Spam",
-			pornography: "Pornography",
-			hate_speech: "Hate Speech",
-			graphic_violence: "Graphic Violence",
-			privacy_violation: "Privacy Violation",
-			other: "Other"
-		};
-
-		return labels[violation] || violation;
+		return VIOLATION_LABELS[violation] ?? humanize(violation);
 	}
 
-	function getActionLabel(action: string | null) {
-		if (!action) return null;
-
-		const labels: Record<string, string> = {
-			warning: "Warning Issued",
-			message_delete: "Message Deleted",
-			restriction: "Chat Restricted",
-			ban: "User Banned",
-			name_reset: "Name Reset",
-			logo_reset: "Logo Reset"
-		};
-
-		return labels[action] || action;
+	function getViolationTone(violation: string | null): Tone {
+		switch (violation) {
+			case "hate_speech":
+			case "graphic_violence":
+			case "pornography":
+				return "red";
+			case "privacy_violation":
+			case "insult":
+				return "orange";
+			case "spam":
+				return "amber";
+			default:
+				return "neutral";
+		}
 	}
 
 	function getTargetIcon(targetType: string) {
@@ -103,15 +129,77 @@
 				return FluentFlag20Filled;
 		}
 	}
+
+	const filteredReports = $derived.by(() => {
+		const term = search.trim().toLowerCase();
+		return reports.filter((report) => {
+			if (statusFilter !== "all" && report.status !== statusFilter) return false;
+			if (!term) return true;
+			const haystack = [
+				report.reason,
+				getViolationLabel(report.violationType),
+				report.target?.name,
+				report.target?.content,
+				report.target?.sender?.name,
+				report.reviewer?.name,
+				report.actionTaken ? (REPORT_ACTION_LABELS[report.actionTaken] ?? report.actionTaken) : null
+			]
+				.filter(Boolean)
+				.join(" ")
+				.toLowerCase();
+			return haystack.includes(term);
+		});
+	});
+
+	const STATUS_ORDER = ["pending", "resolved", "dismissed"] as const;
+
+	const groups = $derived.by(() => {
+		const order = statusFilter === "all" ? [...STATUS_ORDER] : [statusFilter];
+		return order
+			.map((status) => ({
+				status,
+				label: getStatusLabel(status),
+				icon: getStatusIcon(status),
+				tone: getStatusTone(status),
+				items: filteredReports.filter((report) => report.status === status)
+			}))
+			.filter((group) => group.items.length > 0);
+	});
+
+	const outcomeCounts = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const report of reports) {
+			if (report.actionTaken) counts.set(report.actionTaken, (counts.get(report.actionTaken) ?? 0) + 1);
+		}
+		return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+	});
+
+	const filters = $derived([
+		{ value: "all", label: "All", count: reports.length },
+		{ value: "pending", label: "Pending", count: data.stats.pending },
+		{ value: "resolved", label: "Resolved", count: data.stats.resolved },
+		{ value: "dismissed", label: "Dismissed", count: data.stats.dismissed }
+	]);
+
+	const hasFilters = $derived(!!(search.trim() || statusFilter !== "all"));
+
+	function clearFilters() {
+		search = "";
+		statusFilter = "all";
+	}
 </script>
 
 <svelte:head>
-	<title>My Reports - Game Name</title>
+	<title>My Reports - PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<!-- Header -->
-	<PageHeader documentTitle={false} title="My Reports">
+	<PageHeader
+		documentTitle={false}
+		title="My Reports"
+		subtitle="Everything you reported, grouped by where it stands and what came of it."
+		icon={FluentDocument20Filled}
+	>
 		{#snippet actions()}
 			<Button href="/moderators" size="sm" variant="ghost" icon={FluentShield20Filled}>Moderators</Button>
 			<Button href="/moderators/actions" size="sm" variant="ghost" icon={FluentFlag20Filled}>All Actions</Button>
@@ -123,7 +211,7 @@
 		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
 			<FluentDocument20Filled class="size-5 text-friendly shrink-0" />
 			<div class="min-w-0">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Total Reports</p>
+				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Total reports</p>
 				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.total}</p>
 			</div>
 		</div>
@@ -137,7 +225,7 @@
 		</div>
 
 		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
-			<FluentCheckmark20Filled class="size-5 text-positive shrink-0" />
+			<FluentCheckmark20Filled class="size-5 text-positive-fg shrink-0" />
 			<div class="min-w-0">
 				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Resolved</p>
 				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.resolved}</p>
@@ -153,140 +241,223 @@
 		</div>
 	</div>
 
-	<!-- Reports List -->
-	<div class="space-y-3">
-		{#each data.reports as report}
-			{@const StatusIcon = getStatusIcon(report.status)}
-			{@const TargetIcon = getTargetIcon(report.targetType)}
-			<div class="panel rounded-sm p-5">
-				<div class="flex items-start gap-4">
-					<!-- Report Icon -->
-					<div class="shrink-0">
-						<div class="size-12 rounded-sm flex items-center justify-center panel-muted">
-							<TargetIcon class="size-6 text-friendly" />
-						</div>
-					</div>
-
-					<!-- Report Details -->
-					<div class="flex-1 min-w-0">
-						<!-- Header -->
-						<div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-							<div class="flex items-center gap-2">
-								<div class="badge badge-sm rounded-sm border gap-1 {getStatusColor(report.status)}">
-									<StatusIcon class="size-3" />
-									{getStatusLabel(report.status)}
-								</div>
-								<Badge tone="neutral">{getViolationLabel(report.violationType)}</Badge>
-							</div>
-							<div class="flex items-center gap-1 text-xs text-fg-muted">
-								<FluentCalendar20Filled class="size-3" />
-								<span>Reported {formatDate(report.reportedAt)}</span>
-							</div>
-						</div>
-
-						<!-- Target -->
-						<div class="panel-muted rounded-sm p-4 mb-3">
-							<div class="text-xs text-fg-muted font-medium mb-2">Reported {report.targetType}:</div>
-
-							{#if report.targetType === "account" && report.target}
-								<UserLink id={report.target.id} name={report.target.name} avatar={report.target.logoUrl} />
-							{:else if report.targetType === "party" && report.target}
-								<a href="/party/{report.target.id}" class="flex items-center gap-3 group">
-									<div class="size-10 rounded-sm overflow-hidden transition-all">
-										<Logo
-											src={report.target.logoUrl}
-											alt={report.target.name}
-											class="size-full"
-											placeholderIcon={FluentShield20Filled}
-											placeholderGradient="from-surface-13 to-surface-6"
-										/>
-									</div>
-									<div>
-										<span class="text-sm text-fg group-hover:text-primary-hover transition-colors block">
-											{report.target.name}
-										</span>
-										<span class="text-xs text-fg-muted">Political Party</span>
-									</div>
-								</a>
-							{:else if report.targetType === "message" && report.target}
-								<div class="space-y-2">
-									{#if report.target.sender}
-										<div class="flex items-center gap-2">
-											<span class="text-xs text-fg-muted">From:</span>
-											<UserLink id={report.target.sender.id} name={report.target.sender.name} size="xs" plain />
-										</div>
-									{/if}
-									<div class="bg-surface-0 rounded-sm p-3 border border-line/10">
-										<p class="text-sm text-fg-soft" class:italic={report.target.isDeleted}>
-											{report.target.content}
-										</p>
-										{#if report.target.isDeleted}
-											<span class="text-xs text-red-400 mt-1 block">This message has been deleted</span>
-										{/if}
-									</div>
-								</div>
-							{/if}
-						</div>
-
-						<!-- Report Reason -->
-						<div class="panel-muted rounded-sm p-3 mb-3">
-							<div class="text-xs text-fg-muted font-medium mb-1">Your report:</div>
-							<p class="text-sm text-fg-soft">{report.reason}</p>
-						</div>
-
-						<!-- Review Info -->
-						{#if report.status !== "pending"}
-							<div class="border-t border-line/15 pt-3 mt-3">
-								<div class="flex items-start gap-4">
-									<!-- Reviewer -->
-									{#if report.reviewer}
-										<div class="flex items-center gap-3">
-											<UserLink
-												id={report.reviewer.id}
-												name={report.reviewer.name}
-												avatar={report.reviewer.logoUrl}
-												subtitle="Reviewed by"
-											/>
-										</div>
-									{/if}
-
-									<!-- Review Details -->
-									<div class="flex-1 min-w-0">
-										{#if report.actionTaken}
-											<div class="mb-2">
-												<span class="text-xs text-fg-muted">Action taken:</span>
-												<span class="text-sm text-positive-fg ml-2 font-medium">
-													{getActionLabel(report.actionTaken)}
-												</span>
-											</div>
-										{/if}
-										{#if report.reviewNote}
-											<div>
-												<span class="text-xs text-fg-muted">Moderator note:</span>
-												<p class="text-sm text-fg-soft mt-1">{report.reviewNote}</p>
-											</div>
-										{/if}
-										{#if report.reviewedAt}
-											<div class="flex items-center gap-1 text-xs text-fg-muted mt-2">
-												<FluentCalendar20Filled class="size-3" />
-												<span>Reviewed {formatDate(report.reviewedAt)}</span>
-											</div>
-										{/if}
-									</div>
-								</div>
-							</div>
-						{/if}
-					</div>
-				</div>
+	<!-- Outcome mix -->
+	{#if outcomeCounts.length > 0}
+		<div class="panel-muted rounded-sm p-3">
+			<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">Outcomes recorded</p>
+			<div class="flex flex-wrap gap-2">
+				{#each outcomeCounts as [outcome, count]}
+					<Badge tone="green" size="xs">
+						{REPORT_ACTION_LABELS[outcome] ?? humanize(outcome)} · {count}
+					</Badge>
+				{/each}
 			</div>
+		</div>
+	{/if}
+
+	<!-- Filters -->
+	<div class="space-y-2">
+		<div class="flex flex-wrap items-center gap-2">
+			{#each filters as filter}
+				<Button
+					size="sm"
+					variant={statusFilter === filter.value ? "soft-amber" : "subtle"}
+					onclick={() => (statusFilter = filter.value)}
+				>
+					{filter.label} <span class="opacity-60">({filter.count})</span>
+				</Button>
+			{/each}
+			{#if hasFilters}
+				<Button size="sm" variant="ghost" icon={FluentFilter20Filled} onclick={clearFilters}>Clear</Button>
+			{/if}
+			<div class="relative ml-auto w-full sm:w-64">
+				<FluentSearch20Filled class="size-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Search reason, target, reviewer…"
+					class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
+				/>
+			</div>
+		</div>
+		<p class="text-xs text-fg-muted">
+			Showing <span class="text-fg font-medium">{filteredReports.length}</span> of
+			<span class="text-fg font-medium">{reports.length}</span> reports
+		</p>
+	</div>
+
+	<!-- Grouped reports -->
+	<div class="space-y-6">
+		{#each groups as group (group.status)}
+			<section class="space-y-2">
+				<div class="flex items-center gap-2">
+					<Badge tone={group.tone} icon={group.icon}>{group.label}</Badge>
+					<span class="text-[11px] text-fg-faint">{group.items.length}</span>
+					<div class="h-px flex-1 bg-line/10"></div>
+				</div>
+
+				<div class="space-y-3">
+					{#each group.items as report (report.id)}
+						{@const TargetIcon = getTargetIcon(report.targetType)}
+						<article class="panel rounded-sm p-4 sm:p-5">
+							<div class="flex items-start gap-3">
+								<div class="shrink-0">
+									<div class="size-11 rounded-sm flex items-center justify-center panel-muted">
+										<TargetIcon class="size-5 text-friendly" />
+									</div>
+								</div>
+
+								<div class="flex-1 min-w-0">
+									<div class="flex items-center gap-2 flex-wrap">
+										<Badge tone={getStatusTone(report.status)} icon={getStatusIcon(report.status)}>
+											{getStatusLabel(report.status)}
+										</Badge>
+										<Badge tone={getViolationTone(report.violationType)}>
+											{getViolationLabel(report.violationType)}
+										</Badge>
+										<span class="inline-flex items-center gap-1 text-xs text-fg-muted ml-auto">
+											<FluentCalendar20Filled class="size-3" />
+											{formatDateTime(report.reportedAt)}
+										</span>
+									</div>
+
+									<!-- Target -->
+									<div class="panel-muted rounded-sm p-3 mt-3">
+										<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">
+											Reported {report.targetType}
+										</p>
+
+										{#if report.targetType === "account" && report.target?.id}
+											<UserLink
+												id={String(report.target.id)}
+												name={report.target.name}
+												avatar={report.target.logoUrl}
+											/>
+										{:else if report.targetType === "party" && report.target}
+											<a href="/party/{report.target.id}" class="flex items-center gap-3 group">
+												<div class="size-9 rounded-sm overflow-hidden">
+													<Logo
+														src={report.target.logoUrl}
+														alt={report.target.name}
+														class="size-full"
+														placeholderIcon={FluentShield20Filled}
+														placeholderGradient="from-surface-13 to-surface-6"
+													/>
+												</div>
+												<div class="min-w-0">
+													<span class="text-sm text-fg group-hover:text-primary-hover transition-colors block truncate">
+														{report.target.name}
+													</span>
+													<span class="text-xs text-fg-muted">Political party</span>
+												</div>
+											</a>
+										{:else if report.targetType === "message" && report.target}
+											<div class="space-y-2">
+												{#if report.target.sender}
+													<div class="flex items-center gap-2">
+														<span class="text-xs text-fg-muted">From</span>
+														<UserLink id={report.target.sender.id} name={report.target.sender.name} size="xs" plain />
+													</div>
+												{/if}
+												<div class="bg-surface-0 rounded-sm p-3 border border-line/10">
+													<p class="text-sm text-fg-soft" class:italic={report.target.isDeleted}>
+														{report.target.content}
+													</p>
+													{#if report.target.isDeleted}
+														<span class="text-xs text-hostile-fg mt-1 block">This message has been deleted</span>
+													{/if}
+												</div>
+											</div>
+										{:else}
+											<p class="text-sm text-fg-soft">Target no longer available.</p>
+										{/if}
+									</div>
+
+									<!-- Reason -->
+									<div class="mt-3">
+										<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Your report</p>
+										<p class="text-sm text-fg-soft">{report.reason}</p>
+									</div>
+
+									<!-- Review -->
+									{#if report.status !== "pending"}
+										<div class="border-t border-line/15 pt-3 mt-3">
+											<div class="flex flex-wrap items-center gap-2 mb-2">
+												{#if report.actionTaken}
+													<Badge tone="green" icon={FluentCheckmark20Filled}>
+														{REPORT_ACTION_LABELS[report.actionTaken] ?? humanize(report.actionTaken)}
+													</Badge>
+												{:else}
+													<Badge tone="neutral">No action recorded</Badge>
+												{/if}
+												{#if report.reviewedAt}
+													<span class="inline-flex items-center gap-1 text-xs text-fg-muted">
+														<FluentCalendar20Filled class="size-3" />
+														Reviewed {formatDateTime(report.reviewedAt)}
+													</span>
+												{/if}
+											</div>
+
+											{#if report.reviewer}
+												<UserLink
+													id={report.reviewer.id}
+													name={report.reviewer.name}
+													avatar={report.reviewer.logoUrl}
+													subtitle="Reviewed by"
+													size="xs"
+												/>
+											{/if}
+
+											{#if report.reviewNote}
+												<div class="mt-2">
+													<span class="text-xs text-fg-muted">Moderator note</span>
+													<p class="text-sm text-fg-soft mt-1">{report.reviewNote}</p>
+												</div>
+											{/if}
+										</div>
+									{:else}
+										<div
+											class="mt-3 rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 flex items-center gap-2 text-sm text-primary-fg"
+										>
+											<FluentClock20Filled class="size-4 shrink-0" />
+											Waiting for a moderator to review.
+										</div>
+									{/if}
+
+									<div class="flex items-center justify-between gap-2 mt-3">
+										<span class="text-[11px] text-fg-faint">Report #{report.id}</span>
+										<a
+											href="/moderators/reports/{report.id}"
+											class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline"
+										>
+											Open report
+											<FluentChevronRight20Filled class="size-3.5" />
+										</a>
+									</div>
+								</div>
+							</div>
+						</article>
+					{/each}
+				</div>
+			</section>
 		{/each}
 	</div>
 
-	{#if data.reports.length === 0}
+	{#if filteredReports.length === 0}
 		<EmptyState
-			icon={FluentDocument20Filled}
-			title="No Reports Filed"
-			subtitle="You haven't filed any reports yet. If you encounter rule violations, you can report them to the moderation team."
-		/>
+			icon={hasFilters ? FluentSearch20Filled : FluentDocument20Filled}
+			title={hasFilters ? "No matching reports" : "No Reports Filed"}
+			subtitle={hasFilters
+				? "Try another status filter or clear your search."
+				: "You haven't filed any reports yet. If you encounter rule violations, you can report them to the moderation team."}
+		>
+			{#snippet actions()}
+				{#if hasFilters}
+					<Button size="sm" variant="secondary" onclick={clearFilters}>Clear filters</Button>
+				{:else}
+					<Button href="/chat" size="sm" variant="secondary" icon={FluentPeople20Filled}>Back to chat</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
 	{/if}
 </PageContainer>

@@ -12,7 +12,8 @@
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
-	import { formatDateTime } from "#lib/utils/formatting.js";
+	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
+	import { formatDateTime, formatDate } from "#lib/utils/formatting.js";
 	import { ACTION_LABELS, ACTION_TONES } from "#lib/utils/moderation.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -20,6 +21,28 @@
 	import { Button, Badge } from "#lib/component/ui/index.js";
 
 	const { data } = $props();
+
+	interface Actor {
+		id: string;
+		name: string;
+		logoUrl: string | null;
+		role: string;
+	}
+
+	interface ActionView {
+		id: number;
+		type: string;
+		targetId: string;
+		targetType: string;
+		target: Actor | null;
+		moderatorId: string;
+		moderator: Actor | null;
+		reason: string | null;
+		note: string | null;
+		timestamp: Date | string;
+	}
+
+	const actions = $derived(data.actions as ActionView[]);
 
 	let search = $state("");
 
@@ -40,6 +63,40 @@
 		}
 	}
 
+	function getActionIconColor(type: string) {
+		switch (ACTION_TONES[type]) {
+			case "red":
+				return "text-hostile-fg";
+			case "green":
+				return "text-positive-fg";
+			case "amber":
+				return "text-primary-fg";
+			case "purple":
+				return "text-politics-fg";
+			case "blue":
+				return "text-friendly-fg";
+			default:
+				return "text-fg-muted";
+		}
+	}
+
+	function getConsequence(type: string) {
+		switch (type) {
+			case "message_delete":
+				return "Message removed from chat";
+			case "warning":
+				return "Warning on the user's record";
+			case "restriction":
+				return "Chat access restricted";
+			case "report_action":
+				return "Report reviewed and closed";
+			case "content_flag":
+				return "Display name or logo flagged";
+			default:
+				return "Moderation outcome recorded";
+		}
+	}
+
 	function toggleUserFilter() {
 		const target = isFilteringCurrentUser ? null : data.currentUserId;
 		updateQuery({ userId: target });
@@ -55,7 +112,13 @@
 		goto(`/moderators/actions${query ? `?${query}` : ""}`);
 	}
 
+	function clearFilters() {
+		search = "";
+		goto("/moderators/actions");
+	}
+
 	const isFilteringCurrentUser = $derived(!!data.currentUserId && data.filterUserId === data.currentUserId);
+	const hasFilters = $derived(!!(search.trim() || data.filterType || data.filterUserId));
 
 	const types = $derived([
 		{ value: null, label: "All types", count: data.total },
@@ -68,8 +131,8 @@
 
 	const filteredActions = $derived.by(() => {
 		const term = search.trim().toLowerCase();
-		if (!term) return data.actions;
-		return data.actions.filter((action) =>
+		if (!term) return actions;
+		return actions.filter((action) =>
 			[action.target?.name, action.moderator?.name, action.reason, action.note, ACTION_LABELS[action.type]]
 				.filter(Boolean)
 				.join(" ")
@@ -77,12 +140,42 @@
 				.includes(term)
 		);
 	});
+
+	function dayKey(date: Date) {
+		return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+	}
+
+	function dayLabel(date: Date) {
+		const now = new Date();
+		const today = dayKey(now);
+		const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+		const key = dayKey(date);
+		if (key === today) return "Today";
+		if (key === yesterday) return "Yesterday";
+		return formatDate(date);
+	}
+
+	const groupedActions = $derived.by(() => {
+		const groups: { key: string; label: string; items: ActionView[] }[] = [];
+		for (const action of filteredActions) {
+			const date = action.timestamp instanceof Date ? action.timestamp : new Date(action.timestamp);
+			const key = dayKey(date);
+			let group = groups.find((entry) => entry.key === key);
+			if (!group) {
+				group = { key, label: dayLabel(date), items: [] };
+				groups.push(group);
+			}
+			group.items.push(action);
+		}
+		return groups;
+	});
 </script>
 
 <svelte:head><title>Moderation Activity - PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
+		documentTitle={false}
 		title="Moderation Activity"
 		subtitle="A public, searchable record of every moderation action — who acted, who was affected and why."
 		icon={FluentShield20Filled}
@@ -127,118 +220,169 @@
 
 	<!-- At-a-glance totals -->
 	<div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-		{#each types.slice(0, 5) as item}
-			<div class="panel-muted rounded-sm p-3">
+		{#each types.slice(1) as item}
+			<button
+				type="button"
+				onclick={() => updateQuery({ type: item.value })}
+				class="panel-muted rounded-sm p-3 text-left transition-colors hover:border-primary/35 {data.filterType ===
+				item.value
+					? 'border-primary/45'
+					: ''}"
+			>
 				<p class="text-[10px] text-fg-muted uppercase tracking-wide">{item.label}</p>
 				<p class="text-2xl font-bold text-fg mt-1">{item.count ?? 0}</p>
-			</div>
+			</button>
 		{/each}
 	</div>
 
 	<!-- Filters -->
-	<div class="flex flex-wrap items-center gap-2">
-		{#each types as item}
-			<Button
-				size="sm"
-				variant={data.filterType === item.value ? "soft-amber" : "subtle"}
-				onclick={() => updateQuery({ type: item.value })}
-			>
-				{item.label} <span class="opacity-60">({item.count ?? 0})</span>
-			</Button>
-		{/each}
-		<div class="relative ml-auto w-full sm:w-64">
-			<FluentSearch20Filled class="size-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
-			<input
-				type="search"
-				bind:value={search}
-				placeholder="Search name, reason, note…"
-				class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
-			/>
+	<div class="space-y-2">
+		<div class="flex flex-wrap items-center gap-2">
+			{#each types as item}
+				<Button
+					size="sm"
+					variant={data.filterType === item.value ? "soft-amber" : "subtle"}
+					onclick={() => updateQuery({ type: item.value })}
+				>
+					{item.label} <span class="opacity-60">({item.count ?? 0})</span>
+				</Button>
+			{/each}
+			{#if hasFilters}
+				<Button size="sm" variant="ghost" icon={FluentDismissCircle20Filled} onclick={clearFilters}>Clear all</Button>
+			{/if}
+			<div class="relative ml-auto w-full sm:w-64">
+				<FluentSearch20Filled class="size-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Search name, reason, note…"
+					class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
+				/>
+			</div>
 		</div>
+		<p class="text-xs text-fg-muted">
+			Showing <span class="text-fg font-medium">{filteredActions.length}</span> of
+			<span class="text-fg font-medium">{data.total}</span> recorded actions
+		</p>
 	</div>
 
-	<!-- Actions list -->
-	<div class="space-y-3">
-		{#each filteredActions as action (action.type + action.id)}
-			{@const ActionIcon = getActionIcon(action.type)}
-			<a
-				href="/moderators/actions/{action.id}?type={action.type}"
-				class="panel rounded-sm p-5 hover:border-primary/40 transition-all block"
-			>
-				<div class="flex items-start gap-4">
-					<div class="shrink-0 size-12 rounded-sm flex items-center justify-center panel-muted">
-						<ActionIcon
-							class="size-6 {ACTION_TONES[action.type] === 'red'
-								? 'text-red-400'
-								: ACTION_TONES[action.type] === 'green'
-									? 'text-positive'
-									: 'text-primary-fg'}"
-						/>
-					</div>
-
-					<div class="flex-1 min-w-0">
-						<div class="flex items-center gap-3 mb-3 flex-wrap">
-							<Badge tone={ACTION_TONES[action.type] ?? "neutral"}>{ACTION_LABELS[action.type] ?? "Action"}</Badge>
-							<div class="flex items-center gap-1 text-xs text-fg-muted">
-								<FluentCalendar20Filled class="size-3" />
-								<span>{formatDateTime(action.timestamp)}</span>
-							</div>
-						</div>
-
-						<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-							<div class="flex items-center gap-3">
-								<span class="text-xs text-fg-muted font-medium min-w-[64px]">Target:</span>
-								{#if action.target}
-									<UserLink id={action.target.id} name={action.target.name} avatar={action.target.logoUrl} />
-								{:else}
-									<span class="text-sm text-fg-soft">Deleted content / unavailable account</span>
-								{/if}
-							</div>
-							<div class="flex items-center gap-3">
-								<span class="text-xs text-fg-muted font-medium min-w-[64px]">By:</span>
-								{#if action.moderator}
-									<UserLink id={action.moderator.id} name={action.moderator.name} avatar={action.moderator.logoUrl} />
-									{#if action.moderator.role === "admin"}
-										<Badge tone="red" size="xs">Admin</Badge>
-									{:else if action.moderator.role === "moderator"}
-										<Badge tone="purple" size="xs">Mod</Badge>
-									{/if}
-								{:else}
-									<span class="text-sm text-fg-soft">Unknown</span>
-								{/if}
-							</div>
-						</div>
-
-						{#if action.reason || action.note}
-							<div class="panel-muted rounded-sm p-3 space-y-2">
-								{#if action.reason}
-									<div>
-										<span class="text-xs text-fg-muted font-medium">Reason:</span>
-										<span class="text-sm text-fg-soft ml-2">{action.reason}</span>
-									</div>
-								{/if}
-								{#if action.note}
-									<div>
-										<span class="text-xs text-fg-muted font-medium">Details:</span>
-										<p class="text-sm text-fg-soft mt-1 whitespace-pre-wrap">{action.note}</p>
-									</div>
-								{/if}
-							</div>
-						{/if}
-					</div>
-					<FluentChevronRight20Filled class="size-5 text-fg-muted shrink-0 mt-4" />
+	<!-- Grouped actions -->
+	<div class="space-y-6">
+		{#each groupedActions as group (group.key)}
+			<section class="space-y-2">
+				<div class="flex items-center gap-2">
+					<span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-muted">{group.label}</span>
+					<span class="text-[11px] text-fg-faint">{group.items.length}</span>
+					<div class="h-px flex-1 bg-line/10"></div>
 				</div>
-			</a>
+
+				<div class="space-y-2">
+					{#each group.items as action (action.type + action.id)}
+						{@const ActionIcon = getActionIcon(action.type)}
+						<article class="panel rounded-sm p-4 hover:border-primary/30 transition-colors">
+							<div class="flex items-start gap-3">
+								<div class="shrink-0 size-11 rounded-sm flex items-center justify-center panel-muted">
+									<ActionIcon class="size-5 {getActionIconColor(action.type)}" />
+								</div>
+
+								<div class="flex-1 min-w-0">
+									<div class="flex items-center gap-2 flex-wrap">
+										<Badge tone={ACTION_TONES[action.type] ?? "neutral"}>
+											{ACTION_LABELS[action.type] ?? "Action"}
+										</Badge>
+										<span class="inline-flex items-center gap-1 text-xs text-fg-muted">
+											<FluentClock20Filled class="size-3" />
+											{formatDateTime(action.timestamp)}
+										</span>
+									</div>
+
+									<p class="text-sm text-fg-soft mt-2">{getConsequence(action.type)}</p>
+
+									<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+										<div class="flex items-center gap-2 min-w-0">
+											<span class="text-[11px] text-fg-muted uppercase tracking-wide shrink-0">Target</span>
+											{#if action.target}
+												<UserLink
+													id={action.target.id}
+													name={action.target.name}
+													avatar={action.target.logoUrl}
+													size="xs"
+												/>
+											{:else}
+												<span class="text-sm text-fg-soft truncate">Deleted content / unavailable account</span>
+											{/if}
+										</div>
+										<div class="flex items-center gap-2 min-w-0">
+											<span class="text-[11px] text-fg-muted uppercase tracking-wide shrink-0">By</span>
+											{#if action.moderator}
+												<UserLink
+													id={action.moderator.id}
+													name={action.moderator.name}
+													avatar={action.moderator.logoUrl}
+													size="xs"
+												/>
+												{#if action.moderator.role === "admin"}
+													<Badge tone="red" size="xs">Admin</Badge>
+												{:else if action.moderator.role === "moderator"}
+													<Badge tone="purple" size="xs">Mod</Badge>
+												{/if}
+											{:else}
+												<span class="text-sm text-fg-soft">Unknown</span>
+											{/if}
+										</div>
+									</div>
+
+									{#if action.reason || action.note}
+										<div class="panel-muted rounded-sm p-3 mt-2 space-y-1.5">
+											{#if action.reason}
+												<p class="text-sm text-fg-soft">
+													<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Reason</span>
+													{action.reason}
+												</p>
+											{/if}
+											{#if action.note}
+												<p class="text-sm text-fg-soft whitespace-pre-wrap">
+													<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Details</span>
+													{action.note}
+												</p>
+											{/if}
+										</div>
+									{/if}
+								</div>
+
+								<a
+									href="/moderators/actions/{action.id}?type={action.type}"
+									class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline shrink-0 mt-3"
+								>
+									View case
+									<FluentChevronRight20Filled class="size-3.5" />
+								</a>
+							</div>
+						</article>
+					{/each}
+				</div>
+			</section>
 		{/each}
 	</div>
 
 	{#if filteredActions.length === 0}
 		<EmptyState
-			icon={FluentShield20Filled}
+			icon={hasFilters ? FluentSearch20Filled : FluentShield20Filled}
 			title="No actions found"
-			subtitle={search || data.filterType || data.filterUserId
+			subtitle={hasFilters
 				? "Try a different filter or clear your search."
 				: "No moderation actions have been recorded yet."}
-		/>
+		>
+			{#snippet actions()}
+				{#if hasFilters}
+					<Button size="sm" variant="secondary" onclick={clearFilters}>Clear filters</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
 	{/if}
+
+	<div class="flex items-center gap-2 text-xs text-fg-muted">
+		<FluentCalendar20Filled class="size-3.5" />
+		<span>Entries are grouped by the day the action was recorded.</span>
+	</div>
 </PageContainer>
