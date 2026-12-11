@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	// Everything below only depends on the newspaper, so fetch it in parallel
-	const [logoUrl, ownerLogoUrl, articlesWithLogos, allStaff, subscriptions, membership, subscription] =
+	const [logoUrl, ownerLogoUrl, articlesWithLogos, allStaff, subscriptions, membership, subscription, articleCount] =
 		await Promise.all([
 			// Get logo URL if exists
 			getLogoUrl(newspaper.logo),
@@ -116,7 +116,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 							eq(newspaperSubscriptions.newspaperId, newspaperId)
 						)
 					})
-				: undefined
+				: undefined,
+			// Total stories ever published, not just the ten shown on the front page.
+			db
+				.select({ count: sql<number>`count(*)::int` })
+				.from(articles)
+				.where(eq(articles.newspaperId, newspaperId))
+				.then(([row]) => row?.count ?? 0)
 		]);
 
 	const roleOrder = { owner: 0, editor: 1, author: 2 } as const;
@@ -175,8 +181,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		})),
 		userRole,
 		isSubscribed,
+		subscribedAt: subscription?.subscribedAt ?? null,
 		staff,
 		subscriberCount,
+		articleCount,
 		editForm,
 		editCost: EDIT_COST,
 		userBalance,
