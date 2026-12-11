@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/EditStateSheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { editStateSchema } from "./schema";
@@ -34,19 +35,22 @@
 		cooldownEndsAt: string | null;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(editStateSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && !form.message) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(editStateSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && !form.message) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
-	const imageUpload = useImageUpload(logoUrl);
+	const imageUpload = useImageUpload(untrack(() => logoUrl));
 	let showCropper = $state(false);
 	let cropImageUrl = $state<string | null>(null);
 
@@ -106,8 +110,8 @@
 		{ name: "Pink", value: "#ec4899" }
 	];
 
-	const initialName = editForm.data.name;
-	const initialBackground = editForm.data.background;
+	const initialName = untrack(() => editForm.data.name);
+	const initialBackground = untrack(() => editForm.data.background);
 
 	const hasChanges = $derived(
 		$form.name !== initialName || $form.background !== initialBackground || imageUpload.currentFile !== null

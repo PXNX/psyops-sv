@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(fullscreen)/posts/[id]/edit/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { goto } from "$app/navigation";
 	import { superForm } from "sveltekit-superforms";
 	import { valibot } from "sveltekit-superforms/adapters/valibot";
@@ -13,24 +14,27 @@
 
 	const { data } = $props();
 
-	const form = superForm(data.form, {
-		validators: valibot(editArticleSchema),
-		dataType: "json",
-		onUpdated: ({ form }) => {
-			if (!form.valid) {
-				const firstError = Object.values(form.errors).flat()[0];
-				toast.error(typeof firstError === "string" ? firstError : "Please check the headline and text.");
+	const form = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibot(editArticleSchema),
+			dataType: "json",
+			onUpdated: ({ form }) => {
+				if (!form.valid) {
+					const firstError = Object.values(form.errors).flat()[0];
+					toast.error(typeof firstError === "string" ? firstError : "Please check the headline and text.");
+				}
+			},
+			onError: () => {
+				toast.error("Couldn't save your changes. Please try again.");
 			}
-		},
-		onError: () => {
-			toast.error("Couldn't save your changes. Please try again.");
 		}
-	});
+	);
 
 	const { form: formData, enhance, errors, submitting } = form;
 
-	const parsed = parsePostFlavour(data.form.data.content || "");
-	const original = { title: data.form.data.title, content: parsed.body };
+	const parsed = parsePostFlavour(untrack(() => data.form.data.content || ""));
+	const original = { title: untrack(() => data.form.data.title), content: parsed.body };
 	// Keep the superform payload in step with the marker-free body shown in the editor.
 	$formData.content = parsed.body;
 	let flavour = $state<PostFlavourId | null>(parsed.flavour);

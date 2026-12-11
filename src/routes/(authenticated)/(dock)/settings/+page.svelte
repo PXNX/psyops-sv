@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/settings/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import FluentArrowExit20Filled from "~icons/fluent/arrow-exit-20-filled";
 	import FluentSettings20Filled from "~icons/fluent/settings-20-filled";
@@ -34,15 +35,15 @@
 	let isDeleting = $state(false);
 	let emailRevealed = $state(false);
 
-	let notifyNewspaperPosts = $state(data.profile.notifyNewspaperPosts);
-	let notifyDirectMessages = $state(data.profile.notifyDirectMessages);
-	let notifyWarDeclarations = $state(data.profile.notifyWarDeclarations);
-	let notifyBattleResults = $state(data.profile.notifyBattleResults);
-	let notifyElections = $state(data.profile.notifyElections);
-	let notifyTravelComplete = $state(data.profile.notifyTravelComplete);
-	let notifyShiftComplete = $state(data.profile.notifyShiftComplete);
-	let notifyMarketSales = $state(data.profile.notifyMarketSales);
-	let notifyNewProposals = $state(data.profile.notifyNewProposals);
+	let notifyNewspaperPosts = $state(untrack(() => data.profile.notifyNewspaperPosts));
+	let notifyDirectMessages = $state(untrack(() => data.profile.notifyDirectMessages));
+	let notifyWarDeclarations = $state(untrack(() => data.profile.notifyWarDeclarations));
+	let notifyBattleResults = $state(untrack(() => data.profile.notifyBattleResults));
+	let notifyElections = $state(untrack(() => data.profile.notifyElections));
+	let notifyTravelComplete = $state(untrack(() => data.profile.notifyTravelComplete));
+	let notifyShiftComplete = $state(untrack(() => data.profile.notifyShiftComplete));
+	let notifyMarketSales = $state(untrack(() => data.profile.notifyMarketSales));
+	let notifyNewProposals = $state(untrack(() => data.profile.notifyNewProposals));
 
 	const displayName = $derived(data.profile.name?.trim() || data.profile.email.split("@")[0] || "Agent");
 	const initials = $derived(

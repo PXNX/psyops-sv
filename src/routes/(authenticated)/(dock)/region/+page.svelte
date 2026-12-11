@@ -2,6 +2,7 @@
 <!-- The regions as an atlas gazetteer: coat of arms, name, owning state and
      the figure the list is sorted by. -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
@@ -17,8 +18,8 @@
 
 	const { data } = $props();
 
-	let searchInput = $state(data.search);
-	let selectedSort = $state(data.sortBy);
+	let searchInput = $state(untrack(() => data.search));
+	let selectedSort = $state(untrack(() => data.sortBy));
 
 	const sortOptions = [
 		{ value: "rating", label: "Rating" },

@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/newspaper/[id]/EditNewspaperSheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
@@ -31,19 +32,22 @@
 		canAfford: boolean;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(newspaperSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && form.message && !/error|failed|insufficient/i.test(form.message)) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(newspaperSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && form.message && !/error|failed|insufficient/i.test(form.message)) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
-	let previewUrl = $state<string | null>(currentLogo);
+	let previewUrl = $state<string | null>(untrack(() => currentLogo));
 	let dragActive = $state(false);
 	let fileInput: HTMLInputElement;
 	let showCropper = $state(false);
@@ -200,7 +204,14 @@
 					<h2 class="text-sm font-semibold text-fg">Newspaper Logo</h2>
 				</div>
 
-				<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+				<div
+					class="relative"
+					role="region"
+					aria-label="Upload newspaper logo by dropping a file here"
+					ondrop={handleDrop}
+					ondragover={handleDragOver}
+					ondragleave={handleDragLeave}
+				>
 					<input
 						bind:this={fileInput}
 						type="file"

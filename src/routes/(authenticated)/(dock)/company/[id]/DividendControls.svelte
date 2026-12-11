@@ -2,7 +2,7 @@
 <!-- Owner controls of the Dividends panel: declare a dividend (with a live
      preview of the cost and who gets what) and the automatic payout policy. -->
 <script lang="ts">
-	import { tick } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { declareDividendSchema, dividendPolicySchema } from "./schema.js";
@@ -50,20 +50,23 @@
 		errors: declareErrors,
 		submitting: declaring,
 		enhance: declareEnhance
-	} = superForm(declareForm, {
-		id: "dividend",
-		validators: valibotClient(declareDividendSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		resetForm: false,
-		onResult: ({ result }) => toastFailure(result),
-		onUpdated: async ({ form }) => {
-			if (!form.valid) return;
-			await tick();
-			onPaid(previewTotal);
+	} = superForm(
+		untrack(() => declareForm),
+		{
+			id: "dividend",
+			validators: valibotClient(declareDividendSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			resetForm: false,
+			onResult: ({ result }) => toastFailure(result),
+			onUpdated: async ({ form }) => {
+				if (!form.valid) return;
+				await tick();
+				onPaid(previewTotal);
+			}
 		}
-	});
+	);
 
 	const perShare = $derived(Math.max(0, Math.floor(Number($declareData.perShare) || 0)));
 	const previewTotal = $derived(perShare * heldShares);
@@ -104,20 +107,23 @@
 		errors: policyErrors,
 		submitting: savingPolicy,
 		enhance: policyEnhance
-	} = superForm(policyForm, {
-		id: "dividendPolicy",
-		validators: valibotClient(dividendPolicySchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		resetForm: false,
-		onResult: ({ result }) => toastFailure(result),
-		onUpdated: async ({ form }) => {
-			if (!form.valid) return;
-			await tick();
-			celebrate(policyEl);
+	} = superForm(
+		untrack(() => policyForm),
+		{
+			id: "dividendPolicy",
+			validators: valibotClient(dividendPolicySchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			resetForm: false,
+			onResult: ({ result }) => toastFailure(result),
+			onUpdated: async ({ form }) => {
+				if (!form.valid) return;
+				await tick();
+				celebrate(policyEl);
+			}
 		}
-	});
+	);
 
 	const policyRatio = $derived(Math.min(100, Math.max(0, Number($policyData.ratioPercent) || 0)));
 	const policyReserve = $derived(Math.max(0, Number($policyData.reserve) || 0));

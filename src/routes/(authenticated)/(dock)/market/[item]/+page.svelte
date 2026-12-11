@@ -58,18 +58,18 @@
 	let buyQuantities = $state<Record<string, number>>({});
 
 	let createQty = $state(1);
-	let createPrice = $state(data.statistics?.lowestPrice ?? 1000);
+	let createPrice = $state(untrack(() => data.statistics?.lowestPrice ?? 1000));
 
 	let isEditing = $state(false);
-	let editQty = $state(data.myListing?.quantity ?? 1);
-	let editPrice = $state(data.myListing?.pricePerUnit ?? 1000);
+	let editQty = $state(untrack(() => data.myListing?.quantity ?? 1));
+	let editPrice = $state(untrack(() => data.myListing?.pricePerUnit ?? 1000));
 
-	let cooldownTimeRemaining = $state(data.cooldownRemaining);
+	let cooldownTimeRemaining = $state(untrack(() => data.cooldownRemaining));
 
 	// The form fields start from the loaded data but must follow it when it
 	// changes: another good (same component, new params) or a reload after an
 	// action (e.g. removing a listing starts the sell cooldown).
-	let shownItem = data.itemName;
+	let shownItem = untrack(() => data.itemName);
 	$effect.pre(() => {
 		const item = data.itemName;
 		const listing = data.myListing;

@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/party/[id]/EditPartySheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createPartySchema } from "../create/schema";
@@ -47,20 +48,23 @@
 		cooldownHours: number;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(createPartySchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(createPartySchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
 	// Image upload handling — mirrors the party create/edit page's cropper flow.
-	const imageUpload = useImageUpload(currentLogo);
+	const imageUpload = useImageUpload(untrack(() => currentLogo));
 	let showCropper = $state(false);
 	let cropImageUrl = $state<string | null>(null);
 

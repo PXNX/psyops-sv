@@ -60,6 +60,8 @@
 
 <div
 	class="relative"
+	role="region"
+	aria-label="Upload {entityName} by dropping a file here"
 	ondrop={(event) => {
 		event.preventDefault();
 		dragActive = false;

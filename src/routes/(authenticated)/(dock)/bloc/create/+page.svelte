@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createBlocSchema } from "./schema";
@@ -22,10 +23,13 @@
 
 	let { data } = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(data.form, {
-		validators: valibotClient(createBlocSchema),
-		multipleSubmits: "prevent"
-	});
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(createBlocSchema),
+			multipleSubmits: "prevent"
+		}
+	);
 
 	let previewUrl = $state<string | null>(null);
 	let dragActive = $state(false);
@@ -282,7 +286,14 @@
 				<h2 class="section-title">Seal</h2>
 			</div>
 
-			<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+			<div
+				class="relative"
+				role="region"
+				aria-label="Upload bloc logo by dropping a file here"
+				ondrop={handleDrop}
+				ondragover={handleDragOver}
+				ondragleave={handleDragLeave}
+			>
 				<input
 					bind:this={fileInput}
 					type="file"
@@ -392,9 +403,11 @@
 						style="background-color: {color.value}"
 						class:ring-4={$form.color === color.value}
 						class:ring-fg={$form.color === color.value}
+						aria-label={color.name}
+						title={color.name}
 						onclick={() => ($form.color = color.value)}
 						disabled={$submitting || data.onCooldown}
-					/>
+					></button>
 				{/each}
 			</div>
 

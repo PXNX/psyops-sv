@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/premium/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentBot20Filled from "~icons/fluent/bot-20-filled";
@@ -11,7 +12,7 @@
 
 	let { data } = $props();
 
-	let automation = $state(data.status.automation);
+	let automation = $state(untrack(() => data.status.automation));
 
 	function formatDate(value: string | Date | null): string {
 		if (!value) return "";
@@ -98,14 +99,10 @@
 		<p class="text-xs text-primary-fg/80">Payments are mocked for now — premium via the bot is free.</p>
 		<div class="grid gap-2 sm:grid-cols-2">
 			{#each data.plans as plan}
-				<div
-					class="rounded-sm p-3 {plan.id === 'starter'
-						? 'border border-primary/35 bg-primary/8'
-						: 'panel-muted'}"
-				>
+				<div class="rounded-sm p-3 {plan.id === 'starter' ? 'border border-primary/35 bg-primary/8' : 'panel-muted'}">
 					<div class="flex items-center justify-between gap-2">
 						<p class="font-semibold text-fg">{plan.label}</p>
-						{#if plan.id === 'starter'}
+						{#if plan.id === "starter"}
 							<span class="text-[10px] uppercase tracking-wide text-primary-fg">Start here</span>
 						{/if}
 					</div>
@@ -123,8 +120,10 @@
 			<p class="text-sm text-fg-muted">
 				Connect your Telegram account in <a
 					href="/settings"
-					class="text-primary-fg underline hover:text-primary-hover transition-colors">Settings</a
-				> first, then request premium directly in the bot.
+					class="text-primary-fg underline hover:text-primary-hover transition-colors"
+				>
+					Settings
+				</a> first, then request premium directly in the bot.
 			</p>
 		{:else}
 			<p class="text-sm text-fg-muted">

@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(fullscreen)/welcome/create/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createProfileSchema } from "./schema";
@@ -15,12 +16,15 @@
 
 	let { data } = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(data.form, {
-		validators: valibotClient(createProfileSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null
-	});
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(createProfileSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null
+		}
+	);
 
 	let previewUrl = $state<string | null>(null);
 	let dragActive = $state(false);
@@ -173,7 +177,14 @@
 				<h2 class="section-title">Profile Picture (Optional)</h2>
 			</div>
 
-			<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+			<div
+				class="relative"
+				role="region"
+				aria-label="Upload profile image by dropping a file here"
+				ondrop={handleDrop}
+				ondragover={handleDragOver}
+				ondragleave={handleDragLeave}
+			>
 				<input
 					bind:this={fileInput}
 					type="file"

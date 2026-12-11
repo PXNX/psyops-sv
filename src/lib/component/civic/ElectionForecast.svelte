@@ -11,7 +11,7 @@
 
 	const sorted = $derived([...outlook.parties].sort((a, b) => b.share - a.share));
 	const maxShare = $derived(Math.max(1, ...sorted.map((p) => p.share)));
-	const leader = sorted[0];
+	const leader = $derived(sorted[0]);
 	const moodLabel = (value: number) => (value >= 65 ? "strong" : value >= 45 ? "steady" : "faint");
 	const leanLabel: Record<string, string> = {
 		left: "left-leaning",

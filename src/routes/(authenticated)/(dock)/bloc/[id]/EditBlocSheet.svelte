@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/bloc/[id]/EditBlocSheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
@@ -25,19 +26,22 @@
 		currentLogo: string | null;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(editBlocSchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && form.message && !/error|failed/i.test(form.message)) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(editBlocSchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && form.message && !/error|failed/i.test(form.message)) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
-	let previewUrl = $state<string | null>(currentLogo);
+	let previewUrl = $state<string | null>(untrack(() => currentLogo));
 	let dragActive = $state(false);
 	let fileInput: HTMLInputElement;
 	let showCropper = $state(false);
@@ -177,7 +181,14 @@
 					<h2 class="text-sm font-semibold text-fg">Bloc Logo</h2>
 				</div>
 
-				<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+				<div
+					class="relative"
+					role="region"
+					aria-label="Upload bloc logo by dropping a file here"
+					ondrop={handleDrop}
+					ondragover={handleDragOver}
+					ondragleave={handleDragLeave}
+				>
 					<input
 						bind:this={fileInput}
 						type="file"

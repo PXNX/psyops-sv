@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/company/[id]/EditCompanySheet.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { editCompanySchema } from "./schema.js";
@@ -52,22 +53,25 @@
 		cooldownHours: number;
 	} = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(editForm, {
-		validators: valibotClient(editCompanySchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onUpdated({ form }) {
-			if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
-				open = false;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => editForm),
+		{
+			validators: valibotClient(editCompanySchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onUpdated({ form }) {
+				if (form.valid && form.message && !/error|failed|wait|insufficient/i.test(form.message)) {
+					open = false;
+				}
 			}
 		}
-	});
+	);
 
 	// Image upload handling — mirrors the previous full-page edit route exactly
 	// (including routing the post-crop file back through EditImageUpload's own
 	// onFileSelect/onCropComplete callbacks).
-	const imageUpload = useImageUpload(currentLogo);
+	const imageUpload = useImageUpload(untrack(() => currentLogo));
 	let showCropper = $state(false);
 	let cropImageUrl = $state<string | null>(null);
 

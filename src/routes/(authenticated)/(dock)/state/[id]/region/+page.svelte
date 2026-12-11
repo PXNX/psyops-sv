@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/region/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentHome20Filled from "~icons/fluent/home-20-filled";
@@ -13,8 +14,8 @@
 
 	const { data } = $props();
 
-	let searchInput = $state(data.search);
-	let selectedSort = $state(data.sortBy);
+	let searchInput = $state(untrack(() => data.search));
+	let selectedSort = $state(untrack(() => data.sortBy));
 
 	const sortOptions = [
 		{ value: "rating", label: "Rating" },

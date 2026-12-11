@@ -2,6 +2,7 @@
      gets the refined fuel. Rules live in config/services; this is just the
      paperwork. -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
@@ -22,13 +23,13 @@
 	});
 	const formatCurrency = (n: number) => money.format(n);
 
-	let selectedRegionId = $state<number>(data.regions[0]?.id ?? 0);
+	let selectedRegionId = $state<number>(untrack(() => data.regions[0]?.id ?? 0));
 	let selectedType = $state<string>("solar");
 	let plantName = $state("");
 
-	let civilian = $state(data.energy.civilianShare);
-	let military = $state(data.energy.militaryShare);
-	let exportShare = $state(data.energy.exportShare);
+	let civilian = $state(untrack(() => data.energy.civilianShare));
+	let military = $state(untrack(() => data.energy.militaryShare));
+	let exportShare = $state(untrack(() => data.energy.exportShare));
 	const shareTotal = $derived(civilian + military + exportShare);
 
 	const selectedRegion = $derived(data.regions.find((r) => r.id === selectedRegionId) ?? data.regions[0]);

@@ -4,7 +4,7 @@
      and the works it operates. -->
 <script lang="ts">
 	import { goodLabel } from "#lib/config/index.js";
-	import { tick } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { vanish } from "#lib/utils/motion.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
@@ -48,7 +48,7 @@
 	let isGoingPublic = $state(false);
 
 	let listQuantity = $state(1);
-	let listPrice = $state(data.shares?.ipoPrice ?? 100);
+	let listPrice = $state(untrack(() => data.shares?.ipoPrice ?? 100));
 	let isListing = $state(false);
 	let isFiring = $state(false);
 

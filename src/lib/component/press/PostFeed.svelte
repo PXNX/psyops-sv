@@ -81,10 +81,10 @@
 		return () => observer.disconnect();
 	}
 
-	const tabs = [
+	const tabs = $derived([
 		{ href: "/posts", label: "All", active: !subscribed },
 		{ href: "/posts/subscribed", label: "Subscribed", active: subscribed }
-	];
+	]);
 </script>
 
 <svelte:head>

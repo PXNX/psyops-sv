@@ -2,7 +2,7 @@
 <!-- Drafting a bill: a legislative form with a subject to tick, the
      provisions for that subject, and the signature line. -->
 <script lang="ts">
-	import type { Component } from "svelte";
+	import { untrack, type Component } from "svelte";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentShieldTask20Filled from "~icons/fluent/shield-task-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
@@ -34,13 +34,16 @@
 
 	const { data } = $props();
 
-	const form = superForm(data.form, {
-		validators: valibotClient(createProposalSchema),
-		// Show why the server refused (e.g. the treasury can't pay for it).
-		onResult: ({ result }) => {
-			if (result.type === "failure" && typeof result.data?.error === "string") toastResult(result);
+	const form = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(createProposalSchema),
+			// Show why the server refused (e.g. the treasury can't pay for it).
+			onResult: ({ result }) => {
+				if (result.type === "failure" && typeof result.data?.error === "string") toastResult(result);
+			}
 		}
-	});
+	);
 
 	const { form: formData, errors, enhance, delayed, submitting } = form;
 

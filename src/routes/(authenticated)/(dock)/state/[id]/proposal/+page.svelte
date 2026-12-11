@@ -3,6 +3,7 @@
      running tally) and the archive of every decided bill with its final tally
      and the rubber stamp it got. -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -21,7 +22,7 @@
 	const { data } = $props();
 
 	type Tab = "open" | "passed" | "rejected" | "all";
-	let selectedTab = $state<Tab>(data.activeProposals.length ? "open" : "all");
+	let selectedTab = $state<Tab>(untrack(() => (data.activeProposals.length ? "open" : "all")));
 	let search = $state("");
 
 	type TabDef = { key: Tab; label: string; count: number };

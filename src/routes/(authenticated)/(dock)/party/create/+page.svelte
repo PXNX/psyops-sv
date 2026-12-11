@@ -1,5 +1,6 @@
 <!-- src/routes/party/create/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createPartySchema } from "./schema";
@@ -28,19 +29,22 @@
 	let showPartyAnim = $state(false);
 	let pendingRedirect = $state("");
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(data.form, {
-		validators: valibotClient(createPartySchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onResult: ({ result, cancel }) => {
-			if (result.type === "redirect") {
-				cancel();
-				pendingRedirect = result.location;
-				showPartyAnim = true;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(createPartySchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onResult: ({ result, cancel }) => {
+				if (result.type === "redirect") {
+					cancel();
+					pendingRedirect = result.location;
+					showPartyAnim = true;
+				}
 			}
 		}
-	});
+	);
 
 	let previewUrl = $state<string | null>(null);
 	let dragActive = $state(false);
@@ -122,7 +126,7 @@
 		};
 	});
 
-	const canCreate = !data.isOnCooldown && data.canAfford;
+	const canCreate = $derived(!data.isOnCooldown && data.canAfford);
 
 	function handleCropComplete(croppedDataUrl: string) {
 		showCropper = false;
@@ -250,7 +254,14 @@
 				<h2 class="section-title">Emblem</h2>
 			</div>
 
-			<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+			<div
+				class="relative"
+				role="region"
+				aria-label="Upload party logo by dropping a file here"
+				ondrop={handleDrop}
+				ondragover={handleDragOver}
+				ondragleave={handleDragLeave}
+			>
 				<input
 					bind:this={fileInput}
 					type="file"
@@ -374,7 +385,7 @@
 						title={color.name}
 						onclick={() => ($form.color = color.value)}
 						disabled={$submitting || !canCreate}
-					/>
+					></button>
 				{/each}
 			</div>
 

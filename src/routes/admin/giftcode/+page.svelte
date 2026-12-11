@@ -293,6 +293,7 @@
 {#if showCreateModal}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+		role="presentation"
 		onclick={(e) => {
 			if (e.target === e.currentTarget && !submitting) resetForm();
 		}}
@@ -397,7 +398,7 @@
 
 				<!-- Resources -->
 				<div class="space-y-3">
-					<label class="field-label">Resource Rewards</label>
+					<p class="field-label">Resource Rewards</p>
 
 					<div class="flex gap-2">
 						<select

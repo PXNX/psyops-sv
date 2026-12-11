@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(fullscreen)/posts/new/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
@@ -24,7 +25,9 @@
 	let flavour = $state<PostFlavourId | null>(null);
 	// "Write" on a newspaper's front page links here with ?newspaper=<id>.
 	const requested = page.url.searchParams.get("newspaper") ?? "";
-	let selectedNewspaperId = $state(data.newspapers.some((n) => String(n.id) === requested) ? requested : "");
+	let selectedNewspaperId = $state(
+		untrack(() => (data.newspapers.some((n) => String(n.id) === requested) ? requested : ""))
+	);
 	let isSubmitting = $state(false);
 
 	const rankLabel = { owner: "Publisher", editor: "Editor", author: "Writer" } as const;
@@ -102,13 +105,17 @@
 
 		<fieldset class="space-y-2 rounded-sm border border-line/20 p-3">
 			<legend class="field-label">Poll (optional)</legend>
-			<input name="pollQuestion" maxlength="200" placeholder="Poll question" class="field-control w-full rounded-sm px-3 py-2 text-sm" />
+			<input
+				name="pollQuestion"
+				maxlength="200"
+				placeholder="Poll question"
+				class="field-control w-full rounded-sm px-3 py-2 text-sm"
+			/>
 			<textarea
 				name="pollOptions"
 				rows="3"
 				placeholder="One option per line"
-				class="field-control w-full rounded-sm px-3 py-2 text-sm"
-			></textarea>
+				class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
 			<p class="field-hint">Leave blank for no poll. Voters choose one option.</p>
 		</fieldset>
 

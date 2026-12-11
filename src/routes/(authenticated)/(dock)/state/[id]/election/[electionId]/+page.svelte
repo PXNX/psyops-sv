@@ -150,7 +150,7 @@
 				{/if}
 			</p>
 
-			<ol role={canVote && !data.userVote ? "radiogroup" : undefined} aria-label="Ballot">
+			<div role="radiogroup" aria-label="Ballot">
 				{#each sortedParties as party, index (party.id)}
 					{@const votes = votesFor(party.id)}
 					{@const percentage = percentOf(party.id)}
@@ -159,7 +159,7 @@
 					{@const hasEnoughMembers = party.memberCount >= 3}
 					{@const selectable = canVote && hasEnoughMembers && !data.userVote}
 					{@const marked = isUserVote || isSelected}
-					<li
+					<div
 						class="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 border-b border-dashed border-line/20 last:border-0 transition-colors {isUserVote
 							? 'bg-positive-bg/10'
 							: isSelected
@@ -167,9 +167,10 @@
 								: selectable
 									? 'hover:bg-surface-9/60 cursor-pointer'
 									: ''} {!hasEnoughMembers ? 'opacity-60' : ''}"
-						role={selectable ? "radio" : undefined}
-						aria-checked={selectable ? isSelected : undefined}
-						tabindex={selectable ? 0 : undefined}
+						role="radio"
+						aria-checked={marked}
+						aria-disabled={!selectable}
+						tabindex={selectable ? 0 : -1}
 						onclick={selectable ? () => (selectedPartyId = party.id) : undefined}
 						onkeydown={selectable
 							? (e: KeyboardEvent) => {
@@ -271,9 +272,9 @@
 								{/if}
 							</span>
 						{/if}
-					</li>
+					</div>
 				{/each}
-			</ol>
+			</div>
 		{/if}
 	</article>
 

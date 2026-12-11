@@ -1,5 +1,6 @@
 <!-- src/routes/company/create/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createCompanySchema } from "./schema";
@@ -24,19 +25,22 @@
 	let showCompanyAnim = $state(false);
 	let pendingRedirect = $state("");
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(data.form, {
-		validators: valibotClient(createCompanySchema),
-		multipleSubmits: "prevent",
-		clearOnSubmit: "none",
-		taintedMessage: null,
-		onResult: ({ result, cancel }) => {
-			if (result.type === "redirect") {
-				cancel();
-				pendingRedirect = result.location;
-				showCompanyAnim = true;
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(createCompanySchema),
+			multipleSubmits: "prevent",
+			clearOnSubmit: "none",
+			taintedMessage: null,
+			onResult: ({ result, cancel }) => {
+				if (result.type === "redirect") {
+					cancel();
+					pendingRedirect = result.location;
+					showCompanyAnim = true;
+				}
 			}
 		}
-	});
+	);
 
 	// Limits come from the same schema the server validates with, so the
 	// counters and hints can never drift from what is accepted.
@@ -132,7 +136,7 @@
 		};
 	});
 
-	const canCreate = !data.isOnCooldown && data.canAfford && !!data.registrationRegion;
+	const canCreate = $derived(!data.isOnCooldown && data.canAfford && !!data.registrationRegion);
 
 	const dropzoneClass = $derived(
 		[
@@ -269,7 +273,14 @@
 				<!-- 2. Seal / logo -->
 				<div class="w-24 sm:w-28">
 					<span class="field-label"><span class="font-mono text-fg-muted">2.</span> Seal</span>
-					<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+					<div
+						class="relative"
+						role="region"
+						aria-label="Upload company logo by dropping a file here"
+						ondrop={handleDrop}
+						ondragover={handleDragOver}
+						ondragleave={handleDragLeave}
+					>
 						<input
 							bind:this={fileInput}
 							type="file"

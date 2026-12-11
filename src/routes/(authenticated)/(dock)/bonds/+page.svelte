@@ -19,7 +19,7 @@
 	const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 	let buying = $state(false);
 
-	const now = data.now;
+	const now = $derived(data.now);
 	const dayMs = (value: Date | string) => new Date(value).getTime();
 
 	const active = $derived(data.bonds.filter((b) => b.status === "active"));

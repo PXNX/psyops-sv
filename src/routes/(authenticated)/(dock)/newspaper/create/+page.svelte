@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/newspaper/create/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { superForm } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { newspaperSchema } from "./schema";
@@ -21,10 +22,13 @@
 
 	let { data } = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(data.form, {
-		validators: valibotClient(newspaperSchema),
-		multipleSubmits: "prevent"
-	});
+	const { form, errors, message, enhance, submitting, delayed } = superForm(
+		untrack(() => data.form),
+		{
+			validators: valibotClient(newspaperSchema),
+			multipleSubmits: "prevent"
+		}
+	);
 
 	const nameMax = SCHEMA_LIMITS.NEWSPAPER_NAME_MAX;
 	const nameLength = $derived($form.name?.length ?? 0);

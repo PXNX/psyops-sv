@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { goto } from "$app/navigation";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
@@ -19,8 +20,8 @@
 
 	const { data } = $props();
 
-	let searchInput = $state(data.search || "");
-	let sortBy = $state(data.sortBy || "rating");
+	let searchInput = $state(untrack(() => data.search || ""));
+	let sortBy = $state(untrack(() => data.sortBy || "rating"));
 
 	const sortOptions = [
 		{ value: "rating", label: "Rating" },

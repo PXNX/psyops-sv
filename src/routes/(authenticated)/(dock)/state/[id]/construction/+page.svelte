@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/construction/+page.svelte -->
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import FluentBuildingFactory20Filled from "~icons/fluent/building-factory-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -15,7 +16,7 @@
 
 	const { data } = $props();
 	const columns = VALID_BUILDING_TYPES.map((t) => BUILDING_TEMPLATES[t]);
-	let rentDraft = $state(data.housing.rent);
+	let rentDraft = $state(untrack(() => data.housing.rent));
 </script>
 
 <PageContainer maxWidth="6xl">

@@ -57,7 +57,7 @@
 				title={colorOption.name}
 				onclick={() => (color = colorOption.value)}
 				{disabled}
-			/>
+			></button>
 		{/each}
 	</div>
 
