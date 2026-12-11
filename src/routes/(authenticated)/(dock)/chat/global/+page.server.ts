@@ -31,7 +31,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 			sentAt: chatMessages.sentAt,
 			senderId: chatMessages.senderId,
 			senderName: userProfiles.name,
-			senderLogo: userProfiles.logo
+			senderLogo: userProfiles.logo,
+			senderLastSeenAt: userProfiles.lastSeenAt
 		})
 		.from(chatMessages)
 		.leftJoin(userProfiles, eq(chatMessages.senderId, userProfiles.accountId))
@@ -49,8 +50,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	const senderIds = Array.from(new Set(messages.map((m) => m.senderId)));
 	const partyBySenderId = new Map<string, { abbreviation: string | null; color: string }>();
 
-	// Sender parties and logos are independent, so fetch them in parallel
-	const [, senderLogoUrls] = await Promise.all([
+	// Sender parties, logos and the current player's handle are independent, so fetch them in parallel
+	const [, senderLogoUrls, selfProfile] = await Promise.all([
 		(async () => {
 			if (senderIds.length === 0) return;
 			const membershipRows = await db
@@ -67,7 +68,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 				partyBySenderId.set(row.userId, { abbreviation: row.abbreviation, color: row.color });
 			}
 		})(),
-		Promise.all(messages.map((msg) => getLogoUrl(msg.senderLogo)))
+		Promise.all(messages.map((msg) => getLogoUrl(msg.senderLogo))),
+		db.query.userProfiles.findFirst({ where: eq(userProfiles.accountId, account.id) })
 	]);
 
 	const processedMessages = messages.map((msg, i) => ({
@@ -82,8 +84,40 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		isFromCurrentUser: msg.senderId === account.id
 	}));
 
+	// Everyone who spoke in the loaded window, newest first (messages are still
+	// newest first here). lastSeenAt is the profile's last-seen time - the only
+	// presence signal the app stores.
+	const voices = new Map<
+		string,
+		{
+			id: string;
+			name: string;
+			logo: string | null;
+			partyAbbreviation: string | null;
+			partyColor: string | null;
+			lastSeenAt: string | null;
+			isSelf: boolean;
+		}
+	>();
+	messages.forEach((msg, i) => {
+		if (voices.has(msg.senderId)) return;
+		voices.set(msg.senderId, {
+			id: msg.senderId,
+			name: msg.senderName || "Anonymous",
+			logo: senderLogoUrls[i],
+			partyAbbreviation: partyBySenderId.get(msg.senderId)?.abbreviation ?? null,
+			partyColor: partyBySenderId.get(msg.senderId)?.color ?? null,
+			lastSeenAt: msg.senderLastSeenAt?.toISOString() ?? null,
+			isSelf: msg.senderId === account.id
+		});
+	});
+	const participants = [...voices.values()];
+
 	return {
 		messages: processedMessages.reverse(),
+		participants: participants.slice(0, 16),
+		participantCount: participants.length,
+		selfName: selfProfile?.name ?? null,
 		currentUserId: account.id,
 		canModerate: canModerate(account)
 	};

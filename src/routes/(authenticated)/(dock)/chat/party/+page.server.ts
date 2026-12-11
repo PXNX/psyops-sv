@@ -1,7 +1,7 @@
 // src/routes/(authenticated)/chat/party/+page.server.ts
 import { db, messageNotifier } from "#lib/server/db.js";
 import { chatMessages, partyMembers, politicalParties, userProfiles } from "#lib/server/schema.js";
-import { eq, and, desc, notInArray, count } from "drizzle-orm";
+import { eq, and, asc, desc, notInArray, count } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import {
@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	});
 	if (!party) return empty;
 
-	const [logoUrl, [{ memberCount }], messages] = await Promise.all([
+	const [logoUrl, [{ memberCount }], messages, memberRows, selfProfile] = await Promise.all([
 		getLogoUrl(party.logo),
 
 		// The parties table has no member count column (the header used to say
@@ -65,10 +65,28 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 				)
 				.orderBy(desc(chatMessages.sentAt))
 				.limit(100);
-		})()
+		})(),
+
+		// A short roster for the details rail: leaders first, then the oldest members.
+		db
+			.select({
+				userId: partyMembers.userId,
+				role: partyMembers.role,
+				name: userProfiles.name,
+				logo: userProfiles.logo,
+				lastSeenAt: userProfiles.lastSeenAt
+			})
+			.from(partyMembers)
+			.leftJoin(userProfiles, eq(partyMembers.userId, userProfiles.accountId))
+			.where(eq(partyMembers.partyId, party.id))
+			.orderBy(asc(partyMembers.role), asc(partyMembers.joinedAt))
+			.limit(16),
+
+		db.query.userProfiles.findFirst({ where: eq(userProfiles.accountId, account.id) })
 	]);
 
 	const senderLogos = await Promise.all(messages.map((msg) => getLogoUrl(msg.senderLogo)));
+	const memberLogos = await Promise.all(memberRows.map((member) => getLogoUrl(member.logo)));
 
 	const processedMessages = messages.map((msg, i) => ({
 		id: msg.id,
@@ -81,6 +99,15 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		isLeader: msg.senderRole === "leader"
 	}));
 
+	const participants = memberRows.map((member, i) => ({
+		id: member.userId,
+		name: member.name || "Anonymous",
+		logo: memberLogos[i],
+		role: member.role,
+		lastSeenAt: member.lastSeenAt?.toISOString() ?? null,
+		isSelf: member.userId === account.id
+	}));
+
 	return {
 		party: {
 			id: party.id,
@@ -89,6 +116,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 			memberCount
 		},
 		messages: processedMessages.reverse(),
+		participants,
+		selfName: selfProfile?.name ?? null,
 		currentUserId: account.id,
 		canModerate: canModerate(account)
 	};

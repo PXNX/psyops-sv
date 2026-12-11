@@ -6,12 +6,13 @@
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
 	import FluentEarth20Filled from "~icons/fluent/earth-20-filled";
+	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import PartyTag from "#lib/component/PartyTag.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Badge } from "#lib/component/ui/index.js";
+	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { listTime, readSeen } from "#lib/component/chat/chat.js";
 
@@ -81,8 +82,13 @@
 	<PageHeader title="Messages" icon={FluentChat20Filled} />
 
 	<section class="space-y-2 animate-rise-in">
-		<h2 class="section-title px-1">Channels</h2>
-		<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm rise-stagger">
+		<h2 class="section-title px-1">
+			Channels
+			<span class="ml-auto font-mono text-[10px] font-normal tracking-wide text-fg-muted normal-case">
+				{data.partyChat ? "2 channels" : "1 channel"}
+			</span>
+		</h2>
+		<div class="panel divide-y divide-line/10 overflow-hidden rounded-sm rise-stagger">
 			<!-- Global -->
 			{#snippet globalAvatar()}
 				<div class="chan-icon">
@@ -124,7 +130,7 @@
 					<Logo
 						src={party.logo}
 						alt=""
-						class="size-11 shrink-0 rounded-sm border border-white/10"
+						class="size-11 shrink-0 rounded-sm border border-line/15"
 						placeholderIcon={FluentPeople20Filled}
 					/>
 				{/snippet}
@@ -151,22 +157,48 @@
 					title: partyTitle,
 					preview: partyPreview
 				})}
+			{:else}
+				<a href="/party" class="conv group">
+					<div class="chan-icon"><FluentPeople20Filled class="size-5" /></div>
+					<div class="min-w-0 flex-1">
+						<div class="text-[15px] font-semibold text-fg">Party channel</div>
+						<p class="mt-0.5 text-sm text-fg-muted">Join a party to open its private channel</p>
+					</div>
+					<FluentChevronRight20Filled
+						class="size-4 shrink-0 text-fg-muted transition-transform duration-150 group-hover:translate-x-0.5"
+					/>
+				</a>
 			{/if}
 		</div>
 	</section>
 
 	<section class="mt-6 space-y-2 animate-rise-in" style:--rise-delay="60ms">
-		<h2 class="section-title px-1">Direct</h2>
+		<h2 class="section-title px-1">
+			Direct
+			{#if data.directChats.length > 0}
+				<span class="ml-auto font-mono text-[10px] font-normal tracking-wide text-fg-muted normal-case">
+					{data.directChats.length}
+				</span>
+			{/if}
+		</h2>
 		{#if data.directChats.length === 0}
-			<EmptyState icon={FluentPerson20Filled} title="No direct messages yet" />
+			<EmptyState
+				icon={FluentPerson20Filled}
+				title="No direct messages yet"
+				subtitle="Open a player's profile to start a conversation."
+			>
+				{#snippet actions()}
+					<Button variant="secondary" href="/chat/global">Say hello in #global</Button>
+				{/snippet}
+			</EmptyState>
 		{:else}
-			<div class="panel divide-y divide-white/[0.06] overflow-hidden rounded-sm rise-stagger">
+			<div class="panel divide-y divide-line/10 overflow-hidden rounded-sm rise-stagger">
 				{#each data.directChats as chat (chat.otherUserId)}
 					{#snippet avatar()}
 						<Logo
 							src={settings.loadImages ? chat.otherUserLogo : null}
 							alt=""
-							class="size-11 shrink-0 rounded-full border border-white/10"
+							class="size-11 shrink-0 rounded-full border border-line/15"
 							placeholderIcon={FluentPerson20Filled}
 							placeholderGradient="from-surface-11 to-surface-5"
 						/>
@@ -204,11 +236,11 @@
 	@reference "../../../../app.css";
 
 	.conv {
-		@apply flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none;
+		@apply flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none;
 		-webkit-tap-highlight-color: transparent;
 	}
 	.conv:active {
-		@apply bg-white/[0.07];
+		@apply bg-fg/10;
 	}
 
 	.chan-icon {

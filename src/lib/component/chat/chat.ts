@@ -1,5 +1,5 @@
 // Client helpers shared by the chat list and the conversation views.
-import { dtgDate, dtgDayKey, dtgDaysAgo, dtgTime } from "#lib/utils/dtg.js";
+import { dtg, dtgDate, dtgDayKey, dtgDaysAgo, dtgTime } from "#lib/utils/dtg.js";
 
 export interface ChatMessage {
 	id: number;
@@ -14,7 +14,37 @@ export interface ChatMessage {
 	isLeader?: boolean;
 }
 
+/** Someone in a room: a speaker, a party member or the other side of a DM. */
+export interface ChatParticipant {
+	id: string;
+	name: string;
+	logo?: string | null;
+	partyAbbreviation?: string | null;
+	partyColor?: string | null;
+	/** Party role ("leader", "member", …), shown as a tag. */
+	role?: string | null;
+	/** Profile last-seen time, the closest thing to presence the app stores. */
+	lastSeenAt?: string | null;
+	isSelf?: boolean;
+}
+
+/** Small summary beside a room: recent traffic, not a full history. */
+export interface ChatRoomActivity {
+	lastMessageAt?: string | null;
+	lastSenderName?: string | null;
+	messagesToday?: number;
+	messagesLoaded?: number;
+}
+
+/** A useful place to go from a room (party page, profile, rules, …). */
+export interface ChatRoomLink {
+	label: string;
+	href: string;
+}
+
 export const clockTime = (iso: string) => dtgTime(iso);
+
+export const fullTime = (iso: string) => dtg(iso);
 
 export const dayKey = (iso: string) => dtgDayKey(iso);
 
@@ -34,6 +64,30 @@ export function listTime(iso: string) {
 	if (ago === 1) return "Yesterday";
 	if (ago > 1 && ago < 7) return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
 	return dtgDate(iso);
+}
+
+/** "just now", "5m ago", "3h ago", "2d ago", or the NATO date once it is old. */
+export function relativeTime(iso: string, now: number = Date.now()) {
+	const then = new Date(iso).getTime();
+	if (!Number.isFinite(then)) return "";
+	const diff = Math.max(0, now - then);
+	const minute = 60_000;
+	const hour = 3_600_000;
+	const day = 86_400_000;
+	if (diff < 45_000) return "just now";
+	if (diff < hour) return `${Math.max(1, Math.round(diff / minute))}m ago`;
+	if (diff < day) return `${Math.round(diff / hour)}h ago`;
+	if (diff < 7 * day) return `${Math.round(diff / day)}d ago`;
+	return dtgDate(iso);
+}
+
+/** Presence from a profile's last-seen time: fresh, recent, stale or unknown. */
+export function presenceOf(lastSeenAt: string | null | undefined, now: number) {
+	if (!lastSeenAt) return "none" as const;
+	const diff = now - new Date(lastSeenAt).getTime();
+	if (diff < 5 * 60_000) return "fresh" as const;
+	if (diff < 24 * 3_600_000) return "recent" as const;
+	return "stale" as const;
 }
 
 /** Splits text into plain runs and http(s) links. */

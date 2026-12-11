@@ -51,7 +51,9 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 			currentUserId: account.id,
 			canModerate: canModerate(account),
 			isBlocked: false,
-			blockedByCurrentUser: false
+			blockedByCurrentUser: false,
+			selfName: null,
+			selfLogo: null
 		};
 	}
 
@@ -131,13 +133,16 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 			name: otherUserProfile?.name || "Anonymous",
 			logo: otherUserLogo,
 			partyAbbreviation: otherUserParty?.abbreviation ?? null,
-			partyColor: otherUserParty?.color ?? null
+			partyColor: otherUserParty?.color ?? null,
+			lastSeenAt: otherUserProfile?.lastSeenAt?.toISOString() ?? null
 		},
 		messages: processedMessages,
 		currentUserId: account.id,
 		canModerate: canModerate(account),
 		isBlocked: !!blockCheck,
-		blockedByCurrentUser: blockCheck ? blockCheck.userId === account.id : false
+		blockedByCurrentUser: blockCheck ? blockCheck.userId === account.id : false,
+		selfName: currentUserProfile?.name ?? null,
+		selfLogo: currentUserLogo
 	};
 };
 

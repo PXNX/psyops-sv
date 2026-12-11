@@ -33,13 +33,24 @@
 		allowBlock
 		placeholder="Message #{party.name}"
 		emptyIcon={FluentPeople20Filled}
+		emptyText="Your party channel is quiet"
+		topic="Members-only channel for {party.name}. Coordinate, debate, decide."
+		participants={data.participants}
+		peopleCount={party.memberCount}
+		peopleLabel="members"
+		selfName={data.selfName}
+		links={[
+			{ label: "Party page", href: `/party/${party.id}` },
+			{ label: "All conversations", href: "/chat" },
+			{ label: "Community guide", href: "/docs/community" }
+		]}
 	>
 		{#snippet header()}
 			<a href="/party/{party.id}" class="group flex min-w-0 items-center gap-3">
 				<Logo
 					src={party.logo}
 					alt=""
-					class="size-9 shrink-0 rounded-sm border border-white/10"
+					class="size-9 shrink-0 rounded-sm border border-line/15"
 					placeholderIcon={FluentPeople20Filled}
 				/>
 				<div class="min-w-0 leading-tight">
@@ -49,8 +60,7 @@
 						#{party.name}
 					</h1>
 					<p class="truncate font-mono text-[11px] tracking-wide text-fg-muted uppercase">
-						Party channel · {party.memberCount}
-						{party.memberCount === 1 ? "member" : "members"}
+						Party channel · Members only
 					</p>
 				</div>
 			</a>

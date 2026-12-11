@@ -16,18 +16,38 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentPersonProhibited20Filled from "~icons/fluent/person-prohibited-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
+	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
+	import FluentPeopleCommunity20Filled from "~icons/fluent/people-community-20-filled";
+	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
+	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
+	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
 	import Modal from "#lib/component/Modal.svelte";
 	import ReportMessageModal from "#lib/component/ReportMessageModal.svelte";
 	import BlockUserModal from "#lib/component/BlockUserModal.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import LinkPreview from "#lib/component/LinkPreview.svelte";
+	import ChatRoomRail from "./ChatRoomRail.svelte";
 	import { Button, IconButton, Badge, ActionListItem } from "#lib/component/ui/index.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
 	import { confirmAction } from "#lib/ui/confirm.svelte.js";
 	import { vanish } from "#lib/utils/motion.js";
-	import { type ChatMessage, clockTime, dayKey, dayLabel, isEmojiOnly, isImageUrl, linkify, markSeen } from "./chat";
+	import {
+		type ChatMessage,
+		type ChatParticipant,
+		type ChatRoomActivity,
+		type ChatRoomLink,
+		clockTime,
+		dayKey,
+		dayLabel,
+		fullTime,
+		isEmojiOnly,
+		isImageUrl,
+		linkify,
+		markSeen,
+		relativeTime
+	} from "./chat";
 
 	interface Props {
 		/** Stable id of the conversation, for unread tracking ("global", "party:3", "user:abc"). */
@@ -44,6 +64,17 @@
 		placeholder?: string;
 		emptyIcon: Component;
 		emptyText?: string;
+		/** One-line purpose shown under the room name. */
+		topic?: string | null;
+		/** People for the details rail; defaults to everyone who spoke. */
+		participants?: ChatParticipant[];
+		/** Total people in the room, when the page knows more than the rail lists. */
+		peopleCount?: number | null;
+		peopleLabel?: string;
+		/** The current player's handle, shown as "You are …". */
+		selfName?: string | null;
+		/** Useful places to go from this room. */
+		links?: ChatRoomLink[];
 		/** Title area of the header (avatar + name). */
 		header: Snippet;
 		headerActions?: Snippet;
@@ -62,6 +93,12 @@
 		placeholder = "Message",
 		emptyIcon: EmptyIcon,
 		emptyText = "No messages yet",
+		topic = null,
+		participants,
+		peopleCount = null,
+		peopleLabel = "members",
+		selfName = null,
+		links = [],
 		header,
 		headerActions,
 		locked
@@ -85,6 +122,65 @@
 	const hidden = new SvelteSet<number>();
 
 	const canSend = $derived(draft.trim().length > 0 && draft.length <= MAX_LENGTH);
+
+	// ---- Room identity, people and activity --------------------------------------
+	let sendError = $state<string | null>(null);
+	let railOpen = $state(false);
+
+	// Relative labels ("5m ago") only after mount, so server and browser agree.
+	let now = $state<number | null>(null);
+	onMount(() => {
+		now = Date.now();
+		const timer = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(timer);
+	});
+
+	const lastMessage = $derived(messages.at(-1) ?? null);
+
+	const activity = $derived.by((): ChatRoomActivity => {
+		const today = dayKey(new Date().toISOString());
+		return {
+			lastMessageAt: lastMessage?.sentAt ?? null,
+			lastSenderName: lastMessage ? (lastMessage.isFromCurrentUser ? "You" : lastMessage.senderName) : null,
+			messagesToday: messages.filter((m) => dayKey(m.sentAt) === today).length,
+			messagesLoaded: messages.length
+		};
+	});
+
+	// Senders in the loaded window, newest first: the rail's default roster.
+	const derivedParticipants = $derived.by(() => {
+		const seen = new Map<string, ChatParticipant>();
+		for (const m of messages) {
+			if (seen.has(m.senderId)) continue;
+			seen.set(m.senderId, {
+				id: m.senderId,
+				name: m.senderName,
+				logo: m.senderLogo,
+				partyAbbreviation: m.senderPartyAbbreviation,
+				partyColor: m.senderPartyColor,
+				isSelf: m.senderId === currentUserId
+			});
+		}
+		return [...seen.values()].reverse();
+	});
+	const roster = $derived(participants ?? derivedParticipants);
+	const rosterCount = $derived(peopleCount ?? roster.length);
+	const hasRail = $derived(!!topic || !!selfName || roster.length > 0 || links.length > 0);
+
+	const activityLabel = $derived.by(() => {
+		if (!lastMessage) return null;
+		if (now == null) return `Last message ${clockTime(lastMessage.sentAt)}`;
+		const age = now - new Date(lastMessage.sentAt).getTime();
+		if (age < 2 * 60_000) return "Active now";
+		if (age < 15 * 60_000) return `Active ${relativeTime(lastMessage.sentAt, now)}`;
+		return `Last message ${relativeTime(lastMessage.sentAt, now)}`;
+	});
+
+	/** Clock time on the server; relative for the last few hours once hydrated. */
+	function stamp(iso: string) {
+		if (now == null) return clockTime(iso);
+		return now - new Date(iso).getTime() < 6 * 3_600_000 ? relativeTime(iso, now) : clockTime(iso);
+	}
 
 	function resizeInput() {
 		if (!textarea) return;
@@ -333,8 +429,10 @@
 				onclick={() => {
 					if (pendingLink) window.open(pendingLink, "_blank", "noopener,noreferrer");
 					linkWarningOpen = false;
-				}}>Open link</Button
+				}}
 			>
+				Open link
+			</Button>
 		</div>
 	</div>
 </Modal>
@@ -381,6 +479,12 @@
 	{/if}
 </BottomSheet>
 
+{#if hasRail}
+	<BottomSheet bind:open={railOpen} title="Room details">
+		<ChatRoomRail {topic} participants={roster} peopleCount={rosterCount} {peopleLabel} {selfName} {activity} {links} />
+	</BottomSheet>
+{/if}
+
 <form
 	bind:this={deleteForm}
 	method="POST"
@@ -400,214 +504,325 @@
 </form>
 
 <div class="room">
-	<!-- Header -->
-	<header class="shrink-0 px-3 pt-2 md:pt-3">
-		<div class="room-bar panel mx-auto flex w-full max-w-3xl items-center gap-2 py-1.5 pl-1 pr-2">
-			<IconButton icon={FluentArrowLeft20Filled} label="Back to messages" href="/chat" size="sm" />
-			<div class="flex min-w-0 flex-1 items-center gap-3">
-				{@render header()}
-			</div>
-			{@render headerActions?.()}
-		</div>
-	</header>
-
-	<!-- Messages -->
-	<div class="relative min-h-0 flex-1">
-		<div bind:this={scroller} onscroll={onScroll} class="room-scroll h-full overflow-y-auto overflow-x-hidden">
-			<div bind:this={list} class="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end px-3 pt-4 pb-3">
-				{#key conversation}
-					{#if timeline.rows.length === 0}
-						<div class="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-							<div
-								class="flex size-12 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/30 bg-[var(--color-primary-hi)]/10 text-primary-fg"
-							>
-								<EmptyIcon class="size-6" />
+	<div class="room-body">
+		<div class="room-main">
+			<!-- Header -->
+			<header class="shrink-0 px-3 pt-2 md:pt-3">
+				<div class="room-bar panel mx-auto w-full max-w-3xl py-1.5 pr-2 pl-1">
+					<div class="flex items-center gap-2">
+						<IconButton icon={FluentArrowLeft20Filled} label="Back to messages" href="/chat" size="sm" />
+						<div class="flex min-w-0 flex-1 items-center gap-3">
+							{@render header()}
+						</div>
+						{#if hasRail}
+							<IconButton
+								class="lg:hidden"
+								icon={FluentPeopleCommunity20Filled}
+								label="Room details"
+								size="sm"
+								onclick={() => (railOpen = true)}
+							/>
+						{/if}
+						{@render headerActions?.()}
+					</div>
+					{#if topic || rosterCount > 0 || selfName || activityLabel}
+						<div class="room-meta">
+							{#if topic}
+								<p class="room-topic" title={topic}>{topic}</p>
+							{/if}
+							<div class="room-chips">
+								{#if rosterCount > 0}
+									<span class="room-chip">
+										<FluentPeople20Filled class="size-3.5" />
+										{rosterCount}
+										{peopleLabel}
+									</span>
+								{/if}
+								{#if activityLabel}
+									<span class="room-chip">
+										<FluentClock20Filled class="size-3.5" />
+										{activityLabel}
+									</span>
+								{/if}
+								{#if selfName}
+									<span class="room-chip">
+										<FluentPerson20Filled class="size-3.5" />
+										You · {selfName}
+									</span>
+								{/if}
 							</div>
-							<p class="text-sm text-fg-muted">{emptyText}</p>
 						</div>
 					{/if}
+				</div>
+			</header>
 
-					{#each timeline.rows as row (row.key)}
-						<div
-							in:arrive={{ mine: row.kind === "msg" && row.mine }}
-							out:vanish={{ duration: row.kind === "msg" && row.optimistic ? 0 : 280 }}
-						>
-							{#if row.kind === "day"}
-								<div class="day-rule">
-									<span>{row.label}</span>
-								</div>
-							{:else if row.kind === "sender"}
-								<div class="mt-3 mb-1 flex items-center gap-2 text-sm">
-									<UserLink
-										id={row.msg.senderId}
-										name={row.msg.senderName}
-										avatar={settings.loadImages ? row.msg.senderLogo : null}
-										party={{ abbreviation: row.msg.senderPartyAbbreviation, color: row.msg.senderPartyColor }}
-										size="sm"
-									/>
-									{#if row.msg.isLeader}
-										<Badge tone="amber" size="xs" icon={FluentShield20Filled}>Leader</Badge>
-									{/if}
-								</div>
-							{:else}
-								{@const msg = row.msg}
-								{@const emoji = isEmojiOnly(msg.content)}
-								<div
-									class="flex {row.mine ? 'justify-end' : 'justify-start'} {row.first
-										? 'mt-2'
-										: 'mt-0.5'} {showSenders && !row.mine ? 'pl-10' : ''}"
-								>
+			<!-- Messages -->
+			<div class="relative min-h-0 flex-1">
+				<div bind:this={scroller} onscroll={onScroll} class="room-scroll h-full overflow-y-auto overflow-x-hidden">
+					<div bind:this={list} class="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end px-3 pt-4 pb-3">
+						{#key conversation}
+							{#if timeline.rows.length === 0}
+								<div class="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
 									<div
-										role="button"
-										tabindex="0"
-										aria-label="Message from {row.mine ? 'you' : msg.senderName}, {clockTime(msg.sentAt)}"
-										onclick={(e) => !row.optimistic && openSheet(msg, e)}
-										onkeydown={(e) => {
-											if ((e.key === "Enter" || e.key === " ") && !row.optimistic && e.target === e.currentTarget) {
-												e.preventDefault();
-												openSheet(msg);
-											}
-										}}
-										class="bubble {emoji ? 'emoji' : row.mine ? 'mine' : 'theirs'}"
-										class:first={row.first}
-										class:last={row.last}
-										class:sending={row.optimistic}
+										class="flex size-12 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/30 bg-[var(--color-primary-hi)]/10 text-primary-fg"
 									>
-										{#if emoji}
-											<span class="text-3xl leading-tight">{msg.content}</span>
-										{:else}
-											<span class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
-												>{#each linkify(msg.content) as part, i (i)}{#if part.link}{#if isImageUrl(part.text) && settings.loadImages}<a
-																href={part.text}
-																onclick={(e) => onLinkClick(e, part.text)}
-																class="my-1 block"
-																><img
-																	loading="lazy"
-																	decoding="async"
-																	src={part.text}
-																	alt=""
-																	class="max-h-72 max-w-full rounded-sm"
-																/></a
-															>{:else}<a
-																href={part.text}
-																onclick={(e) => onLinkClick(e, part.text)}
-																target="_blank"
-																rel="noopener noreferrer"
-																class="link-in-bubble">{part.text}</a
-															>{/if}{:else}{part.text}{/if}{/each}</span
-											>
-										{/if}
-										{#each linkify(msg.content).filter((part) => part.link && /^\/(posts|user|region|state|bloc|party)\//.test(part.text)) as part, i (i)}
-											<LinkPreview href={part.text} />
-										{/each}
-										<span class="stamp">{clockTime(msg.sentAt)}</span>
+										<EmptyIcon class="size-6" />
 									</div>
+									<p class="text-sm font-medium text-fg-soft">{emptyText}</p>
+									<p class="max-w-[16rem] text-xs leading-relaxed text-fg-muted">
+										Start the conversation - your first message will appear here.
+									</p>
 								</div>
 							{/if}
-						</div>
-					{/each}
-				{/key}
+
+							{#each timeline.rows as row (row.key)}
+								<div
+									in:arrive={{ mine: row.kind === "msg" && row.mine }}
+									out:vanish={{ duration: row.kind === "msg" && row.optimistic ? 0 : 280 }}
+								>
+									{#if row.kind === "day"}
+										<div class="day-rule">
+											<span>{row.label}</span>
+										</div>
+									{:else if row.kind === "sender"}
+										<div class="mt-3 mb-1 flex items-center gap-2 text-sm">
+											<UserLink
+												id={row.msg.senderId}
+												name={row.msg.senderName}
+												avatar={settings.loadImages ? row.msg.senderLogo : null}
+												party={{ abbreviation: row.msg.senderPartyAbbreviation, color: row.msg.senderPartyColor }}
+												size="sm"
+											/>
+											{#if row.msg.isLeader}
+												<Badge tone="amber" size="xs" icon={FluentShield20Filled}>Leader</Badge>
+											{/if}
+										</div>
+									{:else}
+										{@const msg = row.msg}
+										{@const emoji = isEmojiOnly(msg.content)}
+										<div
+											class="flex {row.mine ? 'justify-end' : 'justify-start'} {row.first
+												? 'mt-2'
+												: 'mt-0.5'} {showSenders && !row.mine ? 'pl-10' : ''}"
+										>
+											{#if !showSenders && !row.mine}
+												<div class="mr-1.5 flex w-6 shrink-0 items-end justify-center pb-0.5">
+													{#if row.last}
+														<a
+															href="/user/{msg.senderId}"
+															class="press-spring block overflow-hidden rounded-full border border-line/15"
+															aria-label={msg.senderName}
+														>
+															{#if settings.loadImages && msg.senderLogo}
+																<img
+																	src={msg.senderLogo}
+																	alt=""
+																	loading="lazy"
+																	decoding="async"
+																	class="size-6 object-cover"
+																/>
+															{:else}
+																<span class="grid size-6 place-items-center bg-surface-7 text-fg-muted">
+																	<FluentPerson20Filled class="size-3.5" />
+																</span>
+															{/if}
+														</a>
+													{/if}
+												</div>
+											{/if}
+											<div
+												role="button"
+												tabindex="0"
+												aria-label="Message from {row.mine ? 'you' : msg.senderName}, {clockTime(msg.sentAt)}"
+												onclick={(e) => !row.optimistic && openSheet(msg, e)}
+												onkeydown={(e) => {
+													if ((e.key === "Enter" || e.key === " ") && !row.optimistic && e.target === e.currentTarget) {
+														e.preventDefault();
+														openSheet(msg);
+													}
+												}}
+												class="bubble {emoji ? 'emoji' : row.mine ? 'mine' : 'theirs'}"
+												class:first={row.first}
+												class:last={row.last}
+												class:sending={row.optimistic}
+											>
+												{#if emoji}
+													<span class="text-3xl leading-tight">{msg.content}</span>
+												{:else}
+													<span class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+														{#each linkify(msg.content) as part, i (i)}{#if part.link}{#if isImageUrl(part.text) && settings.loadImages}<a
+																		href={part.text}
+																		onclick={(e) => onLinkClick(e, part.text)}
+																		class="my-1 block"
+																	>
+																		<img
+																			loading="lazy"
+																			decoding="async"
+																			src={part.text}
+																			alt=""
+																			class="max-h-72 max-w-full rounded-sm"
+																		/>
+																	</a>{:else}<a
+																		href={part.text}
+																		onclick={(e) => onLinkClick(e, part.text)}
+																		target="_blank"
+																		rel="noopener noreferrer"
+																		class="link-in-bubble"
+																	>
+																		{part.text}
+																	</a>{/if}{:else}{part.text}{/if}{/each}
+													</span>
+												{/if}
+												{#each linkify(msg.content).filter((part) => part.link && /^\/(posts|user|region|state|bloc|party)\//.test(part.text)) as part, i (i)}
+													<LinkPreview href={part.text} />
+												{/each}
+												<span class="stamp" title={fullTime(msg.sentAt)}>{stamp(msg.sentAt)}</span>
+											</div>
+										</div>
+									{/if}
+								</div>
+							{/each}
+						{/key}
+					</div>
+				</div>
+
+				{#if !atBottom}
+					<button
+						type="button"
+						class="jump press-spring tap-target"
+						aria-label="Jump to newest message"
+						onclick={() => {
+							unseen = 0;
+							scrollToBottom(true);
+						}}
+					>
+						<FluentArrowDown20Filled class="size-5" />
+						{#if unseen > 0}
+							<span class="jump-count">{unseen > 99 ? "99+" : unseen}</span>
+						{/if}
+					</button>
+				{/if}
+			</div>
+
+			<!-- Composer -->
+			<div class="shrink-0 px-3 pt-1 pb-2 md:pb-3">
+				<div class="mx-auto w-full max-w-3xl">
+					{#if locked}
+						{@render locked()}
+					{:else}
+						{#if sendError}
+							<p class="composer-error" role="alert">
+								<FluentWarning20Filled class="size-3.5 shrink-0" />
+								<span class="min-w-0">{sendError}</span>
+							</p>
+						{/if}
+						<form
+							method="POST"
+							action={sendAction}
+							use:enhance={({ cancel }) => {
+								const content = draft.trim();
+								if (!content || sending || content.length > MAX_LENGTH) {
+									cancel();
+									return;
+								}
+								sendError = null;
+								const key = `p${++seq}`;
+								pending = [
+									...pending,
+									{
+										key,
+										realId: null,
+										id: -seq,
+										content,
+										sentAt: new Date().toISOString(),
+										senderId: currentUserId,
+										senderName: "You",
+										senderLogo: null,
+										isFromCurrentUser: true
+									}
+								];
+								draft = "";
+								sending = true;
+								tick().then(resizeInput);
+
+								return async ({ result }) => {
+									sending = false;
+									if (result.type === "success") {
+										sendError = null;
+										const id = Number((result.data as { id?: unknown } | undefined)?.id);
+										if (Number.isFinite(id)) pending = pending.map((p) => (p.key === key ? { ...p, realId: id } : p));
+										await invalidate("app:chat");
+									} else {
+										sendError =
+											(result.data as { error?: string } | undefined)?.error ?? "Message not sent. Try again.";
+										if (!draft) {
+											draft = content;
+											tick().then(resizeInput);
+										}
+									}
+									pending = pending.filter((p) => p.key !== key);
+									toastResult(result);
+									textarea?.focus();
+								};
+							}}
+							class="composer"
+						>
+							<textarea
+								bind:this={textarea}
+								bind:value={draft}
+								name="content"
+								rows="1"
+								maxlength={MAX_LENGTH}
+								{placeholder}
+								aria-label="Message"
+								autocomplete="off"
+								enterkeyhint="send"
+								oninput={() => {
+									resizeInput();
+									sendError = null;
+								}}
+								onkeydown={onKeydown}
+								class="composer-input"></textarea>
+							<span
+								class="composer-count"
+								class:warn={draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH}
+								class:over={draft.length >= MAX_LENGTH}
+								aria-hidden="true"
+							>
+								{draft.length}/{MAX_LENGTH}
+							</span>
+							<IconButton
+								type="submit"
+								icon={FluentSend20Filled}
+								label="Send"
+								variant={canSend ? "primary" : "subtle"}
+								disabled={!canSend || sending}
+								loading={sending}
+								class="send shrink-0"
+							/>
+						</form>
+						<p class="composer-hint">
+							<span><kbd class="kbd-hint">Enter</kbd> to send</span>
+							<span class="text-fg-faint">·</span>
+							<span><kbd class="kbd-hint">Shift</kbd> + <kbd class="kbd-hint">Enter</kbd> for a new line</span>
+						</p>
+					{/if}
+				</div>
 			</div>
 		</div>
-
-		{#if !atBottom}
-			<button
-				type="button"
-				class="jump press-spring tap-target"
-				aria-label="Jump to newest message"
-				onclick={() => {
-					unseen = 0;
-					scrollToBottom(true);
-				}}
-			>
-				<FluentArrowDown20Filled class="size-5" />
-				{#if unseen > 0}
-					<span class="jump-count">{unseen > 99 ? "99+" : unseen}</span>
-				{/if}
-			</button>
+		{#if hasRail}
+			<aside class="room-rail hidden lg:block" aria-label="Room details">
+				<ChatRoomRail
+					{topic}
+					participants={roster}
+					peopleCount={rosterCount}
+					{peopleLabel}
+					{selfName}
+					{activity}
+					{links}
+				/>
+			</aside>
 		{/if}
-	</div>
-
-	<!-- Composer -->
-	<div class="shrink-0 px-3 pt-1 pb-2 md:pb-3">
-		<div class="mx-auto w-full max-w-3xl">
-			{#if locked}
-				{@render locked()}
-			{:else}
-				<form
-					method="POST"
-					action={sendAction}
-					use:enhance={({ cancel }) => {
-						const content = draft.trim();
-						if (!content || sending || content.length > MAX_LENGTH) {
-							cancel();
-							return;
-						}
-						const key = `p${++seq}`;
-						pending = [
-							...pending,
-							{
-								key,
-								realId: null,
-								id: -seq,
-								content,
-								sentAt: new Date().toISOString(),
-								senderId: currentUserId,
-								senderName: "You",
-								senderLogo: null,
-								isFromCurrentUser: true
-							}
-						];
-						draft = "";
-						sending = true;
-						tick().then(resizeInput);
-
-						return async ({ result }) => {
-							sending = false;
-							if (result.type === "success") {
-								const id = Number((result.data as { id?: unknown } | undefined)?.id);
-								if (Number.isFinite(id)) pending = pending.map((p) => (p.key === key ? { ...p, realId: id } : p));
-								await invalidate("app:chat");
-							} else if (!draft) {
-								draft = content;
-								tick().then(resizeInput);
-							}
-							pending = pending.filter((p) => p.key !== key);
-							toastResult(result);
-							textarea?.focus();
-						};
-					}}
-					class="composer"
-				>
-					<textarea
-						bind:this={textarea}
-						bind:value={draft}
-						name="content"
-						rows="1"
-						maxlength={MAX_LENGTH}
-						{placeholder}
-						aria-label="Message"
-						autocomplete="off"
-						enterkeyhint="send"
-						oninput={resizeInput}
-						onkeydown={onKeydown}
-						class="composer-input"></textarea>
-					{#if draft.length > MAX_LENGTH - 80}
-						<span class="self-center font-mono text-xs {draft.length >= MAX_LENGTH ? 'text-red-400' : 'text-fg-muted'}">
-							{MAX_LENGTH - draft.length}
-						</span>
-					{/if}
-					<IconButton
-						type="submit"
-						icon={FluentSend20Filled}
-						label="Send"
-						variant={canSend ? "primary" : "subtle"}
-						disabled={!canSend}
-						class="send shrink-0"
-					/>
-				</form>
-			{/if}
-		</div>
 	</div>
 </div>
 
@@ -623,10 +838,34 @@
 		@apply rounded-sm;
 	}
 
+	.room-body {
+		@apply flex min-h-0 flex-1;
+	}
+	.room-main {
+		@apply flex min-w-0 flex-1 flex-col;
+	}
+	.room-rail {
+		@apply w-72 shrink-0 overflow-y-auto border-l border-line/10 px-3 py-3;
+		scrollbar-width: thin;
+	}
+
+	.room-meta {
+		@apply mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/10 pt-1.5;
+	}
+	.room-topic {
+		@apply min-w-0 flex-1 truncate text-xs text-fg-muted;
+	}
+	.room-chips {
+		@apply flex flex-wrap items-center gap-1.5;
+	}
+	.room-chip {
+		@apply inline-flex items-center gap-1 rounded-sm border border-line/10 bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-fg-muted uppercase;
+	}
+
 	.room-scroll {
 		overscroll-behavior: contain;
 		scrollbar-width: thin;
-		scrollbar-color: rgba(142, 166, 224, 0.2) transparent;
+		scrollbar-color: color-mix(in oklab, var(--color-primary) 20%, transparent) transparent;
 	}
 
 	/* Day separator: a thin rule with the date in monospace caps. */
@@ -636,7 +875,7 @@
 	.day-rule::before,
 	.day-rule::after {
 		content: "";
-		@apply h-px flex-1 bg-white/10;
+		@apply h-px flex-1 bg-line/10;
 	}
 
 	.bubble {
@@ -661,10 +900,10 @@
 		@apply border-[var(--color-primary-hi)]/70;
 	}
 	.bubble.theirs {
-		@apply border-white/10 bg-surface-5 text-fg-body;
+		@apply border-line/15 bg-surface-5 text-fg-body;
 	}
 	.bubble.theirs:hover {
-		@apply border-white/20;
+		@apply border-line/25;
 	}
 	.bubble.emoji {
 		@apply border-transparent bg-transparent px-1 pt-0 pb-0;
@@ -708,21 +947,40 @@
 	}
 
 	.jump {
-		@apply absolute right-4 bottom-3 flex size-10 items-center justify-center rounded-sm border border-white/15 bg-surface-5 text-fg-body hover:border-[var(--color-primary-hi)]/60;
+		@apply absolute right-4 bottom-3 flex size-10 items-center justify-center rounded-sm border border-line/15 bg-surface-5 text-fg-body hover:border-[var(--color-primary-hi)]/60;
 		animation: pop-in 220ms ease-out backwards;
 	}
 	.jump-count {
-		@apply absolute -top-2 -right-2 min-w-5 rounded-[4px] bg-[var(--color-primary-hi)] px-1 text-center font-mono text-[11px] leading-5 font-bold text-white;
+		@apply absolute -top-2 -right-2 min-w-5 rounded-[4px] bg-[var(--color-primary-hi)] px-1 text-center font-mono text-[11px] leading-5 font-bold;
+		color: var(--color-primary-content);
 	}
 
 	.composer {
-		@apply flex items-end gap-2 rounded-sm border border-white/10 bg-surface-3 py-1 pr-1 pl-3 transition-colors duration-150;
+		@apply flex items-end gap-2 rounded-sm border border-line/15 bg-surface-3 py-1 pr-1 pl-3 transition-colors duration-150;
 	}
 	.composer:focus-within {
 		@apply border-[var(--color-primary-hi)]/70;
 	}
 	.composer-input {
 		@apply max-h-40 min-h-10 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-base leading-6 text-fg shadow-none placeholder:text-fg-muted/70 focus:ring-0 focus:outline-none;
+	}
+	.composer-count {
+		@apply self-center font-mono text-[11px] tabular-nums text-fg-faint select-none;
+	}
+	.composer-count.warn {
+		@apply text-primary-fg;
+	}
+	.composer-count.over {
+		@apply text-red-400;
+	}
+	.composer-error {
+		@apply mb-1 flex items-center gap-1.5 rounded-sm border border-red-500/25 bg-red-500/10 px-2 py-1 text-xs text-red-300;
+	}
+	.composer-hint {
+		@apply mt-1 hidden items-center gap-1.5 px-1 font-mono text-[10px] tracking-wide text-fg-muted sm:flex;
+	}
+	.kbd-hint {
+		@apply rounded-[3px] border border-line/20 bg-surface-2 px-1 py-px font-mono text-[10px] text-fg-soft;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -19,6 +19,23 @@
 	let menuOpen = $state(false);
 	let blockOpen = $state(false);
 	let unblocking = $state(false);
+
+	// Both ends of a direct line, for the details rail.
+	const participants = $derived(
+		data.otherUser
+			? [
+					{
+						id: data.otherUser.id,
+						name: data.otherUser.name,
+						logo: data.otherUser.logo,
+						partyAbbreviation: data.otherUser.partyAbbreviation,
+						partyColor: data.otherUser.partyColor,
+						lastSeenAt: data.otherUser.lastSeenAt
+					},
+					{ id: data.currentUserId, name: data.selfName ?? "You", logo: data.selfLogo, isSelf: true }
+				]
+			: []
+	);
 </script>
 
 <svelte:head>
@@ -88,6 +105,16 @@
 		showSenders={false}
 		placeholder="Message {other.name}"
 		emptyIcon={FluentPerson20Filled}
+		emptyText="No messages yet"
+		topic="Private line with {other.name}. Only the two of you can read it."
+		{participants}
+		peopleCount={2}
+		peopleLabel="participants"
+		selfName={data.selfName}
+		links={[
+			{ label: `${other.name}'s profile`, href: `/user/${other.id}` },
+			{ label: "All conversations", href: "/chat" }
+		]}
 		locked={data.isBlocked ? blockedBar : undefined}
 	>
 		{#snippet header()}

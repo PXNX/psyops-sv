@@ -19,6 +19,16 @@
 	allowBlock
 	placeholder="Message #global"
 	emptyIcon={FluentEarth20Filled}
+	emptyText="The global channel is quiet"
+	topic="Everyone can read and post here. Keep it civil and in English."
+	participants={data.participants}
+	peopleCount={data.participantCount}
+	peopleLabel="voices"
+	selfName={data.selfName}
+	links={[
+		{ label: "All conversations", href: "/chat" },
+		{ label: "Community guide", href: "/docs/community" }
+	]}
 >
 	{#snippet header()}
 		<div
