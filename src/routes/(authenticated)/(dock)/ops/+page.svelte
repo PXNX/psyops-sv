@@ -304,7 +304,7 @@
 
 	{#if !data.state}
 		<div class="panel mt-6 p-6 text-sm text-fg-muted">
-			Settle in a state to see its covert operations. <a class="text-primary-fg hover:underline" href="/states">
+			Settle in a state to see its covert operations. <a class="text-primary-fg hover:underline" href="/state">
 				Browse states
 			</a>
 		</div>

@@ -492,7 +492,7 @@
 
 		<!-- Submit -->
 		<div class="flex gap-3">
-			<Button href="/user" variant="secondary" grow disabled={$submitting}>Cancel</Button>
+			<Button href="/party" variant="secondary" grow disabled={$submitting}>Cancel</Button>
 			<Button type="submit" variant="primary" grow disabled={$submitting || !canCreate}>
 				{#if $delayed}
 					<span class="loading loading-spinner loading-sm"></span>

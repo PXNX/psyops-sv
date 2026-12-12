@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account;
 
 	if (!account) {
-		throw redirect(303, "/login");
+		throw redirect(303, "/auth/login");
 	}
 
 	// Get all reports filed by the current user

@@ -45,7 +45,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const account = locals.account;
 
 	if (!account) {
-		throw redirect(303, "/login");
+		throw redirect(303, "/auth/login");
 	}
 
 	const reportId = parseInt(params.id);
