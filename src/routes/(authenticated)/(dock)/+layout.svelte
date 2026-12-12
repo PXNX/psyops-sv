@@ -1,5 +1,7 @@
 <!-- The command console shell: top bar, icon rail and status bar on wide
-     screens; a flat bottom bar on phones. -->
+     screens; a flat bottom bar on phones. Layout is pure Tailwind utilities on
+     top of daisyUI components (btn, menu, dropdown, progress), so there is no
+     component-level CSS to keep in sync. -->
 <script lang="ts">
 	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
 	import FluentMap from "~icons/fluent/map-24-regular";
@@ -18,17 +20,16 @@
 	import FluentTrophy from "~icons/fluent/trophy-20-regular";
 	import FluentBox from "~icons/fluent/box-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
+	import FluentGrid from "~icons/fluent/grid-24-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { onMount } from "svelte";
-	import { fade, fly } from "svelte/transition";
-	import FluentGrid from "~icons/fluent/grid-24-regular";
 
 	const { children, data } = $props();
 
-	// `mobile`: in the phone bottom bar. `more`: in the phone More sheet -
+	// `mobile`: in the phone bottom bar. `more`: in the phone More menu -
 	// only for sections a phone cannot reach from another page.
 	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean; more?: boolean };
 	const navItems: NavItem[] = $derived([
@@ -50,15 +51,12 @@
 		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", mobile: true }
 	]);
 
-	// The main column is our scroll container, so SvelteKit's built-in scroll
-	// restoration cannot see it: afterNavigate below resets it on every
-	// navigation, or the next page renders mid-scroll.
 	const isActive = (href: string) => {
 		if (href === "/") return page.url.pathname === "/";
 		return page.url.pathname === href || page.url.pathname.startsWith(href + "/");
 	};
 
-	// "PSYOPS / STATE" — the first path segment names the section.
+	// "PSYOPS / STATE" - the first path segment names the section.
 	const section = $derived(page.url.pathname.split("/")[1]?.replace(/-/g, " ") || "overview");
 
 	// Live UTC clock for the bar, like any ops console.
@@ -71,11 +69,8 @@
 	const date = $derived(now.toISOString().slice(0, 10));
 
 	let mainEl: HTMLElement | undefined;
+	let moreEl: HTMLDetailsElement | undefined;
 
-	// Phones show the core destinations in the bottom bar; the few sections
-	// without another link on a phone live in the "More" sheet. Everything
-	// else is reached from the pages themselves (see docs/agents/route-map.md).
-	let moreOpen = $state(false);
 	const moreItems = $derived(navItems.filter((item) => item.more));
 
 	function pageKeyFor(pathname: string): string {
@@ -110,7 +105,7 @@
 		const anchor = to?.url.hash ? document.getElementById(decodeURIComponent(to.url.hash.slice(1))) : null;
 		if (anchor) anchor.scrollIntoView({ block: "start" });
 		else mainEl?.scrollTo({ top: 0 });
-		moreOpen = false;
+		moreEl?.removeAttribute("open");
 		onNavigated?.(to?.url.pathname ?? location.pathname);
 	});
 
@@ -168,101 +163,108 @@
 {#if navigating.to}
 	<!-- Non-blocking progress hint: the outgoing page stays visible and
 	     interactive while the next one loads. -->
-	<div class="nav-progress" aria-hidden="true"></div>
+	<progress class="progress progress-primary fixed inset-x-0 top-0 z-50 h-0.5 w-full" aria-hidden="true"></progress>
 {/if}
 
-<div class="shell">
-	<header class="topbar">
-		<a href="/" class="flex items-center gap-2 min-w-0">
+<div class="flex h-dvh flex-col">
+	<header
+		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-line/15 bg-surface-2 px-3 [padding-top:env(safe-area-inset-top)] md:px-4"
+	>
+		<a href="/" class="flex min-w-0 items-center gap-2">
 			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
 			<span class="text-sm font-semibold tracking-[0.3em] text-fg">PSYOPS</span>
 			<span class="text-fg-faint">/</span>
-			<span class="text-xs uppercase tracking-[0.2em] text-fg-muted truncate">{section}</span>
+			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
 			<AideDeCamp />
 			<a
 				href="/inbox"
-				class="topbar-btn relative"
+				class="btn btn-ghost btn-square btn-sm relative"
 				title={data.unreadInbox > 0 ? `Inbox (${data.unreadInbox} unread)` : "Inbox"}
 				aria-label={data.unreadInbox > 0 ? `Inbox, ${data.unreadInbox} unread` : "Inbox"}
 			>
 				<FluentMail class="size-5" />
 				{#if data.unreadInbox > 0}
 					<span
-						class="absolute -top-0.5 -right-0.5 grid min-w-[18px] h-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white shadow-[0_0_0_2px_var(--color-surface-2)]"
+						class="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] leading-none font-bold text-white shadow-[0_0_0_2px_var(--color-surface-2)]"
 						aria-hidden="true"
 					>
 						{data.unreadInbox > 99 ? "99+" : data.unreadInbox}
 					</span>
 				{/if}
 			</a>
-			<button
-				type="button"
-				class="topbar-btn more-btn"
-				aria-label="More sections"
-				aria-expanded={moreOpen}
-				onclick={() => (moreOpen = !moreOpen)}
-			>
-				<FluentGrid class="size-5" />
-			</button>
+			<details class="dropdown dropdown-end md:hidden" bind:this={moreEl}>
+				<summary class="btn btn-ghost btn-square btn-sm list-none" aria-label="More sections">
+					<FluentGrid class="size-5" />
+				</summary>
+				<ul class="dropdown-content menu z-50 mt-2 w-52 rounded-sm border border-line/15 bg-surface-2 p-1 shadow-2xl">
+					{#each moreItems as item (item.href)}
+						<li>
+							<a
+								href={item.href}
+								class="gap-2 text-sm"
+								class:menu-active={isActive(item.href)}
+								aria-current={isActive(item.href) ? "page" : undefined}
+							>
+								<item.icon class="size-5" />
+								<span>{item.label}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</details>
 		</div>
 	</header>
 
-	{#if moreOpen}
-		<button
-			type="button"
-			class="more-scrim"
-			aria-label="Close menu"
-			onclick={() => (moreOpen = false)}
-			transition:fade={{ duration: 150 }}
-		></button>
-		<nav class="more-sheet" aria-label="More sections" transition:fly={{ y: -12, duration: 200 }}>
-			{#each moreItems as item (item.href)}
+	<div class="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
+		<!-- Dock targets are the most common destinations: preload the code of
+		     the ones currently on screen so a tap only waits for data. "viewport"
+		     (not "eager") skips the links hidden in the phone More menu. -->
+		<nav
+			class="z-40 flex min-w-0 items-stretch justify-around border-t border-line/15 bg-surface-2 pb-[env(safe-area-inset-bottom)] md:min-h-0 md:w-[4.5rem] md:flex-col md:justify-start md:gap-0.5 md:overflow-y-auto md:border-t-0 md:border-r md:py-2 md:pb-2 [scrollbar-width:none]"
+			data-sveltekit-preload-code="viewport"
+			aria-label="Main"
+		>
+			{#each navItems as item (item.href)}
+				{@const active = isActive(item.href)}
+				{@const display = item.mobile ? "flex" : "hidden md:flex"}
 				<a
 					href={item.href}
-					class="more-item"
-					class:active={isActive(item.href)}
-					aria-current={isActive(item.href) ? "page" : undefined}
+					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {display} {active
+						? 'text-primary-fg md:bg-primary/12'
+						: ''}"
+					title={item.label}
+					aria-current={active ? "page" : undefined}
 				>
+					{#if active}
+						<span
+							class="absolute inset-x-1/4 top-0 h-0.5 bg-primary md:inset-x-auto md:inset-y-2 md:left-0 md:h-auto md:w-0.5"
+							aria-hidden="true"
+						></span>
+					{/if}
 					<item.icon class="size-5" />
-					<span>{item.label}</span>
+					<span class="max-w-full truncate text-[10px] font-medium tracking-wide">{item.label}</span>
 				</a>
 			{/each}
 		</nav>
-	{/if}
 
-	<!-- Dock targets are the most common destinations: fetch their JS up front
-		     so a tap only has to wait for data, never for code. -->
-	<nav class="rail" data-sveltekit-preload-code="eager" aria-label="Main">
-		{#each navItems as item (item.href)}
-			<a
-				href={item.href}
-				class="rail-item"
-				class:active={isActive(item.href)}
-				class:desktop-only={!item.mobile}
-				title={item.label}
-				aria-current={isActive(item.href) ? "page" : undefined}
-			>
-				<item.icon class="size-5" />
-				<span class="rail-label">{item.label}</span>
-			</a>
-		{/each}
-	</nav>
+		<main bind:this={mainEl} class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+			{@render children()}
+		</main>
+	</div>
 
-	<main bind:this={mainEl} class="main">
-		{@render children()}
-	</main>
-
-	<footer class="statusbar">
+	<footer
+		class="hidden items-center gap-4 border-t border-line/15 bg-surface-2 px-4 text-[11px] tracking-wider text-fg-muted uppercase md:flex"
+	>
 		<span class="flex items-center gap-1.5">
-			<span class="size-1.5 rounded-full bg-positive animate-pulse" aria-hidden="true"></span>
+			<span class="size-1.5 animate-pulse rounded-full bg-positive" aria-hidden="true"></span>
 			LINK OK
 		</span>
 		{#if data.residence?.stateName}
 			<span class="truncate">AO · {data.residence.stateName}</span>
 		{/if}
-		<span class="ml-auto data">{date}</span>
+		<span class="data ml-auto">{date}</span>
 		<span class="data text-fg">{utc} UTC</span>
 	</footer>
 </div>
@@ -270,153 +272,3 @@
 {#if data.needsOnboarding && data.onboardingStep != null}
 	<OnboardingSheet onboardingStep={data.onboardingStep} profile={data.profile} residence={data.residence} />
 {/if}
-
-<style>
-	@reference "../../../app.css";
-
-	.shell {
-		display: grid;
-		height: 100dvh;
-		grid-template-columns: 1fr;
-		grid-template-rows: auto 1fr auto;
-		grid-template-areas:
-			"top"
-			"main"
-			"rail";
-	}
-
-	.topbar {
-		grid-area: top;
-		@apply flex items-center gap-3 px-3 border-b border-line/15 bg-surface-2 z-40;
-		padding-top: env(safe-area-inset-top);
-		min-height: calc(2.75rem + env(safe-area-inset-top));
-		min-width: 0;
-	}
-	.topbar-btn {
-		@apply grid place-items-center size-8 rounded-sm text-fg-muted hover:text-fg hover:bg-surface-7 transition-colors;
-	}
-	.statusbar {
-		display: none;
-	}
-
-	.more-scrim {
-		@apply fixed inset-0 z-40 bg-black/40;
-	}
-	.more-sheet {
-		@apply fixed left-2 right-2 z-50 grid grid-cols-3 gap-1 p-2 rounded-sm border border-line/15 bg-surface-2 shadow-2xl;
-		top: calc(3rem + env(safe-area-inset-top));
-	}
-	.more-item {
-		@apply press-spring flex flex-col items-center justify-center gap-1 h-16 rounded-sm text-fg-muted text-[11px] font-medium hover:bg-surface-7 hover:text-fg transition-colors;
-	}
-	.more-item.active {
-		@apply bg-primary/12 text-primary-fg;
-	}
-
-	.main {
-		grid-area: main;
-		@apply flex flex-col min-h-0 overflow-y-auto overflow-x-hidden;
-		min-width: 0;
-	}
-
-	/* Phones: a flat bar along the bottom edge. */
-	.rail {
-		grid-area: rail;
-		view-transition-name: dock-nav;
-		@apply flex items-stretch justify-around border-t border-line/15 bg-surface-2 z-40;
-		padding-bottom: env(safe-area-inset-bottom);
-		min-width: 0;
-	}
-	.rail-item {
-		@apply press-spring relative flex flex-1 flex-col items-center justify-center gap-0.5 h-14 text-fg-muted transition-colors;
-		--press-scale: 0.92;
-		min-width: 0;
-	}
-	.rail-item:hover {
-		@apply text-fg;
-	}
-	.rail-item.active {
-		@apply text-primary-fg;
-	}
-	.rail-item.active::before {
-		content: "";
-		@apply absolute top-0 left-1/4 right-1/4 h-0.5 bg-primary;
-	}
-	.rail-label {
-		@apply text-[10px] font-medium tracking-wide;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.desktop-only {
-		display: none;
-	}
-
-	/* Wide screens: console layout. */
-	@media (min-width: 768px) {
-		.shell {
-			grid-template-columns: 4.5rem 1fr;
-			grid-template-rows: 2.75rem 1fr 1.75rem;
-			grid-template-areas:
-				"top top"
-				"rail main"
-				"status status";
-		}
-		.topbar {
-			@apply px-4;
-		}
-		.more-btn,
-		.more-sheet,
-		.more-scrim {
-			display: none;
-		}
-
-		.rail {
-			@apply flex-col justify-start gap-0.5 py-2 border-t-0 border-r min-h-0 overflow-y-auto;
-			scrollbar-width: none;
-		}
-		.rail-item {
-			@apply flex-none h-12 mx-1.5 rounded-sm;
-		}
-		.rail-item:hover {
-			@apply bg-surface-7;
-		}
-		.rail-item.active {
-			@apply bg-primary/12;
-		}
-		.rail-item.active::before {
-			@apply top-2 bottom-2 left-0 right-auto w-0.5 h-auto;
-		}
-		.desktop-only {
-			display: flex;
-		}
-
-		.statusbar {
-			grid-area: status;
-			@apply flex items-center gap-4 px-4 border-t border-line/15 bg-surface-2 text-[11px] uppercase tracking-wider text-fg-muted;
-		}
-	}
-
-	.nav-progress {
-		@apply fixed top-0 left-0 right-0 z-50 h-0.5 overflow-hidden bg-primary/10;
-	}
-
-	.nav-progress::after {
-		content: "";
-		display: block;
-		height: 100%;
-		width: 40%;
-		background: var(--color-primary);
-		animation: nav-progress-slide 0.9s ease-in-out infinite;
-	}
-
-	@keyframes nav-progress-slide {
-		0% {
-			transform: translateX(-100%);
-		}
-		100% {
-			transform: translateX(350%);
-		}
-	}
-</style>
