@@ -7,6 +7,12 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import Icons from "unplugin-icons/vite";
 import { defineConfig } from "vite";
+import { createRequire } from "node:module";
+
+// Bun's built-in undici shim is missing an interceptor that jsdom (loaded by
+// isomorphic-dompurify while prerendering) calls at import time. Patch it before
+// Vite starts importing app modules - see scripts/undici-shim.cjs.
+createRequire(import.meta.url)("./scripts/undici-shim.cjs");
 
 export default defineConfig({
 	plugins: [
