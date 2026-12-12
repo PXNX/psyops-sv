@@ -241,6 +241,7 @@
 			checked={false}
 			disabled={isLoading}
 			onchange={requestNotificationPermission}
+			aria-label="Enable push notifications"
 			class="toggle toggle-info"
 		/>
 	{/if}
