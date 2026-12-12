@@ -23,7 +23,7 @@
 	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
 	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
-	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
+	import { Badge, Button, DatePicker, IconButton } from "#lib/component/ui/index.js";
 	import {
 		AttackArrow,
 		Conditions,
@@ -3127,6 +3127,7 @@
 				bind:value={query}
 				onfocus={() => (searchFocused = true)}
 				placeholder="Search regions, states…"
+				aria-label="Search regions and states"
 				class="w-full min-w-0 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-faint"
 			/>
 		</label>
@@ -3238,13 +3239,11 @@
 			<form method="GET" action="/map" class="flex items-end gap-2">
 				<label class="min-w-0 flex-1">
 					<span class="section-title text-[10px] uppercase tracking-wide">Saved day</span>
-					<input
-						type="date"
+					<DatePicker
 						name="history"
 						value={data.history.requested || data.history.selected?.at.slice(0, 10) || ""}
 						min={data.history.minDate || undefined}
 						max={data.history.maxDate || undefined}
-						class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
 					/>
 				</label>
 				<Button type="submit" size="sm">Show</Button>

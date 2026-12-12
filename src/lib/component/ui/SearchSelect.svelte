@@ -130,7 +130,7 @@
 	});
 </script>
 
-<div class="relative" bind:this={root}>
+<div class={["dropdown w-full", open && "dropdown-open"].filter(Boolean).join(" ")} bind:this={root}>
 	{#if name}<input type="hidden" {name} value={value ?? ""} />{/if}
 
 	<button
@@ -160,7 +160,7 @@
 
 	{#if open}
 		<div
-			class="absolute z-30 left-0 right-0 mt-1 rounded-sm border border-line/30 bg-surface-2 shadow-[0_12px_32px_rgba(0,0,0,0.55)] overflow-hidden"
+			class="dropdown-content z-30 left-0 right-0 mt-1 w-full rounded-sm border border-line/30 bg-surface-2 shadow-[0_12px_32px_rgba(0,0,0,0.55)] overflow-hidden"
 			transition:fly={{ y: -6, duration: prefersReducedMotion.current ? 0 : 140, easing: cubicOut }}
 		>
 			<div class="flex items-center gap-2 px-3 border-b border-line/15">
