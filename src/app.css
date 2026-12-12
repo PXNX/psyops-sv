@@ -1,4 +1,9 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+/* Scan only the app itself. Auto-detection would also walk static/ - whose
+   coat SVGs contain ids like "vc" - and bot/docs markdown, pulling whole
+   daisyUI components (the vanilla-calendar styles alone were 90% of the CSS)
+   into the bundle for class names the app never uses. */
+@source "./**/*.{svelte,ts,js,md,svx,html}";
 /* PsyOps style reminder: tactical situational-awareness console (DELTA-like) — flat dark steel panels, 1px lines, small corners, blue friendly / red hostile, monospace data. */
 @import "layerchart/daisyui-5.css";
 
@@ -6,6 +11,10 @@
 @plugin "@tailwindcss/forms";
 @plugin 'daisyui' {
 	themes: false;
+	/* The calendar component only styles third-party calendar libraries
+	   (Cally, react-day-picker, Pikaday, vanilla-calendar); the app's own
+	   calendar is built from daisyUI buttons, so its ~400 kB never ship. */
+	exclude: calendar;
 }
 
 /* Dark — the original PsyOps tactical console. It stays the default so the
