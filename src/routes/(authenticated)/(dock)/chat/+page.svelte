@@ -53,7 +53,12 @@
 	title: Snippet;
 	preview: Snippet;
 })}
-	<a href={opts.href} class="conv group" class:opacity-60={opts.muted} aria-label={opts.name}>
+	<a
+		href={opts.href}
+		class="group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]"
+		class:opacity-60={opts.muted}
+		aria-label={opts.name}
+	>
 		{@render opts.avatar()}
 		<div class="min-w-0 flex-1">
 			<div class="flex items-baseline gap-2">
@@ -91,7 +96,9 @@
 		<div class="panel divide-y divide-line/10 overflow-hidden rounded-sm rise-stagger">
 			<!-- Global -->
 			{#snippet globalAvatar()}
-				<div class="chan-icon">
+				<div
+					class="flex size-11 shrink-0 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/35 bg-[var(--color-primary-hi)]/12 text-primary-fg"
+				>
 					<FluentEarth20Filled class="size-5" />
 				</div>
 			{/snippet}
@@ -158,8 +165,15 @@
 					preview: partyPreview
 				})}
 			{:else}
-				<a href="/party" class="conv group">
-					<div class="chan-icon"><FluentPeople20Filled class="size-5" /></div>
+				<a
+					href="/party"
+					class="group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]"
+				>
+					<div
+						class="flex size-11 shrink-0 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/35 bg-[var(--color-primary-hi)]/12 text-primary-fg"
+					>
+						<FluentPeople20Filled class="size-5" />
+					</div>
 					<div class="min-w-0 flex-1">
 						<div class="text-[15px] font-semibold text-fg">Party channel</div>
 						<p class="mt-0.5 text-sm text-fg-muted">Join a party to open its private channel</p>
@@ -231,19 +245,3 @@
 		{/if}
 	</section>
 </PageContainer>
-
-<style>
-	@reference "../../../../app.css";
-
-	.conv {
-		@apply flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none;
-		-webkit-tap-highlight-color: transparent;
-	}
-	.conv:active {
-		@apply bg-fg/10;
-	}
-
-	.chan-icon {
-		@apply flex size-11 shrink-0 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/35 bg-[var(--color-primary-hi)]/12 text-primary-fg;
-	}
-</style>

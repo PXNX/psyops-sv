@@ -294,23 +294,33 @@
 								Unclaimed territory
 							</span>
 						{/if}
-						<span class="hero-chip">
+						<span
+							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px]"
+						>
 							{#if scenery.terrain === "shore" || scenery.terrain === "lake"}<FluentWater24Regular
 									class="size-3.5"
 								/>{:else}<FluentMountain20Regular class="size-3.5" />{/if}
 							{TERRAIN_LABEL[scenery.terrain] ?? scenery.terrain}
 						</span>
-						<span class="hero-chip" title="Weather and daylight now">
+						<span
+							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px]"
+							title="Weather and daylight now"
+						>
 							<WeatherIcon class="size-3.5" />
 							{WEATHER_LABEL[conditions.weather]} · {conditions.night ? "night" : "day"}
 						</span>
 						{#if data.ongoingBattle}
-							<a href="/battle/{data.ongoingBattle.id}" class="hero-chip !border-hostile/60 !bg-hostile/30 !text-white">
+							<a
+								href="/battle/{data.ongoingBattle.id}"
+								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px] !border-hostile/60 !bg-hostile/30 !text-white"
+							>
 								<FluentFire20Filled class="size-3.5" /> Battle
 							</a>
 						{/if}
 						{#if data.hasResidence}
-							<span class="hero-chip !border-friendly/60 !bg-friendly/30 !text-white animate-pop-in">
+							<span
+								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-white animate-pop-in"
+							>
 								<FluentLocation20Filled class="size-3.5" /> You are here
 							</span>
 						{/if}
@@ -792,17 +802,3 @@
 	<!-- Bordering Regions -->
 	<BorderingRegions borderingRegions={data.borderingRegions} />
 </PageContainer>
-
-<style>
-	.hero-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		border-radius: 9999px;
-		border: 1px solid rgb(255 255 255 / 0.2);
-		background: rgb(0 0 0 / 0.45);
-		padding: 0.125rem 0.5rem;
-		color: rgb(255 255 255 / 0.85);
-		backdrop-filter: blur(4px);
-	}
-</style>

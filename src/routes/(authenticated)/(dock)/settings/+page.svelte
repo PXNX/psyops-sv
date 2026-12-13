@@ -27,6 +27,7 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
+	import Modal from "#lib/component/Modal.svelte";
 
 	let { data, form } = $props();
 
@@ -538,96 +539,74 @@
 </PageContainer>
 
 <!-- Delete Account Confirmation Modal -->
-{#if showDeleteModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-		<!-- Backdrop -->
-		<button
-			type="button"
-			class="absolute inset-0 bg-surface-1/80 backdrop-blur-sm"
-			onclick={() => {
-				showDeleteModal = false;
-			}}
-			tabindex="-1"
-			aria-label="Close modal"
-		></button>
+<Modal bind:open={showDeleteModal} title="Delete Account">
+	<div class="space-y-4">
+		<p class="text-sm text-fg-muted">This action is irreversible</p>
 
-		<!-- Modal -->
-		<div class="relative bg-surface-6 rounded-sm border border-red-500/30 p-6 max-w-md w-full space-y-4 shadow-2xl">
-			<div class="flex items-center gap-3">
-				<div class="bg-red-600/10 border border-red-500/30 p-2.5 rounded-sm">
-					<FluentDelete20Filled class="size-6 text-red-400" />
-				</div>
-				<div>
-					<h3 class="text-lg font-bold text-fg">Delete Account</h3>
-					<p class="text-sm text-fg-muted">This action is irreversible</p>
-				</div>
-			</div>
-
-			<div class="bg-red-600/10 border border-red-500/30 rounded-sm p-3 space-y-2">
-				<p class="text-sm text-red-300 font-medium">The following will be permanently deleted:</p>
-				<ul class="text-sm text-fg-muted space-y-1 list-disc list-inside">
-					<li>Your profile, wallet, and inventory</li>
-					<li>Companies, factories, and market listings</li>
-					<li>Party memberships and political positions</li>
-					<li>Military units and articles</li>
-					<li>All messages, notifications, and history</li>
-				</ul>
-			</div>
-
-			<form
-				method="POST"
-				action="?/deleteAccount"
-				use:enhance={() => {
-					isDeleting = true;
-					return async ({ update }) => {
-						isDeleting = false;
-						await update();
-					};
-				}}
-				class="space-y-4"
-			>
-				<div>
-					<label for="delete-confirmation" class="field-label">
-						Type <span class="text-red-400 font-bold">DELETE</span> to confirm
-					</label>
-					<input
-						id="delete-confirmation"
-						name="confirmation"
-						type="text"
-						autocomplete="off"
-						bind:value={deleteConfirmation}
-						class="field-control w-full rounded-sm px-3 py-2.5 focus:border-red-500/50 focus:ring-red-500/20"
-						placeholder="DELETE"
-					/>
-				</div>
-
-				{#if form?.deleteError}
-					<p class="field-error">{form.deleteError}</p>
-				{/if}
-
-				<div class="flex gap-3">
-					<Button
-						type="button"
-						variant="secondary"
-						grow
-						onclick={() => {
-							showDeleteModal = false;
-						}}
-					>
-						Cancel
-					</Button>
-					<Button
-						type="submit"
-						variant="danger"
-						grow
-						disabled={deleteConfirmation !== "DELETE" || isDeleting}
-						loading={isDeleting}
-						loadingText="Deleting..."
-					>
-						Delete My Account
-					</Button>
-				</div>
-			</form>
+		<div class="bg-red-600/10 border border-red-500/30 rounded-sm p-3 space-y-2">
+			<p class="text-sm text-red-300 font-medium">The following will be permanently deleted:</p>
+			<ul class="text-sm text-fg-muted space-y-1 list-disc list-inside">
+				<li>Your profile, wallet, and inventory</li>
+				<li>Companies, factories, and market listings</li>
+				<li>Party memberships and political positions</li>
+				<li>Military units and articles</li>
+				<li>All messages, notifications, and history</li>
+			</ul>
 		</div>
+
+		<form
+			method="POST"
+			action="?/deleteAccount"
+			use:enhance={() => {
+				isDeleting = true;
+				return async ({ update }) => {
+					isDeleting = false;
+					await update();
+				};
+			}}
+			class="space-y-4"
+		>
+			<div>
+				<label for="delete-confirmation" class="field-label">
+					Type <span class="text-red-400 font-bold">DELETE</span> to confirm
+				</label>
+				<input
+					id="delete-confirmation"
+					name="confirmation"
+					type="text"
+					autocomplete="off"
+					bind:value={deleteConfirmation}
+					class="field-control w-full rounded-sm px-3 py-2.5 focus:border-red-500/50 focus:ring-red-500/20"
+					placeholder="DELETE"
+				/>
+			</div>
+
+			{#if form?.deleteError}
+				<p class="field-error">{form.deleteError}</p>
+			{/if}
+
+			<div class="flex gap-3">
+				<Button
+					type="button"
+					variant="secondary"
+					grow
+					onclick={() => {
+						showDeleteModal = false;
+					}}
+				>
+					Cancel
+				</Button>
+				<Button
+					type="submit"
+					variant="danger"
+					grow
+					disabled={deleteConfirmation !== "DELETE" || isDeleting}
+					loading={isDeleting}
+					loadingText="Deleting..."
+				>
+					Delete My Account
+				</Button>
+			</div>
+		</form>
 	</div>
-{/if}
+</Modal>
