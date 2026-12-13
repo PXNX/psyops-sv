@@ -87,64 +87,31 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- Statistics -->
-	<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-		<div class="bg-primary/12 rounded-sm border border-primary/35 p-4">
-			<div class="flex items-center gap-3">
-				<FluentWarning20Filled class="size-6 text-primary-fg shrink-0" />
-				<div>
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Pending Reports</p>
-					<p class="text-2xl font-bold text-fg">{data.stats.pending}</p>
-				</div>
-			</div>
-		</div>
-
-		<div class="bg-positive-bg/18 rounded-sm border border-positive/30 p-4">
-			<div class="flex items-center gap-3">
-				<FluentCheckmark20Filled class="size-6 text-positive shrink-0" />
-				<div>
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Resolved</p>
-					<p class="text-2xl font-bold text-fg">{data.stats.resolved}</p>
-				</div>
-			</div>
-		</div>
-
-		<div class="panel-muted rounded-sm p-4">
-			<div class="flex items-center gap-3">
-				<FluentDismiss20Filled class="size-6 text-fg-muted shrink-0" />
-				<div>
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Dismissed</p>
-					<p class="text-2xl font-bold text-fg">{data.stats.dismissed}</p>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Filters -->
+	<!-- Filters: the counts live on the buttons instead of a separate stat row -->
 	<div class="flex flex-wrap gap-2">
 		<Button size="sm" variant={filterStatus === "all" ? "soft-amber" : "subtle"} onclick={() => (filterStatus = "all")}>
-			All Reports
+			All Reports ({data.stats.pending + data.stats.resolved + data.stats.dismissed})
 		</Button>
 		<Button
 			size="sm"
 			variant={filterStatus === "pending" ? "soft-amber" : "subtle"}
 			onclick={() => (filterStatus = "pending")}
 		>
-			Pending
+			Pending ({data.stats.pending})
 		</Button>
 		<Button
 			size="sm"
 			variant={filterStatus === "resolved" ? "soft-amber" : "subtle"}
 			onclick={() => (filterStatus = "resolved")}
 		>
-			Resolved
+			Resolved ({data.stats.resolved})
 		</Button>
 		<Button
 			size="sm"
 			variant={filterStatus === "dismissed" ? "soft-amber" : "subtle"}
 			onclick={() => (filterStatus = "dismissed")}
 		>
-			Dismissed
+			Dismissed ({data.stats.dismissed})
 		</Button>
 	</div>
 
