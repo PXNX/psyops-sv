@@ -431,6 +431,7 @@
 				<h2 class="section-title">Preamble</h2>
 			</div>
 
+			<label for="description" class="sr-only">Preamble</label>
 			<textarea
 				id="description"
 				name="description"

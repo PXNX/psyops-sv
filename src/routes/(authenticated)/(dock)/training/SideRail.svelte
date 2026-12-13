@@ -140,7 +140,7 @@
 					<button
 						type="submit"
 						disabled={busy}
-						class="text-[11px] text-fg-faint transition-colors hover:text-error"
+						class="text-[11px] text-fg-faint transition-colors hover:text-error disabled:pointer-events-none disabled:opacity-40"
 						title="Stops the drain; the experience and spent equipment are lost"
 					>
 						Cancel exercise

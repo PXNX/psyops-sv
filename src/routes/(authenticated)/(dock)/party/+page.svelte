@@ -59,6 +59,7 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search parties by name, abbreviation, or ideology..."
+				aria-label="Search parties"
 				class="field-control w-full rounded-sm pl-11 pr-4 py-2.5"
 			/>
 		</div>
@@ -89,6 +90,7 @@
 		<select
 			value={data.sort}
 			onchange={(e) => updateParams({ sort: e.currentTarget.value })}
+			aria-label="Sort parties"
 			class="field-control rounded-sm px-4 py-2.5 sm:w-auto"
 		>
 			<option value="size">Sort: Size</option>
@@ -99,6 +101,7 @@
 		<select
 			value={data.ideology ?? ""}
 			onchange={(e) => updateParams({ ideology: e.currentTarget.value || null })}
+			aria-label="Filter by ideology"
 			class="field-control rounded-sm px-4 py-2.5 sm:w-auto"
 		>
 			<option value="">All ideologies</option>

@@ -2895,6 +2895,7 @@
 						<select
 							name="fleetId"
 							required
+							aria-label="Fleet to assign"
 							class="min-w-0 flex-1 rounded border border-line/30 bg-surface-2 px-1.5 py-1 text-[11px]"
 						>
 							<option value="">Fleet…</option>
@@ -3064,6 +3065,7 @@
 						<select
 							name="sensor"
 							bind:value={seaSensor}
+							aria-label="Sea sensor"
 							class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 						>
 							{#each data.sea.sensors as sensor (sensor.id)}
@@ -3094,7 +3096,12 @@
 				>
 					<div class="font-semibold text-heading">Hold area with a fleet</div>
 					<input type="hidden" name="hexes" value={JSON.stringify(assignedHexes)} />
-					<select name="fleetId" required class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs">
+					<select
+						name="fleetId"
+						required
+						aria-label="Fleet to hold area"
+						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+					>
 						<option value="">Fleet…</option>
 						{#each data.sea.fleets as fleet (fleet.id)}
 							<option value={fleet.id}>{fleet.name}</option>
@@ -3607,6 +3614,7 @@
 						name="wingId"
 						required
 						bind:value={airAssignWingId}
+						aria-label="Wing to assign to sector"
 						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 					>
 						<option value="">Wing…</option>
@@ -3622,6 +3630,7 @@
 						name="wingId"
 						required
 						bind:value={airAssignWingId}
+						aria-label="Wing to assign"
 						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 					>
 						<option value="">Wing…</option>
@@ -3633,6 +3642,7 @@
 						name="divisionId"
 						required
 						bind:value={airAssignDivisionId}
+						aria-label="Division to assign wing to"
 						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 					>
 						<option value="">Division…</option>
@@ -3823,6 +3833,7 @@
 						<select
 							name="sensor"
 							bind:value={sensor}
+							aria-label="Recon sensor"
 							class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
 						>
 							{#each sa.sensors as s (s.id)}
@@ -3886,9 +3897,19 @@
 									<input type="checkbox" name="shipIds" value={ship.id} />
 									{SHIP_CLASSES[ship.shipClass]?.short ?? ship.shipClass}
 								</label>
+							{:else}
+								<p class="px-1 text-[10px] text-fg-muted">No ships ready for a landing.</p>
 							{/each}
 						</div>
-						<Button type="submit" size="xs" variant="ghost" block>Naval landing</Button>
+						<Button
+							type="submit"
+							size="xs"
+							variant="ghost"
+							block
+							disabled={!data.sea.ships.some((s) => sideStates.has(s.stateId))}
+						>
+							Naval landing
+						</Button>
 					</form>
 					<form
 						method="POST"

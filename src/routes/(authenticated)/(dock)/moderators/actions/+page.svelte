@@ -256,6 +256,7 @@
 					type="search"
 					bind:value={search}
 					placeholder="Search name, reason, note…"
+					aria-label="Search moderator actions"
 					class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
 				/>
 			</div>

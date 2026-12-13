@@ -159,19 +159,33 @@
 				</div>
 				<div class="mt-3 space-y-2">
 					{#each poll.options as option, i}
-						{@const pct = poll.total ? Math.round((poll.counts[i] ?? 0) / poll.total * 100) : 0}
-						<form method="POST" action="?/votePoll" use:enhance={() => async ({ result, update }) => { toastResult(result); await update(); }}>
+						{@const pct = poll.total ? Math.round(((poll.counts[i] ?? 0) / poll.total) * 100) : 0}
+						<form
+							method="POST"
+							action="?/votePoll"
+							use:enhance={() =>
+								async ({ result, update }) => {
+									toastResult(result);
+									await update();
+								}}
+						>
 							<input type="hidden" name="pollId" value={poll.id} />
 							<input type="hidden" name="optionIndex" value={i} />
 							<button
 								type="submit"
 								disabled={poll.closed}
-								class="relative w-full overflow-hidden rounded-sm border px-3 py-2 text-left text-sm transition-colors {poll.myVote === i
+								class="relative w-full overflow-hidden rounded-sm border px-3 py-2 text-left text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 {poll.myVote ===
+								i
 									? 'border-primary/60 bg-primary/12 text-primary-fg'
 									: 'border-line/25 bg-surface-2 hover:border-primary/40'}"
 							>
-								<span class="absolute inset-y-0 left-0 bg-primary/10 transition-all duration-500" style="width:{pct}%"></span>
-								<span class="relative flex items-center justify-between gap-2"><span>{option}</span><span class="font-mono text-xs text-fg-muted">{pct}% · {poll.counts[i] ?? 0}</span></span>
+								<span class="absolute inset-y-0 left-0 bg-primary/10 transition-all duration-500" style="width:{pct}%"
+								></span>
+								<span class="relative flex items-center justify-between gap-2">
+									<span>{option}</span><span class="font-mono text-xs text-fg-muted">
+										{pct}% · {poll.counts[i] ?? 0}
+									</span>
+								</span>
 							</button>
 						</form>
 					{/each}
@@ -189,7 +203,7 @@
 				disabled={isSubmitting}
 				aria-pressed={hasUpvoted}
 				aria-label={hasUpvoted ? "Remove like" : "Like"}
-				class="press-spring tap-target inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors {hasUpvoted
+				class="press-spring tap-target inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40 {hasUpvoted
 					? 'bg-red-600/15 border-red-500/35 text-red-200'
 					: 'border-ink/25 text-fg-body hover:border-red-500/35 hover:text-red-200'}"
 			>
@@ -209,8 +223,23 @@
 				<h2 class="section-title text-base">Comments</h2>
 				<Badge tone="neutral" size="xs">{data.comments.length}</Badge>
 			</div>
-			<form method="POST" action="?/addComment" use:enhance={() => async ({ result, update }) => { toastResult(result); await update(); }} class="space-y-2">
-				<textarea name="content" rows="3" maxlength="2000" required placeholder="Add a comment…" class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
+			<form
+				method="POST"
+				action="?/addComment"
+				use:enhance={() =>
+					async ({ result, update }) => {
+						toastResult(result);
+						await update();
+					}}
+				class="space-y-2"
+			>
+				<textarea
+					name="content"
+					rows="3"
+					maxlength="2000"
+					required
+					placeholder="Add a comment…"
+					class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
 				<Button type="submit" size="sm" variant="secondary">Post comment</Button>
 			</form>
 			<CommentThread comments={data.comments} articleId={data.article.id} />

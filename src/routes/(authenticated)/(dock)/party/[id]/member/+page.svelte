@@ -134,6 +134,7 @@
 					>
 						<input
 							type="checkbox"
+							aria-label="Auto-accept new members"
 							class="toggle toggle-sm border-line/25 checked:border-positive/50 checked:bg-positive-bg checked:text-positive-fg"
 							checked={data.party.autoAcceptMembers}
 							disabled={togglingAutoAccept}

@@ -95,6 +95,7 @@
 				maxlength="100"
 				bind:value={name}
 				placeholder="Name the {noun}"
+				aria-label="Name the {noun}"
 				class="field-control min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
 			/>
 			<select

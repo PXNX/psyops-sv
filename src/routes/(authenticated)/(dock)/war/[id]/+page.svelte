@@ -702,6 +702,7 @@
 						rows="2"
 						maxlength="400"
 						placeholder="Why stop now? (optional)"
+						aria-label="Ceasefire message"
 						class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
 					<Button type="submit" variant="secondary" loading={ceasefireBusy}>Offer ceasefire</Button>
 				</form>
@@ -742,6 +743,7 @@
 					name="reason"
 					maxlength="300"
 					placeholder="Statement to the world (optional)"
+					aria-label="Surrender statement"
 					class="field-control w-full rounded-sm px-3 py-2.5 text-sm"
 				/>
 				<div class="flex flex-wrap items-center gap-3">

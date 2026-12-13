@@ -276,6 +276,7 @@
 					type="search"
 					bind:value={search}
 					placeholder="Search reason, target, reviewer…"
+					aria-label="Search reports"
 					class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
 				/>
 			</div>

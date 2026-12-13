@@ -205,7 +205,7 @@
 										<input type="hidden" name="groupId" value="" />
 										<button
 											type="submit"
-											class="grid size-6 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error"
+											class="grid size-6 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error disabled:pointer-events-none disabled:opacity-40"
 											title="Detach {unit.name}"
 											aria-label="Detach {unit.name}"
 											disabled={busy}
@@ -309,6 +309,7 @@
 								maxlength="100"
 								bind:value={templateName}
 								placeholder="Template name"
+								aria-label="Template name"
 								class="field-control min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
 							/>
 							<Button

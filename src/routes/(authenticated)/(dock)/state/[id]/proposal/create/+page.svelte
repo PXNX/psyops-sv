@@ -645,6 +645,7 @@
 								min="0"
 								max={OFFICIALS_CONFIG.MAX_MP_SALARY}
 								bind:value={$formData.salaryAmount}
+								aria-label="Weekly salary per member"
 							/>
 							<span class="text-sm text-fg-muted">credits / member / week</span>
 							<span class="data ml-auto text-[11px] text-fg-faint">

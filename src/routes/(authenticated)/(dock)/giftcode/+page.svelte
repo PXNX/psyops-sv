@@ -122,6 +122,7 @@
 				name="code"
 				bind:value={giftCode}
 				placeholder="Enter gift code"
+				aria-label="Gift code"
 				disabled={submitting}
 				class="field-control rounded-sm px-3 py-2.5 flex-1 uppercase font-mono"
 				class:border-red-500={form?.error}

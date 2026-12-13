@@ -55,13 +55,19 @@
 					bind:value={searchInput}
 					onkeydown={(e) => e.key === "Enter" && applyFilters()}
 					placeholder="Search regions..."
+					aria-label="Search regions"
 					class="w-full pl-10 pr-4 py-2.5 field-control rounded-sm"
 				/>
 			</div>
 
 			<!-- Sort Dropdown -->
 			<div class="flex gap-2">
-				<select bind:value={selectedSort} onchange={() => applyFilters()} class="px-4 py-2.5 field-control rounded-sm">
+				<select
+					bind:value={selectedSort}
+					onchange={() => applyFilters()}
+					aria-label="Sort regions"
+					class="px-4 py-2.5 field-control rounded-sm"
+				>
 					{#each sortOptions as option}
 						<option value={option.value}>{option.label}</option>
 					{/each}
