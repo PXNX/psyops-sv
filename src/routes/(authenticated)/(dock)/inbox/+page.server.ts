@@ -9,12 +9,15 @@ import {
 	regions,
 	states
 } from "#lib/server/schema.js";
-import { eq, and, or, desc, inArray } from "drizzle-orm";
+import { eq, and, or, desc, inArray, notInArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 
-/** Orders from the player's chain of command: system, home state, party and bloc broadcasts. */
-async function ordersFor(userId: string) {
+/**
+ * Orders from the player's chain of command: system, home state, party and bloc broadcasts.
+ * Broadcasts already shown on the telegraph wire are left out so each one renders once.
+ */
+async function ordersFor(userId: string, onWire: number[] = []) {
 	const [[home], membership] = await Promise.all([
 		db
 			.select({ stateId: regions.stateId, blocId: states.blocId })
@@ -32,8 +35,9 @@ async function ordersFor(userId: string) {
 		conditions.push(and(eq(broadcasts.broadcastType, "party"), eq(broadcasts.partyId, membership.partyId))!);
 	if (home?.blocId) conditions.push(and(eq(broadcasts.broadcastType, "bloc"), eq(broadcasts.blocId, home.blocId))!);
 
+	const scope = or(...conditions);
 	const rows = await db.query.broadcasts.findMany({
-		where: or(...conditions),
+		where: onWire.length ? and(scope, notInArray(broadcasts.id, onWire)) : scope,
 		orderBy: [desc(broadcasts.createdAt)],
 		limit: 30,
 		with: {
@@ -133,11 +137,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 
 	const messages = await messagesPromise;
+	// Broadcasts rendered as telegrams on the wire; the orders log is the archive for the rest.
+	const onWire = [activeStateBroadcast?.id, activePartyBroadcast?.id, activeBlocBroadcast?.id].filter(
+		(id): id is number => id != null
+	);
 
 	return {
 		messages,
 		// Streamed: the orders log sits below the fold.
-		orders: ordersFor(account.id),
+		orders: ordersFor(account.id, onWire),
 		canBroadcastState: !!presidency,
 		canBroadcastParty: !!partyLeadership,
 		canBroadcastBloc: !!blocLeadership,

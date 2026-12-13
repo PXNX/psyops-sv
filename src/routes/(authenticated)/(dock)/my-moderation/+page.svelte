@@ -8,7 +8,6 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
-	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import { formatDateTime } from "#lib/utils/formatting.js";
@@ -167,32 +166,6 @@
 			Moderation is open by design. Each action below shows who took it, why, and any note the moderator left. You also
 			receive an inbox message whenever action is taken on your account.
 		</p>
-	</div>
-
-	<!-- Counters -->
-	<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Warnings</p>
-			<p class="text-2xl font-bold text-fg mt-1">{data.warningCount}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Chat status</p>
-			<p class="mt-1">
-				{#if data.restriction?.active}
-					<Badge tone="red" icon={FluentDismissCircle20Filled}>Restricted</Badge>
-				{:else}
-					<Badge tone="green" icon={FluentCheckmark20Filled}>Good standing</Badge>
-				{/if}
-			</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Actions on record</p>
-			<p class="text-2xl font-bold text-fg mt-1">{data.total ?? actions.length}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Reports filed</p>
-			<p class="text-2xl font-bold text-fg mt-1">{data.reportsFiled}</p>
-		</div>
 	</div>
 
 	<!-- Restriction -->

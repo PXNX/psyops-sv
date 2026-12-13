@@ -21,13 +21,7 @@
 	import ShipmentProgress from "./ShipmentProgress.svelte";
 	import StatBars from "./StatBars.svelte";
 	import { GOOD_ICON } from "./icons.js";
-	import {
-		GRADE_LABEL,
-		ROUTE,
-		money,
-		units,
-		ago
-	} from "./view.js";
+	import { GRADE_LABEL, ROUTE, money, units, ago } from "./view.js";
 	import type { ArmsProfile, MarketDelivery, MarketGood, MarketOffer } from "./view.js";
 	import IconShield from "~icons/fluent/shield-20-regular";
 	import IconWallet from "~icons/fluent/wallet-20-regular";
@@ -75,12 +69,16 @@
 
 	const stockUnits = $derived(goods.reduce((n, g) => n + g.held, 0));
 	const inTransit = $derived((data.deliveries as MarketDelivery[]).filter((d) => !d.deliveredAt));
-	const reachable = $derived(offers.filter((o) => !o.blocker).length);
 
 	// ── Order book ────────────────────────────────────────────────────────
 	let bookGood = $state("rifles");
-	const book = $derived(offersOf(bookGood));
-	const bookMeta = $derived(goods.find((g) => g.good === bookGood)!);
+	// The book follows the category tabs instead of listing every good again.
+	const bookGoods = $derived(goods.filter((g) => category === "all" || profile(g.good).category === category));
+	const activeBookGood = $derived(
+		bookGoods.some((g) => g.good === bookGood) ? bookGood : (bookGoods[0]?.good ?? bookGood)
+	);
+	const book = $derived(offersOf(activeBookGood));
+	const bookMeta = $derived(goods.find((g) => g.good === activeBookGood)!);
 
 	// ── Trade drawer ──────────────────────────────────────────────────────
 	let dialog: HTMLDialogElement | undefined = $state();
@@ -109,7 +107,7 @@
 	// Buy
 	let pickedId = $state<number | null>(null);
 	let buyQty = $state(1);
-	const picked = $derived(drawer ? offersOf(drawer.good).find((o) => o.id === pickedId) ?? null : null);
+	const picked = $derived(drawer ? (offersOf(drawer.good).find((o) => o.id === pickedId) ?? null) : null);
 	const buyTotal = $derived(picked ? picked.pricePerUnit * buyQty : 0);
 	const buyBlock = $derived(
 		!picked
@@ -177,7 +175,9 @@
 <PageContainer maxWidth="6xl">
 	<header class="panel arms-hero relative overflow-hidden rounded-sm">
 		<div class="relative flex flex-wrap items-center gap-4 p-4 sm:p-5">
-			<span class="grid size-14 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg ring-1 ring-primary/30">
+			<span
+				class="grid size-14 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg ring-1 ring-primary/30"
+			>
 				<IconShield class="size-7" />
 			</span>
 			<div class="min-w-0 flex-1">
@@ -197,7 +197,7 @@
 				</div>
 			</div>
 		</div>
-		<dl class="relative grid grid-cols-2 border-t border-line/15 sm:grid-cols-4">
+		<dl class="relative grid grid-cols-2 border-t border-line/15">
 			<div class="flex min-w-0 items-center gap-2.5 p-3">
 				<IconWallet class="size-5 shrink-0 text-positive-fg" />
 				<div class="min-w-0">
@@ -210,20 +210,6 @@
 				<div class="min-w-0">
 					<dt class="section-title">Stock</dt>
 					<dd class="data truncate text-lg text-fg">{units(stockUnits)}</dd>
-				</div>
-			</div>
-			<div class="flex min-w-0 items-center gap-2.5 p-3">
-				<IconTruck class="size-5 shrink-0 text-friendly-fg" />
-				<div class="min-w-0">
-					<dt class="section-title">In transit</dt>
-					<dd class="data text-lg text-fg">{inTransit.length}</dd>
-				</div>
-			</div>
-			<div class="flex min-w-0 items-center gap-2.5 p-3">
-				<IconCart class="size-5 shrink-0 text-warning" />
-				<div class="min-w-0">
-					<dt class="section-title">Within reach</dt>
-					<dd class="data text-lg text-fg">{reachable}</dd>
 				</div>
 			</div>
 		</dl>
@@ -274,14 +260,14 @@
 				<span class="data text-[11px] text-fg-faint">Band {money(bookMeta.band.min)}–{money(bookMeta.band.max)}</span>
 			</div>
 			<div class="mt-2 flex max-w-full gap-1 overflow-x-auto">
-				{#each goods as g (g.good)}
+				{#each bookGoods as g (g.good)}
 					<button
 						type="button"
-						class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors {bookGood === g.good
+						class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors {activeBookGood === g.good
 							? 'border-primary/50 bg-primary/15 text-primary-fg'
 							: 'border-line/20 text-fg-muted hover:text-fg'}"
 						onclick={() => (bookGood = g.good)}
-						aria-pressed={bookGood === g.good}
+						aria-pressed={activeBookGood === g.good}
 					>
 						{profile(g.good).label}
 					</button>
@@ -291,7 +277,7 @@
 				<DepthChart
 					asks={book.map((o) => ({ price: o.pricePerUnit, quantity: o.quantity, buyable: !o.blocker }))}
 					guide={bookMeta.guide}
-					label="Depth of offers for {profile(bookGood).label}"
+					label="Depth of offers for {profile(activeBookGood).label}"
 				/>
 			</div>
 			{#if book.length}
@@ -309,14 +295,18 @@
 							</span>
 							<ConditionRing condition={o.condition} />
 							<Badge tone={ROUTE[o.route].tone} size="xs">{ROUTE[o.route].label}</Badge>
-							<Button size="xs" variant={o.blocker ? "ghost" : "secondary"} onclick={() => openDrawer(o.good, "buy", o.id)}>
+							<Button
+								size="xs"
+								variant={o.blocker ? "ghost" : "secondary"}
+								onclick={() => openDrawer(o.good, "buy", o.id)}
+							>
 								{o.blocker ? "View" : "Trade"}
 							</Button>
 						</li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="mt-3 text-sm text-fg-muted">No offers for {profile(bookGood).label}.</p>
+				<p class="mt-3 text-sm text-fg-muted">No offers for {profile(activeBookGood).label}.</p>
 			{/if}
 		</section>
 
@@ -330,9 +320,12 @@
 							<Icon class="size-4 shrink-0 text-fg-faint" />
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-xs text-fg">
-									{units(t.quantity)} {profile(t.good).label.toLowerCase()} @ <span class="data">{money(t.pricePerUnit)}</span>
+									{units(t.quantity)}
+									{profile(t.good).label.toLowerCase()} @ <span class="data">{money(t.pricePerUnit)}</span>
 								</span>
-								<span class="block truncate text-[10px] text-fg-faint">{t.from} → {t.to} · {ago(t.createdAt, now)}</span>
+								<span class="block truncate text-[10px] text-fg-faint">
+									{t.from} → {t.to} · {ago(t.createdAt, now)}
+								</span>
 							</span>
 							<Badge tone={ROUTE[t.route as ArmsRoute]?.tone ?? "neutral"} size="xs">
 								{ROUTE[t.route as ArmsRoute]?.label ?? t.route}
@@ -363,7 +356,8 @@
 							</span>
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-sm font-semibold text-fg">
-									{units(o.quantity)} {profile(o.good).label.toLowerCase()} → {o.targetName}
+									{units(o.quantity)}
+									{profile(o.good).label.toLowerCase()} → {o.targetName}
 								</p>
 								<p class="data truncate text-[11px] text-fg-muted">
 									{o.sellerName} · {money(o.pricePerUnit)}/unit · levy {money(
@@ -400,10 +394,13 @@
 						<li class="panel-muted flex min-w-0 items-center gap-3 rounded-sm px-3 py-2">
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-sm text-fg">
-									{units(o.quantity)} {profile(o.good).label.toLowerCase()} · <span class="data">{money(o.pricePerUnit)}</span>
+									{units(o.quantity)}
+									{profile(o.good).label.toLowerCase()} · <span class="data">{money(o.pricePerUnit)}</span>
 								</p>
 								<p class="truncate text-[11px] text-fg-faint">
-									{o.targetName ? `for ${o.targetName}` : "own state & bloc"} · {GRADE_LABEL[conditionGrade(o.condition)]}
+									{o.targetName ? `for ${o.targetName}` : "own state & bloc"} · {GRADE_LABEL[
+										conditionGrade(o.condition)
+									]}
 									<span class="data">({o.condition}%)</span>
 								</p>
 							</div>
@@ -442,7 +439,8 @@
 						<li class="min-w-0">
 							<div class="flex min-w-0 items-baseline gap-2">
 								<p class="min-w-0 flex-1 truncate text-sm text-fg">
-									{units(delivery.quantity)} {profile(delivery.good).label.toLowerCase()}
+									{units(delivery.quantity)}
+									{profile(delivery.good).label.toLowerCase()}
 									<span class="text-[11px] text-fg-faint">from {delivery.from}</span>
 								</p>
 								<Badge tone={ROUTE[delivery.route]?.tone ?? "neutral"} size="xs">
@@ -503,16 +501,29 @@
 						label="Demand share"
 					/>
 					<div class="grid min-w-0 flex-1 grid-cols-3 gap-2 text-[11px]">
-						<div><p class="text-fg-faint">Guide</p><p class="data text-sm text-fg">{money(drawer.guide)}</p></div>
-						<div><p class="text-fg-faint">Last trade</p><p class="data text-sm text-fg">{drawer.lastPrice ? money(drawer.lastPrice) : "—"}</p></div>
-						<div><p class="text-fg-faint">On offer</p><p class="data text-sm text-fg">{units(drawer.supply)}</p></div>
+						<div>
+							<p class="text-fg-faint">Guide</p>
+							<p class="data text-sm text-fg">{money(drawer.guide)}</p>
+						</div>
+						<div>
+							<p class="text-fg-faint">Last trade</p>
+							<p class="data text-sm text-fg">{drawer.lastPrice ? money(drawer.lastPrice) : "—"}</p>
+						</div>
+						<div>
+							<p class="text-fg-faint">On offer</p>
+							<p class="data text-sm text-fg">{units(drawer.supply)}</p>
+						</div>
 					</div>
 				</div>
 
 				<section class="rounded-sm border border-line/15 p-3">
 					<div class="flex items-center justify-between gap-2">
 						<h3 class="section-title flex items-center gap-1.5"><IconScales class="size-4" /> Compare</h3>
-						<select bind:value={compareGood} class="field-control rounded-sm px-2 py-1 text-xs" aria-label="Compare with">
+						<select
+							bind:value={compareGood}
+							class="field-control rounded-sm px-2 py-1 text-xs"
+							aria-label="Compare with"
+						>
 							<option value="">Pick hardware…</option>
 							{#each goods.filter((g) => g.good !== drawer.good) as g (g.good)}
 								<option value={g.good}>{profile(g.good).label}</option>
@@ -524,8 +535,14 @@
 					</div>
 					{#if compare}
 						<p class="mt-2 flex flex-wrap gap-x-3 text-[10px] text-fg-faint">
-							<span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-primary"></span>{profile(drawer.good).label} {money(drawer.guide)}</span>
-							<span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-friendly"></span>{profile(compare.good).label} {money(compare.guide)}</span>
+							<span class="inline-flex items-center gap-1">
+								<span class="size-2 rounded-full bg-primary"></span>{profile(drawer.good).label}
+								{money(drawer.guide)}
+							</span>
+							<span class="inline-flex items-center gap-1">
+								<span class="size-2 rounded-full bg-friendly"></span>{profile(compare.good).label}
+								{money(compare.guide)}
+							</span>
 						</p>
 					{/if}
 				</section>
@@ -537,7 +554,8 @@
 								type="button"
 								role="tab"
 								aria-selected={tab === t.id}
-								class="flex items-center justify-center gap-1.5 py-2 text-sm font-semibold transition-colors {tab === t.id
+								class="flex items-center justify-center gap-1.5 py-2 text-sm font-semibold transition-colors {tab ===
+								t.id
 									? 'bg-surface-4 text-fg'
 									: 'text-fg-muted hover:text-fg'}"
 								onclick={() => (tab = t.id as typeof tab)}
@@ -554,7 +572,8 @@
 									<legend class="field-label">Offer</legend>
 									{#each offersOf(drawer.good) as o (o.id)}
 										<label
-											class="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border px-2.5 py-2 transition-colors {pickedId === o.id
+											class="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border px-2.5 py-2 transition-colors {pickedId ===
+											o.id
 												? 'border-primary/50 bg-primary/10'
 												: 'border-line/15 hover:bg-surface-3'}"
 										>
@@ -575,24 +594,63 @@
 								{#if picked}
 									<form method="POST" action="?/buy" use:enhance={submit(closeDrawer)} class="space-y-3">
 										<input type="hidden" name="listingId" value={picked.id} />
-										<label class="block">
-											<span class="field-label">Quantity</span>
+										<div class="block">
+											<label class="field-label" for="buy-quantity">Quantity</label>
 											<div class="flex items-center gap-2">
-												<input type="range" min="1" max={picked.quantity} bind:value={buyQty} class="min-w-0 flex-1 accent-(--color-primary)" aria-label="Quantity slider" />
-												<input type="number" name="quantity" min="1" max={picked.quantity} bind:value={buyQty} class="field-control w-24 rounded-sm px-2 py-1.5 text-sm" required />
+												<button
+													type="button"
+													class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													onclick={() => (buyQty = Math.max(1, (Number(buyQty) || 1) - 1))}
+													disabled={buyQty <= 1}
+													aria-label="Decrease quantity"
+												>
+													−
+												</button>
+												<input
+													id="buy-quantity"
+													type="number"
+													name="quantity"
+													min="1"
+													max={picked.quantity}
+													bind:value={buyQty}
+													class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-sm"
+													required
+												/>
+												<button
+													type="button"
+													class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													onclick={() => (buyQty = Math.min(picked.quantity, (Number(buyQty) || 0) + 1))}
+													disabled={buyQty >= picked.quantity}
+													aria-label="Increase quantity"
+												>
+													+
+												</button>
 											</div>
-										</label>
+										</div>
 										<dl class="grid grid-cols-3 gap-2 rounded-sm bg-surface-3 p-2 text-[11px]">
-											<div><dt class="text-fg-faint">Total</dt><dd class="data text-sm {buyTotal > data.wallet ? 'text-hostile-fg' : 'text-fg'}">{money(buyTotal)}</dd></div>
-											<div><dt class="text-fg-faint">Arrives</dt><dd class="data text-sm text-fg">~{deliveryHours(picked.route, buyQty)} h</dd></div>
-											<div><dt class="text-fg-faint">Condition</dt><dd class="data text-sm text-fg">{picked.condition}%</dd></div>
+											<div>
+												<dt class="text-fg-faint">Total</dt>
+												<dd class="data text-sm {buyTotal > data.wallet ? 'text-hostile-fg' : 'text-fg'}">
+													{money(buyTotal)}
+												</dd>
+											</div>
+											<div>
+												<dt class="text-fg-faint">Arrives</dt>
+												<dd class="data text-sm text-fg">~{deliveryHours(picked.route, buyQty)} h</dd>
+											</div>
+											<div>
+												<dt class="text-fg-faint">Condition</dt>
+												<dd class="data text-sm text-fg">{picked.condition}%</dd>
+											</div>
 										</dl>
 										{#if buyBlock}<p class="text-xs text-hostile-fg">{buyBlock}</p>{/if}
 										<Button type="submit" block disabled={!!buyBlock} icon={IconCart}>Buy for {money(buyTotal)}</Button>
 									</form>
 								{/if}
 							{:else}
-								<p class="text-sm text-fg-muted">Nobody is offering {profile(drawer.good).label.toLowerCase()} right now.</p>
+								<p class="text-sm text-fg-muted">
+									Nobody is offering {profile(drawer.good).label.toLowerCase()} right now.
+								</p>
 							{/if}
 						</div>
 					{:else}
@@ -605,7 +663,8 @@
 									{#each [{ id: "new", label: "New", n: drawer.fresh, c: 100 }, { id: "used", label: "Second-hand", n: drawer.used, c: drawer.usedCondition }] as s (s.id)}
 										<button
 											type="button"
-											class="flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left transition-colors {grade === s.id
+											class="flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left transition-colors {grade ===
+											s.id
 												? 'border-primary/50 bg-primary/10'
 												: 'border-line/15 hover:bg-surface-3'}"
 											aria-pressed={grade === s.id}
@@ -626,42 +685,101 @@
 							<div class="grid grid-cols-2 gap-2">
 								<label class="block min-w-0">
 									<span class="field-label">Quantity</span>
-									<input type="number" name="quantity" min="1" max={Math.max(1, sellAvail)} bind:value={sellQty} class="field-control w-full rounded-sm px-2 py-1.5 text-sm" required />
+									<input
+										type="number"
+										name="quantity"
+										min="1"
+										max={Math.max(1, sellAvail)}
+										bind:value={sellQty}
+										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
+										required
+									/>
 								</label>
 								<label class="block min-w-0">
 									<span class="field-label flex justify-between">
 										<span>Price each</span>
-										<button type="button" class="text-[10px] text-primary-fg hover:underline" onclick={() => (price = sellGuide)}>
+										<button
+											type="button"
+											class="text-[10px] text-primary-fg hover:underline"
+											onclick={() => (price = sellGuide)}
+										>
 											guide {money(sellGuide)}
 										</button>
 									</span>
-									<input type="number" name="pricePerUnit" min={sellBand.min} max={sellBand.max} bind:value={price} class="field-control w-full rounded-sm px-2 py-1.5 text-sm" required />
+									<input
+										type="number"
+										name="pricePerUnit"
+										min={sellBand.min}
+										max={sellBand.max}
+										bind:value={price}
+										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
+										required
+									/>
 								</label>
 							</div>
 							<div>
 								<span class="field-label">Buyer</span>
 								<div class="grid grid-cols-2 gap-2">
-									<button type="button" class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode === 'open' ? 'border-primary/50 bg-primary/10 text-fg' : 'border-line/15 text-fg-muted'}" aria-pressed={buyerMode === "open"} onclick={() => (buyerMode = "open")}>
+									<button
+										type="button"
+										class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
+										'open'
+											? 'border-primary/50 bg-primary/10 text-fg'
+											: 'border-line/15 text-fg-muted'}"
+										aria-pressed={buyerMode === "open"}
+										onclick={() => (buyerMode = "open")}
+									>
 										<IconGov class="size-4" /> Own state &amp; bloc
 									</button>
-									<button type="button" class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode === 'state' ? 'border-primary/50 bg-primary/10 text-fg' : 'border-line/15 text-fg-muted'}" aria-pressed={buyerMode === "state"} onclick={() => (buyerMode = "state")}>
+									<button
+										type="button"
+										class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
+										'state'
+											? 'border-primary/50 bg-primary/10 text-fg'
+											: 'border-line/15 text-fg-muted'}"
+										aria-pressed={buyerMode === "state"}
+										onclick={() => (buyerMode = "state")}
+									>
 										<IconGlobe class="size-4" /> One state
 									</button>
 								</div>
 								{#if buyerMode === "state"}
 									<div class="mt-2">
-										<SearchSelect items={stateItems} bind:value={targetId} name="targetStateId" showId placeholder="Choose the buying state…" searchPlaceholder="Search states…" />
+										<SearchSelect
+											items={stateItems}
+											bind:value={targetId}
+											name="targetStateId"
+											showId
+											placeholder="Choose the buying state…"
+											searchPlaceholder="Search states…"
+										/>
 									</div>
 								{/if}
 							</div>
 							<dl class="grid grid-cols-3 gap-2 rounded-sm bg-surface-3 p-2 text-[11px]">
-								<div><dt class="text-fg-faint">Route</dt><dd class="text-sm text-fg">{ROUTE[sellRoute].label}</dd></div>
-								<div><dt class="text-fg-faint">Levy</dt><dd class="data text-sm text-fg">{sellLevy}%</dd></div>
-								<div><dt class="text-fg-faint">You receive</dt><dd class="data text-sm text-positive-fg">{money(proceeds)}</dd></div>
+								<div>
+									<dt class="text-fg-faint">Route</dt>
+									<dd class="text-sm text-fg">{ROUTE[sellRoute].label}</dd>
+								</div>
+								<div>
+									<dt class="text-fg-faint">Levy</dt>
+									<dd class="data text-sm text-fg">{sellLevy}%</dd>
+								</div>
+								<div>
+									<dt class="text-fg-faint">You receive</dt>
+									<dd class="data text-sm text-positive-fg">{money(proceeds)}</dd>
+								</div>
 							</dl>
-							{#if sellRoute === "foreign"}<Badge tone="amber" size="xs" icon={IconCertificate}>Licence required</Badge>{/if}
+							{#if sellRoute === "foreign"}<Badge tone="amber" size="xs" icon={IconCertificate}>
+									Licence required
+								</Badge>{/if}
 							{#if sellBlock}<p class="text-xs text-hostile-fg">{sellBlock}</p>{/if}
-							<Button type="submit" block disabled={!!sellBlock} icon={sellRoute === "foreign" ? IconCertificate : IconArrowRight}>
+							<Button
+								type="submit"
+								block
+								disabled={!!sellBlock}
+								icon={sellRoute === "foreign" ? IconCertificate : IconArrowRight}
+							>
 								{sellRoute === "foreign" ? "Request licence & list" : "Publish offer"}
 							</Button>
 						</form>
@@ -675,8 +793,16 @@
 <style>
 	.arms-hero {
 		background-image:
-			radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--color-primary) 14%, transparent), transparent 60%),
-			repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-fg) 3%, transparent) 0 1px, transparent 1px 14px);
+			radial-gradient(
+				120% 140% at 100% 0%,
+				color-mix(in oklab, var(--color-primary) 14%, transparent),
+				transparent 60%
+			),
+			repeating-linear-gradient(
+				135deg,
+				color-mix(in oklab, var(--color-fg) 3%, transparent) 0 1px,
+				transparent 1px 14px
+			);
 	}
 	.arms-drawer {
 		margin: 0 0 0 auto;

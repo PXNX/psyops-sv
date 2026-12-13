@@ -41,45 +41,6 @@
 		}
 	}
 
-	const counters = $derived([
-		{
-			label: "Pending reports",
-			value: data.stats.pendingReports,
-			hint: "Awaiting triage",
-			icon: FluentDocument20Filled,
-			href: "/moderation",
-			tone: "text-primary-fg",
-			iconBg: "bg-primary/12 border-primary/30"
-		},
-		{
-			label: "Open flags",
-			value: data.stats.pendingFlags,
-			hint: "Name / logo review",
-			icon: FluentFlag20Filled,
-			href: "/moderation",
-			tone: "text-hostile-fg",
-			iconBg: "bg-hostile/10 border-hostile/30"
-		},
-		{
-			label: "Recorded actions",
-			value: data.stats.actions,
-			hint: "Public action log",
-			icon: FluentShield20Filled,
-			href: "/moderators/actions",
-			tone: "text-fg",
-			iconBg: "bg-surface-6 border-line/20"
-		},
-		{
-			label: "Moderators",
-			value: data.stats.moderators,
-			hint: "Admins + moderators",
-			icon: FluentPeople20Filled,
-			href: "#moderation-team",
-			tone: "text-politics-fg",
-			iconBg: "bg-politics-bg/15 border-politics/30"
-		}
-	]);
-
 	const statusSummary = $derived([
 		{
 			label: "Pending",
@@ -117,14 +78,6 @@
 	}
 
 	const desks = $derived([
-		{
-			href: "/moderation",
-			icon: FluentShield20Filled,
-			title: "Review queue",
-			description: "Handle incoming reports: remove content or close a case.",
-			badge: data.stats.pendingReports,
-			tone: "amber" as const
-		},
 		{
 			href: "/moderators/actions",
 			icon: FluentEye20Filled,
@@ -181,22 +134,6 @@
 			<Button href="/chat" variant="secondary" size="sm" icon={FluentShield20Filled}>Back to chat</Button>
 		{/snippet}
 	</PageHeader>
-
-	<!-- Live counters -->
-	<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-		{#each counters as counter}
-			<a href={counter.href} class="panel-interactive rounded-sm p-4 min-w-0">
-				<div class="flex items-center gap-2">
-					<span class="size-8 rounded-sm border flex items-center justify-center shrink-0 {counter.iconBg}">
-						<counter.icon class="size-4 {counter.tone}" />
-					</span>
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide leading-tight">{counter.label}</p>
-				</div>
-				<p class="text-3xl font-bold text-fg mt-3 leading-none">{counter.value}</p>
-				<p class="text-xs text-fg-muted mt-1.5 truncate">{counter.hint}</p>
-			</a>
-		{/each}
-	</div>
 
 	<!-- Triage summary -->
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-3">

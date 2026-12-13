@@ -6,12 +6,11 @@
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Badge, Button, OddsRing } from "#lib/component/ui/index.js";
+	import { Button, OddsRing } from "#lib/component/ui/index.js";
 	import { dtgDate } from "#lib/utils/dtg.js";
 	import { CIVIC_BUILDINGS, isCivicBuildingType } from "#lib/config/game/civic.config.js";
 	import CivicArt from "#lib/component/civic/CivicArt.svelte";
 	import CivicProjectCard from "#lib/component/civic/CivicProjectCard.svelte";
-	import IconWallet from "~icons/fluent/wallet-20-regular";
 	import IconSparkle from "~icons/fluent/sparkle-20-regular";
 	import IconBuilding from "~icons/fluent/building-multiple-20-regular";
 	import IconMap from "~icons/fluent/map-20-regular";
@@ -30,9 +29,6 @@
 	let { data } = $props();
 
 	// ── Derived figures ───────────────────────────────────────────────────
-	const underWay = $derived(data.projects.filter((p) => !p.completedAt || p.upgradeCompletesAt).length);
-	const landmarks = $derived(data.projects.filter((p) => p.tier >= 3).length);
-	const plaques = $derived(data.projects.filter((p) => p.plaque).length);
 	const homeHref = $derived(data.homeRegionId != null ? `/region/${data.homeRegionId}/patronage` : null);
 
 	const buildingName = (type: string) => (isCivicBuildingType(type) ? CIVIC_BUILDINGS[type].name : type);
@@ -127,18 +123,6 @@
 						<span class="data text-positive-fg">{data.goodwill}</span> goodwill · the highest title there is
 					{/if}
 				</p>
-				<div class="mt-2 flex flex-wrap gap-1.5">
-					<Badge tone="green" icon={IconWallet}>{money(data.walletBalance)} in wallet</Badge>
-					{#if activeWorks.length}
-						<Badge tone="amber" icon={IconWrench}>{activeWorks.length} works under way</Badge>
-					{/if}
-					{#if data.homeRegionId}
-						{@const home = data.goodwillView.find((g) => g.home)}
-						{#if home}
-							<Badge tone="blue" icon={IconHome}>{home.name} · opinion {home.opinion}</Badge>
-						{/if}
-					{/if}
-				</div>
 			</div>
 			{#if homeHref}
 				<Button href={homeHref} variant="primary" icon={IconRibbon} class="w-full sm:w-auto">
@@ -153,7 +137,7 @@
 	</header>
 
 	<!-- Stat tiles -->
-	<dl class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+	<dl class="mt-4 grid grid-cols-2 gap-3">
 		<div class="panel flex items-center gap-3 p-3">
 			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
 				<IconSparkle class="size-5" />
@@ -174,34 +158,6 @@
 				<dd class="truncate text-[11px] text-fg-faint">
 					{data.goodwill ? `${money(data.invested / data.goodwill)} per point` : "nothing open yet"}
 				</dd>
-			</div>
-		</div>
-		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
-				<IconBuilding class="size-5" />
-			</span>
-			<div class="min-w-0">
-				<dt class="section-title">Buildings</dt>
-				<dd class="data text-lg text-fg">
-					{data.completed}<span class="text-sm text-fg-faint">/{data.projects.length}</span>
-				</dd>
-				<dd class="truncate text-[11px] text-fg-faint">
-					{underWay
-						? `${underWay} under way`
-						: landmarks
-							? `${landmarks} landmark${landmarks === 1 ? "" : "s"}`
-							: "open"}
-				</dd>
-			</div>
-		</div>
-		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-politics-bg/25 text-fg">
-				<IconMap class="size-5" />
-			</span>
-			<div class="min-w-0">
-				<dt class="section-title">Regions</dt>
-				<dd class="data text-lg text-fg">{data.goodwillView.filter((g) => g.myBuildings).length}</dd>
-				<dd class="truncate text-[11px] text-fg-faint">{plaques} plaque{plaques === 1 ? "" : "s"} unveiled</dd>
 			</div>
 		</div>
 	</dl>
@@ -357,26 +313,11 @@
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
 								<a
-									href="/region/{row.regionId}/patronage"
-									class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
-								>
-									<IconRibbon class="size-3.5" /> Patronage desk
-								</a>
-								<a
 									href="/region/{row.regionId}"
 									class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
 								>
 									<IconMap class="size-3.5" /> Region
 								</a>
-								{#if row.stateId}
-									<a
-										href="/state/{row.stateId}"
-										class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
-									>
-										<IconBuilding class="size-3.5" />
-										{row.stateName}
-									</a>
-								{/if}
 							</div>
 						</li>
 					{/each}

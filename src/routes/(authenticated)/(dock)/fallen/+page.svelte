@@ -95,9 +95,6 @@
 		<div class="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full border border-line/10"></div>
 		<p class="text-[10px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
 		<h2 class="mt-2 font-serif text-2xl text-heading">The map remembers</h2>
-		<p class="mt-1 max-w-2xl text-sm text-fg-muted">
-			Every state that capitulated and every bloc that dissolved, kept here after the living map has moved on.
-		</p>
 
 		<dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
 			<div class="panel-muted rounded-sm p-3">
@@ -160,7 +157,6 @@
 		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentBuildingGovernment20Filled class="size-4" />
 			Fallen States
-			<span class="text-fg-muted/70">({data.fallenStates.length})</span>
 		</h2>
 
 		{#if data.fallenStates.length === 0}
@@ -243,7 +239,6 @@
 		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentFlag20Filled class="size-4" />
 			Dissolved Blocs
-			<span class="text-fg-muted/70">({data.fallenBlocs.length})</span>
 		</h2>
 
 		{#if data.fallenBlocs.length === 0}
