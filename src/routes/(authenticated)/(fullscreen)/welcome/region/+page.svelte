@@ -48,7 +48,10 @@
 		</div>
 		<h1 class="text-4xl font-bold text-fg">Choose Your Starting Region</h1>
 		<p class="text-lg text-fg-soft max-w-2xl mx-auto">
-			Pick a region to call home. These are the closest regions to your location.
+			Pick a region to call home.
+			{data.userLocation
+				? "These are the closest regions to your location."
+				: "These regions have room for a new player."}
 		</p>
 	</div>
 

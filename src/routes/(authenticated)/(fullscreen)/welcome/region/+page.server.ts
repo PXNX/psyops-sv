@@ -149,7 +149,9 @@ export const load: PageServerLoad = async ({ locals, getClientAddress }) => {
 	// Calculate distances and find nearest regions if user location is available
 	let nearbyRegions: RegionWithPopulation[] = [];
 
-	if (userLocation && userLocation.latitude && userLocation.longitude) {
+	// getLocationFromIP only returns a location when geolocation succeeded, so
+	// branch on that alone: lat/lon 0 are valid coordinates, not "missing".
+	if (userLocation) {
 		// Calculate distance for each region
 		const regionsWithDistance = regionsWithStates.map((region) => {
 			const regionLat = parseFloat(region.latitude);

@@ -10,10 +10,6 @@
 	};
 </script>
 
-<svelte:head>
-	<title>PsyOps | An Inheritance</title>
-</svelte:head>
-
 <div class="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-8">
 	<!-- Quiet moving backdrop: a paper-like field with drifting ink marks. -->
 	<div class="welcome-field pointer-events-none absolute inset-0" aria-hidden="true">

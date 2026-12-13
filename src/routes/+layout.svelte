@@ -57,7 +57,6 @@
 </script>
 
 <svelte:head>
-	<title>Psyops</title>
 	<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport" />
 </svelte:head>
 
