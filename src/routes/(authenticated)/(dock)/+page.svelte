@@ -11,7 +11,6 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
-	import FluentHome20Filled from "~icons/fluent/home-20-filled";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
@@ -35,7 +34,6 @@
 	import FluentEmojiPartyPopper from "~icons/fluent-emoji/party-popper";
 	import FluentEmojiBirthdayCake from "~icons/fluent-emoji/birthday-cake";
 	import FluentEmojiWrappedGift from "~icons/fluent-emoji/wrapped-gift";
-	import FluentEmojiRocket from "~icons/fluent-emoji/rocket";
 	import FluentEmojiCrossedSwords from "~icons/fluent-emoji/crossed-swords";
 
 	let { data }: { data: PageData } = $props();
@@ -88,33 +86,6 @@
 	});
 
 	const hasUrgentSituation = $derived(situation.some((item) => item.tone === "red"));
-
-	type ReadyAction = {
-		label: string;
-		href: string;
-		detail: string;
-		tone: "red" | "amber" | "blue" | "green" | "neutral";
-	};
-	const readyActions = $derived.by((): ReadyAction[] => {
-		const items: ReadyAction[] = [];
-		if (data.birthdayInfo.uncollectedYears.length > 0)
-			items.push({ label: "Claim birthday gift", href: "#birthday-claim", detail: "reward waiting", tone: "amber" });
-		if (data.ongoingBattles.length > 0)
-			items.push({
-				label: "Join local battle",
-				href: `/battle/${data.ongoingBattles[0].id}`,
-				detail: "defend or push now",
-				tone: "red"
-			});
-		if (data.personal.unreadInbox > 0)
-			items.push({ label: "Read inbox", href: "/inbox", detail: `${data.personal.unreadInbox} unread`, tone: "blue" });
-		if (!data.personal.party)
-			items.push({ label: "Join a party", href: "/party", detail: "politics needs you", tone: "green" });
-		items.push({ label: "Work & produce", href: "/production", detail: "keep the economy moving", tone: "neutral" });
-		items.push({ label: "Train forces", href: "/training", detail: "build your strength", tone: "neutral" });
-		items.push({ label: "Check market", href: "/market", detail: "trade supplies", tone: "neutral" });
-		return items.slice(0, 4);
-	});
 
 	async function handleTravelComplete() {
 		try {
@@ -283,61 +254,8 @@
 		</div>
 	{/if}
 
-	<!-- Ready actions: quick next moves -->
-	<section class="panel rounded-sm p-4 animate-rise-in" aria-label="Ready actions" style:--rise-delay="70ms">
-		<div class="flex items-center justify-between gap-3 mb-3">
-			<div class="flex items-center gap-2">
-				<FluentEmojiRocket class="size-5" />
-				<div>
-					<h2 class="text-sm font-bold uppercase tracking-wide text-fg">Ready actions</h2>
-					<p class="text-[11px] text-fg-muted">Quick moves that keep your nation and wallet moving.</p>
-				</div>
-			</div>
-			<span class="text-[10px] font-mono text-fg-muted">{readyActions.length} suggestions</span>
-		</div>
-		<div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-			{#each readyActions as action (action.label)}
-				<a
-					href={action.href}
-					class="group relative overflow-hidden rounded-sm border px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg
-						{action.tone === 'red'
-						? 'border-red-500/30 bg-red-500/8 hover:bg-red-500/14'
-						: action.tone === 'amber'
-							? 'border-primary/30 bg-primary/8 hover:bg-primary/14'
-							: action.tone === 'blue'
-								? 'border-friendly/30 bg-friendly/8 hover:bg-friendly/14'
-								: action.tone === 'green'
-									? 'border-green-500/30 bg-green-500/8 hover:bg-green-500/14'
-									: 'border-border/70 bg-surface-1/60 hover:bg-surface-2/70'}"
-				>
-					<div class="flex items-start justify-between gap-2">
-						<div class="min-w-0">
-							<p class="text-sm font-semibold text-fg group-hover:text-primary-fg transition-colors">{action.label}</p>
-							<p class="text-[11px] text-fg-muted mt-0.5">{action.detail}</p>
-						</div>
-						<FluentArrowRight20Filled
-							class="size-4 shrink-0 text-fg-muted group-hover:text-primary-fg group-hover:translate-x-0.5 transition-all"
-						/>
-					</div>
-					<div
-						class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 {action.tone ===
-						'red'
-							? 'bg-red-400'
-							: action.tone === 'amber'
-								? 'bg-primary'
-								: action.tone === 'blue'
-									? 'bg-friendly'
-									: action.tone === 'green'
-										? 'bg-green-400'
-										: 'bg-fg-muted/40'}"
-					></div>
-				</a>
-			{/each}
-		</div>
-	</section>
-
 	<!-- Your standing at a glance: the numbers worth checking every visit -->
-	<section class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 rise-stagger" aria-label="Your standing">
+	<section class="grid grid-cols-2 gap-2 sm:gap-3" aria-label="Your standing">
 		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
 				<FluentWallet20Filled class="size-4 text-primary-fg" />
@@ -377,32 +295,39 @@
 
 		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
-				<MdiNewspaper class="size-4 text-friendly" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Press</span>
+				<FluentWallet20Filled class="size-4 text-primary-fg" />
+				<span class="text-[10px] font-bold uppercase tracking-wide">Wallet</span>
 			</div>
 			<a
-				href="/newspaper"
+				href="/transactions"
 				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors data"
 			>
-				<span use:countUp={{ value: data.personal.newspaperCount, format: (n) => Math.round(n).toLocaleString() }}>
-					{data.personal.newspaperCount}
+				<span use:countUp={{ value: data.personal.balance, format: (n) => Math.round(n).toLocaleString() }}>
+					{data.personal.balance.toLocaleString()}
 				</span>
 			</a>
-			<p class="text-[10px] text-fg-muted">papers you write for</p>
+			<p class="text-[10px] text-fg-muted">currency on hand</p>
 		</div>
 
 		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
 			<div class="flex items-center gap-2 text-fg-muted">
-				<FluentStar20Filled class="size-4 text-primary-fg" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Status</span>
+				<FluentPeople20Filled class="size-4 text-positive" />
+				<span class="text-[10px] font-bold uppercase tracking-wide">Party</span>
 			</div>
-			<a
-				href="/premium"
-				class="mt-1 block truncate text-base font-bold text-fg hover:text-primary-hover transition-colors"
-			>
-				{data.personal.isPremium ? "Premium" : "Free"}
-			</a>
-			<p class="text-[10px] text-fg-muted">{data.personal.isPremium ? "supporter active" : "see benefits"}</p>
+			{#if data.personal.party}
+				<a
+					href="/party/{data.personal.party.id}"
+					class="mt-1 block truncate text-base font-bold text-fg hover:text-primary-hover transition-colors"
+				>
+					{data.personal.party.name}
+				</a>
+				<p class="text-[10px] text-fg-muted">your party</p>
+			{:else}
+				<a href="/party" class="mt-1 block text-base font-bold text-fg-muted hover:text-fg transition-colors">
+					Unaligned
+				</a>
+				<p class="text-[10px] text-fg-muted">find a party</p>
+			{/if}
 		</div>
 	</section>
 
@@ -798,17 +723,6 @@
 		<h2 class="section-title mb-4">Quick Actions</h2>
 		<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
-			<Button href="/map" variant="subtle" icon={FluentHome20Filled} class="justify-start">Explore Map</Button>
-			{#if data.stateSnapshot}
-				<Button
-					href="/state/{data.stateSnapshot.id}"
-					variant="subtle"
-					icon={FluentBuildingGovernment20Filled}
-					class="justify-start"
-				>
-					My State
-				</Button>
-			{/if}
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
 			<Button href="/my-moderation" variant="subtle" icon={FluentHistory20Filled} class="justify-start">
