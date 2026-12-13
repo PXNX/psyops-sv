@@ -91,8 +91,6 @@
 	const stats = $derived([
 		{ label: "Players", value: data.stats.users, tone: "text-fg" },
 		{ label: "Moderators", value: data.stats.moderators, tone: "text-purple-300" },
-		{ label: "Open reports", value: data.stats.pendingReports, tone: "text-primary-fg" },
-		{ label: "Open flags", value: data.stats.pendingFlags, tone: "text-red-300" },
 		{ label: "Gift codes", value: data.stats.giftCodes, tone: "text-fg" },
 		{ label: "Moderation actions", value: data.stats.moderationActions, tone: "text-fg" }
 	]);

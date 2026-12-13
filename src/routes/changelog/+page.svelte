@@ -35,11 +35,7 @@
 
 <PageContainer maxWidth="3xl" class="py-10">
 	<div class="animate-soft-in space-y-6">
-		<AboutHeader
-			title="Changelog"
-			description="New features and fixes, one entry per day."
-			meta="{releases.length} releases · {totalChanges} changes"
-		/>
+		<AboutHeader title="Changelog" description="New features and fixes, one entry per day." />
 
 		{#if releases.length === 0}
 			<div class="panel rounded-sm p-6 text-sm text-fg-muted">No changelog available.</div>

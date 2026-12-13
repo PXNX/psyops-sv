@@ -49,21 +49,6 @@
 		</div>
 	{/if}
 
-	<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Pending</p>
-			<p class="text-2xl font-bold text-primary-fg mt-1">{data.pendingCount}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Resolved</p>
-			<p class="text-2xl font-bold text-positive mt-1">{data.resolvedCount}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Shown here</p>
-			<p class="text-2xl font-bold mt-1">{data.flags.length}</p>
-		</div>
-	</div>
-
 	<div class="flex flex-wrap gap-2">
 		{#each tabs as tab}
 			<Button

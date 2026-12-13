@@ -10,7 +10,6 @@
 	import FluentEye20Filled from "~icons/fluent/eye-20-filled";
 	import FluentEyeOff20Filled from "~icons/fluent/eye-off-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -19,6 +18,9 @@
 	import { formatDateTime } from "#lib/utils/formatting.js";
 
 	let { data, form } = $props();
+
+	const activeCodes = $derived(data.giftCodes?.filter((c) => c.isActive).length ?? 0);
+	const totalRedemptions = $derived(data.giftCodes?.reduce((sum, c) => sum + c.currentRedemptions, 0) ?? 0);
 
 	let showCreateModal = $state(false);
 	let newCode = $state({
@@ -149,37 +151,15 @@
 		</div>
 	{/if}
 
-	<!-- Stats -->
+	<!-- Stats: one line; the table below already carries status and redemptions per code -->
 	{#if data.giftCodes && data.giftCodes.length > 0}
-		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-			<div class="panel-muted rounded-sm p-3 flex items-center gap-2">
-				<FluentGift20Filled class="size-5 text-friendly shrink-0" />
-				<div class="min-w-0">
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Total Codes</p>
-					<p class="text-2xl font-bold text-fg">{data.giftCodes.length}</p>
-				</div>
-			</div>
-
-			<div class="panel-muted rounded-sm p-3 flex items-center gap-2">
-				<FluentCheckmark20Filled class="size-5 text-positive shrink-0" />
-				<div class="min-w-0">
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Active Codes</p>
-					<p class="text-2xl font-bold text-fg">
-						{data.giftCodes.filter((c) => c.isActive).length}
-					</p>
-				</div>
-			</div>
-
-			<div class="panel-muted rounded-sm p-3 flex items-center gap-2">
-				<FluentPeople20Filled class="size-5 text-politics shrink-0" />
-				<div class="min-w-0">
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Total Redemptions</p>
-					<p class="text-2xl font-bold text-fg">
-						{data.giftCodes.reduce((sum, c) => sum + c.currentRedemptions, 0)}
-					</p>
-				</div>
-			</div>
-		</div>
+		<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+			<span><span class="font-semibold text-fg">{data.giftCodes.length}</span> codes</span>
+			<span aria-hidden="true">·</span>
+			<span><span class="font-semibold text-fg">{activeCodes}</span> active</span>
+			<span aria-hidden="true">·</span>
+			<span><span class="font-semibold text-fg">{totalRedemptions}</span> redemptions</span>
+		</p>
 	{/if}
 
 	<!-- Gift Codes Table -->
