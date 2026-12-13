@@ -157,18 +157,13 @@
 			{/each}
 		</div>
 		<p class="text-[11px] text-fg-muted">
-			Fertility follows education, the conscription regime and hospital care; mortality follows war, the environment,
-			conscription, healthcare shortfalls, hardship and disease. Workforce is set by the share of civilians able to
-			work, reduced by the draft and illness.
+			Each pressure above follows education, conscription, war, healthcare, hardship and disease.
 		</p>
 	</section>
 
 	<!-- Disease watch -->
 	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5 mt-4 space-y-3" style="--rise-delay: 80ms">
-		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 class="section-title">Disease watch</h2>
-			<span class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">biological outbreaks</span>
-		</div>
+		<h2 class="section-title">Disease watch</h2>
 		{#if data.outbreaks.length}
 			<ul class="space-y-2">
 				{#each data.outbreaks as outbreak (outbreak.id)}
@@ -196,9 +191,11 @@
 				No active outbreaks. Clean water, food and hospitals are keeping the population healthy.
 			</p>
 		{/if}
-		<div class="border-t border-line/15 pt-3">
-			<p class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">What protects civilians</p>
-			<div class="grid gap-2 sm:grid-cols-2">
+		<details class="border-t border-line/15 pt-3">
+			<summary class="cursor-pointer text-[10px] uppercase tracking-wide text-fg-muted">
+				What protects civilians
+			</summary>
+			<div class="mt-2 grid gap-2 sm:grid-cols-2">
 				{#each DISEASE_COUNTERMEASURES as measure (measure.label)}
 					<div class="flex items-start gap-2 text-xs text-fg-muted">
 						<span>{measure.icon}</span>
@@ -206,7 +203,7 @@
 					</div>
 				{/each}
 			</div>
-		</div>
+		</details>
 	</section>
 
 	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">

@@ -13,17 +13,6 @@
 	const rank = $derived(data.ranking.findIndex((row) => row.id === data.state.id) + 1);
 	const maxScore = $derived(Math.max(1, ...data.ranking.map((row) => row.score.value ?? 0)));
 	const score = $derived(data.power?.score.value ?? 0);
-	const exactPoints = $derived((data.power?.components ?? []).filter((component) => component.points.kind === "exact"));
-	const exactTotal = $derived(
-		exactPoints.reduce(
-			(sum, component) => sum + (component.points.kind === "exact" ? Math.max(0, component.points.value) : 0),
-			0
-		)
-	);
-	const pointsOf = (component: (typeof exactPoints)[number]) =>
-		component.points.kind === "exact" ? component.points.value : 0;
-	const componentShare = (points: number) => (exactTotal > 0 ? (Math.max(0, points) / exactTotal) * 100 : 0);
-	const barTones = ["bg-primary", "bg-friendly", "bg-positive", "bg-warning", "bg-hostile", "bg-fg-muted"];
 </script>
 
 <svelte:head>
@@ -44,7 +33,15 @@
 	<section class="panel animate-soft-in mt-3 rounded-sm p-4 sm:p-5">
 		<div class="flex flex-wrap items-center gap-4">
 			<div class="min-w-0 flex-1">
-				<p class="text-[10px] tracking-[0.25em] text-fg-muted uppercase">National power</p>
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<p class="text-[10px] tracking-[0.25em] text-fg-muted uppercase">National power</p>
+					<a
+						href="/state/{data.state.id}/energyusage"
+						class="text-xs text-fg-muted transition-colors hover:text-primary-hover"
+					>
+						See energy usage →
+					</a>
+				</div>
 				<div class="mt-1 flex items-baseline gap-2">
 					{#if data.power}
 						<IntelValue estimate={data.power.score} variant="block" class="text-3xl font-bold text-fg" />
@@ -68,12 +65,6 @@
 				</div>
 			{/if}
 		</div>
-
-		<div class="mt-4 flex items-center gap-2 text-xs">
-			<a href="/state/{data.state.id}/energyusage" class="text-fg-muted transition-colors hover:text-primary-hover">
-				See energy usage →
-			</a>
-		</div>
 	</section>
 
 	{#if !data.intel.exact}
@@ -85,29 +76,6 @@
 			The rating is an explainable score from the state's territory, people, forces, fleet, industry, energy network and
 			public buildings. Each component adds points, capped so one strength cannot run away with the score.
 		</p>
-
-		{#if exactPoints.length > 0}
-			<div>
-				<div class="flex h-2.5 overflow-hidden rounded-full bg-surface-7" aria-hidden="true">
-					{#each exactPoints as component, i (component.key)}
-						<div
-							class="{barTones[i % barTones.length]} h-full transition-all duration-500"
-							style="width: {componentShare(pointsOf(component))}%"
-							title="{component.label}: {pointsOf(component)} points"
-						></div>
-					{/each}
-				</div>
-				<ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-					{#each exactPoints as component, i (component.key)}
-						<li class="flex items-center gap-1.5 text-[11px] text-fg-muted">
-							<span class="size-1.5 rounded-full {barTones[i % barTones.length]}"></span>
-							{component.label}
-							<span class="font-mono text-fg-faint">+{pointsOf(component).toLocaleString()}</span>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
 
 		<div class="overflow-hidden rounded-sm border border-line/20">
 			<div
@@ -131,10 +99,6 @@
 					</span>
 				</div>
 			{/each}
-			<div class="flex justify-between bg-primary/10 px-3 py-2 text-sm font-semibold text-fg">
-				<span>Total score</span>
-				{#if data.power}<IntelValue estimate={data.power.score} />{:else}<span class="font-mono">0</span>{/if}
-			</div>
 		</div>
 	</section>
 
@@ -174,9 +138,11 @@
 						{row.regions}R · <IntelValue estimate={row.population} />
 					</span>
 					<IntelValue estimate={row.score} wrap class="shrink-0 justify-end text-right font-semibold" />
-					<span class="w-12 text-right font-mono text-xs text-fg-faint" title="Stored dossier rating">
-						{row.rating}
-					</span>
+					{#if row.id !== data.state.id}
+						<span class="w-12 text-right font-mono text-xs text-fg-faint" title="Stored dossier rating">
+							{row.rating}
+						</span>
+					{/if}
 				</a>
 			{/each}
 		</div>

@@ -192,7 +192,7 @@
 		<div class="relative">
 			<!-- Dossier cover -->
 			<header
-				class="panel rounded-sm p-5 relative overflow-hidden border-t-4"
+				class="rounded-sm p-5 relative overflow-hidden border-t-4"
 				style="border-top-color: {data.state.background || 'var(--color-line)'}"
 			>
 				{#if data.isPresident}
@@ -389,12 +389,6 @@
 				<span class="text-fg-muted">GDP (est.)</span>
 				<strong class="text-fg"><IntelValue estimate={data.stats.gdp} /></strong>
 			</div>
-			<div class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft">
-				<span class="text-fg-muted">Debt / GDP</span>
-				<strong class="text-fg">
-					{#if data.stats.debtToGdp}<IntelValue estimate={data.stats.debtToGdp} unit="%" />{:else}—{/if}
-				</strong>
-			</div>
 			<a
 				href="/state/{data.state.id}/energyusage"
 				class="panel-muted rounded-sm px-2.5 py-1.5 text-xs text-fg-soft hover:text-primary-fg"
@@ -425,9 +419,6 @@
 			</span>
 			<span class="font-mono text-xl font-bold text-fg">
 				{data.stability}<span class="text-sm text-fg-muted">/100</span>
-			</span>
-			<span class="h-2 w-32 rounded-full bg-white/10 overflow-hidden">
-				<span class="block h-full bg-warning/80" style="width: {data.stability}%"></span>
 			</span>
 		</a>
 	{/if}
@@ -478,10 +469,7 @@
 					{/if}
 
 					{#if data.parliamentMembers.length > 0}
-						<a
-							href="/state/{data.state.id}/parliament"
-							class="group flex items-center gap-3 pt-3 border-t border-line/10"
-						>
+						<div class="flex items-center gap-3 pt-3 border-t border-line/10">
 							<div class="flex -space-x-2 shrink-0">
 								{#each data.parliamentMembers.slice(0, 5) as member (member.userId)}
 									<Logo
@@ -492,11 +480,10 @@
 									/>
 								{/each}
 							</div>
-							<span class="flex-1 min-w-0 text-sm text-fg-soft group-hover:text-primary-hover transition-colors">
+							<span class="flex-1 min-w-0 text-sm text-fg-soft">
 								{data.parliamentMembers.length}{data.parliamentMembers.length >= 20 ? "+" : ""} seats in parliament
 							</span>
-							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-hover" />
-						</a>
+						</div>
 					{/if}
 
 					{#if data.nextElection && electionState}
@@ -561,16 +548,6 @@
 							{Math.round(data.supply.average * 100)}% avg
 						</span>
 					</div>
-					<div class="h-2 overflow-hidden rounded-full bg-line/40">
-						<div
-							class="h-full progress-shine transition-[width] duration-700 ease-out {data.supply.average >= 0.9
-								? 'bg-positive'
-								: data.supply.average >= 0.7
-									? 'bg-amber-400'
-									: 'bg-hostile'}"
-							style:width="{Math.max(4, data.supply.average * 100)}%"
-						></div>
-					</div>
 					<div class="grid gap-2 text-xs text-fg-muted sm:grid-cols-3">
 						<div>Active regions <span class="data text-fg">{data.supply.regions}</span></div>
 						<div>
@@ -581,8 +558,7 @@
 						<div>Blockaded <span class="data text-fg">{data.supply.blockaded ? "Yes" : "No"}</span></div>
 					</div>
 					<p class="text-xs text-fg-muted">
-						Bridges, railways, streets, ports, ferries and RORO keep forces and factories supplied. Strikes on routes,
-						hubs and depots lower it.
+						Bridges, ports and depots keep forces and factories supplied; strikes on them lower it.
 					</p>
 				</section>
 			{/if}
@@ -592,11 +568,10 @@
 					<h2 class="section-title">War Record</h2>
 					<WarHistory wars={data.warHistory} />
 				</section>
+				<div class="mt-4">
+					<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
+				</div>
 			{/if}
-
-			<div class="mt-4">
-				<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
-			</div>
 		</div>
 		<div class="space-y-6">
 			<!-- Fog of war: what the viewer's state knows here, and its dossier -->

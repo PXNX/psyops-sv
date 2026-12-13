@@ -14,10 +14,8 @@
 	let { data } = $props();
 
 	const usage = $derived(data.usage);
-	/** A share for the stacked bar: the shown value, nothing when unknown. */
+	/** The shown value, nothing when unknown. */
 	const width = (e: Estimate) => (e.kind === "hidden" ? 0 : e.value);
-	const toneFor = (key: string) =>
-		key === "civilian" ? "bg-primary" : key === "military" ? "bg-hostile" : "bg-warning";
 </script>
 
 <!-- A stat-card figure: as before when exact, an estimate otherwise. -->
@@ -59,7 +57,7 @@
 				minister. Fuel and maintenance shortfalls throttle how much of the network actually works.
 			</p>
 
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="grid grid-cols-2 gap-3">
 				<div class="panel-muted rounded-sm p-3">
 					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Grid output</p>
 					{@render figure(usage.production, "text-fg", " MW")}
@@ -68,15 +66,11 @@
 					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Power used</p>
 					{@render figure(usage.used, "text-primary-fg", " MW")}
 				</div>
-				<div class="panel-muted rounded-sm p-3">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Utilisation</p>
-					{@render figure(usage.utilisation, "text-fg", "%")}
-				</div>
-				<div class="panel-muted rounded-sm p-3">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Per 1,000 people</p>
-					{@render figure(usage.perCapita, "text-fg", " MW")}
-				</div>
 			</div>
+			<p class="text-xs text-fg-muted">
+				Utilisation <IntelValue estimate={usage.utilisation} unit="%" class="font-mono text-fg" /> · per 1,000 people
+				<IntelValue estimate={usage.perCapita} unit=" MW" class="font-mono text-fg" />
+			</p>
 
 			<div class="rounded-sm border border-line/20">
 				<div
@@ -95,17 +89,6 @@
 						<IntelValue estimate={component.mw} unit=" MW" wrap class="justify-end text-right text-fg-soft" />
 						<IntelValue estimate={component.share} unit="%" wrap class="justify-end text-right text-fg" />
 					</div>
-				{/each}
-			</div>
-
-			<!-- A stacked bar makes the policy split readable at a glance. -->
-			<div class="flex h-3 overflow-hidden rounded-full border border-line/20">
-				{#each usage.components as component (component.key)}
-					<div
-						class={toneFor(component.key)}
-						style="width:{width(component.share)}%"
-						title="{component.label}: {component.share.kind === 'exact' ? '' : '~'}{width(component.share)}%"
-					></div>
 				{/each}
 			</div>
 
@@ -204,10 +187,6 @@
 				>
 					<span class="w-5 shrink-0 font-mono text-xs text-fg-faint">#{i + 1}</span>
 					<span class="min-w-0 flex-1 truncate">{row.name}</span>
-					<span class="hidden shrink-0 text-xs text-fg-muted sm:inline"><IntelValue estimate={row.population} /></span>
-					<span class="hidden shrink-0 text-xs text-fg-muted sm:inline">
-						<IntelValue estimate={row.perCapita} unit="/1k" />
-					</span>
 					<IntelValue estimate={row.used} unit=" MW" wrap class="shrink-0 justify-end text-right font-semibold" />
 				</a>
 			{/each}

@@ -70,8 +70,7 @@
 			<h2 class="section-title">Credit rating</h2>
 			<p class="text-sm text-fg-body">
 				New bonds from this state pay <strong class="font-mono text-fg">{data.risk.ratePercent}%</strong>
-				a year · grade <strong class="font-mono text-fg">{data.risk.grade}</strong> ({data.risk.label}, risk {data.risk
-					.score}/100)
+				a year · grade <strong class="font-mono text-fg">{data.risk.grade}</strong> ({data.risk.label})
 			</p>
 		</div>
 		<div class="rounded-sm border border-line/20">
@@ -117,15 +116,12 @@
 				<span class="text-right font-mono text-xs text-fg-muted">receipts ÷ rate</span>
 				<IntelValue estimate={data.gdp.taxesBasis} wrap class="justify-end text-right text-fg" />
 			</div>
-			<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 px-3 py-2 text-sm">
 				<span>Household consumption</span>
 				<span class="flex items-center justify-end gap-1 text-right font-mono text-xs text-fg-muted">
 					<IntelValue estimate={data.gdp.population} /> civilians
 				</span>
 				<IntelValue estimate={data.gdp.consumption} wrap class="justify-end text-right text-fg" />
-			</div>
-			<div class="flex justify-between bg-primary/10 px-3 py-2 text-sm font-semibold text-fg">
-				<span>Estimated GDP</span><IntelValue estimate={data.gdp.gdp} />
 			</div>
 		</div>
 	</section>
