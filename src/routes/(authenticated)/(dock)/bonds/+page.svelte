@@ -30,10 +30,12 @@
 			.sort((a, b) => dayMs(a.nextCouponAt!) - dayMs(b.nextCouponAt!))
 			.at(0) ?? null
 	);
-	const weightedRate = $derived.by(() => {
-		const total = active.reduce((sum, b) => sum + b.principal, 0);
-		if (total <= 0) return 0;
-		return active.reduce((sum, b) => sum + b.principal * b.couponRatePercent, 0) / total;
+	const couponRange = $derived.by(() => {
+		if (!active.length) return "—";
+		const rates = active.map((b) => b.couponRatePercent);
+		const min = Math.min(...rates);
+		const max = Math.max(...rates);
+		return min === max ? `${min}%` : `${min}–${max}%`;
 	});
 	const expectedRemaining = $derived(
 		active.reduce(
@@ -97,9 +99,9 @@
 		</div>
 		<div class="panel animate-rise-in rounded-sm p-3" style="--rise-delay: 120ms">
 			<p class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
-				<FluentShieldCheckmark20Filled class="size-3.5" /> Average coupon
+				<FluentShieldCheckmark20Filled class="size-3.5" /> Coupon range
 			</p>
-			<p class="mt-1 font-mono text-lg font-bold text-fg">{weightedRate.toFixed(1)}%</p>
+			<p class="mt-1 font-mono text-lg font-bold text-fg">{couponRange}</p>
 			<p class="text-[11px] text-fg-faint">{data.riskRange.min}–{data.riskRange.max}% on offer</p>
 		</div>
 	</section>
@@ -257,18 +259,10 @@
 							</div>
 						</div>
 
-						<div class="mt-3 grid gap-2 border-t border-ink/20 pt-3 text-xs sm:grid-cols-4">
+						<div class="mt-3 grid gap-2 border-t border-ink/20 pt-3 text-xs sm:grid-cols-2">
 							<p>
 								Interest earned
 								<span class="block font-mono font-bold">{money(bond.earned)}</span>
-							</p>
-							<p>
-								Next coupon
-								<span class="block font-mono">{bond.nextCouponAt ? dtgDate(bond.nextCouponAt) : "—"}</span>
-							</p>
-							<p>
-								Next amount
-								<span class="block font-mono">{bond.nextCoupon ? money(bond.nextCoupon) : "—"}</span>
 							</p>
 							<div class="sm:text-right">
 								{#if bond.status === "active"}

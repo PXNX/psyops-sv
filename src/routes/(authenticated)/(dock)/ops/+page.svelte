@@ -215,7 +215,6 @@
 	const running = $derived((data.planner?.running ?? []).filter((e) => new Date(e.expiresAt) > now));
 	const footholds = $derived(targets.reduce((n, t) => n + (t.networkAssets ?? 0), 0));
 	const footholdStates = $derived(targets.filter((t) => (t.networkAssets ?? 0) > 0).length);
-	const runningTargets = $derived(new Set(running.map((e) => e.target)).size);
 	const againstUs = $derived(data.ledger.filter((o) => !o.ours).length);
 
 	/** The operation behind a state effect, for its icon and full duration. */
@@ -310,7 +309,7 @@
 		</div>
 	{:else}
 		<!-- Status tiles -->
-		<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
 			{#if data.state.treasury !== null}
 				<div class="panel flex items-center gap-3 p-3">
 					<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
@@ -325,45 +324,63 @@
 					</div>
 				</div>
 			{/if}
-			<div class="panel flex items-center gap-3 p-3" title={defenceTip}>
-				<OddsRing
-					value={data.state.defenceLevel / defenceMax}
-					segments={defenceMax}
-					color="var(--color-positive)"
-					size={40}
-					label="Cyber defence"
-				>
-					<IconShield class="size-4 text-fg-muted" />
-				</OddsRing>
-				<div class="min-w-0">
-					<dt class="section-title">Cyber defence</dt>
-					<dd class="data text-lg text-fg">
-						L{data.state.defenceLevel}<span class="text-sm text-fg-faint">/{defenceMax}</span>
-					</dd>
+			<div class="panel p-3" title={defenceTip}>
+				<div class="flex items-center gap-3">
+					<OddsRing
+						value={data.state.defenceLevel / defenceMax}
+						segments={defenceMax}
+						color="var(--color-positive)"
+						size={40}
+						label="Cyber defence"
+					>
+						<IconShield class="size-4 text-fg-muted" />
+					</OddsRing>
+					<div class="min-w-0">
+						<dt class="section-title">Cyber defence</dt>
+						<dd class="data text-lg text-fg">
+							L{data.state.defenceLevel}<span class="text-sm text-fg-faint">/{defenceMax}</span>
+						</dd>
+					</div>
 				</div>
+				{#if data.state.canUpgrade && data.state.upgradeCost !== null}
+					<form
+						method="POST"
+						action="?/upgradeDefence"
+						class="mt-3 space-y-2 border-t border-line/15 pt-3"
+						use:enhance={({ formElement }) => {
+							upgrading = true;
+							return async ({ result, update }) => {
+								upgrading = false;
+								await update();
+								toastResult(result);
+								if (result.type === "success") celebrate(formElement.closest(".panel"));
+							};
+						}}
+					>
+						<ResourceRequirements
+							inline
+							title="Upgrade cost"
+							costs={{ currency: data.state.upgradeCost }}
+							available={{ currency: treasury }}
+						/>
+						<Button
+							type="submit"
+							variant="secondary"
+							size="sm"
+							block
+							loading={upgrading}
+							disabled={treasury < data.state.upgradeCost}
+						>
+							Raise to L{data.state.defenceLevel + 1}
+						</Button>
+					</form>
+				{:else if data.state.upgradeCost === null}
+					<p class="mt-2 text-[11px] text-positive-fg">At the highest level.</p>
+				{/if}
 			</div>
 			<div class="panel flex items-center gap-3 p-3">
 				<span
-					class="relative grid size-10 shrink-0 place-items-center rounded-full {hostileOnUs.length
-						? 'bg-hostile/15 text-hostile-fg'
-						: 'bg-surface-7 text-fg-muted'}"
-				>
-					<IconRadar class="size-5" />
-					{#if hostileOnUs.length}
-						<span class="absolute inset-0 rounded-full ring-2 ring-hostile/50 motion-safe:animate-ping"></span>
-					{/if}
-				</span>
-				<div class="min-w-0">
-					<dt class="section-title">Working on us</dt>
-					<dd class="data text-lg {hostileOnUs.length ? 'text-hostile-fg' : 'text-fg'}">{effectsOnUs.length}</dd>
-					<dd class="text-[11px] text-fg-faint">
-						{hostileOnUs.length ? `${hostileOnUs.length} hostile` : "All quiet"}
-					</dd>
-				</div>
-			</div>
-			<div class="panel flex items-center gap-3 p-3">
-				<span
-					class="grid size-10 shrink-0 place-items-center rounded-full {running.length
+					class="grid size-10 shrink-0 place-items-center rounded-full {footholds
 						? 'bg-positive/15 text-positive-fg'
 						: 'bg-surface-7 text-fg-muted'}"
 				>
@@ -371,20 +388,10 @@
 				</span>
 				{#if data.planner}
 					<div class="min-w-0">
-						<dt class="section-title">Our ops running</dt>
-						<dd class="data text-lg text-fg">{running.length}</dd>
+						<dt class="section-title">Footholds abroad</dt>
+						<dd class="data text-lg {footholds ? 'text-positive-fg' : 'text-fg'}">{footholds}</dd>
 						<dd class="truncate text-[11px] text-fg-faint">
-							{#if footholds}
-								<span>
-									{footholds} foothold{footholds === 1 ? "" : "s"} · {footholdStates} state{footholdStates === 1
-										? ""
-										: "s"}
-								</span>
-							{:else if running.length}
-								on {runningTargets} state{runningTargets === 1 ? "" : "s"}
-							{:else}
-								No footholds abroad
-							{/if}
+							{footholds ? `across ${footholdStates} state${footholdStates === 1 ? "" : "s"}` : "None yet"}
 						</dd>
 					</div>
 				{:else}
@@ -699,8 +706,8 @@
 		{/if}
 
 		<!-- Situation -->
-		<div class="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-			<section class="panel p-4" aria-labelledby="on-us-title">
+		<div class="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+			<section class="panel p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="on-us-title">
 				<h2 id="on-us-title" class="section-title mb-1">
 					<IconAlert class="size-4" /> On {data.state.name}
 					{#if effectsOnUs.length}<span class="data ml-auto tracking-normal">{effectsOnUs.length}</span>{/if}
@@ -749,66 +756,6 @@
 					{/if}
 				</section>
 			{/if}
-
-			<section class="panel p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="defence-title">
-				<h2 id="defence-title" class="section-title mb-3"><IconShield class="size-4" /> Cyber defence</h2>
-				<div class="flex items-center gap-4">
-					<OddsRing
-						value={data.state.defenceLevel / defenceMax}
-						segments={defenceMax}
-						color="var(--color-positive)"
-						size={72}
-						label="Cyber defence"
-					>
-						<span class="text-base">
-							L{data.state.defenceLevel}<span class="text-[0.65em] text-fg-faint">/{defenceMax}</span>
-						</span>
-					</OddsRing>
-					<ul class="space-y-1 text-[11px] text-fg-muted">
-						<li>
-							<span class="data text-positive-fg">−{Math.round(CYBER_DEFENCE.SUCCESS_PER_LEVEL * 100)}%</span> enemy success
-						</li>
-						<li>
-							<span class="data text-positive-fg">+{Math.round(CYBER_DEFENCE.ATTRIBUTION_PER_LEVEL * 100)}%</span> traced
-						</li>
-						<li class="text-fg-faint">per level</li>
-					</ul>
-				</div>
-				{#if data.state.canUpgrade && data.state.upgradeCost !== null}
-					<form
-						method="POST"
-						action="?/upgradeDefence"
-						class="mt-4 flex flex-wrap items-center justify-between gap-2"
-						use:enhance={({ formElement }) => {
-							upgrading = true;
-							return async ({ result, update }) => {
-								upgrading = false;
-								await update();
-								toastResult(result);
-								if (result.type === "success") celebrate(formElement.closest("section"));
-							};
-						}}
-					>
-						<ResourceRequirements
-							inline
-							title="Upgrade cost"
-							costs={{ currency: data.state.upgradeCost }}
-							available={{ currency: treasury }}
-						/>
-						<Button
-							type="submit"
-							variant="secondary"
-							size="sm"
-							loading={upgrading}
-							disabled={treasury < data.state.upgradeCost}
-						>
-							Raise to L{data.state.defenceLevel + 1}
-						</Button>
-					</form>
-				{:else if data.state.upgradeCost === null}
-					<p class="mt-3 text-xs text-positive-fg">At the highest level.</p>
-				{/if}
-			</section>
 		</div>
 
 		<!-- Ledger -->

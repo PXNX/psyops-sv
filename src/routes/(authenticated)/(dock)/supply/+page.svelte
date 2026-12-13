@@ -202,145 +202,6 @@
 			</div>
 		</div>
 
-		<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in overflow-hidden">
-			<div class="mb-3 flex items-center justify-between gap-2">
-				<div>
-					<h2 class="text-sm font-semibold tracking-widest text-zinc-300 uppercase">Supply flow</h2>
-					<p class="text-xs text-zinc-500">Live route pulse — brighter/faster lines mean healthier logistics.</p>
-				</div>
-				<div class="text-xs text-zinc-500">{data.regions.length} nodes</div>
-			</div>
-			{#if data.regions.length > 0}
-				{@const nodes = data.regions.map((r: any, i: number) => {
-					const a = (Math.PI * 2 * i) / Math.max(1, data.regions.length) - Math.PI / 2;
-					const radius = 34;
-					return { ...r, x: 50 + Math.cos(a) * radius, y: 50 + Math.sin(a) * radius };
-				})}
-				<div class="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-					<div class="rounded-lg border border-zinc-800/80 bg-zinc-950/80 p-2">
-						<svg viewBox="0 0 100 100" class="w-full h-auto max-h-[360px]">
-							<defs>
-								<filter id="glow">
-									<feGaussianBlur stdDeviation="0.8" result="blur" /><feMerge>
-										<feMergeNode in="blur" /><feMergeNode in="SourceGraphic" />
-									</feMerge>
-								</filter>
-							</defs>
-							{#each nodes as n, i (n.id)}
-								{#each nodes.slice(i + 1) as m (m.id)}
-									{@const health = Math.min(n.factor, m.factor)}
-									{@const sea = n.routes.seaCapacity > 0 && m.routes.seaCapacity > 0}
-									{@const recommended =
-										data.recommendation &&
-										((n.id === data.recommendation.originRegionId && m.id === data.recommendation.targetRegionId) ||
-											(m.id === data.recommendation.originRegionId && n.id === data.recommendation.targetRegionId))}
-									<line
-										x1={n.x}
-										y1={n.y}
-										x2={m.x}
-										y2={m.y}
-										stroke={recommended ? "#fbbf24" : sea ? "#38bdf8" : "#34d399"}
-										stroke-opacity={recommended ? 0.55 : 0.08 + health * 0.18}
-										stroke-width={recommended ? 1.2 : 0.35 + health * 0.7}
-										stroke-dasharray={recommended ? "1.5 1" : undefined}
-									/>
-									{#if recommended && data.recommendation}
-										{@const rec = data.recommendation}
-										<circle r="1" fill="#fde68a" filter="url(#glow)">
-											<animateMotion
-												dur="1.8s"
-												repeatCount="indefinite"
-												path={`M ${rec.originRegionId === n.id ? n.x : m.x} ${rec.originRegionId === n.id ? n.y : m.y} L ${rec.targetRegionId === n.id ? n.x : m.x} ${rec.targetRegionId === n.id ? n.y : m.y}`}
-											/>
-										</circle>
-									{/if}
-									<circle r={0.7 + health * 0.5} fill={sea ? "#7dd3fc" : "#6ee7b7"} filter="url(#glow)">
-										<animateMotion
-											dur="{Math.max(2.5, 7 - health * 4)}s"
-											repeatCount="indefinite"
-											path={`M ${n.x} ${n.y} L ${m.x} ${m.y}`}
-										/>
-									</circle>
-									{#if health > 0.45}
-										<circle r={0.45} fill={sea ? "#bae6fd" : "#a7f3d0"} opacity="0.8">
-											<animateMotion
-												dur="{Math.max(2.8, 8 - health * 4)}s"
-												begin="1.2s"
-												repeatCount="indefinite"
-												path={`M ${m.x} ${m.y} L ${n.x} ${n.y}`}
-											/>
-										</circle>
-									{/if}
-								{/each}
-							{/each}
-							{#each nodes as n (n.id)}
-								<g>
-									<circle
-										cx={n.x}
-										cy={n.y}
-										r="3.2"
-										fill="#09090b"
-										stroke={n.factor >= 0.75 ? "#34d399" : n.factor >= 0.5 ? "#fbbf24" : "#f87171"}
-										stroke-width="0.6"
-									/>
-									<circle
-										cx={n.x}
-										cy={n.y}
-										r="4.8"
-										fill="none"
-										stroke={n.factor >= 0.75 ? "#34d399" : n.factor >= 0.5 ? "#fbbf24" : "#f87171"}
-										stroke-opacity="0.18"
-									>
-										<animate
-											attributeName="r"
-											values="4.2;5.4;4.2"
-											dur="{2.5 + (1 - n.factor) * 2}s"
-											repeatCount="indefinite"
-										/>
-										<animate
-											attributeName="stroke-opacity"
-											values="0.18;0.04;0.18"
-											dur="{2.5 + (1 - n.factor) * 2}s"
-											repeatCount="indefinite"
-										/>
-									</circle>
-									<text x={n.x} y={n.y + 0.9} text-anchor="middle" font-size="2.1" fill="#e4e4e7">
-										{Math.round(n.factor * 100)}
-									</text>
-									<text x={n.x} y={n.y + 6.2} text-anchor="middle" font-size="2" fill="#a1a1aa">
-										{n.name.slice(0, 10)}
-									</text>
-								</g>
-							{/each}
-						</svg>
-					</div>
-					<div class="space-y-2 text-sm">
-						<div class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
-							<div class="text-xs tracking-widest text-zinc-500 uppercase mb-2">Flow legend</div>
-							<div class="flex items-center gap-2 text-zinc-300">
-								<span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>Land corridor pulse
-							</div>
-							<div class="flex items-center gap-2 text-zinc-300 mt-1">
-								<span class="inline-block h-2 w-2 rounded-full bg-sky-400"></span>Sea lift pulse (ports/ferries/RORO)
-							</div>
-							<div class="mt-2 text-xs text-zinc-500">
-								Pulse speed is a physical proxy: healthier routes move supplies faster; damaged routes slow movement.
-							</div>
-						</div>
-						<div class="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
-							<div class="text-xs tracking-widest text-zinc-500 uppercase mb-2">Most strained</div>
-							{#each [...data.regions].sort((a: any, b: any) => a.factor - b.factor).slice(0, 3) as r (r.id)}
-								<div class="flex items-center justify-between py-1 border-b border-zinc-800/60 last:border-0">
-									<span class="text-zinc-300">{r.name}</span>
-									<span class={factorTone(r.factor)}>{Math.round(r.factor * 100)}%</span>
-								</div>
-							{/each}
-						</div>
-					</div>
-				</div>
-			{/if}
-		</section>
-
 		<div class="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
 			<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
 				<div class="mb-3 flex items-center justify-between">
@@ -667,28 +528,15 @@
 				</section>
 
 				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">
-					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Targetable logistics</h2>
-					<ul class="space-y-2 text-sm text-zinc-400">
-						<li>
-							<span class="text-zinc-200">Bridges & roads:</span> strike to cut route integrity and slow land supply.
-						</li>
-						<li>
-							<span class="text-zinc-200">Railways/streets:</span> represented by infrastructure and route integrity; damage
-							lowers throughput.
-						</li>
-						<li>
-							<span class="text-zinc-200">Supply hubs & depots:</span> targetable logistics nodes that degrade capacity for
-							units and factories.
-						</li>
-						<li>
-							<span class="text-zinc-200">Ports, ferries, RORO:</span> coastal sea lift can be strangled by blockades, port
-							strikes and route damage.
-						</li>
-						<li>
-							<span class="text-zinc-200">Supply lines:</span> logistics, supply hub, depot and port strikes lower supply
-							like real war.
-						</li>
-					</ul>
+					<h2 class="mb-3 text-sm font-semibold tracking-widest text-zinc-300 uppercase">Most strained</h2>
+					<div class="space-y-1 text-sm">
+						{#each [...data.regions].sort((a: any, b: any) => a.factor - b.factor).slice(0, 3) as r (r.id)}
+							<div class="flex items-center justify-between border-b border-zinc-800/60 py-1 last:border-0">
+								<span class="text-zinc-300">{r.name}</span>
+								<span class={factorTone(r.factor)}>{Math.round(r.factor * 100)}%</span>
+							</div>
+						{/each}
+					</div>
 				</section>
 
 				<section class="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 animate-rise-in">

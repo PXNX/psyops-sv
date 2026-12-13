@@ -14,11 +14,6 @@
 	let { data } = $props();
 	let joining = $state<string | null>(null);
 
-	function rankFill(rank: number, standings: number) {
-		if (standings <= 1) return 100;
-		return ((standings - rank) / (standings - 1)) * 100;
-	}
-
 	function topPercent(rank: number, standings: number) {
 		if (standings <= 0) return 100;
 		return Math.max(1, Math.ceil((rank / standings) * 100));
@@ -62,10 +57,9 @@
 				</div>
 
 				<p class="text-sm text-fg-soft leading-relaxed">{season.blurb}</p>
-				<p class="text-[11px] text-fg-muted italic leading-relaxed">{season.briefing}</p>
 
 				{#if season.joined}
-					<div class="grid grid-cols-3 gap-2 panel-muted rounded-sm py-2 text-center">
+					<div class="grid grid-cols-2 gap-2 panel-muted rounded-sm py-2 text-center">
 						<div>
 							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Score</p>
 							<p class="font-mono text-lg text-fg">
@@ -75,29 +69,10 @@
 							</p>
 						</div>
 						<div>
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Rank</p>
-							<p class="font-mono text-lg text-primary-fg">#{season.rank}</p>
-						</div>
-						<div>
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Field</p>
-							<p class="font-mono text-lg text-fg-soft">{season.standings}</p>
-						</div>
-					</div>
-					<div class="space-y-1">
-						<div class="flex items-center justify-between text-[10px] uppercase tracking-wide text-fg-muted">
-							<span>Standing</span>
-							<span class="text-primary-fg">Top {topPercent(season.rank, season.standings)}%</span>
-						</div>
-						<div class="h-1.5 rounded-full bg-surface-7 overflow-hidden">
-							<div
-								class="h-full rounded-full bg-gradient-to-r from-primary to-friendly progress-shine"
-								style="width: {rankFill(season.rank, season.standings)}%"
-								role="progressbar"
-								aria-valuenow={Math.round(rankFill(season.rank, season.standings))}
-								aria-valuemin={0}
-								aria-valuemax={100}
-								aria-label="Season standing"
-							></div>
+							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Standing</p>
+							<p class="font-mono text-sm text-primary-fg">
+								#{season.rank} of {season.standings} · top {topPercent(season.rank, season.standings)}%
+							</p>
 						</div>
 					</div>
 					<p class="flex items-center gap-1.5 text-xs text-positive-fg">
