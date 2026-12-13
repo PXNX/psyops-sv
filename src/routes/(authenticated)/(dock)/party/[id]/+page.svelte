@@ -14,7 +14,6 @@
 	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
-	import FluentClock20Regular from "~icons/fluent/clock-20-regular";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import PartyTag from "#lib/component/PartyTag.svelte";
@@ -32,9 +31,6 @@
 	const deputies = $derived(data.members.filter((m) => m.role === "deputy"));
 	const officers = $derived(data.members.filter((m) => m.role === "leader" || m.role === "deputy"));
 	const tag = $derived({ abbreviation: data.party.abbreviation, color: data.party.color });
-	const newestMembers = $derived(
-		[...data.members].sort((a, b) => new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime()).slice(0, 5)
-	);
 </script>
 
 <svelte:head>
@@ -263,85 +259,10 @@
 						{/each}
 					</ul>
 				{/if}
-				<a
-					href="/party/{data.party.id}/member"
-					class="inline-flex items-center gap-1 text-xs font-medium text-primary-fg hover:text-primary-hover"
-				>
-					Full roster <FluentArrowRight20Filled class="size-3" />
-				</a>
 			</section>
 		</div>
 
 		<aside class="min-w-0 space-y-4">
-			<!-- At a glance: every number links out exactly once -->
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">At a glance</h2>
-				<dl class="mt-2 divide-y divide-line/10 text-sm">
-					<div class="flex items-center justify-between gap-3 py-2">
-						<dt class="text-fg-muted">Members</dt>
-						<dd>
-							<a
-								href="/party/{data.party.id}/member"
-								class="inline-flex items-center gap-1 font-semibold text-fg hover:text-primary-hover"
-							>
-								{data.party.memberCount}
-								<FluentArrowRight20Filled class="size-3" />
-							</a>
-						</dd>
-					</div>
-					<div class="flex items-center justify-between gap-3 py-2">
-						<dt class="text-fg-muted">Seats</dt>
-						<dd>
-							<a
-								href="/state/{data.party.state.id}/parliament"
-								class="inline-flex items-center gap-1 font-semibold text-fg hover:text-primary-hover"
-							>
-								{data.parliamentSeats || 0}
-								<FluentArrowRight20Filled class="size-3" />
-							</a>
-						</dd>
-					</div>
-					<div class="flex items-center justify-between gap-3 py-2">
-						<dt class="text-fg-muted">Rank</dt>
-						<dd class="font-mono font-semibold text-fg">#{data.partyRank || "—"}</dd>
-					</div>
-					<div class="flex items-center justify-between gap-3 py-2">
-						<dt class="text-fg-muted">Founded</dt>
-						<dd class="text-fg">{formatDate(data.party.foundedAt)}</dd>
-					</div>
-					<div class="flex items-center justify-between gap-3 py-2">
-						<dt class="text-fg-muted">Membership</dt>
-						<dd class="text-fg">{data.party.autoAcceptMembers ? "Open" : "Approval"}</dd>
-					</div>
-				</dl>
-			</section>
-
-			<!-- Newest members: recent activity the roster already carries -->
-			<section class="panel rounded-sm p-4 space-y-2">
-				<div class="flex items-center justify-between gap-2">
-					<h2 class="section-title"><FluentClock20Regular class="size-4" /> Newest members</h2>
-					<a href="/party/{data.party.id}/member" class="text-xs text-primary-fg hover:text-primary-hover">All</a>
-				</div>
-				{#if newestMembers.length}
-					<ul class="divide-y divide-line/10">
-						{#each newestMembers as member (member.userId)}
-							<li class="py-2">
-								<UserLink
-									size="sm"
-									id={member.userId}
-									name={member.user.profile?.name}
-									avatar={member.user.profile?.logo}
-									party={tag}
-									subtitle="Joined {formatDate(member.joinedAt)}"
-								/>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="text-sm text-fg-muted">The party has no members yet.</p>
-				{/if}
-			</section>
-
 			<!-- Your membership -->
 			{#if data.isMember}
 				<section class="panel rounded-sm p-4 space-y-3">
