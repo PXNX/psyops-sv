@@ -6,6 +6,17 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-13]
+
+### Added
+
+- feat(intel): an uncertain figure is shown as a letter grade (A confirmed … F unknown) next to its interval, never as an invented average with a range slider
+
+### Fixed
+
+- fix(ui): a de-bloat pass over every screen - each number, link and label now has one home on the dashboard, intel, ops, supply, domains, seasons, bonds, moderators, my-moderation, fallen, civic, armaments, inbox, profile, chat, market, premium, giftcode, training, party, company, bloc, newspaper, war, battle, region, state and admin/moderation pages
+- fix(map): the situation map's 692 KB world artwork loads as its own cached chunk, so the page script drops from 847 KB to 156 KB
+
 ## [2026-12-12]
 
 ### Added
