@@ -23,7 +23,8 @@
 	import IconSatellite from "~icons/mdi/satellite-variant";
 	import RegionWatch from "./RegionWatch.svelte";
 	import ReportArchive from "./ReportArchive.svelte";
-	import { LEVEL_LABEL, pct } from "./labels";
+	import { LEVEL_LABEL } from "./labels";
+	import { tick } from "svelte";
 
 	const { data } = $props();
 
@@ -44,6 +45,14 @@
 		}))
 	);
 	let gallery: ImageryGallery | undefined = $state();
+	// The contact sheet is a viewer, not a second copy of every print: it only
+	// appears when a report's attached print is clicked.
+	let showImagery = $state(false);
+	async function openImagery(id: number) {
+		showImagery = true;
+		await tick();
+		gallery?.show(id);
+	}
 
 	const freshCount = $derived(data.reports.filter((r) => r.fresh).length);
 	const avgConfidence = $derived(
@@ -52,6 +61,13 @@
 	const avgLevel = $derived(
 		avgConfidence >= 0.75 ? "high" : avgConfidence >= 0.5 ? "medium" : avgConfidence >= 0.25 ? "low" : "none"
 	);
+	// How many regions each confidence band has - a distribution instead of a
+	// single averaged percentage that hides the spread.
+	const levelCounts = $derived.by(() => {
+		const counts = { high: 0, medium: 0, low: 0, none: 0 };
+		for (const p of data.pictures) counts[p.picture.level] += 1;
+		return counts;
+	});
 	const hostiles = $derived(data.pictures.reduce((s, p) => s + p.picture.knownUnits, 0));
 	const hostileRegions = $derived(data.pictures.filter((p) => p.picture.knownUnits > 0).length);
 	// Hostile regions where a deeper spy network would add installations and exact types.
@@ -67,8 +83,7 @@
 <PageContainer maxWidth="6xl">
 	<header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
 		<div class="min-w-0">
-			<p class="section-title">J2 · Intelligence</p>
-			<h1 class="mt-0.5 text-2xl font-semibold text-fg">Intelligence</h1>
+			<h1 class="text-2xl font-semibold text-fg">Intelligence</h1>
 			{#if data.side}
 				<p class="text-sm text-fg-muted">
 					Shared with {data.side.stateName}{data.side.partners
@@ -89,14 +104,6 @@
 			<p class="text-sm text-fg-muted">You need to live in a state to receive intelligence.</p>
 		</section>
 	{:else}
-		<!-- Case-file strip -->
-		<p
-			class="flex flex-wrap items-center justify-between gap-2 border-y border-line/15 px-1 py-1 font-mono text-[10px] tracking-[0.18em] text-fg-faint uppercase"
-		>
-			<span>J2 · Intelligence archive</span>
-			<span>Case files · Eyes only</span>
-		</p>
-
 		<!-- Status strip -->
 		<section
 			class="panel grid grid-cols-2 divide-line/15 sm:grid-cols-4 sm:divide-x [&>div]:px-4 [&>div]:py-3"
@@ -119,9 +126,13 @@
 				</p>
 			</div>
 			<div>
-				<p class="section-title">Avg confidence</p>
-				<p class="data text-2xl text-fg">{data.pictures.length ? pct(avgConfidence) : "—"}</p>
-				<p class="text-[11px] text-fg-faint">{data.pictures.length ? LEVEL_LABEL[avgLevel] : "no fresh picture"}</p>
+				<p class="section-title">Picture quality</p>
+				<p class="data text-2xl text-fg">{data.pictures.length ? LEVEL_LABEL[avgLevel] : "—"}</p>
+				<p class="text-[11px] text-fg-faint">
+					{data.pictures.length
+						? `${levelCounts.high} high · ${levelCounts.medium} medium · ${levelCounts.low + levelCounts.none} low`
+						: "no fresh picture"}
+				</p>
 			</div>
 			<div>
 				<p class="section-title">Hostile contacts</p>
@@ -148,13 +159,23 @@
 					{/if}
 				</section>
 
-				{#if imagery.length}
+				{#if showImagery && imagery.length}
 					<section class="panel p-4">
-						<h2 class="section-title mb-3">
-							<IconImage class="size-4 text-primary-fg" /> Imagery
-							<span class="font-normal text-fg-faint normal-case"> · contact sheet </span>
-							<span class="data font-normal text-fg-faint">{imagery.length}</span>
-						</h2>
+						<div class="mb-3 flex items-center gap-2">
+							<h2 class="section-title">
+								<IconImage class="size-4 text-primary-fg" /> Imagery
+								<span class="font-normal text-fg-faint normal-case"> · contact sheet </span>
+								<span class="data font-normal text-fg-faint">{imagery.length}</span>
+							</h2>
+							<button
+								type="button"
+								class="btn btn-ghost btn-xs ml-auto"
+								aria-label="Close imagery"
+								onclick={() => (showImagery = false)}
+							>
+								Close
+							</button>
+						</div>
 						<ImageryGallery bind:this={gallery} items={imagery} {now} captions />
 					</section>
 				{/if}
@@ -171,7 +192,7 @@
 					</div>
 					{#if reports.length}
 						<div class="mt-2">
-							<ReportArchive {reports} {now} onImagery={(id) => gallery?.show(id)} />
+							<ReportArchive {reports} {now} onImagery={openImagery} />
 						</div>
 					{:else}
 						<p class="py-4 text-sm text-fg-muted">

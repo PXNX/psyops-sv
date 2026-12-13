@@ -18,7 +18,6 @@
 	let { pictures, now }: Props = $props();
 
 	const sensorShort = (s: string) => SENSORS[s as SensorId]?.short ?? s;
-	const meterTone = { none: "bg-fg-faint", low: "bg-warning", medium: "bg-primary", high: "bg-positive" } as const;
 	// Biggest known threat first, then the most certain picture.
 	const rows = $derived(
 		[...pictures].sort(
@@ -47,17 +46,11 @@
 				</div>
 			</div>
 
-			<!-- Confidence -->
+			<!-- Confidence: one number and one word, no third meter of the same value -->
 			<div title="Share of the enemy order of battle the fresh passes could have seen">
 				<div class="flex items-baseline justify-between gap-2">
 					<span class="data text-sm text-fg">{pct(picture.confidence)}</span>
 					<Badge tone={LEVEL_TONE[picture.level]} size="xs">{LEVEL_LABEL[picture.level]}</Badge>
-				</div>
-				<div class="mt-1 h-1 overflow-hidden rounded-full bg-surface-8" aria-hidden="true">
-					<div
-						class="h-full rounded-full transition-[width] duration-700 {meterTone[picture.level]}"
-						style="width: {Math.max(2, Math.round(picture.confidence * 100))}%"
-					></div>
 				</div>
 			</div>
 
