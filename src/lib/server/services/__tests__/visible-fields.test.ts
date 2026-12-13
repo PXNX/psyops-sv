@@ -14,7 +14,15 @@ const findings: IntelFindings = {
 	categories: [{ category: "infantry", count: 10, estimated: false, confidence: 80 }],
 	unitTypes: [{ unitType: "infantry", count: 10, estimated: false }],
 	firingPositions: { count: 2, confidence: 70 },
-	buildings: { infrastructure: 3, economy: 2, education: 1, hospitals: 1, fortifications: 2, radar: 1, underConstruction: 0 },
+	buildings: {
+		infrastructure: 3,
+		economy: 2,
+		education: 1,
+		hospitals: 1,
+		fortifications: 2,
+		radar: 1,
+		underConstruction: 0
+	},
 	battle: null
 };
 

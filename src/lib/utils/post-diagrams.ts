@@ -53,7 +53,8 @@ function decodeEntities(value: string): string {
  *  YouTube watch links are upgraded to privacy-friendly players as well. */
 export function splitDiagrams(safeHtml: string): PostSegment[] {
 	const segments: PostSegment[] = [];
-	const block = /<pre\b[^>]*>\s*<code\b([^>]*)>([\s\S]*?)<\/code>\s*<\/pre>|<a\b[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>/gi;
+	const block =
+		/<pre\b[^>]*>\s*<code\b([^>]*)>([\s\S]*?)<\/code>\s*<\/pre>|<a\b[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>/gi;
 	let last = 0;
 	let match: RegExpExecArray | null;
 	while ((match = block.exec(safeHtml))) {

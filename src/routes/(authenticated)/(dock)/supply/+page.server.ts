@@ -82,17 +82,37 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const deliveredCargo = convoys.filter((c) => c.outcome === "delivered").reduce((s, c) => s + c.cargo, 0);
 	const successRate = convoys.length ? delivered / convoys.length : 0;
 	const suggestedTarget = [...rows].sort((a, b) => a.factor - b.factor)[0] ?? null;
-	const suggestedOrigin = [...rows]
-		.filter((r) => !suggestedTarget || r.id !== suggestedTarget.id)
-		.sort((a, b) => (b.capacity - b.demand) - (a.capacity - a.demand) || b.factor - a.factor)[0] ?? null;
+	const suggestedOrigin =
+		[...rows]
+			.filter((r) => !suggestedTarget || r.id !== suggestedTarget.id)
+			.sort((a, b) => b.capacity - b.demand - (a.capacity - a.demand) || b.factor - a.factor)[0] ?? null;
 
 	return {
 		authority: { stateId, role: authority.role },
 		stateId,
-		summary: { totalDemand, avgFactor, vulnerable, seaLift, regions: rows.length, delivered, intercepted, lost, deliveredCargo, successRate },
-		recommendation: suggestedOrigin && suggestedTarget && suggestedTarget.factor < 0.9
-			? { originRegionId: suggestedOrigin.id, targetRegionId: suggestedTarget.id, originName: suggestedOrigin.name, targetName: suggestedTarget.name, targetFactor: suggestedTarget.factor, originSpare: Math.max(0, suggestedOrigin.capacity - suggestedOrigin.demand) }
-			: null,
+		summary: {
+			totalDemand,
+			avgFactor,
+			vulnerable,
+			seaLift,
+			regions: rows.length,
+			delivered,
+			intercepted,
+			lost,
+			deliveredCargo,
+			successRate
+		},
+		recommendation:
+			suggestedOrigin && suggestedTarget && suggestedTarget.factor < 0.9
+				? {
+						originRegionId: suggestedOrigin.id,
+						targetRegionId: suggestedTarget.id,
+						originName: suggestedOrigin.name,
+						targetName: suggestedTarget.name,
+						targetFactor: suggestedTarget.factor,
+						originSpare: Math.max(0, suggestedOrigin.capacity - suggestedOrigin.demand)
+					}
+				: null,
 		regions: rows,
 		convoys
 	};
@@ -110,7 +130,7 @@ export const actions: Actions = {
 		const targetRegionId = parseInt(str(form.get("targetRegionId")));
 		const cargo = parseInt(str(form.get("cargo")));
 		const escortRaw = str(form.get("escort"));
-		const escort: EscortPackage = escortRaw === 'armed' || escortRaw === 'heavy' ? escortRaw : 'none';
+		const escort: EscortPackage = escortRaw === "armed" || escortRaw === "heavy" ? escortRaw : "none";
 		try {
 			const result = await launchSupplyConvoy(db, {
 				stateId: authority.stateId,

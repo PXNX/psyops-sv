@@ -43,7 +43,9 @@ let freedonia: number;
 
 beforeAll(async () => {
 	handle = await createMockDb();
-	freedonia = (await handle.db.select({ id: states.id }).from(states).where(eq(states.name, "Republic of Freedonia")))[0]!.id;
+	freedonia = (
+		await handle.db.select({ id: states.id }).from(states).where(eq(states.name, "Republic of Freedonia"))
+	)[0]!.id;
 }, 900_000);
 
 afterAll(async () => {

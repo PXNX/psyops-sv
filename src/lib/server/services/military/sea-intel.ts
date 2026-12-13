@@ -39,7 +39,13 @@ const HOUR = 3_600_000;
 export class SeaIntelError extends Error {}
 
 /** When the sensor can next be used by this player (or by the whole side). */
-export async function seaIntelCooldownEndsAt(db: Db, userId: string, side: Side, sensor: SeaSensorId, now = new Date()): Promise<Date | null> {
+export async function seaIntelCooldownEndsAt(
+	db: Db,
+	userId: string,
+	side: Side,
+	sensor: SeaSensorId,
+	now = new Date()
+): Promise<Date | null> {
 	const s = SEA_SENSORS[sensor];
 	const condition =
 		s.cooldownScope === "state"
@@ -69,7 +75,12 @@ export interface SeaSensorOption {
 /** Sensor menu and in-flight passes for a hex. */
 export async function seaIntelOptions(db: Db, userId: string, hex: Hex, now = new Date()) {
 	const side = await viewerSide(db, userId);
-	if (!side) return { side: null, sensors: [] as SeaSensorOption[], inFlight: [] as { id: number; sensor: string; completesAt: string }[] };
+	if (!side)
+		return {
+			side: null,
+			sensors: [] as SeaSensorOption[],
+			inFlight: [] as { id: number; sensor: string; completesAt: string }[]
+		};
 	const sensors: SeaSensorOption[] = await Promise.all(
 		SEA_SENSOR_IDS.map(async (id) => {
 			const s = SEA_SENSORS[id];
@@ -116,7 +127,11 @@ export async function launchSeaIntel(
 	if (!inBounds({ q: input.q, r: input.r })) throw new SeaIntelError("That hex is outside the naval theatre.");
 
 	return db.transaction(async (tx) => {
-		const [wallet] = await tx.select({ userId: userWallets.userId }).from(userWallets).where(eq(userWallets.userId, input.userId)).for("update");
+		const [wallet] = await tx
+			.select({ userId: userWallets.userId })
+			.from(userWallets)
+			.where(eq(userWallets.userId, input.userId))
+			.for("update");
 		if (!wallet) throw new SeaIntelError("You have no wallet yet.");
 		const side = await viewerSide(tx, input.userId);
 		if (!side) throw new SeaIntelError("You need to live in a state to run sea recon.");
@@ -131,7 +146,8 @@ export async function launchSeaIntel(
 		try {
 			balanceAfter = await debitWallet(tx, input.userId, sensor.cost);
 		} catch (err) {
-			if (err instanceof InsufficientFundsError) throw new SeaIntelError(`Sea recon costs $${sensor.cost.toLocaleString()}.`);
+			if (err instanceof InsufficientFundsError)
+				throw new SeaIntelError(`Sea recon costs $${sensor.cost.toLocaleString()}.`);
 			throw err;
 		}
 		const [mission] = await tx
@@ -171,7 +187,10 @@ export async function resolveSeaIntelMissions(db: Database, now = new Date(), rn
 	for (const mission of due) {
 		const sensor = SEA_SENSORS[mission.sensor as SeaSensorId];
 		if (!sensor) {
-			await db.update(seaIntelMissions).set({ status: "completed", observedAt: now }).where(eq(seaIntelMissions.id, mission.id));
+			await db
+				.update(seaIntelMissions)
+				.set({ status: "completed", observedAt: now })
+				.where(eq(seaIntelMissions.id, mission.id));
 			resolved++;
 			continue;
 		}
@@ -252,7 +271,8 @@ export async function seaPicture(db: Db, stateIds: number[], now = new Date()) {
 		if (!sensor) continue;
 		for (const h of hexesInRange({ q: report.q, r: report.r }, sensor.radius)) {
 			const key = `${h.q},${h.r}`;
-			if (!picture[key]) picture[key] = { ...report.findings, sensor: report.sensor, observedAt: report.observedAt.toISOString() };
+			if (!picture[key])
+				picture[key] = { ...report.findings, sensor: report.sensor, observedAt: report.observedAt.toISOString() };
 		}
 	}
 	return picture;

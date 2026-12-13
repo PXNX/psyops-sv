@@ -4,15 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@rstest/core";
 import { eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
-import {
-	battleParticipants,
-	battles,
-	militaryUnits,
-	navalBlockades,
-	regionEffects,
-	regions,
-	states
-} from "../schema";
+import { battleParticipants, battles, militaryUnits, navalBlockades, regionEffects, regions, states } from "../schema";
 import { processCombatRound } from "../services/military/battle-engine";
 import { regionSupply, stateSupply } from "../services/military/logistics";
 

@@ -128,10 +128,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const countMap = new Map(warningCounts.map((w) => [w.userId, w.count]));
 	const restrictionMap = new Map(
-		restrictions.map((r) => [
-			r.userId,
-			r.isPermanent || !r.expiresAt || r.expiresAt > new Date()
-		])
+		restrictions.map((r) => [r.userId, r.isPermanent || !r.expiresAt || r.expiresAt > new Date()])
 	);
 
 	const users = await Promise.all(
@@ -163,7 +160,10 @@ export const actions: Actions = {
 		const [target] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, userId)).limit(1);
 		if (!target) return fail(404, { error: "User not found" });
 
-		await db.update(accounts).set({ role: role as any, updatedAt: new Date() }).where(eq(accounts.id, userId));
+		await db
+			.update(accounts)
+			.set({ role: role as any, updatedAt: new Date() })
+			.where(eq(accounts.id, userId));
 		await notifyAction({
 			recipientId: userId,
 			moderatorId: locals.account.id,
@@ -206,7 +206,10 @@ export const actions: Actions = {
 		if (!permanent && (!Number.isFinite(days) || days! <= 0)) return fail(400, { error: "Invalid duration" });
 
 		await setRestriction({ userId, reason, restrictedBy: locals.account.id, days, permanent });
-		return { success: true, message: permanent ? "Permanent restriction applied." : `Restriction applied for ${days} day(s).` };
+		return {
+			success: true,
+			message: permanent ? "Permanent restriction applied." : `Restriction applied for ${days} day(s).`
+		};
 	},
 
 	liftRestriction: async ({ request, locals }) => {

@@ -172,9 +172,15 @@ describe("naval warfare", () => {
 	});
 
 	it("gates amphibious landings on marines, ships and their health", () => {
-		expect(canAmphibiousAssault({ marines: 1, landingShips: 1, marinesHealthy: true, shipsHealthy: true }).ok).toBe(true);
-		expect(canAmphibiousAssault({ marines: 0, landingShips: 1, marinesHealthy: true, shipsHealthy: true }).ok).toBe(false);
-		expect(canAmphibiousAssault({ marines: 1, landingShips: 1, marinesHealthy: false, shipsHealthy: true }).ok).toBe(false);
+		expect(canAmphibiousAssault({ marines: 1, landingShips: 1, marinesHealthy: true, shipsHealthy: true }).ok).toBe(
+			true
+		);
+		expect(canAmphibiousAssault({ marines: 0, landingShips: 1, marinesHealthy: true, shipsHealthy: true }).ok).toBe(
+			false
+		);
+		expect(canAmphibiousAssault({ marines: 1, landingShips: 1, marinesHealthy: false, shipsHealthy: true }).ok).toBe(
+			false
+		);
 		expect(amphibiousPenalty(0)).toBeGreaterThan(amphibiousPenalty(5));
 		expect(amphibiousPenalty(99)).toBeGreaterThanOrEqual(1 - AMPHIBIOUS.MAX_PENALTY);
 	});
@@ -263,9 +269,7 @@ describe("artificial intelligence", () => {
 		expect(smart.success).toBeGreaterThan(plain.success);
 		expect(defended.success).toBeLessThan(plain.success);
 		expect(defended.attribution).toBeGreaterThan(plain.attribution);
-		expect(covertOdds("leaflet_drop", { ...base, attackerAiLevel: 5 })).toEqual(
-			covertOdds("leaflet_drop", base)
-		);
+		expect(covertOdds("leaflet_drop", { ...base, attackerAiLevel: 5 })).toEqual(covertOdds("leaflet_drop", base));
 	});
 });
 
@@ -329,8 +333,12 @@ describe("regional energy and fuel allocation", () => {
 
 	it("makes solar work better near the equator and wind better on a coast", () => {
 		expect(plantSiting("solar", desert).factor).toBeGreaterThan(plantSiting("solar", arctic).factor);
-		expect(plantSiting("wind", coast).factor).toBeGreaterThan(plantSiting("wind", { ...desert, terrain: "urban" }).factor);
-		expect(plantSiting("hydro", { ...desert, terrain: "lake" }).factor).toBeGreaterThan(plantSiting("hydro", desert).factor);
+		expect(plantSiting("wind", coast).factor).toBeGreaterThan(
+			plantSiting("wind", { ...desert, terrain: "urban" }).factor
+		);
+		expect(plantSiting("hydro", { ...desert, terrain: "lake" }).factor).toBeGreaterThan(
+			plantSiting("hydro", desert).factor
+		);
 		expect(plantSiting("geothermal", { ...desert, terrain: "mountain" }).factor).toBeGreaterThan(
 			plantSiting("geothermal", desert).factor
 		);

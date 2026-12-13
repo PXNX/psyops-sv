@@ -91,8 +91,8 @@
 				<div class="h-full bg-hostile" style="width: {revolution.support}%"></div>
 			</div>
 			<p class="text-xs text-fg-muted">
-				An uprising needs support at {revolution.threshold}/100 or lower and {revolution.minMembers} residents.
-				It costs {revolution.cost.rifles.toLocaleString()} rifles and ${revolution.cost.money.toLocaleString()} up front.
+				An uprising needs support at {revolution.threshold}/100 or lower and {revolution.minMembers} residents. It costs {revolution.cost.rifles.toLocaleString()}
+				rifles and ${revolution.cost.money.toLocaleString()} up front.
 			</p>
 			<p class="font-mono text-xs {revolution.cost.canAfford ? 'text-fg-muted' : 'text-hostile-fg'}">
 				You have {revolution.cost.riflesOwned.toLocaleString()} rifles · ${revolution.cost.moneyOwned.toLocaleString()}

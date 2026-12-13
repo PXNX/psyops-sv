@@ -64,20 +64,19 @@ own activity.
 Rules live in `recon.config.ts`, `intel.ts`, `cyber.config.ts` and
 `infiltration.config.ts`. Sea sensors are defined in `SEA_SENSORS`.
 
-<Mermaid label="Asset heat" chart={"stateDiagram-v2\n[*] --> Inserted: Recruit and insert\nInserted --> Access: Scan and probe\nAccess --> Foothold: Escalate and pivot\nFoothold --> Burned: Heat reaches 100\nFoothold --> Hidden: Cover tracks (−35 heat)\nHidden --> Foothold: Keep working\nBurned --> [*]"} />
-
+<Mermaid label="Asset heat" chart={"stateDiagram-v2\n[_] --> Inserted: Recruit and insert\nInserted --> Access: Scan and probe\nAccess --> Foothold: Escalate and pivot\nFoothold --> Burned: Heat reaches 100\nFoothold --> Hidden: Cover tracks (−35 heat)\nHidden --> Foothold: Keep working\nBurned --> [_]"} />
 
 ## Deep dive: exact numbers
 
 ### Land sensors (`recon.config.ts` → `SENSORS`)
 
-| Sensor | Cost | Duration | Cooldown | Base detection (inf / veh / arty / air) |
-| --- | --- | --- | --- | --- |
-| drone EO | 1,500 | 10 min | 30 min (user) | .85 / .90 / .85 / .80 |
-| drone IR | 2,500 | 10 min | 30 min (user) | .55 / .90 / .90 / .85 |
-| satellite EO | 6,000 | 30 min | 180 min (state) | .70 / .85 / .80 / .90 |
-| satellite IR | 8,000 | 30 min | 240 min (state) | .35 / .80 / .85 / .80 |
-| satellite SAR | 10,000 | 30 min | 360 min (state) | .10 / .90 / .85 / .90 |
+| Sensor        | Cost   | Duration | Cooldown        | Base detection (inf / veh / arty / air) |
+| ------------- | ------ | -------- | --------------- | --------------------------------------- |
+| drone EO      | 1,500  | 10 min   | 30 min (user)   | .85 / .90 / .85 / .80                   |
+| drone IR      | 2,500  | 10 min   | 30 min (user)   | .55 / .90 / .90 / .85                   |
+| satellite EO  | 6,000  | 30 min   | 180 min (state) | .70 / .85 / .80 / .90                   |
+| satellite IR  | 8,000  | 30 min   | 240 min (state) | .35 / .80 / .85 / .80                   |
+| satellite SAR | 10,000 | 30 min   | 360 min (state) | .10 / .90 / .85 / .90                   |
 
 Detection threshold **0.20**, estimate error ±`0.6 × (1 − p)`. Reports stay
 valid **24 h**, decay by **0.5** with age and are retained **14 days**.
@@ -87,24 +86,24 @@ Drone EO at night falls to ×0.35, satellite EO to 0, while IR sensors get ×1.1
 
 ### Sea sensors (`SEA_SENSORS`)
 
-| Sensor | Cost | Duration | Cooldown | Radius | surface / sub / mine |
-| --- | --- | --- | --- | --- | --- |
-| sonar | 4,000 | 15 min | 30 min (user) | 1 | .25 / .90 / .65 |
-| naval radar | 6,000 | 20 min | 45 min (user) | 2 | .90 / 0 / .35 |
-| satellite SAR | 8,000 | 30 min | 180 min (state) | 2 | .80 / 0 / .25 |
+| Sensor        | Cost  | Duration | Cooldown        | Radius | surface / sub / mine |
+| ------------- | ----- | -------- | --------------- | ------ | -------------------- |
+| sonar         | 4,000 | 15 min   | 30 min (user)   | 1      | .25 / .90 / .65      |
+| naval radar   | 6,000 | 20 min   | 45 min (user)   | 2      | .90 / 0 / .35        |
+| satellite SAR | 8,000 | 30 min   | 180 min (state) | 2      | .80 / 0 / .25        |
 
 Sea reports expire after **12 hours** (`SEA_INTEL_VALID_HOURS`).
 
 ### Cyber operations (`cyber.config.ts`)
 
-| Operation | Cost | Success | Attribution | Duration | Cooldown |
-| --- | --- | --- | --- | --- | --- |
-| grid attack | 60,000 | .60 | .35 | 12 h | 24 h |
-| C2 disruption | 45,000 | .60 | .30 | 6 h | 12 h |
-| financial theft | 30,000 | .45 | .45 | instant | 48 h |
-| comms intercept | 38,000 | .62 | .28 | 12 h | 18 h |
-| air-defence spoof | 52,000 | .55 | .40 | 8 h | 24 h |
-| supply chain | 48,000 | .58 | .35 | 18 h | 30 h |
+| Operation         | Cost   | Success | Attribution | Duration | Cooldown |
+| ----------------- | ------ | ------- | ----------- | -------- | -------- |
+| grid attack       | 60,000 | .60     | .35         | 12 h     | 24 h     |
+| C2 disruption     | 45,000 | .60     | .30         | 6 h      | 12 h     |
+| financial theft   | 30,000 | .45     | .45         | instant  | 48 h     |
+| comms intercept   | 38,000 | .62     | .28         | 12 h     | 18 h     |
+| air-defence spoof | 52,000 | .55     | .40         | 8 h      | 24 h     |
+| supply chain      | 48,000 | .58     | .35         | 18 h     | 30 h     |
 
 Cyber defence max level **5**, each level −7% enemy success and +6%
 attribution; upgrade cost `40,000 × (level+1)`. Each network asset adds +4%

@@ -3,12 +3,7 @@
 // criteria are cheap existence checks so the daily job stays predictable.
 import { and, eq } from "drizzle-orm";
 import type { Database } from "#lib/server/db.js";
-import {
-	DECORATIONS,
-	DECORATION_IDS,
-	type Decoration,
-	type DecorationId
-} from "#lib/config/index.js";
+import { DECORATIONS, DECORATION_IDS, type Decoration, type DecorationId } from "#lib/config/index.js";
 import {
 	accounts,
 	activityLog,
@@ -68,20 +63,12 @@ async function earnedCriteria(userId: string, database: Database, now = new Date
 			)),
 		first_formation: () =>
 			exists(
-				database
-					.select({ id: militaryUnits.id })
-					.from(militaryUnits)
-					.where(eq(militaryUnits.ownerId, userId))
-					.limit(1)
+				database.select({ id: militaryUnits.id }).from(militaryUnits).where(eq(militaryUnits.ownerId, userId)).limit(1)
 			),
 		first_dispatch: () =>
-			exists(
-				database.select({ id: articles.id }).from(articles).where(eq(articles.authorId, userId)).limit(1)
-			),
+			exists(database.select({ id: articles.id }).from(articles).where(eq(articles.authorId, userId)).limit(1)),
 		first_medal: () =>
-			exists(
-				database.select({ id: userMedals.id }).from(userMedals).where(eq(userMedals.userId, userId)).limit(1)
-			),
+			exists(database.select({ id: userMedals.id }).from(userMedals).where(eq(userMedals.userId, userId)).limit(1)),
 		first_battle: () => battleFor(userId, database),
 		traveller: () =>
 			exists(
@@ -92,16 +79,10 @@ async function earnedCriteria(userId: string, database: Database, now = new Date
 					.limit(1)
 			),
 		newsroom: () =>
-			exists(
-				database.select({ id: journalists.id }).from(journalists).where(eq(journalists.userId, userId)).limit(1)
-			),
+			exists(database.select({ id: journalists.id }).from(journalists).where(eq(journalists.userId, userId)).limit(1)),
 		organiser: () =>
 			exists(
-				database
-					.select({ id: partyMembers.id })
-					.from(partyMembers)
-					.where(eq(partyMembers.userId, userId))
-					.limit(1)
+				database.select({ id: partyMembers.id }).from(partyMembers).where(eq(partyMembers.userId, userId)).limit(1)
 			),
 		office_holder: async () =>
 			(await exists(
@@ -111,15 +92,8 @@ async function earnedCriteria(userId: string, database: Database, now = new Date
 				database.select({ id: ministers.id }).from(ministers).where(eq(ministers.userId, userId)).limit(1)
 			)),
 		caretaker: () =>
-			exists(
-				database
-					.select({ id: awayDigests.id })
-					.from(awayDigests)
-					.where(eq(awayDigests.userId, userId))
-					.limit(1)
-			),
-		veteran: async () =>
-			!!profile && now.getTime() - new Date(profile.createdAt).getTime() >= 90 * 86_400_000
+			exists(database.select({ id: awayDigests.id }).from(awayDigests).where(eq(awayDigests.userId, userId)).limit(1)),
+		veteran: async () => !!profile && now.getTime() - new Date(profile.createdAt).getTime() >= 90 * 86_400_000
 	};
 
 	const earned: DecorationId[] = [];
@@ -181,7 +155,10 @@ export async function listDecorations(userId: string, database: Database): Promi
 }
 
 /** Cron entry point: refresh cabinets for every player with an account. */
-export async function runDecorationSweep(database: Database, now = new Date()): Promise<{ players: number; granted: number }> {
+export async function runDecorationSweep(
+	database: Database,
+	now = new Date()
+): Promise<{ players: number; granted: number }> {
 	const accountsRows = await database.select({ id: accounts.id }).from(accounts);
 	let granted = 0;
 	for (const account of accountsRows) granted += (await evaluateDecorations(account.id, database, now)).length;

@@ -73,7 +73,11 @@
 
 	.mermaid-figure {
 		@apply my-6 overflow-hidden rounded-sm border border-line/20 bg-surface-2/60 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.9)];
-		background-image: radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 45%);
+		background-image: radial-gradient(
+			circle at 100% 0%,
+			color-mix(in oklab, var(--color-primary) 10%, transparent),
+			transparent 45%
+		);
 	}
 	.mermaid-head {
 		@apply flex items-center gap-2 border-b border-line/15 px-4 py-2;

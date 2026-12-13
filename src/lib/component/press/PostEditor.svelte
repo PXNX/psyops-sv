@@ -96,12 +96,7 @@
 
 		<div class="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
 			<label for="post-flavour" class="text-[11px] uppercase tracking-[0.16em] text-fg-muted">Dispatch style</label>
-			<select
-				id="post-flavour"
-				bind:value={flavour}
-				{disabled}
-				class="field-control rounded-sm px-2 py-1 text-xs"
-			>
+			<select id="post-flavour" bind:value={flavour} {disabled} class="field-control rounded-sm px-2 py-1 text-xs">
 				<option value={null}>Plain dispatch</option>
 				{#each POST_FLAVOUR_IDS as id (id)}
 					<option value={id}>{POST_FLAVOURS[id].emoji} {POST_FLAVOURS[id].label}</option>

@@ -52,8 +52,9 @@ export const FABRICATION: Record<FabProduct, FabSpec> = {
 		output: 2,
 		energyDraw: 180,
 		inputs: { electronics: 3, chips: 4, copper: 4, rare_earth: 2 },
-		blurb: "Rack-mounted servers, switches and crypto gear. The physical edge that makes cyber operations and AI sharper — and a voracious draw on power and cooling water."
-	},
+		blurb:
+			"Rack-mounted servers, switches and crypto gear. The physical edge that makes cyber operations and AI sharper — and a voracious draw on power and cooling water."
+	}
 };
 
 export const FAB_PRODUCTS = Object.keys(FABRICATION) as FabProduct[];

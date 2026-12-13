@@ -7,7 +7,12 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ url }) => {
-	const status = url.searchParams.get("status") === "resolved" ? "resolved" : url.searchParams.get("status") === "all" ? "all" : "pending";
+	const status =
+		url.searchParams.get("status") === "resolved"
+			? "resolved"
+			: url.searchParams.get("status") === "all"
+				? "all"
+				: "pending";
 
 	const flags = await db.query.contentFlags.findMany({
 		...(status === "all" ? {} : { where: eq(contentFlags.isResolved, status === "resolved") }),
@@ -16,7 +21,14 @@ export const load: PageServerLoad = async ({ url }) => {
 	});
 
 	const accountIds = [...new Set(flags.filter((f) => f.targetType === "account").map((f) => f.targetId))];
-	const partyIds = [...new Set(flags.filter((f) => f.targetType === "party").map((f) => Number(f.targetId)).filter((n) => !Number.isNaN(n)))];
+	const partyIds = [
+		...new Set(
+			flags
+				.filter((f) => f.targetType === "party")
+				.map((f) => Number(f.targetId))
+				.filter((n) => !Number.isNaN(n))
+		)
+	];
 
 	const [accountRows, parties] = await Promise.all([
 		accountIds.length
@@ -46,14 +58,17 @@ export const load: PageServerLoad = async ({ url }) => {
 
 	const partyMap = new Map(
 		await Promise.all(
-			parties.map(async (party) => [
-				String(party.id),
-				{
-					id: String(party.id),
-					name: party.name,
-					logoUrl: await getLogoUrl(party.logo).catch(() => null)
-				}
-			] as const)
+			parties.map(
+				async (party) =>
+					[
+						String(party.id),
+						{
+							id: String(party.id),
+							name: party.name,
+							logoUrl: await getLogoUrl(party.logo).catch(() => null)
+						}
+					] as const
+			)
 		)
 	);
 
@@ -70,7 +85,8 @@ export const load: PageServerLoad = async ({ url }) => {
 	const flagsWithTargets = flags.map((flag) => ({
 		...flag,
 		flaggerName: flaggerNames.get(flag.flaggedBy) ?? "Unknown",
-		target: flag.targetType === "account" ? accountMap.get(flag.targetId) ?? null : partyMap.get(flag.targetId) ?? null
+		target:
+			flag.targetType === "account" ? (accountMap.get(flag.targetId) ?? null) : (partyMap.get(flag.targetId) ?? null)
 	}));
 
 	const [pending, resolved] = await Promise.all([
@@ -91,10 +107,7 @@ export const actions: Actions = {
 		const [flag] = await db.select().from(contentFlags).where(eq(contentFlags.id, flagId)).limit(1);
 		if (!flag) return fail(404, { error: "Flag not found" });
 
-		await db
-			.update(contentFlags)
-			.set({ isResolved: true, resolvedAt: new Date() })
-			.where(eq(contentFlags.id, flagId));
+		await db.update(contentFlags).set({ isResolved: true, resolvedAt: new Date() }).where(eq(contentFlags.id, flagId));
 
 		if (flag.targetType === "account") {
 			await notifyAction({
@@ -113,10 +126,7 @@ export const actions: Actions = {
 		if (!locals.account || locals.account.role !== "admin") return fail(403, { error: "Admins only" });
 		const flagId = Number((await request.formData()).get("flagId"));
 		if (!flagId) return fail(400, { error: "Flag ID is required" });
-		await db
-			.update(contentFlags)
-			.set({ isResolved: false, resolvedAt: null })
-			.where(eq(contentFlags.id, flagId));
+		await db.update(contentFlags).set({ isResolved: false, resolvedAt: null }).where(eq(contentFlags.id, flagId));
 		return { success: true, message: "Flag reopened." };
 	}
 };

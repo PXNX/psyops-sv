@@ -40,8 +40,8 @@ describe("logistics routes/hubs", () => {
 	});
 
 	it("prices convoy escort packages", () => {
-		expect(convoyCost(100, 'none')).toBeLessThan(convoyCost(100, 'armed'));
-		expect(convoyCost(100, 'armed')).toBeLessThan(convoyCost(100, 'heavy'));
+		expect(convoyCost(100, "none")).toBeLessThan(convoyCost(100, "armed"));
+		expect(convoyCost(100, "armed")).toBeLessThan(convoyCost(100, "heavy"));
 		expect(ESCORT_PACKAGES.heavy.riskReduction).toBeGreaterThan(ESCORT_PACKAGES.armed.riskReduction);
 		expect(ESCORT_PACKAGES.none.riskReduction).toBe(0);
 	});

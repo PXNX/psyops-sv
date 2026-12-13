@@ -27,7 +27,10 @@ export async function adjustKarma(db: Database, userId: string, delta: number) {
 export async function loadPoll(db: Database, articleId: number, userId?: string) {
 	const [poll] = await db.select().from(polls).where(eq(polls.articleId, articleId));
 	if (!poll) return null;
-	const votes = await db.select({ optionIndex: pollVotes.optionIndex }).from(pollVotes).where(eq(pollVotes.pollId, poll.id));
+	const votes = await db
+		.select({ optionIndex: pollVotes.optionIndex })
+		.from(pollVotes)
+		.where(eq(pollVotes.pollId, poll.id));
 	const counts = poll.options.map((_, i) => votes.filter((v) => v.optionIndex === i).length);
 	return {
 		id: poll.id,
@@ -35,7 +38,15 @@ export async function loadPoll(db: Database, articleId: number, userId?: string)
 		options: poll.options,
 		counts,
 		total: votes.length,
-		myVote: userId ? (await db.select().from(pollVotes).where(and(eq(pollVotes.pollId, poll.id), eq(pollVotes.userId, userId))).limit(1))[0]?.optionIndex ?? null : null,
+		myVote: userId
+			? ((
+					await db
+						.select()
+						.from(pollVotes)
+						.where(and(eq(pollVotes.pollId, poll.id), eq(pollVotes.userId, userId)))
+						.limit(1)
+				)[0]?.optionIndex ?? null)
+			: null,
 		closed: poll.closesAt ? poll.closesAt.getTime() <= Date.now() : false
 	};
 }

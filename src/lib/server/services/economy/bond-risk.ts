@@ -46,12 +46,7 @@ export async function bondRiskFor(db: Database, stateId: number, now: Date = new
 		db
 			.select({ id: wars.id })
 			.from(wars)
-			.where(
-				and(
-					eq(wars.status, "active"),
-					or(eq(wars.attackerId, stateId), eq(wars.defenderId, stateId))
-				)
-			)
+			.where(and(eq(wars.status, "active"), or(eq(wars.attackerId, stateId), eq(wars.defenderId, stateId))))
 			.limit(1)
 	]);
 

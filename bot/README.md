@@ -20,12 +20,12 @@ not own its own schema.
 
 ## Layout
 
-| Path                         | What                                                                 |
-| ---------------------------- | -------------------------------------------------------------------- |
+| Path                         | What                                                                |
+| ---------------------------- | ------------------------------------------------------------------- |
 | `psyops-bot-rs/`             | Rust bot source (tokio + reqwest + tokio-postgres).                 |
-| `res/profile.png`            | Bot profile photo used by `/set_cmd`.                                |
-| `Dockerfile`, `compose.yaml` | Local container build (multi-stage Rust build).                      |
-| `ptb-psyops.container`       | Quadlet unit for the deployment host (builds/runs the Rust binary).  |
+| `res/profile.png`            | Bot profile photo used by `/set_cmd`.                               |
+| `Dockerfile`, `compose.yaml` | Local container build (multi-stage Rust build).                     |
+| `ptb-psyops.container`       | Quadlet unit for the deployment host (builds/runs the Rust binary). |
 
 ## Run locally
 
@@ -71,7 +71,7 @@ Domain gegen `APP_URL`.
 | Variable              | Beschreibung                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------- |
 | `TELEGRAM`            | Telegram Bot Token (identical with psyops-sv's `TELEGRAM_BOT_TOKEN`)                  |
-| `GAME_DATABASE_URL`   | Postgres-Verbindungs-URL (dieselbe DB wie psyops-sv); fallback: `DATABASE_URL`       |
+| `GAME_DATABASE_URL`   | Postgres-Verbindungs-URL (dieselbe DB wie psyops-sv); fallback: `DATABASE_URL`        |
 | `APP_URL`             | Öffentliche Basis-URL von psyops-sv, für den `/login`-Button                          |
 | `MOCK_STARS_PAYMENTS` | `true` (Default) = Premium kostenlos gewähren, `false` = echt via Stars/TON abrechnen |
 | `TON_WALLET_ADDRESS`  | Optional: Wallet für TON-Zahlungen; leer = nur Telegram Stars                         |
@@ -80,7 +80,7 @@ Domain gegen `APP_URL`.
 | `LOG_GROUP_ID`        | Optional: Telegram-Gruppe für Fehler-Reports                                          |
 | `THREAD_ID`           | Optional: Thema/Topic in der Fehler-Report-Gruppe                                     |
 | `TELEMETRY_ENDPOINT`  | Optional: HTTP-Endpunkt, an den jede Telemetrie-Veranstaltung als JSON gesendet wird  |
-| `ADMINS`              | Admin-Telegram-IDs für `/set_cmd` (kommagetrennt oder `[1,2]`)                       |
+| `ADMINS`              | Admin-Telegram-IDs für `/set_cmd` (kommagetrennt oder `[1,2]`)                        |
 | `BOT_DISPLAY_NAME`    | Anzeigename für `/set_cmd` (Default: `PsyOps Support`)                                |
 | `PROFILE_PHOTO`       | Pfad zum Profilbild für `/set_cmd`                                                    |
 | `RUST_LOG`            | Log-Level (`info` empfohlen)                                                          |

@@ -18,25 +18,25 @@ disagree, the config file wins — and the guide should be updated.
 
 ## Config map
 
-| File | What it defines |
-| --- | --- |
-| `game/economy.config.ts` | Wages, resource and product prices, money flows |
-| `game/production.config.ts` | Factory recipes, input/output, cycle times |
-| `game/buildings.config.ts` | Building costs, levels and effects |
-| `game/military.config.ts` | Unit templates: attack, defence, width, training time and costs |
-| `game/exercise.config.ts` | Experience gains, caps, fuel and supply costs |
-| `game/combat.config.ts` | Battle maths, terrain, supply and morale modifiers |
-| `game/war.config.ts` | War exhaustion, surrender and capitulation rules |
-| `game/strike.config.ts` | Air/missile strike tiers, targets, weapons and odds |
-| `game/domains.config.ts` | The five domains and which unit belongs to where |
-| `game/recon.config.ts` | Land sensors and the `SEA_SENSORS` table |
-| `game/cyber.config.ts`, `game/infiltration.config.ts` | Network operations, assets and tradecraft |
-| `game/naval.config.ts` | Legacy state-level naval operations and blockade effects |
-| `game/fleet.config.ts` | Hex grid, ship classes, weapons, ports/docks, GNSS and EEZ/Airspace |
-| `game/aircraft.config.ts` | Squadron roles, stats and the directed air missions |
-| `game/space.config.ts`, `game/ai.config.ts` | Satellites, space ops and research AI |
-| `game/population.config.ts`, `game/civilian-supply.config.ts` | Citizens, needs and supply |
-| `game/stability.config.ts`, `game/energy.config.ts` | Regime stability and the power grid |
+| File                                                          | What it defines                                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `game/economy.config.ts`                                      | Wages, resource and product prices, money flows                     |
+| `game/production.config.ts`                                   | Factory recipes, input/output, cycle times                          |
+| `game/buildings.config.ts`                                    | Building costs, levels and effects                                  |
+| `game/military.config.ts`                                     | Unit templates: attack, defence, width, training time and costs     |
+| `game/exercise.config.ts`                                     | Experience gains, caps, fuel and supply costs                       |
+| `game/combat.config.ts`                                       | Battle maths, terrain, supply and morale modifiers                  |
+| `game/war.config.ts`                                          | War exhaustion, surrender and capitulation rules                    |
+| `game/strike.config.ts`                                       | Air/missile strike tiers, targets, weapons and odds                 |
+| `game/domains.config.ts`                                      | The five domains and which unit belongs to where                    |
+| `game/recon.config.ts`                                        | Land sensors and the `SEA_SENSORS` table                            |
+| `game/cyber.config.ts`, `game/infiltration.config.ts`         | Network operations, assets and tradecraft                           |
+| `game/naval.config.ts`                                        | Legacy state-level naval operations and blockade effects            |
+| `game/fleet.config.ts`                                        | Hex grid, ship classes, weapons, ports/docks, GNSS and EEZ/Airspace |
+| `game/aircraft.config.ts`                                     | Squadron roles, stats and the directed air missions                 |
+| `game/space.config.ts`, `game/ai.config.ts`                   | Satellites, space ops and research AI                               |
+| `game/population.config.ts`, `game/civilian-supply.config.ts` | Citizens, needs and supply                                          |
+| `game/stability.config.ts`, `game/energy.config.ts`           | Regime stability and the power grid                                 |
 
 The central export point is `src/lib/config/index.ts`; it re-exports every game
 config so both browser and server code import from one place.

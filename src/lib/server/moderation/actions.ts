@@ -14,12 +14,7 @@ import {
 } from "#lib/server/schema.js";
 import { and, desc, eq, sql } from "drizzle-orm";
 
-export type ModerationActionType =
-	| "message_delete"
-	| "warning"
-	| "restriction"
-	| "report_action"
-	| "content_flag";
+export type ModerationActionType = "message_delete" | "warning" | "restriction" | "report_action" | "content_flag";
 
 export type ModerationActor = {
 	id: string;
@@ -55,11 +50,13 @@ type RawAction = Omit<ModerationAction, "target" | "moderator"> & { targetIsPart
  * Collect every recorded moderation action from the underlying tables,
  * newest first. Pass `targetUserId` to get a single user's record.
  */
-export async function listModerationActions(options: {
-	targetUserId?: string | null;
-	type?: ModerationActionType | null;
-	limit?: number;
-} = {}): Promise<{ actions: ModerationAction[]; total: number; counts: Record<ModerationActionType, number> }> {
+export async function listModerationActions(
+	options: {
+		targetUserId?: string | null;
+		type?: ModerationActionType | null;
+		limit?: number;
+	} = {}
+): Promise<{ actions: ModerationAction[]; total: number; counts: Record<ModerationActionType, number> }> {
 	const { targetUserId, type, limit = 100 } = options;
 
 	try {
@@ -147,9 +144,7 @@ export async function listModerationActions(options: {
 				type: "report_action" as const,
 				targetId: r.targetId,
 				targetType: (r.targetType === "party" ? "party" : r.targetType === "message" ? "message" : "account") as
-					| "account"
-					| "party"
-					| "message",
+					"account" | "party" | "message",
 				moderatorId: r.reviewedBy!,
 				reason: r.actionTaken || r.violationType || null,
 				note: r.reviewNote || null,
@@ -170,10 +165,9 @@ export async function listModerationActions(options: {
 
 		all.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
-		const counts = Object.fromEntries(MODERATION_ACTION_TYPES.map((t) => [t, all.filter((a) => a.type === t).length])) as Record<
-			ModerationActionType,
-			number
-		>;
+		const counts = Object.fromEntries(
+			MODERATION_ACTION_TYPES.map((t) => [t, all.filter((a) => a.type === t).length])
+		) as Record<ModerationActionType, number>;
 		const matching = type ? all.filter((a) => a.type === type) : all;
 
 		const userIds = new Set<string>();
@@ -243,7 +237,7 @@ export async function listModerationActions(options: {
 			if (action.targetType === "party" || action.targetIsParty) return partyMap.get(action.targetId) ?? null;
 			if (action.targetType === "message") {
 				const senderId = messageMap.get(action.targetId);
-				return senderId ? userMap.get(senderId) ?? null : null;
+				return senderId ? (userMap.get(senderId) ?? null) : null;
 			}
 			return userMap.get(action.targetId) ?? null;
 		};

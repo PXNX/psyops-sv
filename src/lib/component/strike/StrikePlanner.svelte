@@ -384,7 +384,10 @@
 					{#if result.violations.length}
 						<div class="flex flex-wrap gap-1">
 							{#each result.violations as v (v.kind)}
-								<Badge tone="red" size="xs"><EmojiBalance class="size-4 inline-block" /> {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind} +{v.points}</Badge>
+								<Badge tone="red" size="xs"
+									><EmojiBalance class="size-4 inline-block" />
+									{IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind} +{v.points}</Badge
+								>
 							{/each}
 						</div>
 					{/if}

@@ -58,15 +58,15 @@ In the **Shipyard** choose a dock and a ship class. The order enters the queue;
 work starts as soon as a bay is free. When the timer ends, the ship appears in
 the port at full health with fuel.
 
-| Class | Role |
-| --- | --- |
-| Carrier | Fighters, long aerial reach |
-| Frigate | VLS, can lay mines |
-| Helipad cruiser | Anti-submarine helicopters |
-| Support ship / tanker | Refuel other ships at sea |
-| Corvette / destroyer / light AA | Escort, VLS, air defence |
-| Torpedo / VLS submarine | Stealth, torpedoes or missiles |
-| Container / Ro-Ro / tanker | Cargo between ports |
+| Class                           | Role                           |
+| ------------------------------- | ------------------------------ |
+| Carrier                         | Fighters, long aerial reach    |
+| Frigate                         | VLS, can lay mines             |
+| Helipad cruiser                 | Anti-submarine helicopters     |
+| Support ship / tanker           | Refuel other ships at sea      |
+| Corvette / destroyer / light AA | Escort, VLS, air defence       |
+| Torpedo / VLS submarine         | Stealth, torpedoes or missiles |
+| Container / Ro-Ro / tanker      | Cargo between ports            |
 
 ## 5. Move ships
 
@@ -112,7 +112,6 @@ after 12 hours and drive the map's fog of war.
 Aircraft and directed sorties are covered in [Air power](/docs/air), map modes
 in [Map & airspace](/docs/map-modes).
 
-
 ## Deep dive: exact numbers
 
 All values below come from `fleet.config.ts` and `naval.config.ts`.
@@ -136,21 +135,21 @@ established.
 
 ### Ship classes (`SHIP_CLASSES`)
 
-| Class | Category | HP | h/hex | Fuel / per hex | Build (money / steel / hours) | Weapons |
-| --- | --- | --- | --- | --- | --- | --- |
-| carrier | capital | 220 | 2.0 | 240 / 8 | 3,500,000 / 3,000 / 48 | fighters 3/16, light AA 2/12 |
-| frigate | capital | 140 | 1.5 | 160 / 5 | 1,200,000 / 1,100 / 20 | VLS 3/22, light AA |
-| helipad cruiser | capital | 170 | 1.8 | 190 / 6 | 1,600,000 / 1,500 / 26 | ASW heli 2/18, light guns 1/10 |
-| support ship | escort | 110 | 2.0 | 300 / 6 | 650,000 / 700 / 14 | — (fuel transfer, 300 fuel cargo) |
-| corvette | escort | 90 | 1.0 | 100 / 3 | 320,000 / 320 / 8 | light guns 1/10 |
-| destroyer | escort | 130 | 1.2 | 150 / 4 | 900,000 / 850 / 16 | VLS 3/22, light AA |
-| light AA | escort | 80 | 1.0 | 90 / 3 | 280,000 / 280 / 7 | light AA 2/12, AA 16 |
-| GNSS jammer | escort | 95 | 1.2 | 140 / 4 | 780,000 / 520 / 13 | jammer 3/0, light AA |
-| torpedo sub | submarine | 70 | 1.5 | 120 / 3 | 700,000 / 600 / 15 | torpedo 1/34, stealth 10 |
-| VLS sub | submarine | 80 | 1.6 | 130 / 3 | 1,050,000 / 900 / 19 | VLS 3/22, stealth 8 |
-| container ship | civilian | 80 | 2.5 | 140 / 4 | 420,000 / 450 / 12 | 900 container cargo |
-| Ro-Ro ferry | civilian | 90 | 2.0 | 110 / 3 | 300,000 / 330 / 10 | 500 vehicle cargo |
-| tanker | civilian | 85 | 2.2 | 130 / 4 | 380,000 / 400 / 11 | 1,200 fuel cargo |
+| Class           | Category  | HP  | h/hex | Fuel / per hex | Build (money / steel / hours) | Weapons                           |
+| --------------- | --------- | --- | ----- | -------------- | ----------------------------- | --------------------------------- |
+| carrier         | capital   | 220 | 2.0   | 240 / 8        | 3,500,000 / 3,000 / 48        | fighters 3/16, light AA 2/12      |
+| frigate         | capital   | 140 | 1.5   | 160 / 5        | 1,200,000 / 1,100 / 20        | VLS 3/22, light AA                |
+| helipad cruiser | capital   | 170 | 1.8   | 190 / 6        | 1,600,000 / 1,500 / 26        | ASW heli 2/18, light guns 1/10    |
+| support ship    | escort    | 110 | 2.0   | 300 / 6        | 650,000 / 700 / 14            | — (fuel transfer, 300 fuel cargo) |
+| corvette        | escort    | 90  | 1.0   | 100 / 3        | 320,000 / 320 / 8             | light guns 1/10                   |
+| destroyer       | escort    | 130 | 1.2   | 150 / 4        | 900,000 / 850 / 16            | VLS 3/22, light AA                |
+| light AA        | escort    | 80  | 1.0   | 90 / 3         | 280,000 / 280 / 7             | light AA 2/12, AA 16              |
+| GNSS jammer     | escort    | 95  | 1.2   | 140 / 4        | 780,000 / 520 / 13            | jammer 3/0, light AA              |
+| torpedo sub     | submarine | 70  | 1.5   | 120 / 3        | 700,000 / 600 / 15            | torpedo 1/34, stealth 10          |
+| VLS sub         | submarine | 80  | 1.6   | 130 / 3        | 1,050,000 / 900 / 19          | VLS 3/22, stealth 8               |
+| container ship  | civilian  | 80  | 2.5   | 140 / 4        | 420,000 / 450 / 12            | 900 container cargo               |
+| Ro-Ro ferry     | civilian  | 90  | 2.0   | 110 / 3        | 300,000 / 330 / 10            | 500 vehicle cargo                 |
+| tanker          | civilian  | 85  | 2.2   | 130 / 4        | 380,000 / 400 / 11            | 1,200 fuel cargo                  |
 
 Capital sea-control points (`SEA_CONTROL_POINTS`): frigate **3**, submarine
 **2**, carrier **5**, landing ship **1**. Sea control strength is
@@ -158,13 +157,13 @@ Capital sea-control points (`SEA_CONTROL_POINTS`): frigate **3**, submarine
 
 ### Facilities and queues
 
-| Item | Cost | Limit |
-| --- | --- | --- |
-| Port | 800,000 + 600 steel | one per coastal region, max level 5 |
-| Port upgrade | 600,000 × next level + 500 × next level steel | adds fuel storage |
-| Dock | 1,000,000 + 900 steel × level | max level 4 |
-| Minefield | 40,000 + 20 steel | 48 h lifetime |
-| Port fuel | 400 base + 250 per level, +12/h regen | from state reserve |
+| Item         | Cost                                          | Limit                               |
+| ------------ | --------------------------------------------- | ----------------------------------- |
+| Port         | 800,000 + 600 steel                           | one per coastal region, max level 5 |
+| Port upgrade | 600,000 × next level + 500 × next level steel | adds fuel storage                   |
+| Dock         | 1,000,000 + 900 steel × level                 | max level 4                         |
+| Minefield    | 40,000 + 20 steel                             | 48 h lifetime                       |
+| Port fuel    | 400 base + 250 per level, +12/h regen         | from state reserve                  |
 
 Repairs cost `(build money / hp) × missing × 0.6` (minimum 1,000); repair time
 is `(missing / hp) × build hours / dock level`. New construction takes
@@ -185,13 +184,13 @@ GNSS jamming strengths are **12** (sea), **6** (land air-defence battalion) and
 
 ### Legacy naval operations (`naval.config.ts`)
 
-| Operation | Cost | Duration | Cooldown | Success base |
-| --- | --- | --- | --- | --- |
-| blockade | 120,000 | 48 h | 24 h | 0.75 |
-| shore bombardment | 90,000 | 6 h | 6 h | 0.80 |
-| amphibious assault | 150,000 | instant | 24 h | 0.70 |
-| sea-lane raid | 60,000 | 12 h | 12 h | 0.70 |
-| minelaying | 40,000 | 24 h | 12 h | 0.85 |
+| Operation          | Cost    | Duration | Cooldown | Success base |
+| ------------------ | ------- | -------- | -------- | ------------ |
+| blockade           | 120,000 | 48 h     | 24 h     | 0.75         |
+| shore bombardment  | 90,000  | 6 h      | 6 h      | 0.80         |
+| amphibious assault | 150,000 | instant  | 24 h     | 0.70         |
+| sea-lane raid      | 60,000  | 12 h     | 12 h     | 0.70         |
+| minelaying         | 40,000  | 24 h     | 12 h     | 0.85         |
 
 A blockade cuts trade by **45%**, energy imports by **25%**, adds **50%** to
 intercepted smuggling and drains 4,000/hour from the target. Bombardment hits

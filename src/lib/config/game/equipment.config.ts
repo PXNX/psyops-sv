@@ -115,7 +115,9 @@ export const PRODUCTION_QUALITY = {
 /** Output multiplier from a plant's accumulated know-how. */
 export function efficiencyFactor(efficiency: number): number {
 	const e = Math.max(0, Math.min(100, efficiency));
-	return Math.round((PRODUCTION_QUALITY.EFFICIENCY_FLOOR + (e / 100) * PRODUCTION_QUALITY.EFFICIENCY_GAIN) * 1000) / 1000;
+	return (
+		Math.round((PRODUCTION_QUALITY.EFFICIENCY_FLOOR + (e / 100) * PRODUCTION_QUALITY.EFFICIENCY_GAIN) * 1000) / 1000
+	);
 }
 
 /** Quality multiplier applied to a shift's output; attacks degrade it. */
@@ -134,10 +136,7 @@ export function disruptionPenalty(factors: number[]): number {
 export function nextEfficiency(efficiency: number, options: { supplied: boolean; disruptions: number[] }): number {
 	const loss = options.supplied ? disruptionPenalty(options.disruptions) : PRODUCTION_QUALITY.LOSS_ON_SHORTAGE;
 	const gain = options.supplied && loss === 0 ? PRODUCTION_QUALITY.GAIN_PER_SHIFT : 0;
-	return Math.max(
-		PRODUCTION_QUALITY.MIN,
-		Math.min(PRODUCTION_QUALITY.MAX, Math.round(efficiency - loss + gain))
-	);
+	return Math.max(PRODUCTION_QUALITY.MIN, Math.min(PRODUCTION_QUALITY.MAX, Math.round(efficiency - loss + gain)));
 }
 
 /** New quality after one shift (quality follows efficiency, slowly). */

@@ -50,14 +50,14 @@ badge warns you when one of your own assets has been turned against you.
 Most assets are ordinary. The trait count is rolled once:
 
 | Traits | Chance |
-|---|---|
-| none | 62% |
-| one | 28% |
-| two | 10% |
+| ------ | ------ |
+| none   | 62%    |
+| one    | 28%    |
+| two    | 10%    |
 
-Individual traits are drawn by weight, so a `weight: 5` trait such as *Clean
-operator* or *Night owl* is common, `weight: 3` traits are uncommon and
-`weight: 1` traits (*Ghost*, *Veteran*) are rare. All definitions live in
+Individual traits are drawn by weight, so a `weight: 5` trait such as _Clean
+operator_ or _Night owl_ is common, `weight: 3` traits are uncommon and
+`weight: 1` traits (_Ghost_, _Veteran_) are rare. All definitions live in
 `spy-traits.config.ts`.
 
 Traits are not decorative. `spyTraitModifiers()` aggregates them into three

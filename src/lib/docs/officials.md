@@ -45,11 +45,11 @@ service once the bill passes.
 The bill asks for one number: the **weekly salary of a parliament member**. All
 other offices are derived from it:
 
-| Office | Weekly pay |
-|---|---|
-| Parliament member | base |
-| Minister | base × 3 |
-| President | base × 5 |
+| Office            | Weekly pay |
+| ----------------- | ---------- |
+| Parliament member | base       |
+| Minister          | base × 3   |
+| President         | base × 5   |
 
 A minister holding two ministries receives two ministerial salaries, as expected
 for two jobs. All amounts come from `officials.config.ts`; the multipliers are

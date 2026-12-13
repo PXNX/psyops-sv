@@ -12,10 +12,17 @@ export const amphibiousActions: import("@sveltejs/kit").Actions = {
 	navalLanding: async ({ request, locals }) => {
 		const f = await request.formData();
 		try {
-			const result = await navalLanding(db, locals.account!.id, Number(f.get("regionId")), f.getAll("shipIds").map(Number));
+			const result = await navalLanding(
+				db,
+				locals.account!.id,
+				Number(f.get("regionId")),
+				f.getAll("shipIds").map(Number)
+			);
 			return {
 				success: true,
-				message: result.success ? "Beachhead established." : `Landing repulsed (${Math.round(result.failure * 100)}% risk).`
+				message: result.success
+					? "Beachhead established."
+					: `Landing repulsed (${Math.round(result.failure * 100)}% risk).`
 			};
 		} catch (err) {
 			return fail(400, { error: message(err) });
@@ -27,7 +34,9 @@ export const amphibiousActions: import("@sveltejs/kit").Actions = {
 			const result = await paradrop(db, locals.account!.id, Number(f.get("regionId")), f.getAll("unitIds").map(Number));
 			return {
 				success: true,
-				message: result.success ? "Paradrop succeeded." : `Paradrop shot down (${Math.round(result.failure * 100)}% risk).`
+				message: result.success
+					? "Paradrop succeeded."
+					: `Paradrop shot down (${Math.round(result.failure * 100)}% risk).`
 			};
 		} catch (err) {
 			return fail(400, { error: message(err) });

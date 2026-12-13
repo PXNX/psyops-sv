@@ -118,21 +118,21 @@ for this state and a ranked table of every state. The stored `states.rating`
 is displayed separately: it is editor-controlled and can remain zero, while
 the computed score always reflects live data.
 
-| Component | What it measures | Weight |
-|---|---|---|
-| Territory | Regions held + their local ratings | 12 per region |
-| Population | Civilians (stored, else derived) | 1 per 1,000 |
-| Armed forces | Sum of unit attack + defence | 2 per 10 points |
-| Fleet | Hulls in `fleet_ships` | 15 per hull |
-| Industry | Installed plant capacity | 20 per 100 MW |
-| Energy grid | State energy production | 0.5 per MW |
-| Infrastructure | Sum of region levels | 8 per level |
-| Education | Sum of region levels | 6 per level |
-| Hospitals | Sum of region levels | 6 per level |
-| Fortifications | Sum of region levels | 5 per level |
-| Radar coverage | Sum of region levels | 4 per level |
-| Power grid | Sum of region levels | 7 per level |
-| Energy storage | Sum of region levels | 5 per level |
+| Component      | What it measures                   | Weight          |
+| -------------- | ---------------------------------- | --------------- |
+| Territory      | Regions held + their local ratings | 12 per region   |
+| Population     | Civilians (stored, else derived)   | 1 per 1,000     |
+| Armed forces   | Sum of unit attack + defence       | 2 per 10 points |
+| Fleet          | Hulls in `fleet_ships`             | 15 per hull     |
+| Industry       | Installed plant capacity           | 20 per 100 MW   |
+| Energy grid    | State energy production            | 0.5 per MW      |
+| Infrastructure | Sum of region levels               | 8 per level     |
+| Education      | Sum of region levels               | 6 per level     |
+| Hospitals      | Sum of region levels               | 6 per level     |
+| Fortifications | Sum of region levels               | 5 per level     |
+| Radar coverage | Sum of region levels               | 4 per level     |
+| Power grid     | Sum of region levels               | 7 per level     |
+| Energy storage | Sum of region levels               | 5 per level     |
 
 The seven building components were added so that a state cannot be strong only
 on paper: buildings that protect, supply and connect its people all count. The

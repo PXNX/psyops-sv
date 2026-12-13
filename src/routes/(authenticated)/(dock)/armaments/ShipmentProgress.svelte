@@ -29,7 +29,9 @@
 		aria-valuenow={pct}
 	>
 		<span
-			class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 {done ? 'bg-positive' : 'bg-friendly'}"
+			class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 {done
+				? 'bg-positive'
+				: 'bg-friendly'}"
 			style:width="{pct}%"
 		></span>
 	</div>

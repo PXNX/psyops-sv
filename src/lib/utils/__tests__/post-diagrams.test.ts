@@ -8,7 +8,8 @@ describe("post diagrams", () => {
 	});
 
 	it("extracts mermaid code blocks and decodes entities", () => {
-		const html = '<p>Intro</p><pre class="p-4"><code class="language-mermaid">graph TD\n    A--&gt;B</code></pre><p>Outro</p>';
+		const html =
+			'<p>Intro</p><pre class="p-4"><code class="language-mermaid">graph TD\n    A--&gt;B</code></pre><p>Outro</p>';
 		const segments = splitDiagrams(html);
 		expect(segments.map((s) => s.kind)).toEqual(["html", "mermaid", "html"]);
 		expect(segments[1]).toEqual({ kind: "mermaid", chart: "graph TD\n    A-->B" });

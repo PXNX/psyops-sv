@@ -238,12 +238,12 @@ Unique: (proposalId, voterId).
 
 ### State Treasury
 
-| Field            | Type        | Notes                    |
-| ---------------- | ----------- | ------------------------ |
-| `stateId`        | FK → states | **Unique**               |
-| `balance`        | int         | Current treasury balance |
-| `totalCollected` | int         | Lifetime revenue         |
-| `totalSpent`     | int         | Lifetime spending        |
+| Field            | Type        | Notes                      |
+| ---------------- | ----------- | -------------------------- |
+| `stateId`        | FK → states | **Unique**                 |
+| `balance`        | int         | Current treasury balance   |
+| `totalCollected` | int         | Lifetime revenue           |
+| `totalSpent`     | int         | Lifetime spending          |
 | `debt`           | int         | Outstanding bond principal |
 
 Bond purchases add to `debt`; repayment (at maturity or early redemption) and

@@ -52,7 +52,10 @@ export function flavourMarker(id: PostFlavourId): string {
 export function parsePostFlavour(content: string): { flavour: PostFlavourId | null; body: string } {
 	const plain = content.match(/^\s*\[\[flavour:([a-z_]+)\]\]\s*/i);
 	if (plain) {
-		return { flavour: isPostFlavourId(plain[1]) ? (plain[1] as PostFlavourId) : null, body: content.slice(plain[0].length) };
+		return {
+			flavour: isPostFlavourId(plain[1]) ? (plain[1] as PostFlavourId) : null,
+			body: content.slice(plain[0].length)
+		};
 	}
 	const wrapped = content.match(/^\s*<p[^>]*>\s*\[\[flavour:([a-z_]+)\]\]\s*<\/p>\s*/i);
 	if (wrapped) {

@@ -50,7 +50,11 @@ export async function runDiseaseTick(
 	const regionById = new Map(regionRows.map((r) => [r.id, r]));
 	const stateIds = [...new Set(regionRows.map((r) => r.stateId).filter((id): id is number => id != null))];
 	const [needs, pressure] = await Promise.all([
-		regionsCivilianNeeds(db, regionRows.map((r) => r.id), now),
+		regionsCivilianNeeds(
+			db,
+			regionRows.map((r) => r.id),
+			now
+		),
 		statesPressure(db, stateIds, now)
 	]);
 	const clinicsByRegion = new Map<number, number>();
@@ -98,10 +102,7 @@ export async function runDiseaseTick(
 		const spread = diseaseSpread(disease, currentCases, harm);
 		const recovered = diseaseRecoveries(disease, currentCases);
 		const deaths = Math.min(currentCases, diseaseDeaths(disease, currentCases, harm));
-		const cases = Math.min(
-			DISEASE_RULES.MAX_CASES,
-			Math.max(0, currentCases + spread - recovered - deaths)
-		);
+		const cases = Math.min(DISEASE_RULES.MAX_CASES, Math.max(0, currentCases + spread - recovered - deaths));
 
 		if (deaths > 0) {
 			const region = regionById.get(outbreak.regionId);
@@ -114,7 +115,9 @@ export async function runDiseaseTick(
 			}
 		}
 
-		const expired = cases < DISEASE_RULES.END_BELOW_CASES || now.getTime() - outbreak.startedAt.getTime() > DISEASE_RULES.MAX_DURATION_DAYS * 86_400_000;
+		const expired =
+			cases < DISEASE_RULES.END_BELOW_CASES ||
+			now.getTime() - outbreak.startedAt.getTime() > DISEASE_RULES.MAX_DURATION_DAYS * 86_400_000;
 		await db
 			.update(diseaseOutbreaks)
 			.set({ cases, active: !expired, updatedAt: now })

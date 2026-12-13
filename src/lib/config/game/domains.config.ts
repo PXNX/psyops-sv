@@ -31,8 +31,13 @@ export const DOMAINS: Record<Domain, DomainSpec> = {
 		short: "LAND",
 		icon: "🪖",
 		fighting: true,
-		blurb: "Infantry, armour, artillery and the logistics that keep them supplied. Land forces hold and take territory.",
-		strengths: ["Takes and holds regions", "Digs into terrain and fortifications", "Cheapest way to put boots on the ground"],
+		blurb:
+			"Infantry, armour, artillery and the logistics that keep them supplied. Land forces hold and take territory.",
+		strengths: [
+			"Takes and holds regions",
+			"Digs into terrain and fortifications",
+			"Cheapest way to put boots on the ground"
+		],
 		limits: ["Cannot cross water without the navy", "Slow to redeploy", "Exposed to air power and shore bombardment"]
 	},
 	sea: {
@@ -40,17 +45,31 @@ export const DOMAINS: Record<Domain, DomainSpec> = {
 		short: "SEA",
 		icon: "⚓",
 		fighting: true,
-		blurb: "Frigates, submarines, carriers and marines. Sea power blockades, raids shipping and lands troops on a hostile coast.",
-		strengths: ["Blockades and sea-lane raids", "Amphibious assault bypasses land borders", "Shore bombardment and naval air power"],
-		limits: ["Only projects power onto the coast", "Vulnerable to land-based air and anti-ship missiles", "Expensive to build and keep at sea"]
+		blurb:
+			"Frigates, submarines, carriers and marines. Sea power blockades, raids shipping and lands troops on a hostile coast.",
+		strengths: [
+			"Blockades and sea-lane raids",
+			"Amphibious assault bypasses land borders",
+			"Shore bombardment and naval air power"
+		],
+		limits: [
+			"Only projects power onto the coast",
+			"Vulnerable to land-based air and anti-ship missiles",
+			"Expensive to build and keep at sea"
+		]
 	},
 	air: {
 		label: "Air",
 		short: "AIR",
 		icon: "✈️",
 		fighting: true,
-		blurb: "Fighters, bombers, drones and air defence. Air power strikes deep, spots for the guns and decides who can move in the open.",
-		strengths: ["Deep strikes on industry and infrastructure", "Reconnaissance and targeting", "Interdiction of supply and reinforcements"],
+		blurb:
+			"Fighters, bombers, drones and air defence. Air power strikes deep, spots for the guns and decides who can move in the open.",
+		strengths: [
+			"Deep strikes on industry and infrastructure",
+			"Reconnaissance and targeting",
+			"Interdiction of supply and reinforcements"
+		],
 		limits: ["Needs airfields, fuel and munitions", "Blunted by air defence and radar", "Cannot hold ground on its own"]
 	},
 	space: {
@@ -58,18 +77,36 @@ export const DOMAINS: Record<Domain, DomainSpec> = {
 		short: "SPACE",
 		icon: "🛰️",
 		fighting: false,
-		blurb: "Reconnaissance, navigation and early-warning satellites. Space is quiet until it is not: blinding a rival's constellation changes every other domain.",
-		strengths: ["GPS precision for strikes and navigation", "Wide-area reconnaissance and early warning", "Anti-satellite and uplink attacks"],
-		limits: ["No direct combat power", "Launching and replacing satellites is slow", "Constellations are fragile and visible"]
+		blurb:
+			"Reconnaissance, navigation and early-warning satellites. Space is quiet until it is not: blinding a rival's constellation changes every other domain.",
+		strengths: [
+			"GPS precision for strikes and navigation",
+			"Wide-area reconnaissance and early warning",
+			"Anti-satellite and uplink attacks"
+		],
+		limits: [
+			"No direct combat power",
+			"Launching and replacing satellites is slow",
+			"Constellations are fragile and visible"
+		]
 	},
 	cyber: {
 		label: "Cyber",
 		short: "CYBER",
 		icon: "🕸️",
 		fighting: false,
-		blurb: "Network operations and psychological operations. Cyber degrades grids, command links and morale before a shot is fired.",
-		strengths: ["Grid, C2 and treasury attacks", "Influence and deception campaigns", "Cheap, deniable pressure in peacetime"],
-		limits: ["No territorial control", "Effects expire and can be traced", "Defenders harden and put the attacker on alert"]
+		blurb:
+			"Network operations and psychological operations. Cyber degrades grids, command links and morale before a shot is fired.",
+		strengths: [
+			"Grid, C2 and treasury attacks",
+			"Influence and deception campaigns",
+			"Cheap, deniable pressure in peacetime"
+		],
+		limits: [
+			"No territorial control",
+			"Effects expire and can be traced",
+			"Defenders harden and put the attacker on alert"
+		]
 	}
 };
 
@@ -78,7 +115,17 @@ export const DOMAIN_IDS = Object.keys(DOMAINS) as Domain[];
 // ── Units by domain ─────────────────────────────────────────────────────────
 
 export const DOMAIN_UNITS: Record<Domain, string[]> = {
-	land: ["infantry", "armor", "mechanized", "artillery", "air_defence", "marine", "paratrooper", "mountaineer", "commando"],
+	land: [
+		"infantry",
+		"armor",
+		"mechanized",
+		"artillery",
+		"air_defence",
+		"marine",
+		"paratrooper",
+		"mountaineer",
+		"commando"
+	],
 	sea: ["frigate", "submarine", "carrier", "landing_ship"],
 	air: [
 		"fighter_squadron",
@@ -183,9 +230,7 @@ export function sideDomainMultiplier(own: string[], enemy: string[]): number {
 		if (n <= 0) continue;
 		// Average edge of this domain's units against the enemy's mix.
 		const enemyTotal = domains.reduce((s, e) => s + (enemyMix[e] ?? 0), 0);
-		const edge = enemyTotal
-			? domains.reduce((s, e) => s + domainEdge(d, e) * (enemyMix[e] ?? 0), 0) / enemyTotal
-			: 1;
+		const edge = enemyTotal ? domains.reduce((s, e) => s + domainEdge(d, e) * (enemyMix[e] ?? 0), 0) / enemyTotal : 1;
 		weightedEdge += edge * n;
 		total += n;
 	}

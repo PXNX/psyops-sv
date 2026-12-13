@@ -176,9 +176,13 @@
 								/ {req.kind === "money" ? "$" : ""}{req.needed.toLocaleString()}{req.unit ? ` ${req.unit}` : ""}
 							</span>
 							{#if req.hasEnough}
-								<span class="text-positive ml-1 inline-flex align-middle" aria-label="enough"><FluentCheckmark12Filled class="size-3.5" /></span>
+								<span class="text-positive ml-1 inline-flex align-middle" aria-label="enough"
+									><FluentCheckmark12Filled class="size-3.5" /></span
+								>
 							{:else}
-								<span class="text-error ml-1 inline-flex align-middle" aria-label="not enough"><FluentDismiss12Filled class="size-3.5" /></span>
+								<span class="text-error ml-1 inline-flex align-middle" aria-label="not enough"
+									><FluentDismiss12Filled class="size-3.5" /></span
+								>
 							{/if}
 						</span>
 					{:else}

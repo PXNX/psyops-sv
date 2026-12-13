@@ -83,7 +83,6 @@ The numbers live in `economy.config.ts`, `production.config.ts` and
 `market-price.ts`. See [Naval warfare](/docs/navy) for investing state funds in
 ships.
 
-
 ## Deep dive: exact numbers
 
 These values come straight from `economy.config.ts`, `production.config.ts`,
@@ -91,44 +90,44 @@ These values come straight from `economy.config.ts`, `production.config.ts`,
 
 ### Starting values and fees (`economy.config.ts`)
 
-| Key | Value |
-| --- | --- |
-| `INITIAL_USER_WALLET` | 10,000 |
-| `DEFAULT_FACTORY_WAGE` | 1,500 per worker |
-| `DEFAULT_FACTORY_MAX_WORKERS` | 10 |
-| `DEFAULT_PRODUCTION_RATE` | 10 |
-| `WORK_COOLDOWN_HOURS` | 24 |
-| `MARKET_LISTING_FEE` | 100 |
-| `MARKET_TRANSACTION_FEE_PERCENT` | 2% |
-| `MAX_LISTINGS_PER_USER` | 50 |
-| `COMPANY_CREATION_COST` | 50,000 |
-| `FACTORY_CREATION_COST` | 100,000 |
-| `IPO_TOTAL_SHARES` | 1,000 (founder locked 51%) |
-| `MIN_SHARE_PRICE` | 1 |
-| `STOCKS.LISTING_HOURS` | 72 (filing → listing) |
-| `STOCKS.FACTORY_BOOK_VALUE` | 100,000 per factory |
-| `FACTORY_FINANCE.EXPANSION_POSTS` | 5 per works |
-| `FACTORY_FINANCE.EXPANSION_COST_PER_POST` | 20,000 |
-| `FACTORY_FINANCE.EXPANSION_HOURS` | 24 |
-| `FACTORY_FINANCE.LIVING_WAGE` | 1,500 |
-| `FACTORY_FINANCE.STRIKE_MIN_INTERVAL_DAYS` | 7 |
-| `FACTORY_FINANCE.PRODUCTIVITY_PER_SHIFT` | +0.5% per clean shift (cap +50%) |
+| Key                                        | Value                            |
+| ------------------------------------------ | -------------------------------- |
+| `INITIAL_USER_WALLET`                      | 10,000                           |
+| `DEFAULT_FACTORY_WAGE`                     | 1,500 per worker                 |
+| `DEFAULT_FACTORY_MAX_WORKERS`              | 10                               |
+| `DEFAULT_PRODUCTION_RATE`                  | 10                               |
+| `WORK_COOLDOWN_HOURS`                      | 24                               |
+| `MARKET_LISTING_FEE`                       | 100                              |
+| `MARKET_TRANSACTION_FEE_PERCENT`           | 2%                               |
+| `MAX_LISTINGS_PER_USER`                    | 50                               |
+| `COMPANY_CREATION_COST`                    | 50,000                           |
+| `FACTORY_CREATION_COST`                    | 100,000                          |
+| `IPO_TOTAL_SHARES`                         | 1,000 (founder locked 51%)       |
+| `MIN_SHARE_PRICE`                          | 1                                |
+| `STOCKS.LISTING_HOURS`                     | 72 (filing → listing)            |
+| `STOCKS.FACTORY_BOOK_VALUE`                | 100,000 per factory              |
+| `FACTORY_FINANCE.EXPANSION_POSTS`          | 5 per works                      |
+| `FACTORY_FINANCE.EXPANSION_COST_PER_POST`  | 20,000                           |
+| `FACTORY_FINANCE.EXPANSION_HOURS`          | 24                               |
+| `FACTORY_FINANCE.LIVING_WAGE`              | 1,500                            |
+| `FACTORY_FINANCE.STRIKE_MIN_INTERVAL_DAYS` | 7                                |
+| `FACTORY_FINANCE.PRODUCTIVITY_PER_SHIFT`   | +0.5% per clean shift (cap +50%) |
 
 Default tax rates (`DEFAULT_TAX_RATES`): mining **10%**, production **15%**,
 market transactions **5%**, income **20%**.
 
 ### Production recipes (`production.config.ts`)
 
-| Product | Inputs | Output | Time |
-| --- | --- | --- | --- |
-| rifles | 5 iron, 3 steel, 2 wood | 10 | 3,600 s (1 h) |
-| ammunition | 3 copper, 2 gunpowder | 100 | 1,800 s (30 min) |
-| artillery | 10 steel, 8 iron, 5 gunpowder | 2 | 7,200 s (2 h) |
-| vehicles | 15 steel, 10 iron, 5 copper | 1 | 10,800 s (3 h) |
-| explosives | 10 gunpowder, 3 steel | 20 | 2,700 s (45 min) |
-| chips | 8 silicon, 3 rare earth, 2 copper | 5 | 14,400 s (4 h) |
-| machine tools | 20 steel, 10 iron, 5 copper | 3 | 21,600 s (6 h) |
-| fab equipment | 2 machine tools, 5 chips, 3 rare earth | 1 | 36,000 s (10 h) |
+| Product       | Inputs                                 | Output | Time             |
+| ------------- | -------------------------------------- | ------ | ---------------- |
+| rifles        | 5 iron, 3 steel, 2 wood                | 10     | 3,600 s (1 h)    |
+| ammunition    | 3 copper, 2 gunpowder                  | 100    | 1,800 s (30 min) |
+| artillery     | 10 steel, 8 iron, 5 gunpowder          | 2      | 7,200 s (2 h)    |
+| vehicles      | 15 steel, 10 iron, 5 copper            | 1      | 10,800 s (3 h)   |
+| explosives    | 10 gunpowder, 3 steel                  | 20     | 2,700 s (45 min) |
+| chips         | 8 silicon, 3 rare earth, 2 copper      | 5      | 14,400 s (4 h)   |
+| machine tools | 20 steel, 10 iron, 5 copper            | 3      | 21,600 s (6 h)   |
+| fab equipment | 2 machine tools, 5 chips, 3 rare earth | 1      | 36,000 s (10 h)  |
 
 Factory shifts use `SHIFT_RECIPES`: steel = 10 iron + 5 coal → 5; gunpowder =
 5 coal + 5 wood → 5; fuel = 10 oil → 10; enriched uranium = 10 uranium → 1.
@@ -158,19 +157,19 @@ handed it out.
 Cost is `baseCost × costGrowth^level`, rounded to 1,000. Each level grants
 `effectPerLevel`.
 
-| Area | Max | Base cost | Growth | Bonus / level | Requires |
-| --- | --- | --- | --- | --- | --- |
-| health | 5 | 400,000 | 1.55 | 3% | — |
-| antivirus | 5 | 700,000 | 1.6 | 5% | health 1 |
-| production | 5 | 450,000 | 1.5 | 4% | — |
-| fabrication | 4 | 900,000 | 1.65 | 5% | production 1 |
-| ai | 5 | 1,200,000 | 1.7 | 3% | fabrication 1 |
-| power efficiency | 5 | 500,000 | 1.5 | 4% | — |
-| trade | 4 | 400,000 | 1.5 | 4% | — |
-| land defence | 5 | 600,000 | 1.55 | 4% | — |
-| air defence | 5 | 700,000 | 1.55 | 4% | land defence 1 |
-| naval defence | 4 | 650,000 | 1.55 | 4% | land defence 1 |
-| space | 4 | 1,000,000 | 1.65 | 4% | ai 1 |
+| Area             | Max | Base cost | Growth | Bonus / level | Requires       |
+| ---------------- | --- | --------- | ------ | ------------- | -------------- |
+| health           | 5   | 400,000   | 1.55   | 3%            | —              |
+| antivirus        | 5   | 700,000   | 1.6    | 5%            | health 1       |
+| production       | 5   | 450,000   | 1.5    | 4%            | —              |
+| fabrication      | 4   | 900,000   | 1.65   | 5%            | production 1   |
+| ai               | 5   | 1,200,000 | 1.7    | 3%            | fabrication 1  |
+| power efficiency | 5   | 500,000   | 1.5    | 4%            | —              |
+| trade            | 4   | 400,000   | 1.5    | 4%            | —              |
+| land defence     | 5   | 600,000   | 1.55   | 4%            | —              |
+| air defence      | 5   | 700,000   | 1.55   | 4%            | land defence 1 |
+| naval defence    | 4   | 650,000   | 1.55   | 4%            | land defence 1 |
+| space            | 4   | 1,000,000 | 1.65   | 4%            | ai 1           |
 
 Example: production level 2 costs `450,000 × 1.5² = 1,012,500` → rounded to
 **1,013,000**.

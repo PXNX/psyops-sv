@@ -82,10 +82,7 @@ describe("state debt and bailouts", () => {
 	});
 
 	it("moves money, pays down debt and buys goodwill with the rescued civilians", async () => {
-		await handle.db
-			.update(stateTreasury)
-			.set({ debt: 50_000 })
-			.where(eq(stateTreasury.stateId, b));
+		await handle.db.update(stateTreasury).set({ debt: 50_000 }).where(eq(stateTreasury.stateId, b));
 		const donorBefore = await handle.db
 			.select({ balance: stateTreasury.balance })
 			.from(stateTreasury)

@@ -291,16 +291,22 @@ export const actions: Actions = {
 
 		const resources = await db.select().from(resourceInventory).where(eq(resourceInventory.userId, account.id));
 		const available = new Map(resources.map((r) => [r.resourceType, r.quantity]));
-		const affordable = (Object.entries(PRODUCTION_RECIPES) as [ProductType, (typeof PRODUCTION_RECIPES)[ProductType]][])
-			.find(([, recipe]) =>
-				Object.entries(recipe.inputs).every(([resource, required]) => (available.get(resource) ?? 0) >= required)
-			);
+		const affordable = (
+			Object.entries(PRODUCTION_RECIPES) as [ProductType, (typeof PRODUCTION_RECIPES)[ProductType]][]
+		).find(([, recipe]) =>
+			Object.entries(recipe.inputs).every(([resource, required]) => (available.get(resource) ?? 0) >= required)
+		);
 
 		if (!affordable) return fail(400, { error: "You cannot afford any production batch right now." });
 		const [productType] = affordable;
 		const problem = await startBatch(account.id, productType, 1);
 		if (problem) return fail(400, { error: problem });
-		await recordActivity(account.id, "production", `Queued the next affordable batch: ${productType.replaceAll("_", " ")}.`, db);
+		await recordActivity(
+			account.id,
+			"production",
+			`Queued the next affordable batch: ${productType.replaceAll("_", " ")}.`,
+			db
+		);
 
 		return { success: true, message: `Queued the next affordable batch: ${productType.replaceAll("_", " ")}.` };
 	},

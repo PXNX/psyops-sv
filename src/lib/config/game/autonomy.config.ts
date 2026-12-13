@@ -46,7 +46,17 @@ export const SOURCING: Record<SourcingTier, SourcingSpec> = {
 export const SOURCING_TIERS = Object.keys(SOURCING) as SourcingTier[];
 
 /** Inputs a modern state should be able to source itself. */
-export const STRATEGIC_INPUTS = ["steel", "gunpowder", "fuel", "enriched_uranium", "rare_earth", "silicon", "chips", "machine_tools", "electronics"] as const;
+export const STRATEGIC_INPUTS = [
+	"steel",
+	"gunpowder",
+	"fuel",
+	"enriched_uranium",
+	"rare_earth",
+	"silicon",
+	"chips",
+	"machine_tools",
+	"electronics"
+] as const;
 export type StrategicInput = (typeof STRATEGIC_INPUTS)[number];
 
 /** Sourcing factor for one input, adjusted by the trade flow available to it. */

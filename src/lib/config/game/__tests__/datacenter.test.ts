@@ -51,9 +51,7 @@ describe("datacenter bonuses", () => {
 		expect(datacenterCapacity(0, 0)).toBe(0);
 		expect(datacenterCapacity(DATACENTER_BONUS.HARDWARE_PER_SITE, 0)).toBe(1);
 		expect(datacenterCapacity(0, 2)).toBe(2);
-		expect(datacenterCapacity(DATACENTER_BONUS.HARDWARE_PER_SITE * DATACENTER_BONUS.CAP, 0)).toBe(
-			DATACENTER_BONUS.CAP
-		);
+		expect(datacenterCapacity(DATACENTER_BONUS.HARDWARE_PER_SITE * DATACENTER_BONUS.CAP, 0)).toBe(DATACENTER_BONUS.CAP);
 	});
 
 	it("sharpens cyber offence and defence, and makes traffic more deniable", () => {
@@ -71,9 +69,7 @@ describe("datacenter bonuses", () => {
 		const base = { defenceLevel: 2, atWar: true, recentOps: 0, targetResilient: false };
 		const wired = { ...base, attackerDatacenter: datacenterCyberBonus(0, 3) };
 		expect(covertOdds("grid_attack", wired).success).toBeGreaterThan(covertOdds("grid_attack", base).success);
-		expect(covertOdds("grid_attack", wired).attribution).toBeLessThan(
-			covertOdds("grid_attack", base).attribution
-		);
+		expect(covertOdds("grid_attack", wired).attribution).toBeLessThan(covertOdds("grid_attack", base).attribution);
 		expect(covertOdds("leaflet_drop", wired)).toEqual(covertOdds("leaflet_drop", base));
 	});
 });

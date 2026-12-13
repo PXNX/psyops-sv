@@ -94,7 +94,8 @@
 					<div class="mt-1 flex flex-wrap gap-1">
 						{#each e.violations as v (v.kind)}
 							<Badge tone={v.severity >= 3 ? "red" : v.severity === 2 ? "orange" : "amber"} size="xs">
-								<EmojiBalance class="size-4 inline-block" /> {IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind}
+								<EmojiBalance class="size-4 inline-block" />
+								{IHL_KIND_LABEL[v.kind as IhlKind] ?? v.kind}
 							</Badge>
 						{/each}
 					</div>

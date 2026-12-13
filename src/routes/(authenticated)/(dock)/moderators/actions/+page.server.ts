@@ -1,5 +1,9 @@
 // src/routes/moderators/actions/+page.server.ts
-import { listModerationActions, MODERATION_ACTION_TYPES, type ModerationActionType } from "#lib/server/moderation/actions.js";
+import {
+	listModerationActions,
+	MODERATION_ACTION_TYPES,
+	type ModerationActionType
+} from "#lib/server/moderation/actions.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, url }) => {

@@ -57,7 +57,11 @@ export function allocateFuel(quantity: number, shares: FuelShares): Record<Alloc
 
 /** Treasury earned by selling `units` of fuel abroad. */
 export function exportRevenue(units: number, blockaded = false): number {
-	return Math.max(0, Math.floor(units) * Math.round(ALLOCATION.FUEL_WORLD_PRICE * (blockaded ? 1 - ALLOCATION.BLOCKADE_EXPORT_PENALTY : 1)));
+	return Math.max(
+		0,
+		Math.floor(units) *
+			Math.round(ALLOCATION.FUEL_WORLD_PRICE * (blockaded ? 1 - ALLOCATION.BLOCKADE_EXPORT_PENALTY : 1))
+	);
 }
 
 /** Fuel a naval operation draws from the military reserve. */

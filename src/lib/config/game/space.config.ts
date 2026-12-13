@@ -175,7 +175,8 @@ export interface SpaceOpSpec {
 export const SPACE_OPS: Record<SpaceOpKind, SpaceOpSpec> = {
 	asat_strike: {
 		label: "Anti-satellite strike",
-		blurb: "A direct-ascent interceptor or a co-orbital killer hits one enemy satellite. Loud, expensive and hard to hide.",
+		blurb:
+			"A direct-ascent interceptor or a co-orbital killer hits one enemy satellite. Loud, expensive and hard to hide.",
 		cost: 400_000,
 		durationHours: 0,
 		cooldownHours: 48,
@@ -197,7 +198,8 @@ export const SPACE_OPS: Record<SpaceOpKind, SpaceOpSpec> = {
 	},
 	orbital_sabotage: {
 		label: "Orbital sabotage",
-		blurb: "A compromised ground station or supply chain damages a satellite quietly. Cheap, slow to trace, rarely fatal.",
+		blurb:
+			"A compromised ground station or supply chain damages a satellite quietly. Cheap, slow to trace, rarely fatal.",
 		cost: 150_000,
 		durationHours: 0,
 		cooldownHours: 24,
@@ -216,12 +218,7 @@ export interface AsatOdds {
 }
 
 /** Odds of a space operation against a satellite in `orbit`, given the target's space defence level. */
-export function spaceOpOdds(
-	kind: SpaceOpKind,
-	orbit: Orbit,
-	defenceLevel: number,
-	atWar: boolean
-): AsatOdds {
+export function spaceOpOdds(kind: SpaceOpKind, orbit: Orbit, defenceLevel: number, atWar: boolean): AsatOdds {
 	const spec = SPACE_OPS[kind];
 	const orbitPenalty = kind === "asat_strike" ? ORBIT_ASAT_DIFFICULTY[orbit] : 0;
 	const defence = Math.min(0.4, defenceLevel * 0.06);

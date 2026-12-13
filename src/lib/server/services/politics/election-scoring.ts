@@ -14,12 +14,12 @@ import {
 	userWallets
 } from "#lib/server/schema.js";
 import {
-	 ideologyLean,
-	 partyAppeal,
-	 tallyElectionVotes,
-	 type IdeologyLean,
-	 type OligarchVote,
-	 type PartyAppealFactors
+	ideologyLean,
+	partyAppeal,
+	tallyElectionVotes,
+	type IdeologyLean,
+	type OligarchVote,
+	type PartyAppealFactors
 } from "#lib/config/index.js";
 import { regionOpinion } from "./civic.service.js";
 
@@ -56,7 +56,9 @@ export async function electionSignals(db: Database, stateId: number, now = new D
 		.select({ id: regions.id, economy: regions.economy })
 		.from(regions)
 		.where(eq(regions.stateId, stateId));
-	const opinions = stateRegions.length ? await Promise.all(stateRegions.map((r) => regionOpinion(db, r.id, now))) : [50];
+	const opinions = stateRegions.length
+		? await Promise.all(stateRegions.map((r) => regionOpinion(db, r.id, now)))
+		: [50];
 	const reputation = opinions.length ? opinions.reduce((a, b) => a + b, 0) / opinions.length : 50;
 	const economy = stateRegions.length
 		? stateRegions.reduce((sum, r) => sum + Math.max(0, Math.min(100, (r.economy ?? 0) * 10)), 0) / stateRegions.length
@@ -91,7 +93,9 @@ export async function electionSignals(db: Database, stateId: number, now = new D
 	const maxMembers = Math.max(1, ...memberCountByParty.values());
 
 	// The dominant political orientation of the electorate follows the largest party.
-	const largestParty = [...parties].sort((a, b) => (memberCountByParty.get(b.id) ?? 0) - (memberCountByParty.get(a.id) ?? 0))[0];
+	const largestParty = [...parties].sort(
+		(a, b) => (memberCountByParty.get(b.id) ?? 0) - (memberCountByParty.get(a.id) ?? 0)
+	)[0];
 	const orientation: IdeologyLean = ideologyLean(largestParty?.ideology ?? "centrist");
 
 	const appealByParty = new Map<number, number>();
@@ -102,7 +106,9 @@ export async function electionSignals(db: Database, stateId: number, now = new D
 			ideology: party.ideology,
 			orientation,
 			reputation,
-			presidentApproval: membership.some((m) => m.partyId === party.id && m.role === "leader") ? presidentApproval : null,
+			presidentApproval: membership.some((m) => m.partyId === party.id && m.role === "leader")
+				? presidentApproval
+				: null,
 			economy,
 			goodwill,
 			presidentGoodwill: goodwill,
@@ -116,7 +122,10 @@ export async function electionSignals(db: Database, stateId: number, now = new D
 	// Oligarchs: residents with money or companies. Their wealth sets their weight,
 	// their party membership sets their loyalty.
 	const wallets = voters.length
-		? await db.select({ userId: userWallets.userId, balance: userWallets.balance }).from(userWallets).where(inArray(userWallets.userId, voters))
+		? await db
+				.select({ userId: userWallets.userId, balance: userWallets.balance })
+				.from(userWallets)
+				.where(inArray(userWallets.userId, voters))
 		: [];
 	const ownedCompanies = voters.length
 		? await db.select({ userId: companies.ownerId }).from(companies).where(inArray(companies.ownerId, voters))

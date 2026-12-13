@@ -24,7 +24,11 @@ export async function statePopulationReport(db: Database, stateId: number, now: 
 	}
 	const [info, needs, pressure] = await Promise.all([
 		stateStabilitiesInfo(db, [stateId], now),
-		regionsCivilianNeeds(db, regionRows.map((r) => r.id), now),
+		regionsCivilianNeeds(
+			db,
+			regionRows.map((r) => r.id),
+			now
+		),
 		statesPressure(db, [stateId], now)
 	]);
 	const s = info.get(stateId);

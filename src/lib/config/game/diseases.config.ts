@@ -119,6 +119,10 @@ export function diseaseRecoveries(disease: Disease, cases: number): number {
 export const DISEASE_COUNTERMEASURES = [
 	{ label: "Hospitals", icon: "🏥", detail: "Beds and staff treat the sick and cut both spread and deaths." },
 	{ label: "Clean water", icon: "💧", detail: "Water works keep cholera and typhus from taking hold." },
-	{ label: "Nutrition", icon: "🌾", detail: "Food sufficiency keeps the workforce strong enough to survive infection." },
+	{
+		label: "Nutrition",
+		icon: "🌾",
+		detail: "Food sufficiency keeps the workforce strong enough to survive infection."
+	},
 	{ label: "Field clinics", icon: "⚕️", detail: "Civic clinics add capacity where state hospitals are thin." }
 ] as const;

@@ -35,8 +35,17 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "An official arrives with a briefcase and an unexpectedly long lunch hour. They hint that a donation to the canteen fund would be remembered.",
 		weight: 10,
 		choices: [
-			{ id: "host", label: "Pay for lunch", outcome: "The canteen fund is healthier. So is your reputation.", effect: { kind: "currency", amount: -100 } },
-			{ id: "decline", label: "Claim a prior engagement", outcome: "The official leaves politely. Nothing is said, everything is noted." }
+			{
+				id: "host",
+				label: "Pay for lunch",
+				outcome: "The canteen fund is healthier. So is your reputation.",
+				effect: { kind: "currency", amount: -100 }
+			},
+			{
+				id: "decline",
+				label: "Claim a prior engagement",
+				outcome: "The official leaves politely. Nothing is said, everything is noted."
+			}
 		]
 	},
 	{
@@ -45,8 +54,18 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "Nobody claims the crate of steel stock. The foreman looks at you, then at the paperwork, then away.",
 		weight: 12,
 		choices: [
-			{ id: "take", label: "Put it in the stores", outcome: "Forty units of steel appear in the inventory.", effect: { kind: "resource", resource: "steel", amount: 40 } },
-			{ id: "report", label: "File a found-property note", outcome: "The paperwork is immaculate. Karma +2.", effect: { kind: "karma", amount: 2 } }
+			{
+				id: "take",
+				label: "Put it in the stores",
+				outcome: "Forty units of steel appear in the inventory.",
+				effect: { kind: "resource", resource: "steel", amount: 40 }
+			},
+			{
+				id: "report",
+				label: "File a found-property note",
+				outcome: "The paperwork is immaculate. Karma +2.",
+				effect: { kind: "karma", amount: 2 }
+			}
 		]
 	},
 	{
@@ -55,7 +74,12 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "An anonymous envelope contains figures someone would rather you did not print. There is no return address.",
 		weight: 8,
 		choices: [
-			{ id: "publish", label: "Publish the figures", outcome: "The story travels. Printing costs money, but the story travels. Karma +5.", effect: { kind: "karma", amount: 5 } },
+			{
+				id: "publish",
+				label: "Publish the figures",
+				outcome: "The story travels. Printing costs money, but the story travels. Karma +5.",
+				effect: { kind: "karma", amount: 5 }
+			},
 			{ id: "burn", label: "Burn the envelope", outcome: "The ashes go into the sink. Some secrets stay buried." }
 		]
 	},
@@ -65,7 +89,12 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "An aide reminds you, with great tact, that a certain anniversary is tomorrow. A modest gift would not go amiss.",
 		weight: 10,
 		choices: [
-			{ id: "gift", label: "Send a bottle and a card", outcome: "The card is framed by morning. A small expense, well spent.", effect: { kind: "currency", amount: -75 } },
+			{
+				id: "gift",
+				label: "Send a bottle and a card",
+				outcome: "The card is framed by morning. A small expense, well spent.",
+				effect: { kind: "currency", amount: -75 }
+			},
 			{ id: "ignore", label: "Send nothing", outcome: "Nothing is forgotten, but very little is said." }
 		]
 	},
@@ -75,7 +104,12 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "The listening post picks up a repeating tone on an unused frequency. It could be a transmitter. It could be a faulty kettle.",
 		weight: 9,
 		choices: [
-			{ id: "investigate", label: "Send an engineer", outcome: "It was the kettle. Twenty units of fuel gone, but the mystery is solved.", effect: { kind: "resource", resource: "fuel", amount: -20 } },
+			{
+				id: "investigate",
+				label: "Send an engineer",
+				outcome: "It was the kettle. Twenty units of fuel gone, but the mystery is solved.",
+				effect: { kind: "resource", resource: "fuel", amount: -20 }
+			},
 			{ id: "ignore", label: "Turn the volume down", outcome: "The tone stops eventually. It always does." }
 		]
 	},
@@ -85,7 +119,12 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "A reporter wants one sentence about the state of the world. They have already written the headline.",
 		weight: 11,
 		choices: [
-			{ id: "quote", label: "Give a good quote", outcome: "Tomorrow's paper is kinder than expected. Karma +3.", effect: { kind: "karma", amount: 3 } },
+			{
+				id: "quote",
+				label: "Give a good quote",
+				outcome: "Tomorrow's paper is kinder than expected. Karma +3.",
+				effect: { kind: "karma", amount: 3 }
+			},
 			{ id: "silent", label: "No comment", outcome: "The headline writes itself anyway." }
 		]
 	},
@@ -95,7 +134,12 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "A merchant convoy offers a fee for a few soldiers to ride along the dangerous stretch of road.",
 		weight: 10,
 		choices: [
-			{ id: "escort", label: "Volunteer the escort", outcome: "The convoy arrives, and so do 120 in fees.", effect: { kind: "currency", amount: 120 } },
+			{
+				id: "escort",
+				label: "Volunteer the escort",
+				outcome: "The convoy arrives, and so do 120 in fees.",
+				effect: { kind: "currency", amount: 120 }
+			},
 			{ id: "decline", label: "Let someone else take it", outcome: "The convoy leaves without you." }
 		]
 	},
@@ -105,7 +149,11 @@ export const FIELD_EVENTS: FieldEvent[] = [
 		body: "Your predecessor's uncle writes to say the garden is still doing well, and asks whether you are eating properly.",
 		weight: 7,
 		choices: [
-			{ id: "write_back", label: "Write back at length", outcome: "A letter arrives a week later with a pressed flower inside." },
+			{
+				id: "write_back",
+				label: "Write back at length",
+				outcome: "A letter arrives a week later with a pressed flower inside."
+			},
 			{ id: "file", label: "File it under family", outcome: "The drawer closes softly. Some things need no reply." }
 		]
 	}

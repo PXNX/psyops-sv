@@ -11,10 +11,4 @@
 	}: { condition: number; size?: number; textClass?: string } = $props();
 </script>
 
-<OddsRing
-	value={condition / 100}
-	{size}
-	color={conditionTone(condition)}
-	label="Condition"
-	{textClass}
-/>
+<OddsRing value={condition / 100} {size} color={conditionTone(condition)} label="Condition" {textClass} />

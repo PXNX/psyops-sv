@@ -59,12 +59,12 @@ starter set. Buy the cheapest open offer or post your own sell order; the same
 service (`services/economy/stock-market.ts`) enforces the embargo, wallet,
 founder locked-block and transaction rules for both screens.
 
-| Stage | Who acts | Delay |
-| --- | --- | --- |
-| File IPO | Company owner | immediate |
-| Determine price | Game (cash + factories) | at filing |
-| Float listed | Listing cron | 72 hours |
-| Buy / sell | Any investor | continuous |
+| Stage           | Who acts                | Delay      |
+| --------------- | ----------------------- | ---------- |
+| File IPO        | Company owner           | immediate  |
+| Determine price | Game (cash + factories) | at filing  |
+| Float listed    | Listing cron            | 72 hours   |
+| Buy / sell      | Any investor            | continuous |
 
 <Mermaid label="From filing to trading" chart={"sequenceDiagram\nparticipant O as Company owner\nparticipant C as Company\nparticipant K as Listing cron\nparticipant M as Market\nO->>C: File for IPO\nC->>C: Price from cash + factories\nK->>M: Create float after 72 h\nM-->>O: Buy / sell from the board"} />
 
@@ -196,12 +196,12 @@ lets people recover and can pass an infection to neighbouring regions. Outbreaks
 emerge where water and food are failing, so broken water works and empty markets
 have a real epidemiological cost.
 
-| Protection | What it is | Effect |
-| --- | --- | --- |
-| Hospitals | State hospital levels, plus completed field clinics | Treats the sick, cutting spread and deaths |
-| Clean water | Water sufficiency, improved by water works | Strongest against cholera |
-| Nutrition | Food sufficiency | Strengthens the workforce against typhus |
-| Field clinics | Completed civic `clinic` projects | Extra capacity where state hospitals are thin |
+| Protection    | What it is                                          | Effect                                        |
+| ------------- | --------------------------------------------------- | --------------------------------------------- |
+| Hospitals     | State hospital levels, plus completed field clinics | Treats the sick, cutting spread and deaths    |
+| Clean water   | Water sufficiency, improved by water works          | Strongest against cholera                     |
+| Nutrition     | Food sufficiency                                    | Strengthens the workforce against typhus      |
+| Field clinics | Completed civic `clinic` projects                   | Extra capacity where state hospitals are thin |
 
 The disease rules live in `game/diseases.config.ts`, the simulation in
 `services/civilians/diseases.ts`, and the daily tick is `/api/cron/diseases`.

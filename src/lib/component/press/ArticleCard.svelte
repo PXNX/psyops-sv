@@ -63,7 +63,9 @@
 		<div class="min-w-0 flex-1 flex flex-col gap-1.5">
 			<div class="flex items-center gap-2 min-w-0 text-[11px] text-fg-muted">
 				{#if article.flavour}
-					<span class="relative z-10 shrink-0 rounded-sm border border-primary/25 bg-primary/8 px-1.5 py-0.5 text-primary-fg">
+					<span
+						class="relative z-10 shrink-0 rounded-sm border border-primary/25 bg-primary/8 px-1.5 py-0.5 text-primary-fg"
+					>
 						{POST_FLAVOURS[article.flavour as PostFlavourId]?.emoji ?? ""}
 						{POST_FLAVOURS[article.flavour as PostFlavourId]?.label ?? "Dispatch"}
 					</span>

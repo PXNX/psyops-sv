@@ -3,12 +3,7 @@
 // scores the same activity the aide already records.
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Database } from "#lib/server/db.js";
-import {
-	SCENARIO_SEASONS,
-	SEASON_SCORING,
-	seasonPoints,
-	type ScenarioSeason
-} from "#lib/config/index.js";
+import { SCENARIO_SEASONS, SEASON_SCORING, seasonPoints, type ScenarioSeason } from "#lib/config/index.js";
 import { activityLog, seasonParticipations } from "#lib/server/schema.js";
 import { recordActivity } from "#lib/server/service/aide.js";
 
@@ -21,10 +16,7 @@ export interface SeasonView extends ScenarioSeason {
 }
 
 export async function listSeasons(userId: string, database: Database): Promise<SeasonView[]> {
-	const mine = await database
-		.select()
-		.from(seasonParticipations)
-		.where(eq(seasonParticipations.userId, userId));
+	const mine = await database.select().from(seasonParticipations).where(eq(seasonParticipations.userId, userId));
 	const byId = new Map(mine.map((row) => [row.seasonId, row]));
 
 	const ranked = await Promise.all(
@@ -73,7 +65,10 @@ export async function joinSeason(
 }
 
 /** Cron entry point: turn new activity into season points, once. */
-export async function runSeasonScoring(database: Database, now = new Date()): Promise<{ entries: number; points: number }> {
+export async function runSeasonScoring(
+	database: Database,
+	now = new Date()
+): Promise<{ entries: number; points: number }> {
 	const entries = await database.select().from(seasonParticipations);
 	const kinds = Object.keys(SEASON_SCORING);
 	let points = 0;

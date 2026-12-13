@@ -204,7 +204,10 @@ export const AMPHIBIOUS = {
 
 /** Attacker multiplier for an amphibious assault on a coast with `fortLevel` forts. */
 export function amphibiousPenalty(fortLevel: number): number {
-	const penalty = Math.min(AMPHIBIOUS.MAX_PENALTY, AMPHIBIOUS.BASE_PENALTY + AMPHIBIOUS.FORT_PENALTY * Math.max(0, fortLevel));
+	const penalty = Math.min(
+		AMPHIBIOUS.MAX_PENALTY,
+		AMPHIBIOUS.BASE_PENALTY + AMPHIBIOUS.FORT_PENALTY * Math.max(0, fortLevel)
+	);
 	return Math.round((1 - penalty) * 1000) / 1000;
 }
 
@@ -313,4 +316,3 @@ export function navalSuccessChance(
 	const forts = kind === "amphibious_assault" || kind === "shore_bombardment" ? enemyForts * 0.02 : 0;
 	return Math.round(Math.max(0.1, Math.min(0.95, base * (0.5 + control) - forts)) * 1000) / 1000;
 }
-

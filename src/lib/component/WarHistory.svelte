@@ -39,7 +39,11 @@
 					class="panel-interactive rounded-sm p-3 flex items-center gap-3"
 					style="--rise-delay: {Math.min(i, 8) * 40}ms"
 				>
-					<span class="shrink-0" aria-hidden="true">{#if war.side === "attacker"}<EmojiCrossedSwords class="size-6" />{:else}<EmojiShield class="size-6" />{/if}</span>
+					<span class="shrink-0" aria-hidden="true"
+						>{#if war.side === "attacker"}<EmojiCrossedSwords class="size-6" />{:else}<EmojiShield
+								class="size-6"
+							/>{/if}</span
+					>
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-semibold text-fg truncate">
 							{war.side === "attacker" ? "Against" : "Defending against"}

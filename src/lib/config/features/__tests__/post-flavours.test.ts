@@ -1,11 +1,6 @@
 // src/lib/config/features/__tests__/post-flavours.test.ts
 import { describe, expect, it } from "@rstest/core";
-import {
-	POST_FLAVOURS,
-	flavourMarker,
-	parsePostFlavour,
-	withFlavour
-} from "../post-flavours.config.js";
+import { POST_FLAVOURS, flavourMarker, parsePostFlavour, withFlavour } from "../post-flavours.config.js";
 
 describe("post flavours", () => {
 	it("parses a leading marker and leaves the body intact", () => {

@@ -23,7 +23,10 @@ export const editBlocSchema = v.object({
 	defenceSpendingGuideline: v.optional(
 		v.pipe(
 			v.string(),
-			v.check((value) => value === "" || (/^\d+$/.test(value) && Number(value) <= 100), "Enter a percentage between 0 and 100")
+			v.check(
+				(value) => value === "" || (/^\d+$/.test(value) && Number(value) <= 100),
+				"Enter a percentage between 0 and 100"
+			)
 		),
 		""
 	),

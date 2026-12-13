@@ -59,10 +59,13 @@
 		return expanded ? rows : rows.slice(0, 6);
 	});
 	const maxDamage = $derived(Math.max(1, ...contributions.map((u) => u.damageDealt)));
-	const recentRounds = $derived([...rounds].sort((a, b) => b.number - a.number).slice(0, 12).reverse());
-	const maxSwing = $derived(
-		Math.max(1, ...recentRounds.map((r) => Math.abs(r.attackerDamage - r.defenderDamage)))
+	const recentRounds = $derived(
+		[...rounds]
+			.sort((a, b) => b.number - a.number)
+			.slice(0, 12)
+			.reverse()
 	);
+	const maxSwing = $derived(Math.max(1, ...recentRounds.map((r) => Math.abs(r.attackerDamage - r.defenderDamage))));
 	const confidenceLabel = $derived({ low: "Low", medium: "Fair", high: "High" }[forecast.confidence]);
 </script>
 
@@ -89,8 +92,10 @@
 			<div class="mt-2 text-lg font-bold">{winnerLabel}</div>
 			{#if forecast.roundsRemaining != null}
 				<div class="mt-1 text-xs text-fg-soft">
-					At the recent pace, about <span class="font-mono">{forecast.roundsRemaining}</span> more
-					round{forecast.roundsRemaining === 1 ? "" : "s"}.
+					At the recent pace, about <span class="font-mono">{forecast.roundsRemaining}</span> more round{forecast.roundsRemaining ===
+					1
+						? ""
+						: "s"}.
 				</div>
 			{:else}
 				<div class="mt-1 text-xs text-fg-muted">Not enough combat data to project the finish.</div>
@@ -115,7 +120,13 @@
 			</div>
 			<div class="mt-2 text-[11px] text-fg-muted">
 				Recent exchange:
-				<span class="font-semibold {forecast.lead === 'attacker' ? 'text-red-300' : forecast.lead === 'defender' ? 'text-friendly-fg' : 'text-fg-soft'}">
+				<span
+					class="font-semibold {forecast.lead === 'attacker'
+						? 'text-red-300'
+						: forecast.lead === 'defender'
+							? 'text-friendly-fg'
+							: 'text-fg-soft'}"
+				>
 					{forecast.lead === "even" ? "dead even" : `${sideLabel(forecast.lead)} ahead`}
 				</span>
 			</div>
@@ -146,7 +157,10 @@
 			<div class="flex h-16 items-end gap-1 rounded-sm bg-surface-0/60 p-2">
 				{#each recentRounds as r (r.number)}
 					{@const swing = r.attackerDamage - r.defenderDamage}
-					<div class="group relative flex h-full flex-1 items-end" title="Round {r.number}: {r.attackerDamage} / {r.defenderDamage}">
+					<div
+						class="group relative flex h-full flex-1 items-end"
+						title="Round {r.number}: {r.attackerDamage} / {r.defenderDamage}"
+					>
 						<div
 							class="w-full rounded-t-sm transition-all duration-300 group-hover:opacity-100 opacity-80 {swing >= 0
 								? 'bg-red-400/80 group-hover:bg-red-300'
@@ -156,7 +170,9 @@
 					</div>
 				{/each}
 			</div>
-			<p class="mt-1 text-[10px] text-fg-muted">Taller bars mean a more one-sided round. Red favours attackers, blue favours defenders.</p>
+			<p class="mt-1 text-[10px] text-fg-muted">
+				Taller bars mean a more one-sided round. Red favours attackers, blue favours defenders.
+			</p>
 		</div>
 	{/if}
 
@@ -179,18 +195,26 @@
 					<li
 						class="flex items-center gap-3 rounded-sm border border-line/10 bg-surface-1/40 px-3 py-2 transition-colors hover:border-line/25"
 					>
-						<span class="w-6 shrink-0 text-center font-mono text-xs {u.side === 'attacker' ? 'text-red-300' : 'text-friendly-fg'}">
+						<span
+							class="w-6 shrink-0 text-center font-mono text-xs {u.side === 'attacker'
+								? 'text-red-300'
+								: 'text-friendly-fg'}"
+						>
 							{u.side === "attacker" ? "A" : "D"}
 						</span>
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2">
 								<span class="truncate text-sm font-semibold text-fg">{u.name}</span>
-								{#if u.isMine}<span class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] text-primary-fg">yours</span>{/if}
+								{#if u.isMine}<span class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] text-primary-fg"
+										>yours</span
+									>{/if}
 								{#if u.destroyed}<span class="text-[10px] text-error-fg">destroyed</span>{/if}
 							</div>
 							<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-0">
 								<div
-									class="h-full rounded-full transition-[width] duration-500 {u.side === 'attacker' ? 'bg-red-400' : 'bg-friendly'}"
+									class="h-full rounded-full transition-[width] duration-500 {u.side === 'attacker'
+										? 'bg-red-400'
+										: 'bg-friendly'}"
 									style:width="{(u.damageDealt / maxDamage) * 100}%"
 								></div>
 							</div>

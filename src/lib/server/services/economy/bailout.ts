@@ -8,13 +8,7 @@
 // tests import this directly.
 import { and, eq, gte, sql } from "drizzle-orm";
 import type { Database } from "../../db";
-import {
-	governmentBudgetTransactions,
-	stateBailouts,
-	stateTreasury,
-	states,
-	userProfiles
-} from "../../schema";
+import { governmentBudgetTransactions, stateBailouts, stateTreasury, states, userProfiles } from "../../schema";
 import { creditTreasury, type Executor } from "../../money";
 import { ECONOMY_CONFIG } from "#lib/config/game/economy.config.js";
 import { STANCE_CONFIG } from "#lib/config/game/civic.config.js";
@@ -71,7 +65,9 @@ export async function bailoutState(
 ): Promise<BailoutResult> {
 	if (donorStateId === recipientStateId) throw new BailoutError("A state cannot bail itself out.");
 	if (!Number.isSafeInteger(amount) || amount < ECONOMY_CONFIG.BAILOUT_MIN_AMOUNT) {
-		throw new BailoutError(`A bailout must be at least ${ECONOMY_CONFIG.BAILOUT_MIN_AMOUNT.toLocaleString()} currency.`);
+		throw new BailoutError(
+			`A bailout must be at least ${ECONOMY_CONFIG.BAILOUT_MIN_AMOUNT.toLocaleString()} currency.`
+		);
 	}
 
 	const [donorState, recipientState] = await Promise.all([

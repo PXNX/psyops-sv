@@ -1,11 +1,7 @@
 <!-- Deterministic portrait for a commander: seeded hair, face, uniform and
      background so the same officer always looks the same. -->
 <script lang="ts">
-	let {
-		seed = 0,
-		alive = true,
-		size = 48
-	}: { seed?: number; alive?: boolean; size?: number } = $props();
+	let { seed = 0, alive = true, size = 48 }: { seed?: number; alive?: boolean; size?: number } = $props();
 
 	const BACKGROUNDS = ["#16323f", "#2b2438", "#1e3529", "#3a2a26", "#1f2f46", "#332b1d", "#292138", "#203634"];
 	const UNIFORMS = ["#243b53", "#3d2f2f", "#2f3d2b", "#3a3446", "#1e3a4a", "#4a3a24", "#2d2d3d", "#34432e"];

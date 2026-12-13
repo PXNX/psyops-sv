@@ -65,8 +65,7 @@ export async function issueWarning(params: {
 		const existing = await db.query.chatRestrictions.findFirst({
 			where: eq(chatRestrictions.userId, userId)
 		});
-		const stillActive =
-			existing && (existing.isPermanent || !existing.expiresAt || existing.expiresAt > new Date());
+		const stillActive = existing && (existing.isPermanent || !existing.expiresAt || existing.expiresAt > new Date());
 		if (!stillActive) {
 			const expiresAt = new Date();
 			expiresAt.setDate(expiresAt.getDate() + AUTO_RESTRICT_DAYS);

@@ -40,10 +40,7 @@ export async function payOfficialSalaries(db: Database, now: Date = new Date()):
 		.select({ id: states.id, salary: states.officialSalary })
 		.from(states)
 		.where(
-			and(
-				gt(states.officialSalary, 0),
-				or(isNull(states.lastSalaryPaidAt), lte(states.lastSalaryPaidAt, cutoff))
-			)
+			and(gt(states.officialSalary, 0), or(isNull(states.lastSalaryPaidAt), lte(states.lastSalaryPaidAt, cutoff)))
 		);
 
 	const run: SalaryRun = { statesPaid: 0, officialsPaid: 0, totalPaid: 0, skipped: 0 };
@@ -52,13 +49,28 @@ export async function payOfficialSalaries(db: Database, now: Date = new Date()):
 		const [presidentRows, ministerRows, memberRows] = await Promise.all([
 			db.select({ userId: presidents.userId }).from(presidents).where(eq(presidents.stateId, state.id)),
 			db.select({ userId: ministers.userId }).from(ministers).where(eq(ministers.stateId, state.id)),
-			db.select({ userId: parliamentMembers.userId }).from(parliamentMembers).where(eq(parliamentMembers.stateId, state.id))
+			db
+				.select({ userId: parliamentMembers.userId })
+				.from(parliamentMembers)
+				.where(eq(parliamentMembers.stateId, state.id))
 		]);
 
 		const recipients: Recipient[] = [
-			...presidentRows.map((p) => ({ userId: p.userId, role: "president" as const, amount: officialSalary(state.salary, "president") })),
-			...ministerRows.map((m) => ({ userId: m.userId, role: "minister" as const, amount: officialSalary(state.salary, "minister") })),
-			...memberRows.map((m) => ({ userId: m.userId, role: "member" as const, amount: officialSalary(state.salary, "member") }))
+			...presidentRows.map((p) => ({
+				userId: p.userId,
+				role: "president" as const,
+				amount: officialSalary(state.salary, "president")
+			})),
+			...ministerRows.map((m) => ({
+				userId: m.userId,
+				role: "minister" as const,
+				amount: officialSalary(state.salary, "minister")
+			})),
+			...memberRows.map((m) => ({
+				userId: m.userId,
+				role: "member" as const,
+				amount: officialSalary(state.salary, "member")
+			}))
 		];
 		const total = recipients.reduce((sum, r) => sum + r.amount, 0);
 		if (!total) continue;
@@ -71,10 +83,7 @@ export async function payOfficialSalaries(db: Database, now: Date = new Date()):
 					.update(states)
 					.set({ lastSalaryPaidAt: now })
 					.where(
-						and(
-							eq(states.id, state.id),
-							or(isNull(states.lastSalaryPaidAt), lte(states.lastSalaryPaidAt, cutoff))
-						)
+						and(eq(states.id, state.id), or(isNull(states.lastSalaryPaidAt), lte(states.lastSalaryPaidAt, cutoff)))
 					)
 					.returning({ id: states.id });
 				if (!claimed) throw new SalaryError("This pay period was already claimed.");

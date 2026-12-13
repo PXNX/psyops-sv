@@ -4,10 +4,7 @@
 	import type { ArmamentStats } from "#lib/config/game/armaments.config.js";
 	import { STAT_LABEL } from "./view.js";
 
-	let {
-		stats,
-		compare = null
-	}: { stats: ArmamentStats; compare?: ArmamentStats | null } = $props();
+	let { stats, compare = null }: { stats: ArmamentStats; compare?: ArmamentStats | null } = $props();
 
 	const keys = Object.keys(STAT_LABEL) as (keyof ArmamentStats)[];
 </script>

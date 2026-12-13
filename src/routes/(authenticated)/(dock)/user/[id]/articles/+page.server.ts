@@ -186,9 +186,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	// PGlite hands raw min() aggregates back as strings, Postgres as Dates.
 	const firstRaw = authoredStats[0]?.first ?? null;
 	const firstValue = firstRaw as unknown as string | Date;
-	const firstPublishedAt = firstRaw
-		? new Date(firstValue instanceof Date ? firstValue.getTime() : firstValue)
-		: null;
+	const firstPublishedAt = firstRaw ? new Date(firstValue instanceof Date ? firstValue.getTime() : firstValue) : null;
 
 	// Bodies only for the articles on this page, for excerpts.
 	const bodies = articlesData.length

@@ -8,12 +8,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../db";
 import { regions } from "../../schema";
-import {
-	afterRecruitment,
-	canCoverManpower,
-	manpowerCostOf,
-	regionPopulation
-} from "#lib/config/index.js";
+import { afterRecruitment, canCoverManpower, manpowerCostOf, regionPopulation } from "#lib/config/index.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Pick<Database | Tx, "select" | "update">;

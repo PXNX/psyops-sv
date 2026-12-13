@@ -47,7 +47,12 @@ export async function canIssueStateBonds(db: Database, userId: string, stateId: 
 /** Open an offering. Exported so tests can seed one without faking an office. */
 export async function createBondOffering(
 	db: Database,
-	{ authorizedBy, stateId, principal, now = new Date() }: { authorizedBy: string; stateId: number; principal: number; now?: Date }
+	{
+		authorizedBy,
+		stateId,
+		principal,
+		now = new Date()
+	}: { authorizedBy: string; stateId: number; principal: number; now?: Date }
 ) {
 	if (!Number.isSafeInteger(principal) || principal < BOND_MIN_PRINCIPAL) {
 		throw new BondError(`An offering must be at least ${BOND_MIN_PRINCIPAL.toLocaleString()} currency.`);
@@ -112,25 +117,24 @@ export async function stateBondOfferingsFor(db: Database, stateId: number) {
  */
 export async function buyStateBond(
 	db: Database,
-	{ userId, offeringId, principal, now = new Date() }: { userId: string; offeringId: number; principal: number; now?: Date }
+	{
+		userId,
+		offeringId,
+		principal,
+		now = new Date()
+	}: { userId: string; offeringId: number; principal: number; now?: Date }
 ) {
 	if (!Number.isSafeInteger(principal) || principal < BOND_MIN_PRINCIPAL) {
 		throw new BondError(`A bond must be at least ${BOND_MIN_PRINCIPAL.toLocaleString()} currency.`);
 	}
-	const [offering] = await db
-		.select()
-		.from(stateBondOfferings)
-		.where(eq(stateBondOfferings.id, offeringId))
-		.limit(1);
+	const [offering] = await db.select().from(stateBondOfferings).where(eq(stateBondOfferings.id, offeringId)).limit(1);
 	if (!offering) throw new BondError("That bond offering no longer exists.");
 
 	return db.transaction(async (tx) => {
 		const [claimed] = await tx
 			.update(stateBondOfferings)
 			.set({ remaining: sql`${stateBondOfferings.remaining} - ${principal}` })
-			.where(
-				and(eq(stateBondOfferings.id, offeringId), gte(stateBondOfferings.remaining, principal))
-			)
+			.where(and(eq(stateBondOfferings.id, offeringId), gte(stateBondOfferings.remaining, principal)))
 			.returning({ stateId: stateBondOfferings.stateId, authorizedBy: stateBondOfferings.authorizedBy });
 		if (!claimed) throw new BondError("That offering no longer has enough left.");
 		// The coupon is fixed for the life of this bond, but priced from the

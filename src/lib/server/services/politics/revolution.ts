@@ -102,14 +102,19 @@ export async function revolutionView(db: Database, regionId: number, userId: str
 	const ready = members.length >= REVOLUTION_CONFIG.MIN_MEMBERS;
 	const riflesOwned = rifleRows[0]?.quantity ?? 0;
 	const moneyOwned = Number(walletRows[0]?.balance ?? 0);
-	const canAfford =
-		riflesOwned >= REVOLUTION_CONFIG.RIFLE_COST && moneyOwned >= REVOLUTION_CONFIG.MONEY_COST;
+	const canAfford = riflesOwned >= REVOLUTION_CONFIG.RIFLE_COST && moneyOwned >= REVOLUTION_CONFIG.MONEY_COST;
 
 	return {
 		support,
 		threshold: REVOLUTION_CONFIG.MAX_SUPPORT,
 		minMembers: REVOLUTION_CONFIG.MIN_MEMBERS,
-		cost: { rifles: REVOLUTION_CONFIG.RIFLE_COST, money: REVOLUTION_CONFIG.MONEY_COST, riflesOwned, moneyOwned, canAfford },
+		cost: {
+			rifles: REVOLUTION_CONFIG.RIFLE_COST,
+			money: REVOLUTION_CONFIG.MONEY_COST,
+			riflesOwned,
+			moneyOwned,
+			canAfford
+		},
 		livesHere,
 		revolution: revolution
 			? {
@@ -157,7 +162,9 @@ export async function startRevolution(
 			// The organizer arms the rising: guns and cash are spent up front and
 			// come back to nobody if the rising fails.
 			if (!(await takeUserItem(tx, userId, "product", "rifles", REVOLUTION_CONFIG.RIFLE_COST))) {
-				throw new RevolutionError(`You need ${REVOLUTION_CONFIG.RIFLE_COST.toLocaleString()} rifles to start a revolution.`);
+				throw new RevolutionError(
+					`You need ${REVOLUTION_CONFIG.RIFLE_COST.toLocaleString()} rifles to start a revolution.`
+				);
 			}
 			await debitWallet(tx, userId, REVOLUTION_CONFIG.MONEY_COST);
 			const [created] = await tx

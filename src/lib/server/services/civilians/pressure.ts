@@ -51,7 +51,11 @@ const popColumns = {
 };
 
 /** Conscription and hospital strain for many states at once. */
-export async function statesPressure(db: Db, stateIds: number[], now: Date = new Date()): Promise<Map<number, StatePressure>> {
+export async function statesPressure(
+	db: Db,
+	stateIds: number[],
+	now: Date = new Date()
+): Promise<Map<number, StatePressure>> {
 	const ids = [...new Set(stateIds)];
 	const out = new Map<number, StatePressure>();
 	if (!ids.length) return out;
@@ -79,17 +83,41 @@ export async function statesPressure(db: Db, stateIds: number[], now: Date = new
 		return map;
 	};
 
-	const civilians = byState(regionRows, (r) => r.stateId, (r) => regionPopulation(r));
-	const hospitalLevels = byState(regionRows, (r) => r.stateId, (r) => Math.max(0, r.hospitals ?? 0));
-	const soldiers = byState(unitRows, (u) => u.stateId, (u) => manpowerCostOf(u.unitType));
+	const civilians = byState(
+		regionRows,
+		(r) => r.stateId,
+		(r) => regionPopulation(r)
+	);
+	const hospitalLevels = byState(
+		regionRows,
+		(r) => r.stateId,
+		(r) => Math.max(0, r.hospitals ?? 0)
+	);
+	const soldiers = byState(
+		unitRows,
+		(u) => u.stateId,
+		(u) => manpowerCostOf(u.unitType)
+	);
 	const wounded = byState(
 		unitRows,
 		(u) => u.stateId,
 		(u) => ((100 - Math.max(0, Math.min(100, u.health))) / 100) * manpowerCostOf(u.unitType)
 	);
-	const casualties = byState(strikeRows, (r) => r.stateId, (r) => Math.max(0, r.casualties));
-	const grid = byState(effectRows, (e) => e.stateId, (e) => (e.kind === "grid_degraded" ? e.magnitude : 0));
-	const supply = byState(effectRows, (e) => e.stateId, (e) => (e.kind === "supply_disrupted" ? e.magnitude : 0));
+	const casualties = byState(
+		strikeRows,
+		(r) => r.stateId,
+		(r) => Math.max(0, r.casualties)
+	);
+	const grid = byState(
+		effectRows,
+		(e) => e.stateId,
+		(e) => (e.kind === "grid_degraded" ? e.magnitude : 0)
+	);
+	const supply = byState(
+		effectRows,
+		(e) => e.stateId,
+		(e) => (e.kind === "supply_disrupted" ? e.magnitude : 0)
+	);
 
 	for (const id of ids) {
 		const civilian = civilians.get(id) ?? 0;

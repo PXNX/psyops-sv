@@ -2,13 +2,7 @@
 // The in-app tutorial advances on real progress, not just page visits.
 import { eq } from "drizzle-orm";
 import type { Database } from "#lib/server/db.js";
-import {
-	articles,
-	factoryWorkers,
-	militaryUnits,
-	productInventory,
-	productionQueue
-} from "#lib/server/schema.js";
+import { articles, factoryWorkers, militaryUnits, productInventory, productionQueue } from "#lib/server/schema.js";
 
 export interface OnboardingProgress {
 	hasJob: boolean;

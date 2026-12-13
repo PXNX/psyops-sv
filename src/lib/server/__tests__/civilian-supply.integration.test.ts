@@ -6,11 +6,7 @@ import { eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
 import { regions, stateEnergy } from "../schema";
 import { civicProjects } from "../schema-investments";
-import {
-	regionCivilianNeeds,
-	regionsCivilianNeeds,
-	stateCivilianNeeds
-} from "../services/civilians/supply";
+import { regionCivilianNeeds, regionsCivilianNeeds, stateCivilianNeeds } from "../services/civilians/supply";
 
 let handle: MockDbHandle;
 let regionId: number;
@@ -19,10 +15,7 @@ let stateId: number;
 describe("civilian supply", () => {
 	beforeAll(async () => {
 		handle = await createMockDb();
-		const [region] = await handle.db
-			.select({ id: regions.id, stateId: regions.stateId })
-			.from(regions)
-			.limit(1);
+		const [region] = await handle.db.select({ id: regions.id, stateId: regions.stateId }).from(regions).limit(1);
 		regionId = region!.id;
 		stateId = region!.stateId!;
 	}, 900_000);
@@ -75,7 +68,8 @@ describe("civilian supply", () => {
 		expect(brownout.electricity.sufficiency).toBeLessThan(1);
 		expect(brownout.heat.sufficiency).toBeLessThan(1);
 		expect(brownout.shortages).toContain("electricity");
-		if (row) await handle.db.update(stateEnergy).set({ totalProduction: original }).where(eq(stateEnergy.stateId, stateId));
+		if (row)
+			await handle.db.update(stateEnergy).set({ totalProduction: original }).where(eq(stateEnergy.stateId, stateId));
 	});
 
 	it("aggregates hardship across the state's regions", async () => {

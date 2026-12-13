@@ -40,7 +40,15 @@ const sql = postgres(process.env.DATABASE_URL, { max: 1 });
 type CoordRow = { id: number; q: number; r: number };
 type PathRow = { id: number; order_path: { q: number; r: number }[] | null };
 
-const coordTables = ["sea_ports", "sea_docks", "fleet_ships", "naval_mines", "fleet_events", "sea_intel_missions", "air_missions"] as const;
+const coordTables = [
+	"sea_ports",
+	"sea_docks",
+	"fleet_ships",
+	"naval_mines",
+	"fleet_events",
+	"sea_intel_missions",
+	"air_missions"
+] as const;
 
 await sql.begin(async (tx) => {
 	for (const table of coordTables) {

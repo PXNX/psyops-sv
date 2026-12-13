@@ -67,16 +67,19 @@ describe("regional revolution", () => {
 	it("spends rifles and cash to arm the rising", async () => {
 		const regionId = regionIds[3]!;
 		await moveResidents(["user-5"], regionId);
-		await expect(
-			startRevolution(handle.db, { userId: "user-5", regionId, opinion: 20 })
-		).rejects.toThrow(/need .* rifles/);
+		await expect(startRevolution(handle.db, { userId: "user-5", regionId, opinion: 20 })).rejects.toThrow(
+			/need .* rifles/
+		);
 		expect(await liveRevolution(handle.db, regionId)).toBeNull();
 
 		await arm("user-5");
-		await handle.db.update(userWallets).set({ balance: REVOLUTION_CONFIG.MONEY_COST - 1 }).where(eq(userWallets.userId, "user-5"));
-		await expect(
-			startRevolution(handle.db, { userId: "user-5", regionId, opinion: 20 })
-		).rejects.toThrow(InsufficientFundsError);
+		await handle.db
+			.update(userWallets)
+			.set({ balance: REVOLUTION_CONFIG.MONEY_COST - 1 })
+			.where(eq(userWallets.userId, "user-5"));
+		await expect(startRevolution(handle.db, { userId: "user-5", regionId, opinion: 20 })).rejects.toThrow(
+			InsufficientFundsError
+		);
 		expect(await liveRevolution(handle.db, regionId)).toBeNull();
 	});
 

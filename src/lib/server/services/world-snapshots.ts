@@ -70,12 +70,8 @@ export async function captureWorldSnapshot(db: Database, at: Date = new Date()) 
 			ships: ships.filter((ship) => ship.stateId === s.id).length,
 			aircraft: units.filter((u) => u.stateId === s.id && AIRCRAFT_IDS.includes(u.unitType as never)).length,
 			steel: steelRows.find((r) => r.stateId === s.id)?.quantity ?? 0,
-			civilians: regionSnapshots
-				.filter((r) => r.stateId === s.id)
-				.reduce((sum, r) => sum + (r.population ?? 0), 0),
-			residents: regionSnapshots
-				.filter((r) => r.stateId === s.id)
-				.reduce((sum, r) => sum + (r.residents ?? 0), 0),
+			civilians: regionSnapshots.filter((r) => r.stateId === s.id).reduce((sum, r) => sum + (r.population ?? 0), 0),
+			residents: regionSnapshots.filter((r) => r.stateId === s.id).reduce((sum, r) => sum + (r.residents ?? 0), 0),
 			power: energy?.totalProduction ?? 0,
 			usedPower: energy?.usedProduction ?? 0,
 			fuelFactor: energy?.fuelFactor ?? 100,
@@ -101,5 +97,9 @@ export async function captureWorldSnapshot(db: Database, at: Date = new Date()) 
 }
 
 export async function listSnapshots(db: Database, limit = 180) {
-	return db.select().from(mapSnapshots).orderBy(sql`${mapSnapshots.capturedAt} desc`).limit(limit);
+	return db
+		.select()
+		.from(mapSnapshots)
+		.orderBy(sql`${mapSnapshots.capturedAt} desc`)
+		.limit(limit);
 }

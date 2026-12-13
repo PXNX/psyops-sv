@@ -18,10 +18,13 @@ describe("populationBreakdown", () => {
 	});
 
 	it("lists war, conscription and hardship as negative", () => {
-		const breakdown = populationBreakdown(
-			1_000_000,
-			{ ...base, atWar: true, conscription: 20, stability: 20, hardship: 0.5 }
-		);
+		const breakdown = populationBreakdown(1_000_000, {
+			...base,
+			atWar: true,
+			conscription: 20,
+			stability: 20,
+			hardship: 0.5
+		});
 		const byLabel = Object.fromEntries(breakdown.contributions.map((c) => [c.label, c.value]));
 		expect(byLabel["War deaths"]).toBeLessThan(0);
 		expect(byLabel["Conscription"]).toBeLessThan(0);

@@ -35,14 +35,14 @@ import {
 	spaceLedger,
 	upgradeSpaceDefence
 } from "../services/military/space";
+import { AiError, aiAuthority, aiBonuses, aiLevel, upgradeAi } from "../services/military/ai";
 import {
-	AiError,
-	aiAuthority,
-	aiBonuses,
-	aiLevel,
-	upgradeAi
-} from "../services/military/ai";
-import { SmugglingError, openSmugglingRoute, routesForState, runSmuggling, runsByUser } from "../services/economy/smuggling";
+	SmugglingError,
+	openSmugglingRoute,
+	routesForState,
+	runSmuggling,
+	runsByUser
+} from "../services/economy/smuggling";
 
 let handle: MockDbHandle;
 let freedonia: number;
@@ -74,11 +74,17 @@ beforeAll(async () => {
 	await handle.db
 		.insert(stateProductInventory)
 		.values({ stateId: freedonia, productType: "chips", quantity: 5000 })
-		.onConflictDoUpdate({ target: [stateProductInventory.stateId, stateProductInventory.productType], set: { quantity: 5000 } });
+		.onConflictDoUpdate({
+			target: [stateProductInventory.stateId, stateProductInventory.productType],
+			set: { quantity: 5000 }
+		});
 	await handle.db
 		.insert(stateResourceInventory)
 		.values({ stateId: freedonia, resourceType: "rare_earth", quantity: 2000 })
-		.onConflictDoUpdate({ target: [stateResourceInventory.stateId, stateResourceInventory.resourceType], set: { quantity: 2000 } });
+		.onConflictDoUpdate({
+			target: [stateResourceInventory.stateId, stateResourceInventory.resourceType],
+			set: { quantity: 2000 }
+		});
 	// The runner lives in Freedonia and has a cargo of chips.
 	await handle.db
 		.insert(residences)
@@ -119,11 +125,23 @@ describe("space programme", () => {
 	});
 
 	it("rejects a satellite without enough chips", async () => {
-		await handle.db.update(stateProductInventory).set({ quantity: 1 }).where(eq(stateProductInventory.productType, "chips"));
+		await handle.db
+			.update(stateProductInventory)
+			.set({ quantity: 1 })
+			.where(eq(stateProductInventory.productType, "chips"));
 		await expect(
-			launchSatellite(handle.db, { stateId: freedonia, launchedBy: president, kind: "recon", name: "Poor-1", now: at(1) })
+			launchSatellite(handle.db, {
+				stateId: freedonia,
+				launchedBy: president,
+				kind: "recon",
+				name: "Poor-1",
+				now: at(1)
+			})
 		).rejects.toThrow(SpaceError);
-		await handle.db.update(stateProductInventory).set({ quantity: 5000 }).where(eq(stateProductInventory.productType, "chips"));
+		await handle.db
+			.update(stateProductInventory)
+			.set({ quantity: 5000 })
+			.where(eq(stateProductInventory.productType, "chips"));
 	});
 
 	it("hardens space defence and raises the cost each level", async () => {
@@ -132,7 +150,14 @@ describe("space programme", () => {
 		expect(cost).toBe(120_000);
 		await handle.db
 			.insert(spaceOperations)
-			.values({ stateId: sylvania, kind: "asat_strike", outcome: "success", cost: 0, successChance: 50, attributionChance: 50 });
+			.values({
+				stateId: sylvania,
+				kind: "asat_strike",
+				outcome: "success",
+				cost: 0,
+				successChance: 50,
+				attributionChance: 50
+			});
 		// Upgrade uses the caller's authority, so give Sylvania's president the role.
 		await expect(upgradeSpaceDefence(handle.db, "user-3")).resolves.toBe(1);
 		expect(await spaceDefenceLevel(handle.db, sylvania)).toBe(1);
@@ -164,7 +189,9 @@ describe("space programme", () => {
 		expect(result.succeeded).toBe(true);
 		expect(result.satelliteDestroyed).toBe(true);
 		expect(result.attributed).toBe(true);
-		expect((await handle.db.select().from(spaceOperations).where(eq(spaceOperations.stateId, freedonia))).length).toBe(1);
+		expect((await handle.db.select().from(spaceOperations).where(eq(spaceOperations.stateId, freedonia))).length).toBe(
+			1
+		);
 		expect((await spaceLedger(handle.db, freedonia)).length).toBe(1);
 	});
 });
@@ -183,13 +210,26 @@ describe("artificial intelligence", () => {
 		const bonuses = await aiBonuses(handle.db, freedonia);
 		expect(bonuses.production).toBeGreaterThan(1);
 		expect(bonuses.cyberOffence).toBeGreaterThan(0);
-		expect((await handle.db.select().from(governmentBudgetTransactions).where(eq(governmentBudgetTransactions.transactionType, "ai_research"))).length).toBe(1);
+		expect(
+			(
+				await handle.db
+					.select()
+					.from(governmentBudgetTransactions)
+					.where(eq(governmentBudgetTransactions.transactionType, "ai_research"))
+			).length
+		).toBe(1);
 	});
 
 	it("refuses to upgrade without chips", async () => {
-		await handle.db.update(stateProductInventory).set({ quantity: 0 }).where(eq(stateProductInventory.productType, "chips"));
+		await handle.db
+			.update(stateProductInventory)
+			.set({ quantity: 0 })
+			.where(eq(stateProductInventory.productType, "chips"));
 		await expect(upgradeAi(handle.db, president)).rejects.toThrow(AiError);
-		await handle.db.update(stateProductInventory).set({ quantity: 5000 }).where(eq(stateProductInventory.productType, "chips"));
+		await handle.db
+			.update(stateProductInventory)
+			.set({ quantity: 5000 })
+			.where(eq(stateProductInventory.productType, "chips"));
 	});
 });
 
@@ -211,15 +251,25 @@ describe("smuggling", () => {
 
 	it("delivers a run: cargo is taken and the runner is paid", async () => {
 		const route = (await routesForState(handle.db, freedonia))[0]!;
-		const walletBefore = Number((await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0);
+		const walletBefore = Number(
+			(await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0
+		);
 		const [targetStockBefore] = await handle.db
 			.select({ quantity: stateProductInventory.quantity })
 			.from(stateProductInventory)
 			.where(and(eq(stateProductInventory.stateId, sylvania), eq(stateProductInventory.productType, "chips")));
-		const result = await runSmuggling(handle.db, { userId: runner, routeId: route.id, quantity: 10, rng: draws(0.99, 0.5), now: at(10) });
+		const result = await runSmuggling(handle.db, {
+			userId: runner,
+			routeId: route.id,
+			quantity: 10,
+			rng: draws(0.99, 0.5),
+			now: at(10)
+		});
 		expect(result.outcome).toBe("delivered");
 		expect(result.payout).toBeGreaterThan(0);
-		const walletAfter = Number((await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0);
+		const walletAfter = Number(
+			(await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0
+		);
 		expect(walletAfter).toBe(walletBefore + result.payout);
 		expect((await runsByUser(handle.db, runner)).length).toBe(1);
 		const [targetStockAfter] = await handle.db
@@ -232,22 +282,39 @@ describe("smuggling", () => {
 
 	it("seizes a run: the cargo is lost and a fine is paid", async () => {
 		const route = (await routesForState(handle.db, freedonia))[0]!;
-		const walletBefore = Number((await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0);
+		const walletBefore = Number(
+			(await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0
+		);
 		const targetBefore = await balance(resultTargetState());
-		const result = await runSmuggling(handle.db, { userId: runner, routeId: route.id, quantity: 5, rng: draws(0, 0), now: at(20) });
+		const result = await runSmuggling(handle.db, {
+			userId: runner,
+			routeId: route.id,
+			quantity: 5,
+			rng: draws(0, 0),
+			now: at(20)
+		});
 		expect(result.outcome).toBe("seized");
 		expect(result.fine).toBeGreaterThan(0);
-		const walletAfter = Number((await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0);
+		const walletAfter = Number(
+			(await handle.db.select().from(userWallets).where(eq(userWallets.userId, runner)))[0]?.balance ?? 0
+		);
 		expect(walletAfter).toBe(Math.max(0, walletBefore - result.fine));
 		expect(await balance(resultTargetState())).toBe(targetBefore + result.fine);
-		expect((await handle.db.select().from(transactionHistory).where(eq(transactionHistory.transactionType, "smuggling_fine"))).length).toBe(1);
+		expect(
+			(
+				await handle.db
+					.select()
+					.from(transactionHistory)
+					.where(eq(transactionHistory.transactionType, "smuggling_fine"))
+			).length
+		).toBe(1);
 	});
 
 	it("enforces the cooldown and refuses outsiders", async () => {
 		const route = (await routesForState(handle.db, freedonia))[0]!;
-		await expect(runSmuggling(handle.db, { userId: runner, routeId: route.id, quantity: 1, rng: () => 0.5, now: at(21) })).rejects.toThrow(
-			/recently/
-		);
+		await expect(
+			runSmuggling(handle.db, { userId: runner, routeId: route.id, quantity: 1, rng: () => 0.5, now: at(21) })
+		).rejects.toThrow(/recently/);
 		await expect(
 			runSmuggling(handle.db, { userId: "user-8", routeId: route.id, quantity: 1, rng: () => 0.5, now: at(30) })
 		).rejects.toThrow(SmugglingError);

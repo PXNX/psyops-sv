@@ -32,13 +32,15 @@
 		class: className = ""
 	}: Props = $props();
 
-	const ink = $derived({
-		green: "#2f6b22",
-		red: "#a3241b",
-		blue: "#1f4f8f",
-		violet: "#5b2f86",
-		gold: "#8a5a00"
-	}[tone]);
+	const ink = $derived(
+		{
+			green: "#2f6b22",
+			red: "#a3241b",
+			blue: "#1f4f8f",
+			violet: "#5b2f86",
+			gold: "#8a5a00"
+		}[tone]
+	);
 
 	// One filter per stamp so several stamps on the same page don't share ids.
 	const stampId = $props.id();
@@ -76,7 +78,7 @@
 			? 0.45
 			: 0.82}; filter: url(#{roughId}); box-shadow: inset 0 0 0 1px color-mix(in srgb, {ink} 60%, transparent), 2px 2px 0 -1px color-mix(in srgb, {ink} 35%, transparent);"
 	>
-		{#if shape === 'round'}
+		{#if shape === "round"}
 			<span class="stamp-ring" style="border-color: {ink}"></span>
 		{/if}
 		<span class="relative text-[8px] font-bold tracking-[0.25em] uppercase leading-none">{label}</span>

@@ -204,7 +204,10 @@ const scoreFor = (a: Acc, population: number) => componentsFor(a, population).re
  * explainable weighted sum — it is shown next to (not instead of) the stored
  * `states.rating`, which is editor-controlled and may be zero.
  */
-export async function statePowerReport(db: Database, focusStateId: number): Promise<{
+export async function statePowerReport(
+	db: Database,
+	focusStateId: number
+): Promise<{
 	focus: StatePower | null;
 	ranking: StateRankingRow[];
 }> {
@@ -237,7 +240,10 @@ export async function statePowerReport(db: Database, focusStateId: number): Prom
 	const acc = (id: number | null): Acc | null => {
 		if (id == null) return null;
 		let a = byState.get(id);
-		if (!a) { a = emptyAcc(); byState.set(id, a); }
+		if (!a) {
+			a = emptyAcc();
+			byState.set(id, a);
+		}
 		return a;
 	};
 	const derivedPop = new Map<number, number>();
@@ -302,7 +308,10 @@ export async function stateGdp(db: Database, stateId: number, debt: number): Pro
 			.select({ amount: taxRevenue.amount })
 			.from(taxRevenue)
 			.where(and(eq(taxRevenue.stateId, stateId), gte(taxRevenue.collectedAt, new Date(now.getTime() - YEAR_MS)))),
-		db.select({ taxRate: stateTaxes.taxRate, isActive: stateTaxes.isActive }).from(stateTaxes).where(eq(stateTaxes.stateId, stateId)),
+		db
+			.select({ taxRate: stateTaxes.taxRate, isActive: stateTaxes.isActive })
+			.from(stateTaxes)
+			.where(eq(stateTaxes.stateId, stateId)),
 		db
 			.select({
 				population: regions.population,
@@ -340,7 +349,10 @@ export async function stateGdp(db: Database, stateId: number, debt: number): Pro
 }
 
 /** Outstanding bonds grouped by lender, so the debt can be traced to people. */
-export async function stateDebtCreditors(db: Database, stateId: number): Promise<{ creditors: DebtCreditor[]; total: number }> {
+export async function stateDebtCreditors(
+	db: Database,
+	stateId: number
+): Promise<{ creditors: DebtCreditor[]; total: number }> {
 	const rows = await db
 		.select({
 			userId: stateBonds.userId,
@@ -372,9 +384,18 @@ export async function stateDebtCreditors(db: Database, stateId: number): Promise
 		};
 		entry.principal += Number(r.principal ?? 0);
 		entry.bonds += 1;
-		if (bought < entry.first) { entry.first = bought; entry.firstAt = r.purchasedAt.toISOString(); }
-		if (bought > entry.latest) { entry.latest = bought; entry.latestAt = r.purchasedAt.toISOString(); }
-		if (matures > entry.matures) { entry.matures = matures; entry.maturesAt = r.maturesAt.toISOString(); }
+		if (bought < entry.first) {
+			entry.first = bought;
+			entry.firstAt = r.purchasedAt.toISOString();
+		}
+		if (bought > entry.latest) {
+			entry.latest = bought;
+			entry.latestAt = r.purchasedAt.toISOString();
+		}
+		if (matures > entry.matures) {
+			entry.matures = matures;
+			entry.maturesAt = r.maturesAt.toISOString();
+		}
 		byUser.set(r.userId, entry);
 	}
 	const creditors = [...byUser.values()]
@@ -425,7 +446,10 @@ export interface EnergyRankingRow {
  * fuel/upkeep shortfalls cut the network. Mirrors the power-rating report so
  * the two dossier pages tell the same story from different angles.
  */
-export async function stateEnergyUsageReport(db: Database, focusStateId: number): Promise<{
+export async function stateEnergyUsageReport(
+	db: Database,
+	focusStateId: number
+): Promise<{
 	focus: StateEnergyUsage | null;
 	ranking: EnergyRankingRow[];
 }> {

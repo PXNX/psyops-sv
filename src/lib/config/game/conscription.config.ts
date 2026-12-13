@@ -68,8 +68,7 @@ export const CONSCRIPTION_BANDS: ConscriptionBand[] = [
 ];
 
 /** A band's name, for labels and logs. */
-export const conscriptionLabel = (key: ConscriptionBandKey) =>
-	CONSCRIPTION_BANDS.find((b) => b.key === key)!.label;
+export const conscriptionLabel = (key: ConscriptionBandKey) => CONSCRIPTION_BANDS.find((b) => b.key === key)!.label;
 
 /** Soldiers per 1,000 people (civilians plus soldiers). */
 export function conscriptionPressure(soldiers: number, civilians: number): number {

@@ -84,9 +84,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 		const previews = POWER_PLANT_TYPES.map((type) => {
 			const recipe = PLANT_CONSTRUCTION[type];
-			const partsCost = Math.round(
-				importedPartsCost(type, blockaded) * gridBuildCostFactor(energy.gridCentralization)
-			);
+			const partsCost = Math.round(importedPartsCost(type, blockaded) * gridBuildCostFactor(energy.gridCentralization));
 			const problems = sitingProblems(type, site);
 			if (balance < partsCost) problems.push(`Treasury short by ${(partsCost - balance).toLocaleString()}.`);
 			for (const [resource, units] of Object.entries(recipe.domestic)) {

@@ -219,8 +219,9 @@
 				<pre
 					class="max-h-80 overflow-auto whitespace-pre-wrap rounded-sm bg-surface-0 p-3 font-mono text-[11px] leading-relaxed text-fg-soft">{#each record.body.split("\n") as line, i (i)}
 						{#each fragments(line) as frag, j (j)}{#if frag.startsWith("[REDACTED]") || frag.startsWith("▓")}<span
-									class="redaction" title="Redacted">{frag}</span
-								>{:else}{frag}{/if}{/each}
+						class="redaction"
+						title="Redacted">{frag}</span
+					>{:else}{frag}{/if}{/each}
 					{/each}</pre>
 				<form
 					method="POST"

@@ -62,11 +62,7 @@ export async function residentHistory(
 	]);
 	const current = residentRows.filter((r) => r.stateId === stateId);
 	const estimateOn = (day: Date, owner?: Map<number, number | null>) =>
-		current.filter(
-			(r) =>
-				r.since.getTime() <= day.getTime() &&
-				(!owner || owner.get(r.regionId) === stateId)
-		).length;
+		current.filter((r) => r.since.getTime() <= day.getTime() && (!owner || owner.get(r.regionId) === stateId)).length;
 
 	// Before the first daily snapshot there is nothing stored to read, so draw
 	// the series from when today's residents arrived in the state instead.

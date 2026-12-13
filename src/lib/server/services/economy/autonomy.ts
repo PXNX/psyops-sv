@@ -7,14 +7,7 @@
 // No SvelteKit virtual modules at the top level (tests import this file).
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db";
-import {
-	factories,
-	stateProductInventory,
-	stateResourceInventory,
-	regions,
-	states,
-	tradeLanes
-} from "../../schema";
+import { factories, stateProductInventory, stateResourceInventory, regions, states, tradeLanes } from "../../schema";
 import {
 	SOURCING,
 	STRATEGIC_INPUTS,
@@ -29,8 +22,32 @@ import { tradeFactors } from "./trade";
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
 
-const RESOURCE_INPUTS = ["steel", "gunpowder", "coal", "iron", "copper", "wood", "oil", "gas", "uranium", "rare_earth", "silicon", "fuel", "enriched_uranium"];
-const PRODUCT_INPUTS = ["rifles", "ammunition", "artillery", "vehicles", "explosives", "chips", "electronics", "machine_tools", "fab_equipment"];
+const RESOURCE_INPUTS = [
+	"steel",
+	"gunpowder",
+	"coal",
+	"iron",
+	"copper",
+	"wood",
+	"oil",
+	"gas",
+	"uranium",
+	"rare_earth",
+	"silicon",
+	"fuel",
+	"enriched_uranium"
+];
+const PRODUCT_INPUTS = [
+	"rifles",
+	"ammunition",
+	"artillery",
+	"vehicles",
+	"explosives",
+	"chips",
+	"electronics",
+	"machine_tools",
+	"fab_equipment"
+];
 const isResourceInput = (input: string) => RESOURCE_INPUTS.includes(input);
 const isKnownInput = (input: string) => isResourceInput(input) || PRODUCT_INPUTS.includes(input);
 
@@ -42,7 +59,9 @@ export async function stateStockOf(db: Db, stateId: number, input: string): Prom
 		? await db
 				.select({ quantity: stateResourceInventory.quantity })
 				.from(stateResourceInventory)
-				.where(and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, input as never)))
+				.where(
+					and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, input as never))
+				)
 		: await db
 				.select({ quantity: stateProductInventory.quantity })
 				.from(stateProductInventory)
@@ -60,7 +79,10 @@ export async function blocPartnersOf(db: Db, stateId: number): Promise<number[]>
 
 /** Partner states with an active trade lane. */
 export async function lanePartnersOf(db: Db, stateId: number): Promise<number[]> {
-	const lanes = await db.select({ partnerStateId: tradeLanes.partnerStateId }).from(tradeLanes).where(and(eq(tradeLanes.stateId, stateId), eq(tradeLanes.active, true)));
+	const lanes = await db
+		.select({ partnerStateId: tradeLanes.partnerStateId })
+		.from(tradeLanes)
+		.where(and(eq(tradeLanes.stateId, stateId), eq(tradeLanes.active, true)));
 	return [...new Set(lanes.map((l) => l.partnerStateId))];
 }
 
@@ -103,7 +125,12 @@ export interface FactorySourcing {
  * output multiplier. Trade-tier inputs inherit the current air/sea trade flow,
  * so a blockade or closure is felt immediately on the shop floor.
  */
-export async function factorySourcing(db: Db, stateId: number, inputs: string[], now = new Date()): Promise<FactorySourcing> {
+export async function factorySourcing(
+	db: Db,
+	stateId: number,
+	inputs: string[],
+	now = new Date()
+): Promise<FactorySourcing> {
 	if (!inputs.length) return { sources: [], factor: 1, missing: [], label: "No external inputs" };
 	const [bloc, lanes, flow] = await Promise.all([
 		blocPartnersOf(db, stateId),

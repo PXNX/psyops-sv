@@ -28,7 +28,9 @@ describe("biweekly guard", () => {
 
 	it("uses a half-game-year window ending at the run time", () => {
 		const window = earningsWindow(now);
-		expect(window.periodEnd.getTime() - window.periodStart.getTime()).toBe(INVESTMENTS_CONFIG.EARNINGS_PERIOD_DAYS * DAY);
+		expect(window.periodEnd.getTime() - window.periodStart.getTime()).toBe(
+			INVESTMENTS_CONFIG.EARNINGS_PERIOD_DAYS * DAY
+		);
 	});
 });
 

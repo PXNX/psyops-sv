@@ -35,10 +35,7 @@ export const DATACENTER_SITE = {
 
 /** Whether a built site has the utilities it needs to contribute. */
 export function datacenterOperational(electricity: number, water: number): boolean {
-	return (
-		electricity >= DATACENTER_SITE.MIN_ELECTRICITY_SUFFICIENCY &&
-		water >= DATACENTER_SITE.MIN_WATER_SUFFICIENCY
-	);
+	return electricity >= DATACENTER_SITE.MIN_ELECTRICITY_SUFFICIENCY && water >= DATACENTER_SITE.MIN_WATER_SUFFICIENCY;
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;

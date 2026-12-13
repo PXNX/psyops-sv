@@ -21,10 +21,7 @@ function withBlocBonus(stored: number, observerBloc: number | null, targetBloc: 
 async function blocIdsFor(db: Db, ids: number[]): Promise<Map<number, number | null>> {
 	const unique = [...new Set(ids)];
 	if (!unique.length) return new Map();
-	const rows = await db
-		.select({ id: states.id, blocId: states.blocId })
-		.from(states)
-		.where(inArray(states.id, unique));
+	const rows = await db.select({ id: states.id, blocId: states.blocId }).from(states).where(inArray(states.id, unique));
 	return new Map(rows.map((r) => [r.id, r.blocId ?? null]));
 }
 
@@ -61,9 +58,7 @@ export async function civilianStance(db: Db, observerStateId: number, targetStat
 	const rows = await db
 		.select({ stance: civilianStances.stance })
 		.from(civilianStances)
-		.where(
-			and(eq(civilianStances.observerStateId, observerStateId), eq(civilianStances.targetStateId, targetStateId))
-		)
+		.where(and(eq(civilianStances.observerStateId, observerStateId), eq(civilianStances.targetStateId, targetStateId)))
 		.limit(1);
 	const row = rows[0];
 	const blocs = await blocIdsFor(db, [observerStateId, targetStateId]);

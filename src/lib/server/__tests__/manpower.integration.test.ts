@@ -21,7 +21,8 @@ afterAll(async () => {
 });
 
 const setPopulation = (n: number) => handle.db.update(regions).set({ population: n }).where(eq(regions.id, regionId));
-const stored = async () => (await handle.db.select({ p: regions.population }).from(regions).where(eq(regions.id, regionId)))[0]!.p;
+const stored = async () =>
+	(await handle.db.select({ p: regions.population }).from(regions).where(eq(regions.id, regionId)))[0]!.p;
 
 describe("manpower pool", () => {
 	it("reads the region's current civilian population", async () => {

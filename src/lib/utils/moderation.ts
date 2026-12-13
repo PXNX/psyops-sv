@@ -36,7 +36,5 @@ export const REPORT_ACTION_LABELS: Record<string, string> = {
 
 export function humanize(value: string | null | undefined): string {
 	if (!value) return "—";
-	return value
-		.replace(/[_-]/g, " ")
-		.replace(/\b\w/g, (c) => c.toUpperCase());
+	return value.replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

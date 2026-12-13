@@ -86,7 +86,13 @@ export function strikeOutputFactor(severity: number): number {
 
 /** A clean, uninterrupted run makes the floor more productive over time. */
 export function productivityFactor(uninterruptedShifts: number): number {
-	return 1 + Math.min(FACTORY_FINANCE.PRODUCTIVITY_CAP, Math.max(0, uninterruptedShifts) * FACTORY_FINANCE.PRODUCTIVITY_PER_SHIFT);
+	return (
+		1 +
+		Math.min(
+			FACTORY_FINANCE.PRODUCTIVITY_CAP,
+			Math.max(0, uninterruptedShifts) * FACTORY_FINANCE.PRODUCTIVITY_PER_SHIFT
+		)
+	);
 }
 
 /** A crew may walk out again only after the minimum interval. */

@@ -95,8 +95,12 @@ describe("closures", () => {
 		const paid = await collectTradeRevenue(handle.db, new Date(T.getTime() + HOUR));
 		expect(paid.total).toBeGreaterThan(0);
 		expect(
-			(await handle.db.select().from(governmentBudgetTransactions).where(eq(governmentBudgetTransactions.transactionType, "zone_closure")))
-				.length
+			(
+				await handle.db
+					.select()
+					.from(governmentBudgetTransactions)
+					.where(eq(governmentBudgetTransactions.transactionType, "zone_closure"))
+			).length
 		).toBe(1);
 	});
 

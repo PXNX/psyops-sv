@@ -165,7 +165,10 @@ export async function resolveFieldEvent(
 }
 
 /** Cron entry point: offer at most one pending event per player. */
-export async function runFieldEvents(database: Database, rng: () => number = Math.random): Promise<{ offered: number }> {
+export async function runFieldEvents(
+	database: Database,
+	rng: () => number = Math.random
+): Promise<{ offered: number }> {
 	const players = await database.select({ id: userProfiles.accountId }).from(userProfiles);
 	let offered = 0;
 	for (const player of players) if (await rollFieldEventFor(player.id, database, rng)) offered++;

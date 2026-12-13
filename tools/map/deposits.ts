@@ -144,17 +144,7 @@ function rng(regionId: number, resource: Resource): () => number {
 	};
 }
 
-const ALL_RESOURCES: Resource[] = [
-	"iron",
-	"copper",
-	"coal",
-	"wood",
-	"oil",
-	"gas",
-	"uranium",
-	"rare_earth",
-	"silicon"
-];
+const ALL_RESOURCES: Resource[] = ["iron", "copper", "coal", "wood", "oil", "gas", "uranium", "rare_earth", "silicon"];
 
 export function generateDeposits(regions: { id: number; latitude: number; longitude: number }[]): Deposit[] {
 	const out: Deposit[] = [];

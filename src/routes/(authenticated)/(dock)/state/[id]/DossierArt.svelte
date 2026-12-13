@@ -43,12 +43,52 @@
 </svg>
 
 <style>
-	svg { display: block; }
-	.halo { transform-box: fill-box; transform-origin: center; animation: breathe 8s ease-in-out infinite; }
-	.needle { transform-box: fill-box; transform-origin: center; animation: sweep 18s linear infinite; }
-	.sheen { animation: drift 12s ease-in-out infinite; }
-	@keyframes breathe { 0%,100% { opacity: 0.6; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.05); } }
-	@keyframes sweep { to { transform: rotate(360deg); } }
-	@keyframes drift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(360px); } }
-	@media (prefers-reduced-motion: reduce) { .halo, .needle, .sheen { animation: none; } }
+	svg {
+		display: block;
+	}
+	.halo {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: breathe 8s ease-in-out infinite;
+	}
+	.needle {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: sweep 18s linear infinite;
+	}
+	.sheen {
+		animation: drift 12s ease-in-out infinite;
+	}
+	@keyframes breathe {
+		0%,
+		100% {
+			opacity: 0.6;
+			transform: scale(0.96);
+		}
+		50% {
+			opacity: 1;
+			transform: scale(1.05);
+		}
+	}
+	@keyframes sweep {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@keyframes drift {
+		0%,
+		100% {
+			transform: translateX(0);
+		}
+		50% {
+			transform: translateX(360px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.halo,
+		.needle,
+		.sheen {
+			animation: none;
+		}
+	}
 </style>

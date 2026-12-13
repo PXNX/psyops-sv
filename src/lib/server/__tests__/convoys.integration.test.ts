@@ -13,7 +13,7 @@ import {
 	navalBlockades,
 	stateProductInventory,
 	stateTreasury,
-	states,
+	states
 } from "../schema";
 import {
 	ConvoyError,
@@ -65,7 +65,10 @@ beforeAll(async () => {
 	await handle.db
 		.insert(stateProductInventory)
 		.values({ stateId: freedonia, productType: "machine_tools", quantity: 20 })
-		.onConflictDoUpdate({ target: [stateProductInventory.stateId, stateProductInventory.productType], set: { quantity: 20 } });
+		.onConflictDoUpdate({
+			target: [stateProductInventory.stateId, stateProductInventory.productType],
+			set: { quantity: 20 }
+		});
 }, 900_000);
 
 afterAll(async () => {
@@ -80,7 +83,9 @@ describe("authority and distance", () => {
 
 	it("computes a real-world distance between two regions", () => {
 		expect(regionDistanceKm({ latitude: "45", longitude: "10" }, { latitude: "45", longitude: "10" })).toBe(0);
-		expect(regionDistanceKm({ latitude: "45", longitude: "10" }, { latitude: "46", longitude: "10" })).toBeGreaterThan(100);
+		expect(regionDistanceKm({ latitude: "45", longitude: "10" }, { latitude: "46", longitude: "10" })).toBeGreaterThan(
+			100
+		);
 	});
 });
 
@@ -104,8 +109,12 @@ describe("supply convoys", () => {
 		expect(after.reasons.some((r) => r.includes("convoy"))).toBe(true);
 		expect((await convoyLedger(handle.db, freedonia)).length).toBe(1);
 		expect(
-			(await handle.db.select().from(governmentBudgetTransactions).where(eq(governmentBudgetTransactions.transactionType, "supply_convoy")))
-				.length
+			(
+				await handle.db
+					.select()
+					.from(governmentBudgetTransactions)
+					.where(eq(governmentBudgetTransactions.transactionType, "supply_convoy"))
+			).length
 		).toBe(1);
 	});
 
@@ -189,13 +198,17 @@ describe("supply convoys", () => {
 describe("infrastructure repair", () => {
 	it("rebuilds one level, spending treasury and machine tools", async () => {
 		const before = (await handle.db.select().from(regions).where(eq(regions.id, target)))[0]!;
-		const treasuryBefore = Number((await handle.db.select().from(stateTreasury).where(eq(stateTreasury.stateId, freedonia)))[0]!.balance);
+		const treasuryBefore = Number(
+			(await handle.db.select().from(stateTreasury).where(eq(stateTreasury.stateId, freedonia)))[0]!.balance
+		);
 		const result = await repairInfrastructure(handle.db, target, "user-1");
 		expect(result.level).toBe((before.infrastructure ?? 0) + 1);
-		expect((await handle.db.select().from(regions).where(eq(regions.id, target)))[0]!.infrastructure).toBe(result.level);
-		expect(Number((await handle.db.select().from(stateTreasury).where(eq(stateTreasury.stateId, freedonia)))[0]!.balance)).toBe(
-			treasuryBefore - result.cost
+		expect((await handle.db.select().from(regions).where(eq(regions.id, target)))[0]!.infrastructure).toBe(
+			result.level
 		);
+		expect(
+			Number((await handle.db.select().from(stateTreasury).where(eq(stateTreasury.stateId, freedonia)))[0]!.balance)
+		).toBe(treasuryBefore - result.cost);
 	});
 
 	it("refuses outsiders and maxed regions", async () => {

@@ -72,7 +72,8 @@ export const CLOSURES: Record<ClosureKind, ClosureSpec> = {
 	airspace: {
 		label: "Airspace closure",
 		icon: "🚫✈️",
-		blurb: "No foreign aircraft may enter. Air corridors stop earning, strikes lose their route and intruders are traced.",
+		blurb:
+			"No foreign aircraft may enter. Air corridors stop earning, strikes lose their route and intruders are traced.",
 		costPerHour: 9_000,
 		minHours: 6,
 		maxHours: 168,

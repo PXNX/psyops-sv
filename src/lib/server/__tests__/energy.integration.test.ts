@@ -4,14 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@rstest/core";
 import { and, eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
-import {
-	powerPlants,
-	regions,
-	stateEnergy,
-	stateResourceInventory,
-	stateTreasury,
-	states
-} from "../schema";
+import { powerPlants, regions, stateEnergy, stateResourceInventory, stateTreasury, states } from "../schema";
 import {
 	EnergyError,
 	completePendingPlants,
@@ -36,7 +29,9 @@ const stock = async (resource: string) =>
 		await handle.db
 			.select()
 			.from(stateResourceInventory)
-			.where(and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, resource as never)))
+			.where(
+				and(eq(stateResourceInventory.stateId, stateId), eq(stateResourceInventory.resourceType, resource as never))
+			)
 	)[0]?.quantity ?? 0;
 
 beforeAll(async () => {
@@ -61,8 +56,13 @@ beforeAll(async () => {
 	desertRegion = desert.id;
 	plainsRegion = plains.id;
 	const goods: [string, number][] = [
-		["silicon", 1000], ["copper", 2000], ["steel", 2000], ["coal", 2000],
-		["uranium", 500], ["rare_earth", 500], ["fuel", 1000]
+		["silicon", 1000],
+		["copper", 2000],
+		["steel", 2000],
+		["coal", 2000],
+		["uranium", 500],
+		["rare_earth", 500],
+		["fuel", 1000]
 	];
 	await handle.db
 		.insert(stateResourceInventory)
@@ -140,7 +140,9 @@ describe("construction and the grid", () => {
 
 describe("policy and the daily tick", () => {
 	it("validates shares and refuses a bad policy", async () => {
-		await expect(setFuelShares(handle.db, stateId, { civilian: 50, military: 50, export: 50 })).rejects.toThrow(EnergyError);
+		await expect(setFuelShares(handle.db, stateId, { civilian: 50, military: 50, export: 50 })).rejects.toThrow(
+			EnergyError
+		);
 		await setFuelShares(handle.db, stateId, { civilian: 40, military: 40, export: 20 });
 		const row = await energy();
 		expect(row.civilianShare).toBe(40);
@@ -153,10 +155,21 @@ describe("policy and the daily tick", () => {
 		await handle.db
 			.insert(stateResourceInventory)
 			.values({ stateId, resourceType: "coal" as never, quantity: 5000 })
-			.onConflictDoUpdate({ target: [stateResourceInventory.stateId, stateResourceInventory.resourceType], set: { quantity: 5000 } });
+			.onConflictDoUpdate({
+				target: [stateResourceInventory.stateId, stateResourceInventory.resourceType],
+				set: { quantity: 5000 }
+			});
 		const [coal] = await handle.db
 			.insert(regions)
-			.values({ latitude: "45.0", longitude: "14.0", stateId, terrain: "plains", infrastructure: 5, grid: 6, storage: 0 })
+			.values({
+				latitude: "45.0",
+				longitude: "14.0",
+				stateId,
+				terrain: "plains",
+				infrastructure: 5,
+				grid: 6,
+				storage: 0
+			})
 			.returning({ id: regions.id });
 		await startPlantConstruction(handle.db, {
 			stateId,

@@ -187,7 +187,8 @@
 		{#if spotlight}
 			<div
 				class="tour-spotlight"
-				style="left:{spotlight.x - 6}px; top:{spotlight.y - 6}px; width:{spotlight.w + 12}px; height:{spotlight.h + 12}px;"
+				style="left:{spotlight.x - 6}px; top:{spotlight.y - 6}px; width:{spotlight.w + 12}px; height:{spotlight.h +
+					12}px;"
 				aria-hidden="true"
 			></div>
 		{/if}
@@ -217,7 +218,11 @@
 				{#each steps as s, i (s.id)}
 					<button
 						type="button"
-						class="tour-dot rounded-full transition-all {i === index ? 'w-4 bg-primary' : i < index ? 'w-1.5 bg-primary/50' : 'w-1.5 bg-line'}"
+						class="tour-dot rounded-full transition-all {i === index
+							? 'w-4 bg-primary'
+							: i < index
+								? 'w-1.5 bg-primary/50'
+								: 'w-1.5 bg-line'}"
 						class:active={i === index}
 						aria-label="Go to step {i + 1}: {s.title}"
 						aria-current={i === index ? "step" : undefined}

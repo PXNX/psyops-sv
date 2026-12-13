@@ -46,23 +46,84 @@
 	</g>
 	<!-- rostrum -->
 	<path d="M228 104h64l10 26H218z" fill="var(--color-surface-6)" stroke="var(--color-line)" stroke-opacity="0.5" />
-	<path d="M244 86h32l6 18h-44z" fill="var(--color-politics)" fill-opacity="0.2" stroke="var(--color-politics)" stroke-opacity="0.5" />
+	<path
+		d="M244 86h32l6 18h-44z"
+		fill="var(--color-politics)"
+		fill-opacity="0.2"
+		stroke="var(--color-politics)"
+		stroke-opacity="0.5"
+	/>
 	<circle cx="260" cy="94" r="2.5" fill="var(--color-politics)" class="speaker" />
 </svg>
 
 <style>
-	svg { display: block; }
-	.glow { transform-box: fill-box; transform-origin: center; animation: breathe 7s ease-in-out infinite; }
-	.banners { transform-origin: 260px 18px; animation: sway 9s ease-in-out infinite; }
-	.seat-a, .seat-b { animation: twinkle 4s ease-in-out infinite; animation-delay: calc(var(--i) * 35ms); }
-	.speaker { animation: pulse 2.8s ease-in-out infinite; }
+	svg {
+		display: block;
+	}
+	.glow {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: breathe 7s ease-in-out infinite;
+	}
+	.banners {
+		transform-origin: 260px 18px;
+		animation: sway 9s ease-in-out infinite;
+	}
+	.seat-a,
+	.seat-b {
+		animation: twinkle 4s ease-in-out infinite;
+		animation-delay: calc(var(--i) * 35ms);
+	}
+	.speaker {
+		animation: pulse 2.8s ease-in-out infinite;
+	}
 
-	@keyframes breathe { 0%,100% { opacity: 0.65; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.04); } }
-	@keyframes sway { 0%,100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
-	@keyframes twinkle { 0%,100% { opacity: 0.45; } 50% { opacity: 1; } }
-	@keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+	@keyframes breathe {
+		0%,
+		100% {
+			opacity: 0.65;
+			transform: scale(0.97);
+		}
+		50% {
+			opacity: 1;
+			transform: scale(1.04);
+		}
+	}
+	@keyframes sway {
+		0%,
+		100% {
+			transform: rotate(-1.2deg);
+		}
+		50% {
+			transform: rotate(1.2deg);
+		}
+	}
+	@keyframes twinkle {
+		0%,
+		100% {
+			opacity: 0.45;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+	@keyframes pulse {
+		0%,
+		100% {
+			opacity: 0.4;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.glow, .banners, .seat-a, .seat-b, .speaker { animation: none; }
+		.glow,
+		.banners,
+		.seat-a,
+		.seat-b,
+		.speaker {
+			animation: none;
+		}
 	}
 </style>

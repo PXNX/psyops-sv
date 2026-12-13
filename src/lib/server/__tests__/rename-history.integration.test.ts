@@ -20,12 +20,24 @@ afterAll(async () => {
 
 describe("rename history", () => {
 	it("records only actual name changes and lists them per entity", async () => {
-		expect(await recordRename(handle.db, {
-			entityType: "party", entityId: partyId, oldName: "Old", newName: "Old", changedBy: "user-1"
-		})).toBe(false);
-		expect(await recordRename(handle.db, {
-			entityType: "party", entityId: partyId, oldName: "Old", newName: "New", changedBy: "user-1"
-		})).toBe(true);
+		expect(
+			await recordRename(handle.db, {
+				entityType: "party",
+				entityId: partyId,
+				oldName: "Old",
+				newName: "Old",
+				changedBy: "user-1"
+			})
+		).toBe(false);
+		expect(
+			await recordRename(handle.db, {
+				entityType: "party",
+				entityId: partyId,
+				oldName: "Old",
+				newName: "New",
+				changedBy: "user-1"
+			})
+		).toBe(true);
 		const renames = await renamesFor(handle.db, "party", partyId);
 		expect(renames).toHaveLength(1);
 		expect(renames[0]!.newName).toBe("New");

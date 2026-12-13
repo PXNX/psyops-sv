@@ -27,7 +27,12 @@ export interface Decoration {
 export const DECORATIONS: Record<DecorationId, Decoration> = {
 	first_shift: { id: "first_shift", label: "Time Card", emoji: "⏱️", criterion: "Clock in for a factory shift" },
 	first_batch: { id: "first_batch", label: "Assembly Line", emoji: "⚙️", criterion: "Queue a production batch" },
-	first_formation: { id: "first_formation", label: "First Battalion", emoji: "🪖", criterion: "Train your first formation" },
+	first_formation: {
+		id: "first_formation",
+		label: "First Battalion",
+		emoji: "🪖",
+		criterion: "Train your first formation"
+	},
 	first_dispatch: { id: "first_dispatch", label: "The Press", emoji: "📰", criterion: "Publish your first dispatch" },
 	first_medal: { id: "first_medal", label: "Citation", emoji: "🎖️", criterion: "Receive a state medal" },
 	first_battle: { id: "first_battle", label: "Under Fire", emoji: "⚔️", criterion: "Take part in a battle" },

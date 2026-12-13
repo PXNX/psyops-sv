@@ -248,7 +248,9 @@
 				<div
 					class="size-10 rounded-sm bg-friendly-bg/18 border border-friendly/30 flex items-center justify-center shrink-0"
 				>
-					<span class="inline-flex">{#if step === 4}<EmojiWrench class="size-5" />{:else}<EmojiHelmet class="size-5" />{/if}</span>
+					<span class="inline-flex"
+						>{#if step === 4}<EmojiWrench class="size-5" />{:else}<EmojiHelmet class="size-5" />{/if}</span
+					>
 				</div>
 				<div class="flex-1 min-w-0">
 					<p class="text-sm font-semibold text-fg">
@@ -271,9 +273,7 @@
 						class="text-xs text-primary-fg shrink-0 disabled:opacity-50"
 						disabled={submitting}
 						onclick={() =>
-							step === 4
-								? doAction("/production?/startWork")
-								: doAction("/training?/train", { unitType: "infantry" })}
+							step === 4 ? doAction("/production?/startWork") : doAction("/training?/train", { unitType: "infantry" })}
 					>
 						{submitting ? "Working…" : "Do it →"}
 					</button>
@@ -337,15 +337,17 @@
 						<!-- ── Greeting ── -->
 						<div class="text-center space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
 							<div class="flex justify-center">
-								<div class="size-16 rounded-sm bg-primary/12 border border-primary/35 flex items-center justify-center animate-float">
+								<div
+									class="size-16 rounded-sm bg-primary/12 border border-primary/35 flex items-center justify-center animate-float"
+								>
 									<EmojiScroll class="size-8 mx-auto" />
 								</div>
 							</div>
 							<div>
 								<h2 class="font-serif text-2xl text-heading tracking-wide">An inheritance</h2>
 								<p class="text-fg-soft text-sm mt-2 max-w-sm mx-auto leading-relaxed">
-									Your rich uncle has passed away and left you his fortune, his contracts and his network.
-									From now on you decide how force is applied — through politics, money, soldiers or influence.
+									Your rich uncle has passed away and left you his fortune, his contracts and his network. From now on
+									you decide how force is applied — through politics, money, soldiers or influence.
 								</p>
 							</div>
 							<button
@@ -557,7 +559,11 @@
 								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first shift</p>
 								{#each [["Factory job", progress?.hasJob], ["Clocked in", progress?.hasShift], ["Production queued", progress?.hasProduction]] as [label, done] (label)}
 									<div class="flex items-center gap-2 text-xs">
-										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular class="size-4" />{/if}</span>
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}
+											>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular
+													class="size-4"
+												/>{/if}</span
+										>
 										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
 									</div>
 								{/each}
@@ -638,7 +644,11 @@
 								<p class="text-[10px] uppercase tracking-[0.2em] text-primary-fg">Your first formation</p>
 								{#each [["Unit in training", progress?.hasUnit], ["First dispatch written", progress?.hasArticle]] as [label, done] (label)}
 									<div class="flex items-center gap-2 text-xs">
-										<span class={done ? "text-positive-fg" : "text-fg-muted"}>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular class="size-4" />{/if}</span>
+										<span class={done ? "text-positive-fg" : "text-fg-muted"}
+											>{#if done}<FluentCheckmark12Filled class="size-4" />{:else}<FluentCircle12Regular
+													class="size-4"
+												/>{/if}</span
+										>
 										<span class={done ? "text-fg-soft" : "text-fg-muted"}>{label}</span>
 									</div>
 								{/each}

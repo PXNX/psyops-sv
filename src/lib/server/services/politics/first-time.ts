@@ -37,9 +37,7 @@ export async function takeFirstTimeDetail(
 	const [claimed] = await db
 		.update(userFirsts)
 		.set({ seenAt: now })
-		.where(
-			sql`${userFirsts.userId} = ${userId} and ${userFirsts.kind} = ${kind} and ${userFirsts.seenAt} is null`
-		)
+		.where(sql`${userFirsts.userId} = ${userId} and ${userFirsts.kind} = ${kind} and ${userFirsts.seenAt} is null`)
 		.returning({ id: userFirsts.id });
 	return !!claimed;
 }

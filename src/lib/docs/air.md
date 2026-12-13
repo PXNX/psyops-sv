@@ -29,15 +29,15 @@ gains experience.
 On the **Forces** page choose one of these types. Training takes several hours
 and costs money and materials.
 
-| Type | Role | What it does |
-| --- | --- | --- |
-| Transport aircraft | Airlift | Moves troops and supply between regions |
-| Bomber | Strategic bombing | Hits industry and infrastructure |
-| Tanker aircraft | Refuelling | Passes fuel to ships or units |
-| Fighter jet | Air superiority | Intercepts enemy aircraft |
-| Close air support | Close support | Eases pressure on a front line |
-| Naval bomber | Naval strike | Attacks ships from coastal airfields |
-| Helicopter | Utility / ASW | Small loads, best submarine hunter |
+| Type               | Role              | What it does                            |
+| ------------------ | ----------------- | --------------------------------------- |
+| Transport aircraft | Airlift           | Moves troops and supply between regions |
+| Bomber             | Strategic bombing | Hits industry and infrastructure        |
+| Tanker aircraft    | Refuelling        | Passes fuel to ships or units           |
+| Fighter jet        | Air superiority   | Intercepts enemy aircraft               |
+| Close air support  | Close support     | Eases pressure on a front line          |
+| Naval bomber       | Naval strike      | Attacks ships from coastal airfields    |
+| Helicopter         | Utility / ASW     | Small loads, best submarine hunter      |
 
 ## 2. Fuel and experience
 
@@ -63,15 +63,15 @@ the flight timer completes.
 
 <Mermaid label="Mission timeline" chart={"sequenceDiagram\nparticipant P as Player\nparticipant O as Air operations\nparticipant C as Cron\nP->>O: Pick squadron, role and target\nO->>O: Deduct fuel now\nC->>C: Flight time (1–3 h)\nC-->>P: Effect, casualties, +3 XP per firing round"} />
 
-| Mission | Target | Effect |
-| --- | --- | --- |
-| Strategic bombing | Region | Infrastructure and economy reduced |
-| Logistic strike | Region | Supply cut for 12 h |
-| Naval bombing | Hex | Enemy ship in the hex damaged |
-| Airlift | Own region | Supply boost for 12 h |
-| Reconnaissance | Hex | Sea intel report with contacts and mines |
-| Refuel | Own region | Ships at the port refuelled |
-| Battlefield support | Region | Supply pressure eased for 6 h |
+| Mission             | Target     | Effect                                   |
+| ------------------- | ---------- | ---------------------------------------- |
+| Strategic bombing   | Region     | Infrastructure and economy reduced       |
+| Logistic strike     | Region     | Supply cut for 12 h                      |
+| Naval bombing       | Hex        | Enemy ship in the hex damaged            |
+| Airlift             | Own region | Supply boost for 12 h                    |
+| Reconnaissance      | Hex        | Sea intel report with contacts and mines |
+| Refuel              | Own region | Ships at the port refuelled              |
+| Battlefield support | Region     | Supply pressure eased for 6 h            |
 
 <Mermaid label="Role determines mission" chart={"flowchart TD\nB[Bomber] --> SB[Strategic bombing]\nB --> LS[Logistic strike]\nN[Naval bomber / helicopter] --> NB[Naval bombing]\nN --> ASW[Submarine hunt at sea]\nTR[Transport aircraft] --> AL[Airlift]\nTK[Tanker] --> RF[Refuel]\nF[Fighter jet] --> AO[Air superiority]\nCS[Close air support] --> BS[Battlefield support]\nH[Helicopter · utility] --> RC[Reconnaissance]"} />
 
@@ -89,7 +89,6 @@ ships and ready aircraft.
 4. Refuel and check experience after combat.
 5. Lay mines to stop enemy merchant traffic at the entrance.
 
-
 ## Deep dive: exact numbers
 
 Values come from `aircraft.config.ts`, `military.config.ts` and
@@ -97,27 +96,27 @@ Values come from `aircraft.config.ts`, `military.config.ts` and
 
 ### Squadron stats (`AIRCRAFT`)
 
-| Type | Attack / defence | Range (hexes) | Special | Fuel capacity / per sortie |
-| --- | --- | --- | --- | --- |
-| transport aircraft | 8 / 20 | 7 | transport 400 | 160 / 20 |
-| bomber | 80 / 22 | 9 | bombing | 240 / 40 |
-| tanker aircraft | 6 / 25 | 8 | refuel 300 | 200 / 25 |
-| fighter jet | 65 / 45 | 6 | air superiority | 180 / 30 |
-| close air support | 55 / 30 | 4 | close support | 140 / 22 |
-| naval bomber | 75 / 28 | 8 | ASW 8, naval strike | 220 / 36 |
-| helicopter | 22 / 24 | 3 | ASW 10, transport 80 | 120 / 18 |
+| Type               | Attack / defence | Range (hexes) | Special              | Fuel capacity / per sortie |
+| ------------------ | ---------------- | ------------- | -------------------- | -------------------------- |
+| transport aircraft | 8 / 20           | 7             | transport 400        | 160 / 20                   |
+| bomber             | 80 / 22          | 9             | bombing              | 240 / 40                   |
+| tanker aircraft    | 6 / 25           | 8             | refuel 300           | 200 / 25                   |
+| fighter jet        | 65 / 45          | 6             | air superiority      | 180 / 30                   |
+| close air support  | 55 / 30          | 4             | close support        | 140 / 22                   |
+| naval bomber       | 75 / 28          | 8             | ASW 8, naval strike  | 220 / 36                   |
+| helicopter         | 22 / 24          | 3             | ASW 10, transport 80 | 120 / 18                   |
 
 ### Directed missions (`AIR_MISSIONS`)
 
-| Mission | Role | Target | Duration | Fuel | Magnitude |
-| --- | --- | --- | --- | --- | --- |
-| strategic bombing | bombing | region | 3 h | 40 | 2 levels |
-| logistic strike | bombing | region | 2 h | 30 | 25 supply |
-| naval bombing | naval strike | hex | 2 h | 35 | 45 damage |
-| airlift | transport | own region | 2 h | 25 | 120 supply |
-| reconnaissance | utility | hex | 1 h | 20 | full picture |
-| refuel | refuel | own region | 1 h | 15 | 200 fuel |
-| battlefield support | close support | region | 1 h | 25 | 20 supply |
+| Mission             | Role          | Target     | Duration | Fuel | Magnitude    |
+| ------------------- | ------------- | ---------- | -------- | ---- | ------------ |
+| strategic bombing   | bombing       | region     | 3 h      | 40   | 2 levels     |
+| logistic strike     | bombing       | region     | 2 h      | 30   | 25 supply    |
+| naval bombing       | naval strike  | hex        | 2 h      | 35   | 45 damage    |
+| airlift             | transport     | own region | 2 h      | 25   | 120 supply   |
+| reconnaissance      | utility       | hex        | 1 h      | 20   | full picture |
+| refuel              | refuel        | own region | 1 h      | 15   | 200 fuel     |
+| battlefield support | close support | region     | 1 h      | 25   | 20 supply    |
 
 Only the helicopter carries the **utility** role, so it is the squadron that
 can fly the reconnaissance mission. Strategic bombing removes 2 infrastructure

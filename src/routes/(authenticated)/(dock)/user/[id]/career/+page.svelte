@@ -337,8 +337,7 @@
 							{:else if entry.kind === "newspaper"}
 								<FluentBriefcase20Filled class="size-5 text-secondary" />
 							{:else if entry.kind === "history"}
-								<span
-									class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-0 {historyDot[entry.entry.tone]}"
+								<span class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-0 {historyDot[entry.entry.tone]}"
 								></span>
 							{:else}
 								<FluentCalendar20Filled class="size-5 text-secondary" />

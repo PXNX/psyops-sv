@@ -32,11 +32,13 @@
 	let description = $state("");
 	let copied = $state(false);
 
-	const enhanceToast = () => async ({ result, update }: { result: any; update: () => Promise<void> }) => {
-		toastResult(result);
-		await update();
-		replyingTo = null;
-	};
+	const enhanceToast =
+		() =>
+		async ({ result, update }: { result: any; update: () => Promise<void> }) => {
+			toastResult(result);
+			await update();
+			replyingTo = null;
+		};
 
 	function nest(list: CommentNode[]): CommentNode[] {
 		const byParent = new Map<number | null, CommentNode[]>();
@@ -74,7 +76,11 @@
 					size="xs"
 					shape="square"
 					variant="ghost"
-					onclick={() => { sheetComment = comment; violationType = ""; description = ""; }}
+					onclick={() => {
+						sheetComment = comment;
+						violationType = "";
+						description = "";
+					}}
 				/>
 			</div>
 		</div>
@@ -82,21 +88,37 @@
 		<div class="mt-2 flex items-center gap-2">
 			<form method="POST" action="?/commentVote" use:enhance={enhanceToast}>
 				<input type="hidden" name="commentId" value={comment.id} />
-				<button type="submit" class="press-spring rounded-sm border px-2 py-1 text-xs {comment.hasVoted ? 'border-primary/50 bg-primary/12 text-primary-fg' : 'border-line/25 text-fg-muted hover:border-primary/40'}">
+				<button
+					type="submit"
+					class="press-spring rounded-sm border px-2 py-1 text-xs {comment.hasVoted
+						? 'border-primary/50 bg-primary/12 text-primary-fg'
+						: 'border-line/25 text-fg-muted hover:border-primary/40'}"
+				>
 					▲ {comment.votes}
 				</button>
 			</form>
 			<button
 				type="button"
 				class="text-xs text-fg-muted hover:text-primary-fg"
-				onclick={() => (replyingTo = replyingTo === comment.id ? null : comment.id)}
-			>Reply</button>
+				onclick={() => (replyingTo = replyingTo === comment.id ? null : comment.id)}>Reply</button
+			>
 		</div>
 
 		{#if replyingTo === comment.id}
-			<form method="POST" action="?/addComment" use:enhance={enhanceToast} class="mt-2 flex gap-2 border-l-2 border-primary/30 pl-2">
+			<form
+				method="POST"
+				action="?/addComment"
+				use:enhance={enhanceToast}
+				class="mt-2 flex gap-2 border-l-2 border-primary/30 pl-2"
+			>
 				<input type="hidden" name="parentId" value={comment.id} />
-				<input name="content" required maxlength="2000" placeholder="Write a reply…" class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs" />
+				<input
+					name="content"
+					required
+					maxlength="2000"
+					placeholder="Write a reply…"
+					class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
+				/>
 				<Button type="submit" size="xs">Reply</Button>
 			</form>
 		{/if}
@@ -132,7 +154,12 @@
 				<input type="hidden" name="commentId" value={sheetComment.id} />
 				<label class="block">
 					<span class="field-label">Reason *</span>
-					<select name="violationType" bind:value={violationType} required class="field-control mt-1 w-full rounded-sm px-3 py-2 text-sm">
+					<select
+						name="violationType"
+						bind:value={violationType}
+						required
+						class="field-control mt-1 w-full rounded-sm px-3 py-2 text-sm"
+					>
 						<option value="" disabled>Select a reason</option>
 						{#each REPORT_REASONS as r}
 							<option value={r.value}>{r.label}</option>
@@ -141,9 +168,17 @@
 				</label>
 				<label class="block">
 					<span class="field-label">Additional details (optional)</span>
-					<textarea name="description" rows="3" maxlength="500" bind:value={description} placeholder="Provide any additional context…" class="field-control mt-1 w-full rounded-sm px-3 py-2 text-sm"></textarea>
+					<textarea
+						name="description"
+						rows="3"
+						maxlength="500"
+						bind:value={description}
+						placeholder="Provide any additional context…"
+						class="field-control mt-1 w-full rounded-sm px-3 py-2 text-sm"></textarea>
 				</label>
-				<Button type="submit" size="sm" variant="ghost" icon={FluentFlag20Filled} disabled={!violationType}>Report to moderators</Button>
+				<Button type="submit" size="sm" variant="ghost" icon={FluentFlag20Filled} disabled={!violationType}
+					>Report to moderators</Button
+				>
 			</form>
 		</div>
 	{/if}

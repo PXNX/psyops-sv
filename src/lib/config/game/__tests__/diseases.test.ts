@@ -1,12 +1,6 @@
 // Disease spread, mortality and the protection buildings provide.
 import { describe, expect, it } from "@rstest/core";
-import {
-	DISEASES,
-	diseaseDeaths,
-	diseaseHarmFactor,
-	diseaseRecoveries,
-	diseaseSpread
-} from "../diseases.config";
+import { DISEASES, diseaseDeaths, diseaseHarmFactor, diseaseRecoveries, diseaseSpread } from "../diseases.config";
 
 describe("disease protection", () => {
 	it("lets more harm through when hospitals, water and nutrition fail", () => {

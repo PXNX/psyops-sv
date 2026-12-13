@@ -18,7 +18,7 @@ export function gameYear(at: Date | number = Date.now()): number {
 /** Position within the current game year, 0–1. */
 export function gameYearProgress(at: Date | number = Date.now()): number {
 	const time = typeof at === "number" ? at : at.getTime();
-	const offset = ((time - GAME_EPOCH) % GAME_YEAR_MS + GAME_YEAR_MS) % GAME_YEAR_MS;
+	const offset = (((time - GAME_EPOCH) % GAME_YEAR_MS) + GAME_YEAR_MS) % GAME_YEAR_MS;
 	return offset / GAME_YEAR_MS;
 }
 

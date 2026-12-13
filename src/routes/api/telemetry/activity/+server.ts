@@ -4,7 +4,27 @@ import { db } from "#lib/server/db.js";
 import { userPageActivity } from "#lib/server/schema.js";
 import type { RequestHandler } from "./$types";
 
-const PAGE_KEYS = new Set(["overview", "map", "intel", "ops", "supply", "posts", "comms", "market", "bonds", "armaments", "civic", "training", "domains", "production", "seasons", "profile", "admin", "auth", "other"]);
+const PAGE_KEYS = new Set([
+	"overview",
+	"map",
+	"intel",
+	"ops",
+	"supply",
+	"posts",
+	"comms",
+	"market",
+	"bonds",
+	"armaments",
+	"civic",
+	"training",
+	"domains",
+	"production",
+	"seasons",
+	"profile",
+	"admin",
+	"auth",
+	"other"
+]);
 
 function normalizePageKey(v: unknown): string {
 	if (typeof v !== "string") return "other";

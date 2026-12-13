@@ -56,10 +56,7 @@ export async function executeProposal(stateId: number, proposalType: string, acc
 			where: eq(proposalMartialLawDetails.proposalId, proposalId)
 		});
 		if (!details) throw new Error("Martial law proposal details not found");
-		await db
-			.update(states)
-			.set({ martialLawUntil: martialLawEndsAt() })
-			.where(eq(states.id, stateId));
+		await db.update(states).set({ martialLawUntil: martialLawEndsAt() }).where(eq(states.id, stateId));
 	} else if (proposalType === "tax") {
 		const taxDetails = await db.query.proposalTaxDetails.findFirst({
 			where: eq(proposalTaxDetails.proposalId, proposalId)

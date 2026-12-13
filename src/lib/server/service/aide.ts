@@ -43,12 +43,7 @@ export interface AideBriefing {
 }
 
 /** Record a small, human-readable thing that happened to a player. */
-export async function recordActivity(
-	userId: string,
-	kind: string,
-	summary: string,
-	tx: Database
-): Promise<void> {
+export async function recordActivity(userId: string, kind: string, summary: string, tx: Database): Promise<void> {
 	await tx.insert(activityLog).values({ userId, kind, summary });
 }
 
@@ -92,47 +87,61 @@ export async function getAideBriefing(userId: string, database: Database): Promi
 	const sinceDate = profile?.lastSeenAt ?? earliest;
 	const since = sinceDate.getTime() < earliest.getTime() ? earliest : sinceDate;
 
-	const [activityRows, activityCounts, messageCounts, postCounts, residenceRows, jobRows, queueRows, unitRows, unreadRows, articleRows] =
-		await Promise.all([
-			database
-				.select({ kind: activityLog.kind, summary: activityLog.summary, createdAt: activityLog.createdAt })
-				.from(activityLog)
-				.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, since)))
-				.orderBy(desc(activityLog.createdAt))
-				.limit(8),
-			database
-				.select({ value: count() })
-				.from(activityLog)
-				.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, since))),
-			database
-				.select({ value: count() })
-				.from(inboxMessages)
-				.where(and(eq(inboxMessages.recipientId, userId), gt(inboxMessages.sentAt, since))),
-			database
-				.select({ value: count() })
-				.from(articles)
-				.where(and(eq(articles.authorId, userId), gt(articles.createdAt, since))),
-			database.select({ id: residences.id }).from(residences).where(eq(residences.userId, userId)).limit(1),
-			database
-				.select({ lastWorked: factoryWorkers.lastWorked })
-				.from(factoryWorkers)
-				.where(eq(factoryWorkers.userId, userId))
-				.limit(1),
-			database
-				.select({ productType: productionQueue.productType, quantity: productionQueue.quantity, completesAt: productionQueue.completesAt })
-				.from(productionQueue)
-				.where(eq(productionQueue.userId, userId)),
-			database
-				.select({ id: militaryUnits.id, isTraining: militaryUnits.isTraining })
-				.from(militaryUnits)
-				.where(eq(militaryUnits.ownerId, userId)),
-			database
-				.select({ id: inboxMessages.id })
-				.from(inboxMessages)
-				.where(and(eq(inboxMessages.recipientId, userId), eq(inboxMessages.isRead, false)))
-				.limit(1),
-			database.select({ id: articles.id }).from(articles).where(eq(articles.authorId, userId)).limit(1)
-		]);
+	const [
+		activityRows,
+		activityCounts,
+		messageCounts,
+		postCounts,
+		residenceRows,
+		jobRows,
+		queueRows,
+		unitRows,
+		unreadRows,
+		articleRows
+	] = await Promise.all([
+		database
+			.select({ kind: activityLog.kind, summary: activityLog.summary, createdAt: activityLog.createdAt })
+			.from(activityLog)
+			.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, since)))
+			.orderBy(desc(activityLog.createdAt))
+			.limit(8),
+		database
+			.select({ value: count() })
+			.from(activityLog)
+			.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, since))),
+		database
+			.select({ value: count() })
+			.from(inboxMessages)
+			.where(and(eq(inboxMessages.recipientId, userId), gt(inboxMessages.sentAt, since))),
+		database
+			.select({ value: count() })
+			.from(articles)
+			.where(and(eq(articles.authorId, userId), gt(articles.createdAt, since))),
+		database.select({ id: residences.id }).from(residences).where(eq(residences.userId, userId)).limit(1),
+		database
+			.select({ lastWorked: factoryWorkers.lastWorked })
+			.from(factoryWorkers)
+			.where(eq(factoryWorkers.userId, userId))
+			.limit(1),
+		database
+			.select({
+				productType: productionQueue.productType,
+				quantity: productionQueue.quantity,
+				completesAt: productionQueue.completesAt
+			})
+			.from(productionQueue)
+			.where(eq(productionQueue.userId, userId)),
+		database
+			.select({ id: militaryUnits.id, isTraining: militaryUnits.isTraining })
+			.from(militaryUnits)
+			.where(eq(militaryUnits.ownerId, userId)),
+		database
+			.select({ id: inboxMessages.id })
+			.from(inboxMessages)
+			.where(and(eq(inboxMessages.recipientId, userId), eq(inboxMessages.isRead, false)))
+			.limit(1),
+		database.select({ id: articles.id }).from(articles).where(eq(articles.authorId, userId)).limit(1)
+	]);
 
 	const seasonRows = await database
 		.select({ id: seasonParticipations.id })
@@ -146,15 +155,78 @@ export async function getAideBriefing(userId: string, database: Database): Promi
 	const finishedProduction = queueRows.some((row) => new Date(row.completesAt).getTime() <= Date.now());
 	const finishedTraining = unitRows.some((row) => row.isTraining);
 
-	recentSuggestion("home", "Choose a home region", "A state needs a capital before it needs an army.", "/welcome/region", residenceRows.length === 0, suggestions);
-	recentSuggestion("wage", "Collect your wages", "A finished shift is money left on the table.", "/production", shiftFinished, suggestions);
-	recentSuggestion("factory", "Take a factory job", "Wages pay for the first production batches.", "/production", jobRows.length === 0 && residenceRows.length > 0, suggestions);
-	recentSuggestion("production", "Collect finished production", "The line has been quiet — clear it and queue the next batch.", "/production", finishedProduction, suggestions);
-	recentSuggestion("training", "Train a formation", "Every state starts with a single battalion.", "/training", unitRows.length === 0 && residenceRows.length > 0, suggestions);
-	recentSuggestion("inbox", "Read your dispatches", "There are unread messages in your inbox.", "/inbox", unreadRows.length > 0, suggestions);
-	recentSuggestion("post", "Publish your first dispatch", "The world only knows what you print.", "/posts/new", articleRows.length === 0, suggestions);
-	recentSuggestion("season", "Enter a scenario", "Putin vs. the West and other fictional seasons are open.", "/seasons", seasonRows.length === 0, suggestions);
-	recentSuggestion("map", "Survey the world", "A quiet minute on the map is never wasted.", "/map", suggestions.length === 0, suggestions);
+	recentSuggestion(
+		"home",
+		"Choose a home region",
+		"A state needs a capital before it needs an army.",
+		"/welcome/region",
+		residenceRows.length === 0,
+		suggestions
+	);
+	recentSuggestion(
+		"wage",
+		"Collect your wages",
+		"A finished shift is money left on the table.",
+		"/production",
+		shiftFinished,
+		suggestions
+	);
+	recentSuggestion(
+		"factory",
+		"Take a factory job",
+		"Wages pay for the first production batches.",
+		"/production",
+		jobRows.length === 0 && residenceRows.length > 0,
+		suggestions
+	);
+	recentSuggestion(
+		"production",
+		"Collect finished production",
+		"The line has been quiet — clear it and queue the next batch.",
+		"/production",
+		finishedProduction,
+		suggestions
+	);
+	recentSuggestion(
+		"training",
+		"Train a formation",
+		"Every state starts with a single battalion.",
+		"/training",
+		unitRows.length === 0 && residenceRows.length > 0,
+		suggestions
+	);
+	recentSuggestion(
+		"inbox",
+		"Read your dispatches",
+		"There are unread messages in your inbox.",
+		"/inbox",
+		unreadRows.length > 0,
+		suggestions
+	);
+	recentSuggestion(
+		"post",
+		"Publish your first dispatch",
+		"The world only knows what you print.",
+		"/posts/new",
+		articleRows.length === 0,
+		suggestions
+	);
+	recentSuggestion(
+		"season",
+		"Enter a scenario",
+		"Putin vs. the West and other fictional seasons are open.",
+		"/seasons",
+		seasonRows.length === 0,
+		suggestions
+	);
+	recentSuggestion(
+		"map",
+		"Survey the world",
+		"A quiet minute on the map is never wasted.",
+		"/map",
+		suggestions.length === 0,
+		suggestions
+	);
 
 	const messages = messageCounts[0]?.value ?? 0;
 	const posts = postCounts[0]?.value ?? 0;
@@ -176,4 +248,3 @@ export async function getAideBriefing(userId: string, database: Database): Promi
 		}
 	};
 }
-

@@ -39,7 +39,10 @@ export async function runStrikeCycle(db: Database, now: Date = new Date()): Prom
 			.innerJoin(factories, eq(factoryWorkers.factoryId, factories.id)),
 		(async () => {
 			const regionIds = await db.select({ id: regions.id }).from(regions);
-			return regionsCivilianNeeds(db, regionIds.map((r) => r.id));
+			return regionsCivilianNeeds(
+				db,
+				regionIds.map((r) => r.id)
+			);
 		})()
 	]);
 

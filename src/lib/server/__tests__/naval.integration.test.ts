@@ -152,13 +152,22 @@ describe("launching naval operations", () => {
 		expect(result.succeeded).toBe(true);
 		expect(result.strength).toBeGreaterThan(0);
 		expect(await balance(freedonia)).toBe(before - 120_000);
-		expect((await handle.db.select().from(navalBlockades).where(eq(navalBlockades.targetStateId, sylvania))).length).toBe(1);
+		expect(
+			(await handle.db.select().from(navalBlockades).where(eq(navalBlockades.targetStateId, sylvania))).length
+		).toBe(1);
 		expect(await isBlockaded(handle.db, sylvania, at(3))).toBe(true);
 		expect(await isBlockaded(handle.db, sylvania, at(200))).toBe(false);
 		expect((await blockadesOn(handle.db, sylvania, at(3))).length).toBe(1);
 		const energy = await effectiveEnergy(handle.db, sylvania, { totalProduction: 1000, usedProduction: 0 }, at(3));
 		expect(energy.totalProduction).toBeLessThan(1000);
-		expect((await handle.db.select().from(governmentBudgetTransactions).where(eq(governmentBudgetTransactions.description, "Blockade against state " + sylvania))).length).toBe(1);
+		expect(
+			(
+				await handle.db
+					.select()
+					.from(governmentBudgetTransactions)
+					.where(eq(governmentBudgetTransactions.description, "Blockade against state " + sylvania))
+			).length
+		).toBe(1);
 		expect((await navalLedger(handle.db, freedonia)).some((o) => o.kind === "blockade")).toBe(true);
 	});
 
@@ -188,7 +197,9 @@ describe("launching naval operations", () => {
 		expect(result.succeeded).toBe(true);
 		const after = (await handle.db.select().from(regions).where(eq(regions.id, enemyCoast)))[0]!;
 		expect(after.infrastructure).toBeLessThan(before.infrastructure!);
-		expect((await handle.db.select().from(militaryUnits).where(eq(militaryUnits.id, defender!.id)))[0]!.health).toBeLessThan(100);
+		expect(
+			(await handle.db.select().from(militaryUnits).where(eq(militaryUnits.id, defender!.id)))[0]!.health
+		).toBeLessThan(100);
 		expect(result.damage?.levels?.fortifications).toBeGreaterThan(0);
 	});
 
@@ -214,7 +225,7 @@ describe("launching naval operations", () => {
 	it("lands marines in an amphibious assault and opens a battle", async () => {
 		await fleet(["landing_ship"]);
 		const marines = await fleet(["marine", "marine"]);
-			// Make sure there is a direct war between the two states.
+		// Make sure there is a direct war between the two states.
 		await handle.db
 			.insert(wars)
 			.values({ attackerId: freedonia, defenderId: sylvania, declaredBy: userId, status: "active" });

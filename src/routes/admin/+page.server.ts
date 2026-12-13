@@ -5,26 +5,27 @@ import { and, eq, sql } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => {
-	const [roleCounts, [pendingReports], [pendingFlags], [activeBroadcast], [giftCodeCount], recentActions] = await Promise.all([
-		db
-			.select({ role: accounts.role, count: sql<number>`count(*)::int` })
-			.from(accounts)
-			.groupBy(accounts.role),
-		db
-			.select({ count: sql<number>`count(*)::int` })
-			.from(generalReports)
-			.where(eq(generalReports.status, "pending")),
-		db
-			.select({ count: sql<number>`count(*)::int` })
-			.from(contentFlags)
-			.where(eq(contentFlags.isResolved, false)),
-		db
-			.select({ count: sql<number>`count(*)::int` })
-			.from(broadcasts)
-			.where(and(eq(broadcasts.broadcastType, "system"), eq(broadcasts.isActive, true))),
-		db.select({ count: sql<number>`count(*)::int` }).from(giftCodes),
-		listModerationActions({ limit: 6 })
-	]);
+	const [roleCounts, [pendingReports], [pendingFlags], [activeBroadcast], [giftCodeCount], recentActions] =
+		await Promise.all([
+			db
+				.select({ role: accounts.role, count: sql<number>`count(*)::int` })
+				.from(accounts)
+				.groupBy(accounts.role),
+			db
+				.select({ count: sql<number>`count(*)::int` })
+				.from(generalReports)
+				.where(eq(generalReports.status, "pending")),
+			db
+				.select({ count: sql<number>`count(*)::int` })
+				.from(contentFlags)
+				.where(eq(contentFlags.isResolved, false)),
+			db
+				.select({ count: sql<number>`count(*)::int` })
+				.from(broadcasts)
+				.where(and(eq(broadcasts.broadcastType, "system"), eq(broadcasts.isActive, true))),
+			db.select({ count: sql<number>`count(*)::int` }).from(giftCodes),
+			listModerationActions({ limit: 6 })
+		]);
 
 	const roles = Object.fromEntries(roleCounts.map((r) => [r.role, r.count])) as Record<string, number>;
 

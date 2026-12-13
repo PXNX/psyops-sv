@@ -47,7 +47,7 @@ Under `/state/[id]/proposal/create` you can submit laws: taxes, buildings,
 borders, war, exploitation and more. After the debate parliament votes; the
 cron applies passed proposals.
 
-<Mermaid label="Life of a proposal" chart={"stateDiagram-v2\n[*] --> Draft: Submit law\nDraft --> Debate: Parliament reads it\nDebate --> Vote: Majority reached\nDebate --> Rejected: No majority\nVote --> Law: Cron applies\nVote --> Rejected: Voted down\nLaw --> [*]\nRejected --> [*]"} />
+<Mermaid label="Life of a proposal" chart={"stateDiagram-v2\n[_] --> Draft: Submit law\nDraft --> Debate: Parliament reads it\nDebate --> Vote: Majority reached\nDebate --> Rejected: No majority\nVote --> Law: Cron applies\nVote --> Rejected: Voted down\nLaw --> [_]\nRejected --> [*]"} />
 
 ## 4. Cabinet and ministers
 
@@ -67,7 +67,6 @@ Public opinion, supply and internal tension decide whether your state stays
 stable. The current values are shown on `/state/[id]`.
 
 <DocArt kind="stability" label="Stability bands" caption="A state starts at 50, “stable”. Below 32 it is uneasy; below 18 it is in unrest and can sustain only a short war." />
-
 
 ## Deep dive: exact numbers
 
@@ -99,10 +98,10 @@ collapsing state cannot sustain a long war.
 
 ### Trade closures (`trade.config.ts`)
 
-| Closure | Cost per hour | Duration | Cooldown | Flow cut | Attribution |
-| --- | --- | --- | --- | --- | --- |
-| airspace | 9,000 | 6–168 h | 24 h | 95% | 25% |
-| EEZ | 6,000 | 6–168 h | 24 h | 80% | 15% |
+| Closure  | Cost per hour | Duration | Cooldown | Flow cut | Attribution |
+| -------- | ------------- | -------- | -------- | -------- | ----------- |
+| airspace | 9,000         | 6–168 h  | 24 h     | 95%      | 25%         |
+| EEZ      | 6,000         | 6–168 h  | 24 h     | 80%      | 15%         |
 
 A blockade additionally cuts sea flow by `blockadeStrength × 0.6`.
 

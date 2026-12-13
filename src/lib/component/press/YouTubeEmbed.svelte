@@ -18,12 +18,7 @@
 			allowfullscreen
 		></iframe>
 	{:else}
-		<button
-			type="button"
-			class="video-poster"
-			aria-label="Play YouTube video"
-			onclick={() => (playing = true)}
-		>
+		<button type="button" class="video-poster" aria-label="Play YouTube video" onclick={() => (playing = true)}>
 			<img
 				src="https://i.ytimg.com/vi/{id}/hqdefault.jpg"
 				alt=""

@@ -3,13 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@rstest/core";
 import { eq } from "drizzle-orm";
 import { createMockDb, type MockDbHandle } from "../mock-db";
-import {
-	navalBlockades,
-	stateProductInventory,
-	stateResourceInventory,
-	states,
-	tradeLanes
-} from "../schema";
+import { navalBlockades, stateProductInventory, stateResourceInventory, states, tradeLanes } from "../schema";
 import { factorySourcing, stateAutonomy, stateStockOf } from "../services/economy/autonomy";
 
 let handle: MockDbHandle;
@@ -27,12 +21,18 @@ beforeAll(async () => {
 	await handle.db
 		.insert(stateResourceInventory)
 		.values({ stateId: freedonia, resourceType: "steel", quantity: 500 })
-		.onConflictDoUpdate({ target: [stateResourceInventory.stateId, stateResourceInventory.resourceType], set: { quantity: 500 } });
+		.onConflictDoUpdate({
+			target: [stateResourceInventory.stateId, stateResourceInventory.resourceType],
+			set: { quantity: 500 }
+		});
 	// Sylvania has silicon and a lane connects the two.
 	await handle.db
 		.insert(stateResourceInventory)
 		.values({ stateId: sylvania, resourceType: "silicon", quantity: 500 })
-		.onConflictDoUpdate({ target: [stateResourceInventory.stateId, stateResourceInventory.resourceType], set: { quantity: 500 } });
+		.onConflictDoUpdate({
+			target: [stateResourceInventory.stateId, stateResourceInventory.resourceType],
+			set: { quantity: 500 }
+		});
 	await handle.db.insert(tradeLanes).values({
 		stateId: freedonia,
 		partnerStateId: sylvania,
@@ -90,7 +90,10 @@ describe("autonomy score", () => {
 		await handle.db
 			.insert(stateProductInventory)
 			.values({ stateId: freedonia, productType: "machine_tools", quantity: 50 })
-			.onConflictDoUpdate({ target: [stateProductInventory.stateId, stateProductInventory.productType], set: { quantity: 50 } });
+			.onConflictDoUpdate({
+				target: [stateProductInventory.stateId, stateProductInventory.productType],
+				set: { quantity: 50 }
+			});
 		const after = await stateAutonomy(handle.db, freedonia);
 		expect(after.score).toBeGreaterThan(before.score);
 		expect(after.domestic).toBeGreaterThan(before.domestic);

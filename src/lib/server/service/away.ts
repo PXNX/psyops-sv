@@ -74,10 +74,11 @@ export async function setAwayMode(
 
 	await database
 		.update(userProfiles)
-		.set({ awayUntil: until, lastSeenAt: days === null ? now : profile?.lastSeenAt ?? now, updatedAt: now })
+		.set({ awayUntil: until, lastSeenAt: days === null ? now : (profile?.lastSeenAt ?? now), updatedAt: now })
 		.where(eq(userProfiles.accountId, userId));
 
-	if (until) await recordActivity(userId, "away", `Away mode enabled until ${until.toISOString().slice(0, 10)}.`, database);
+	if (until)
+		await recordActivity(userId, "away", `Away mode enabled until ${until.toISOString().slice(0, 10)}.`, database);
 	return getAwayStatus(userId, database);
 }
 
@@ -99,7 +100,12 @@ export async function runAwayCaretaker(
 		)
 		.returning({ id: militaryUnits.id });
 	if (finished.length) {
-		await recordActivity(userId, "training", `${finished.length} formation(s) passed out while you were away.`, database);
+		await recordActivity(
+			userId,
+			"training",
+			`${finished.length} formation(s) passed out while you were away.`,
+			database
+		);
 	}
 
 	// Deleting the queue row is the claim: the page load and the premium
@@ -144,7 +150,9 @@ export async function deliverAwayDigest(userId: string, database: Database, now 
 		database
 			.select({ value: count() })
 			.from(activityLog)
-			.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, periodStart), lte(activityLog.createdAt, now))),
+			.where(
+				and(eq(activityLog.userId, userId), gt(activityLog.createdAt, periodStart), lte(activityLog.createdAt, now))
+			),
 		database
 			.select({ value: count() })
 			.from(inboxMessages)
@@ -156,7 +164,9 @@ export async function deliverAwayDigest(userId: string, database: Database, now 
 		database
 			.select({ summary: activityLog.summary })
 			.from(activityLog)
-			.where(and(eq(activityLog.userId, userId), gt(activityLog.createdAt, periodStart), lte(activityLog.createdAt, now)))
+			.where(
+				and(eq(activityLog.userId, userId), gt(activityLog.createdAt, periodStart), lte(activityLog.createdAt, now))
+			)
 			.orderBy(desc(activityLog.createdAt))
 			.limit(5)
 	]);
