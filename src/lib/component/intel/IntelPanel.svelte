@@ -6,6 +6,7 @@
 		INTEL_GROUPS,
 		INTEL_GROUP_LABEL,
 		intelTier,
+		tierLetter,
 		type IntelLevel,
 		type IntelRelation
 	} from "#lib/utils/intel-estimate.js";
@@ -50,7 +51,7 @@
 	<div class="flex flex-wrap items-center gap-2">
 		<h2 id="intel-title" class="section-title"><IconEye class="size-4" /> Intelligence picture</h2>
 		<span class="ml-auto flex items-center gap-2">
-			<span class="font-mono text-lg font-bold text-fg">{pct(level.overall)}</span>
+			<span class="font-mono text-lg font-bold text-fg">{tierLetter(overallTier)}</span>
 			<IntelBadge tier={overallTier} />
 		</span>
 	</div>
@@ -74,7 +75,6 @@
 					<span class="absolute inset-y-0 left-0 rounded-full bg-primary/70" style="width: {pct(value)}"></span>
 				</span>
 				<span class="flex items-center gap-1.5">
-					<span class="w-9 text-right font-mono text-[11px] text-fg-muted">{pct(value)}</span>
 					<IntelBadge tier={intelTier(value)} />
 				</span>
 			</li>

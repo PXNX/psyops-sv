@@ -223,6 +223,23 @@ export const TIER_LABEL: Record<IntelTier, string> = {
 	confirmed: "Confirmed"
 };
 
+/**
+ * One-letter grade for how well a figure is known, A (confirmed) to F
+ * (unknown). Figures that are not confirmed are shown as this letter plus
+ * their interval - never as an invented average.
+ */
+export const TIER_LETTER: Record<IntelTier, string> = {
+	confirmed: "A",
+	solid: "B",
+	rough: "C",
+	vague: "D",
+	unknown: "F"
+};
+
+export function tierLetter(tier: IntelTier): string {
+	return TIER_LETTER[tier];
+}
+
 export function intelTier(level: number): IntelTier {
 	if (level >= INTEL.CONFIRMED) return "confirmed";
 	if (level >= 0.75) return "solid";
@@ -345,13 +362,15 @@ export function compactNumber(n: number): string {
 }
 
 /**
- * `~1.2M (0.9–1.5M)` for a range, the plain number when exact, `—` when
- * hidden. `unit` is appended (e.g. "%", " MW").
+ * `0.9–1.5M` for a range, the plain number when exact, `—` when hidden.
+ * A range is never summarized as an average: the interval is the honest
+ * information (the letter grade next to it says how sure we are).
+ * `unit` is appended (e.g. "%", " MW").
  */
 export function formatEstimate(e: Estimate, unit = ""): string {
 	if (e.kind === "hidden") return "—";
 	if (e.kind === "exact") return `${e.value.toLocaleString("en-US")}${unit}`;
-	return `~${compactNumber(e.value)}${unit} (${compactNumber(e.low)}–${compactNumber(e.high)}${unit})`;
+	return `${compactNumber(e.low)}–${compactNumber(e.high)}${unit}`;
 }
 
 /** How to sharpen a figure in this group, for tooltips. */

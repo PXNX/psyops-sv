@@ -12,6 +12,7 @@ import {
 	intelLevel,
 	intelTier,
 	stateIntelFrom,
+	tierLetter,
 	type IntelSignals
 } from "./intel-estimate.js";
 
@@ -186,9 +187,24 @@ describe("estimateStat", () => {
 		expect(e.high!).toBeGreaterThan(0);
 	});
 
-	it("formats ranges compactly", () => {
+	it("formats ranges as the interval only - no invented average", () => {
 		const e = estimateStat(1_200_000, 0.5, spec, key("pop"));
-		expect(formatEstimate(e)).toMatch(/^~[\d.]+[kM] \([\d.]+[kM]?–[\d.]+[kM]\)$/);
+		expect(e.kind).toBe("range");
+		expect(formatEstimate(e)).toMatch(/^[\d.]+[kM]?–[\d.]+[kM]$/);
+		expect(formatEstimate(e)).not.toContain("~");
+		expect(formatEstimate(e)).not.toContain("(");
+	});
+
+	it("grades how well a figure is known with letters", () => {
+		expect(tierLetter("confirmed")).toBe("A");
+		expect(tierLetter("solid")).toBe("B");
+		expect(tierLetter("rough")).toBe("C");
+		expect(tierLetter("vague")).toBe("D");
+		expect(tierLetter("unknown")).toBe("F");
+		// The estimate's own tier always maps to its letter.
+		const e = estimateStat(1_200_000, 0.5, spec, key("pop"));
+		expect(e.kind).toBe("range");
+		expect(tierLetter(e.tier)).toMatch(/^[A-F]$/);
 	});
 });
 
