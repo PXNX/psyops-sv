@@ -9,11 +9,13 @@
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Button, Badge } from "#lib/component/ui/index.js";
+	import { Button } from "#lib/component/ui/index.js";
 
 	import { formatDateTime } from "#lib/utils/formatting.js";
 
 	const { data, form } = $props();
+	// The active broadcast already has its own panel above.
+	const recent = $derived(data.recentBroadcasts.filter((broadcast) => !broadcast.isActive));
 
 	let subject = $state("");
 	let content = $state("");
@@ -58,7 +60,11 @@
 					method="POST"
 					action="?/revokeBroadcast"
 					use:enhance
-					use:confirmSubmit={{ title: "Revoke this broadcast?", body: "It will immediately disappear from all users' dashboards.", danger: true }}
+					use:confirmSubmit={{
+						title: "Revoke this broadcast?",
+						body: "It will immediately disappear from all users' dashboards.",
+						danger: true
+					}}
 				>
 					<input type="hidden" name="broadcastId" value={data.activeBroadcast.id} />
 					<Button type="submit" variant="soft-red" size="sm" icon={FluentDismiss20Filled}>Revoke</Button>
@@ -122,19 +128,18 @@
 
 				<!-- Preview -->
 				{#if subject || content}
-					<div class="panel-muted rounded-sm p-4">
-						<div class="flex items-center gap-2 mb-3">
-							<FluentInfo20Filled class="size-4 text-friendly" />
-							<h3 class="text-sm font-semibold text-fg-soft">Preview</h3>
-						</div>
-						<div class="space-y-2">
-							{#if subject}
-								<p class="text-fg font-semibold">{subject}</p>
-							{/if}
+					<div class="panel-muted rounded-sm px-4 py-3">
+						<div class="flex items-center gap-2">
+							<FluentInfo20Filled class="size-4 shrink-0 text-friendly" />
+							<h3 class="text-xs font-semibold text-fg-soft">Preview</h3>
+							{#if subject}<span class="truncate text-xs text-fg">{subject}</span>{/if}
 							{#if content}
-								<p class="text-fg-soft whitespace-pre-wrap text-sm">{content}</p>
+								<span class="ml-auto shrink-0 text-[10px] text-fg-faint">{content.length}/2000</span>
 							{/if}
 						</div>
+						{#if content}
+							<p class="mt-1 line-clamp-2 text-xs text-fg-muted whitespace-pre-wrap">{content}</p>
+						{/if}
 					</div>
 				{/if}
 
@@ -182,22 +187,17 @@
 		</form>
 	</div>
 
-	<!-- Recent Broadcasts -->
-	{#if data.recentBroadcasts.length > 0}
+	<!-- Recent Broadcasts (the active one is in the panel above) -->
+	{#if recent.length > 0}
 		<div class="panel rounded-sm p-5">
 			<h3 class="section-title mb-4">Recent Broadcasts</h3>
 			<div class="space-y-3">
-				{#each data.recentBroadcasts as broadcast (broadcast.id)}
-					<div out:vanish class="panel-muted rounded-sm p-4 {broadcast.isActive ? 'border-primary/35' : ''}">
+				{#each recent as broadcast (broadcast.id)}
+					<div out:vanish class="panel-muted rounded-sm p-4">
 						<div class="flex items-start justify-between gap-2">
 							<div class="flex-1">
 								<div class="flex items-center gap-2">
 									<h4 class="text-fg font-semibold">{broadcast.title}</h4>
-									{#if broadcast.isActive}
-										<Badge tone="amber">Active</Badge>
-									{:else}
-										<Badge tone="neutral">Inactive</Badge>
-									{/if}
 								</div>
 								<p class="text-fg-muted text-sm mt-1 line-clamp-2">{broadcast.content}</p>
 								<p class="text-xs text-fg-muted mt-1">
