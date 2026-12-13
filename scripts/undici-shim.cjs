@@ -6,7 +6,7 @@
 // function". Fill in the missing interceptor; a pass-through is enough because
 // nothing here makes HTTP requests through jsdom's dispatcher.
 //
-// Loaded from vite.config.ts (build/prerender) and rstest.setup.js (tests).
+// Loaded from vite.config.ts (build/prerender) and rstest.setup.ts (tests).
 const undici = require("undici");
 
 const interceptors = undici && undici.interceptors;

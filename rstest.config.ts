@@ -6,8 +6,8 @@ export default defineConfig({
 	include: ["src/**/*.test.ts", "packages/**/*.test.ts", "tools/**/*.test.ts"],
 	exclude: ["node_modules", ".svelte-kit"],
 	pool: { maxWorkers: 2 },
-	// Test-only compatibility shims (see rstest.setup.js).
-	setupFiles: ["./rstest.setup.js"],
+	// Test-only compatibility shims (see rstest.setup.ts).
+	setupFiles: ["./rstest.setup.ts"],
 	// PGlite boot/teardown and the seeded world can take well over the 5 s / 10 s
 	// defaults on a loaded CI runner. Keep workers bounded but allow the slow
 	// integration setup to finish instead of failing with a spurious timeout.

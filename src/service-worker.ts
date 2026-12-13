@@ -6,7 +6,7 @@ import { version } from "$app/env";
 import { immutable, assets } from "$app/manifest";
 
 // Typed handle on the worker's global scope (plain `self` is typed as Window).
-const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
+const sw = self as unknown as ServiceWorkerGlobalScope;
 
 // Versioned caches so a new deployment starts clean and old data is purged.
 const PRECACHE = `precache-${version}`; // immutable app build + static files
@@ -56,8 +56,7 @@ sw.addEventListener("activate", (event) => {
 // large, rarely change, and instant loading makes the app feel snappier.
 const CACHEABLE_DESTINATIONS = new Set(["image", "font", "audio", "video"]);
 
-/** @param {unknown} response */
-function isCacheableResponse(response) {
+function isCacheableResponse(response: unknown): response is Response {
 	// Only cache complete, successful responses. Opaque (status 0) responses are
 	// still worth caching for cross-origin assets like fonts/images.
 	return response instanceof Response && (response.status === 200 || response.type === "opaque");
@@ -69,22 +68,14 @@ function isCacheableResponse(response) {
 // runtime cache by origin+pathname (dropping the query) lets repeat views of
 // the same avatar/logo hit the cache instantly instead of being treated as a
 // brand new, never-before-seen URL on every single request.
-/**
- * @param {Request} request
- * @param {boolean} [isSameOrigin]
- */
-function runtimeCacheKey(request, isSameOrigin) {
+function runtimeCacheKey(request: Request, isSameOrigin = false): Request | string {
 	if (isSameOrigin) return request;
 	const url = new URL(request.url);
 	return `${url.origin}${url.pathname}`;
 }
 
 // Serve from cache immediately, then refresh the cache in the background.
-/**
- * @param {FetchEvent} event
- * @param {{ isSameOrigin?: boolean }} [options]
- */
-async function staleWhileRevalidate(event, { isSameOrigin } = {}) {
+async function staleWhileRevalidate(event: FetchEvent, { isSameOrigin }: { isSameOrigin?: boolean } = {}) {
 	const cache = await caches.open(RUNTIME);
 	const cacheKey = runtimeCacheKey(event.request, isSameOrigin);
 	const cached = await cache.match(cacheKey);
@@ -112,11 +103,10 @@ async function staleWhileRevalidate(event, { isSameOrigin } = {}) {
 }
 
 // Try the network first, fall back to the cache when offline.
-/**
- * @param {FetchEvent} event
- * @param {{ preloadResponse?: Promise<Response | undefined> }} [options]
- */
-async function networkFirst(event, { preloadResponse } = {}) {
+async function networkFirst(
+	event: FetchEvent,
+	{ preloadResponse }: { preloadResponse?: Promise<Response | undefined> } = {}
+) {
 	const cache = await caches.open(RUNTIME);
 
 	try {
@@ -192,9 +182,16 @@ sw.addEventListener("fetch", (event) => {
 });
 
 // Handle push notifications
+interface PushPayload {
+	title: string;
+	body: string;
+	icon?: string;
+	badge?: string;
+	data: { tag?: string; articleId?: number | string; url?: string };
+}
+
 sw.addEventListener("push", (event) => {
-	/** @type {{ title: string, body: string, icon?: string, badge?: string, data: { tag?: string, articleId?: number | string, url?: string } }} */
-	let notificationData = {
+	let notificationData: PushPayload = {
 		title: "New Notification",
 		body: "You have a new notification",
 		icon: "/favicon.png",
@@ -204,14 +201,13 @@ sw.addEventListener("push", (event) => {
 
 	if (event.data) {
 		try {
-			notificationData = event.data.json();
+			notificationData = event.data.json() as PushPayload;
 		} catch (error) {
 			console.error("Error parsing push notification:", error);
 		}
 	}
 
-	/** @type {NotificationOptions & { renotify?: boolean }} */
-	const options = {
+	const options: NotificationOptions & { renotify?: boolean } = {
 		body: notificationData.body,
 		icon: notificationData.icon || "/favicon.png",
 		badge: notificationData.badge || "/badge.png",
