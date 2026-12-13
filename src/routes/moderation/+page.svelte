@@ -43,19 +43,6 @@
 		{ value: "other", label: "Other" }
 	];
 
-	function getStatusColor(status: string) {
-		switch (status) {
-			case "pending":
-				return "yellow";
-			case "resolved":
-				return "green";
-			case "dismissed":
-				return "gray";
-			default:
-				return "blue";
-		}
-	}
-
 	function getMessageTypeIcon(type: string) {
 		switch (type) {
 			case "global":
@@ -75,13 +62,7 @@
 			if (filterStatus !== "all" && report.status !== filterStatus) return false;
 			if (filterReason !== "all" && report.violationType !== filterReason) return false;
 			if (!term) return true;
-			return [
-				report.messageSenderName,
-				report.reporterName,
-				report.messageContent,
-				report.reason,
-				report.violationType
-			]
+			return [report.messageSenderName, report.reporterName, report.messageContent, report.reason, report.violationType]
 				.filter(Boolean)
 				.join(" ")
 				.toLowerCase()
@@ -169,7 +150,11 @@
 
 	<!-- Reason + text filters -->
 	<div class="flex flex-wrap items-center gap-3">
-		<select bind:value={filterReason} class="field-control rounded-sm px-3 py-2 w-full sm:w-64 text-sm">
+		<select
+			bind:value={filterReason}
+			aria-label="Filter by violation type"
+			class="field-control rounded-sm px-3 py-2 w-full sm:w-64 text-sm"
+		>
 			<option value="all">All violation types</option>
 			{#each violationReasons as reason}
 				<option value={reason.value}>{reason.label}</option>
@@ -180,6 +165,7 @@
 			<input
 				type="search"
 				bind:value={search}
+				aria-label="Search reports"
 				placeholder="Search reports, users, messages…"
 				class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
 			/>
@@ -298,7 +284,9 @@
 							</div>
 							{#if selectedReport.actionTaken}
 								<p class="text-sm text-fg-soft">
-									Action: <span class="font-semibold">{REPORT_ACTION_LABELS[selectedReport.actionTaken] ?? humanize(selectedReport.actionTaken)}</span>
+									Action: <span class="font-semibold">
+										{REPORT_ACTION_LABELS[selectedReport.actionTaken] ?? humanize(selectedReport.actionTaken)}
+									</span>
 								</p>
 							{/if}
 							{#if selectedReport.reviewNote}
@@ -306,8 +294,9 @@
 							{/if}
 							{#if selectedReport.reviewedBy}
 								<p class="text-xs text-fg-muted">
-									Reviewed by user {selectedReport.reviewedBy}
-									{#if selectedReport.reviewedAt} · {formatDateTime(selectedReport.reviewedAt)}{/if}
+									Reviewed by {selectedReport.reviewerName ?? "a moderator"}
+									{#if selectedReport.reviewedAt}
+										· {formatDateTime(selectedReport.reviewedAt)}{/if}
 								</p>
 							{/if}
 						</div>
@@ -318,7 +307,11 @@
 						<div class="space-y-4">
 							<div>
 								<label for="deletionReason" class="field-label">Violation Reason</label>
-								<select id="deletionReason" bind:value={deletionReason} class="field-control rounded-sm px-3 py-2.5 w-full">
+								<select
+									id="deletionReason"
+									bind:value={deletionReason}
+									class="field-control rounded-sm px-3 py-2.5 w-full"
+								>
 									{#each violationReasons as reason}
 										<option value={reason.value}>{reason.label}</option>
 									{/each}
@@ -363,7 +356,9 @@
 							</div>
 
 							<div>
+								<label for="dismissNote" class="field-label">Note (optional)</label>
 								<textarea
+									id="dismissNote"
 									bind:value={dismissNote}
 									placeholder="Optional: Add a note explaining why this report is being dismissed..."
 									rows="3"
@@ -371,7 +366,11 @@
 								<form
 									method="POST"
 									action="?/dismissReport"
-									use:confirmSubmit={{ title: "Dismiss this report?", confirmLabel: "Dismiss", body: "The reporter will be notified of the outcome." }}
+									use:confirmSubmit={{
+										title: "Dismiss this report?",
+										confirmLabel: "Dismiss",
+										body: "The reporter will be notified of the outcome."
+									}}
 									use:enhance
 								>
 									<input type="hidden" name="reportId" value={selectedReport.reportId} />

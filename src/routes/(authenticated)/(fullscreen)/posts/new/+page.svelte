@@ -108,12 +108,14 @@
 			<input
 				name="pollQuestion"
 				maxlength="200"
+				aria-label="Poll question"
 				placeholder="Poll question"
 				class="field-control w-full rounded-sm px-3 py-2 text-sm"
 			/>
 			<textarea
 				name="pollOptions"
 				rows="3"
+				aria-label="Poll options, one per line"
 				placeholder="One option per line"
 				class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
 			<p class="field-hint">Leave blank for no poll. Voters choose one option.</p>

@@ -2,14 +2,16 @@
 import { db } from "#lib/server/db.js";
 import { generalReports, chatMessages, accounts, userProfiles } from "#lib/server/schema.js";
 import { count, desc, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { isViolationReason, issueWarning as recordWarning, notifyAction } from "#lib/server/moderation/enforcement.js";
+// The reviewer is a second account/profile pair in the same report query.
+const reviewerAccounts = alias(accounts, "reviewer_accounts");
+const reviewerProfiles = alias(userProfiles, "reviewer_profiles");
 
-export const load: PageServerLoad = async ({ locals }) => {
-	const account = locals.account!;
-
+export const load: PageServerLoad = async () => {
 	// Get all message reports
 	const reports = await db
 		.select({
@@ -22,12 +24,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 			status: generalReports.status,
 			reportedAt: generalReports.reportedAt,
 			reviewedBy: generalReports.reviewedBy,
+			reviewerName: reviewerProfiles.name,
+			reviewedAt: generalReports.reviewedAt,
 			reviewNote: generalReports.reviewNote,
 			actionTaken: generalReports.actionTaken
 		})
 		.from(generalReports)
 		.leftJoin(accounts, eq(generalReports.reporterId, accounts.id))
 		.leftJoin(userProfiles, eq(accounts.id, userProfiles.accountId))
+		.leftJoin(reviewerAccounts, eq(generalReports.reviewedBy, reviewerAccounts.id))
+		.leftJoin(reviewerProfiles, eq(reviewerAccounts.id, reviewerProfiles.accountId))
 		.where(eq(generalReports.targetType, "message"))
 		.orderBy(desc(generalReports.reportedAt))
 		.limit(100);
@@ -74,7 +80,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 					messageSenderName: "Unknown User",
 					messageSenderLogo: null,
 					messageType: "global",
-					reportedAt: report.reportedAt.toISOString()
+					reportedAt: report.reportedAt.toISOString(),
+					reviewedAt: report.reviewedAt ? report.reviewedAt.toISOString() : null
 				};
 			}
 			return {
@@ -85,7 +92,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				messageSenderLogo: await logoBySender.get(message.senderId)!,
 				messageType: message.messageType,
 				messageIsDeleted: message.isDeleted,
-				reportedAt: report.reportedAt.toISOString()
+				reportedAt: report.reportedAt.toISOString(),
+				reviewedAt: report.reviewedAt ? report.reviewedAt.toISOString() : null
 			};
 		})
 	);
