@@ -17,10 +17,8 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentTarget20Regular from "~icons/fluent/target-20-regular";
-	import FluentClock20Regular from "~icons/fluent/clock-20-regular";
 	import FluentFire20Filled from "~icons/fluent/fire-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
-	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import FluentHandshake20Regular from "~icons/fluent/handshake-20-regular";
 
 	const { data } = $props();
@@ -104,7 +102,6 @@
 	// How long the front has been quiet, against the stalemate clock.
 	const quietDays = $derived(Math.max(0, (now - new Date(data.war.lastActivity).getTime()) / 86_400_000));
 	const quietLabel = $derived(quietDays >= 1 ? `${Math.floor(quietDays)}d` : `${Math.floor(quietDays * 24)}h`);
-	const stalemateLeft = $derived(Math.max(0, data.war.stalemateDays - quietDays));
 
 	// Air war totals from the strike log the load already provides.
 	const civilianCasualties = $derived(data.strikes.reduce((n, s) => n + s.civilianCasualties, 0));
@@ -317,65 +314,15 @@
 					</p>
 				</div>
 			{/if}
-
-			<!-- Tally -->
-			<div class="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-				<div class="panel-muted rounded-sm p-2.5">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Battles won</p>
-					<p class="font-mono text-lg font-bold">
-						<span class="text-hostile-fg">{data.attacker.battlesWon}</span>
-						<span class="text-fg-muted"> : </span>
-						<span class="text-friendly-fg">{data.defender.battlesWon}</span>
-					</p>
-				</div>
-				<div class="panel-muted rounded-sm p-2.5">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Regions held</p>
-					<p class="font-mono text-lg font-bold">
-						<span class="text-hostile-fg">{data.attacker.regionsHeld}</span>
-						<span class="text-fg-muted"> : </span>
-						<span class="text-friendly-fg">{data.defender.regionsHeld}</span>
-					</p>
-				</div>
-				<div class="panel-muted rounded-sm p-2.5">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Battles on</p>
-					<p class="font-mono text-lg font-bold {ongoing.length ? 'text-primary-fg' : 'text-fg'}">{ongoing.length}</p>
-				</div>
-				<div class="panel-muted rounded-sm p-2.5">
-					<p class="text-[10px] uppercase tracking-wide text-fg-muted">Contested</p>
-					<p class="font-mono text-lg font-bold text-fg">{contested.length}</p>
-				</div>
-			</div>
 		</div>
 	</article>
 
 	<!-- SITREP numbers -->
-	<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
-				<FluentClock20Regular class="size-3.5" /> Time at war
-			</p>
-			<p class="font-mono text-xl font-bold text-fg">{duration}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
-				<FluentTarget20Regular class="size-3.5" /> Engagements
-			</p>
-			<p class="font-mono text-xl font-bold text-fg">{data.battles.length}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
-				<FluentFire20Filled class="size-3.5" /> Air strikes
-			</p>
-			<p class="font-mono text-xl font-bold text-fg">{data.strikes.length}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
-				<FluentWarning20Filled class="size-3.5" /> Civilians killed
-			</p>
-			<p class="font-mono text-xl font-bold {civilianCasualties ? 'text-hostile-fg' : 'text-fg'}">
-				{civilianCasualties.toLocaleString("en-US")}
-			</p>
-		</div>
+	<div class="panel-muted rounded-sm p-3">
+		<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
+			<FluentTarget20Regular class="size-3.5" /> Engagements
+		</p>
+		<p class="font-mono text-xl font-bold text-fg">{data.battles.length}</p>
 	</div>
 
 	<!-- War aims and the settlement clock -->
@@ -383,9 +330,6 @@
 		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 			<h2 class="section-title">
 				<FluentTarget20Regular class="size-4" /> War aims
-				<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-					Last activity <span class="font-mono">{formatDateTime(data.war.lastActivity)}</span>
-				</span>
 			</h2>
 
 			<div class="grid gap-2 sm:grid-cols-2">
@@ -396,42 +340,16 @@
 						<p class="font-serif text-sm font-bold text-fg">
 							{side === "attacker" ? "Break the front" : "Hold the line"}
 						</p>
-						<p class="mt-0.5 text-[11px] text-fg-muted">
-							<span class="font-mono text-fg-soft">{data[side].battlesWon}</span> battles won ·
-							<span class="font-mono text-fg-soft">{data[side].regionsHeld}</span> regions held ·
-							<span class="font-mono text-fg-soft">{data[side].capitulated}</span> capitulated
-						</p>
 					</div>
 				{/each}
 			</div>
 
 			<dl class="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line/10 pt-3 text-xs sm:grid-cols-4">
 				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Exhaustion</dt>
-					<dd class="font-mono text-fg">
-						{data.war.exhaustion} / {data.war.exhaustionLimit}
-						<span class="text-fg-faint">+{data.war.exhaustionPerHour}/h</span>
-					</dd>
-				</div>
-				<div>
 					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Quiet</dt>
 					<dd class="font-mono text-fg">
 						{quietLabel} <span class="text-fg-faint">/ {data.war.stalemateDays}d</span>
 					</dd>
-				</div>
-				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Ceasefire</dt>
-					<dd class="text-fg">
-						{#if pendingCeasefire}
-							<span class="text-primary-fg">Offer open</span>
-						{:else}
-							<span class="text-fg-muted">None open</span>
-						{/if}
-					</dd>
-				</div>
-				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Stalemate in</dt>
-					<dd class="font-mono text-fg">{stalemateLeft.toFixed(1)}d</dd>
 				</div>
 			</dl>
 		</section>

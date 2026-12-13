@@ -16,12 +16,8 @@
 	import FluentFire20Filled from "~icons/fluent/fire-20-filled";
 	import FluentBuilding20Filled from "~icons/fluent/building-20-filled";
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
-	import FluentHome20Regular from "~icons/fluent/home-20-regular";
 	import FluentPeople20Regular from "~icons/fluent/people-20-regular";
 	import FluentBuilding20Regular from "~icons/fluent/building-20-regular";
-	import FluentFlash20Regular from "~icons/fluent/flash-20-regular";
-	import FluentShield20Regular from "~icons/fluent/shield-20-regular";
-	import FluentRadar20Regular from "~icons/fluent/radar-20-regular";
 	import FluentWater24Regular from "~icons/fluent/water-24-regular";
 	import FluentSun20Regular from "~icons/fluent/weather-sunny-20-regular";
 	import FluentMoon20Regular from "~icons/fluent/weather-moon-20-regular";
@@ -115,8 +111,13 @@
 		].filter((r) => r.value)
 	);
 
-	const level = (v: number | null) => (v === null ? "?" : v || 0);
 	const construction = $derived(`/region/${data.region.id}/construction`);
+	const publicWorks = $derived(
+		[data.region.infrastructure, data.region.economy, data.region.fortifications, data.region.radar].reduce(
+			(sum, v) => sum + (v ?? 0),
+			0
+		)
+	);
 	const facts = $derived([
 		{
 			label: "Civilians",
@@ -127,40 +128,12 @@
 			tone: "text-positive-fg bg-positive/12"
 		},
 		{
-			label: "Residents",
-			value: data.population,
-			href: `/region/${data.region.id}/population`,
-			icon: FluentHome20Regular,
-			tone: "text-friendly-fg bg-friendly/12"
-		},
-		{
-			label: "Infrastructure",
-			value: level(data.region.infrastructure),
+			label: "Public works",
+			value: publicWorks,
 			href: construction,
+			title: "Infrastructure, power, fortifications and radar",
 			icon: FluentBuilding20Regular,
 			tone: "text-primary-fg bg-primary/12"
-		},
-		{
-			label: "Power",
-			value: level(data.region.economy),
-			href: construction,
-			icon: FluentFlash20Regular,
-			tone: "text-warning bg-warning/12"
-		},
-		{
-			label: "Fortifications",
-			value: level(data.region.fortifications),
-			href: construction,
-			icon: FluentShield20Regular,
-			tone: "text-fg-soft bg-surface-8"
-		},
-		{
-			label: "Radar",
-			value: level(data.region.radar),
-			href: construction,
-			title: "Air-defence radar coverage",
-			icon: FluentRadar20Regular,
-			tone: "text-hostile-fg bg-hostile/12"
 		}
 	]);
 
@@ -309,14 +282,6 @@
 							<WeatherIcon class="size-3.5" />
 							{WEATHER_LABEL[conditions.weather]} · {conditions.night ? "night" : "day"}
 						</span>
-						{#if data.ongoingBattle}
-							<a
-								href="/battle/{data.ongoingBattle.id}"
-								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px] !border-hostile/60 !bg-hostile/30 !text-white"
-							>
-								<FluentFire20Filled class="size-3.5" /> Battle
-							</a>
-						{/if}
 						{#if data.hasResidence}
 							<span
 								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-white animate-pop-in"
@@ -330,7 +295,7 @@
 		</div>
 
 		<!-- Stat tiles -->
-		<div class="grid grid-cols-2 gap-px border-t border-line/15 bg-line/12 sm:grid-cols-3 lg:grid-cols-6">
+		<div class="grid grid-cols-2 gap-px border-t border-line/15 bg-line/12">
 			{#each facts as fact (fact.label)}
 				<a
 					href={fact.href}
@@ -352,34 +317,6 @@
 			{/each}
 		</div>
 	</article>
-
-	<!-- Region desks: always available, whatever the region's status. -->
-	<nav class="mt-4 flex flex-wrap gap-2" aria-label="Region pages">
-		<a
-			href="/region/{data.region.id}/population"
-			class="panel-muted rounded-sm px-3 py-2 text-xs text-fg-soft hover:text-primary-fg transition-colors"
-		>
-			Population & supplies
-		</a>
-		<a
-			href="/region/{data.region.id}/budget"
-			class="panel-muted rounded-sm px-3 py-2 text-xs text-fg-soft hover:text-primary-fg transition-colors"
-		>
-			Budget & construction queue
-		</a>
-		<a
-			href="/region/{data.region.id}/construction"
-			class="panel-muted rounded-sm px-3 py-2 text-xs text-fg-soft hover:text-primary-fg transition-colors"
-		>
-			Build
-		</a>
-		<a
-			href="/region/{data.region.id}/patronage"
-			class="panel-muted rounded-sm px-3 py-2 text-xs text-fg-soft hover:text-primary-fg transition-colors"
-		>
-			Patronage
-		</a>
-	</nav>
 
 	<!-- On the road -->
 	{#if data.activeTravel}
@@ -450,16 +387,6 @@
 					</p>
 					<p class="text-xs text-fg-muted">{data.supply.capacity} cap / {data.supply.demand} demand</p>
 				</div>
-			</div>
-			<div class="mt-3 h-2 overflow-hidden rounded-full bg-line/40">
-				<div
-					class="h-full progress-shine transition-[width] duration-700 ease-out {data.supply.factor >= 0.9
-						? 'bg-positive'
-						: data.supply.factor >= 0.7
-							? 'bg-amber-400'
-							: 'bg-hostile'}"
-					style:width="{Math.max(4, data.supply.factor * 100)}%"
-				></div>
 			</div>
 			<div class="mt-3 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 lg:grid-cols-4">
 				<div>Roads/streets <span class="data text-fg">{data.supply.routes.roads}</span></div>

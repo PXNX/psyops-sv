@@ -165,7 +165,6 @@
 	// ── Rounds chart ─────────────────────────────────────────────────────────
 	const chartRounds = $derived([...data.rounds].reverse().slice(-24));
 	const chartMax = $derived(Math.max(1, ...chartRounds.flatMap((r) => [r.attackerDamage, r.defenderDamage])));
-	let showAllRounds = $state(false);
 
 	let fighting = $state(false);
 	function shake() {
@@ -225,18 +224,6 @@
 {#snippet sideStats(side: Side, s: typeof data.attacker)}
 	<div class="space-y-3">
 		<p class="text-[10px] font-semibold uppercase tracking-wide sm:hidden {SIDE[side].text}">{SIDE[side].label}</p>
-		<div>
-			<div class="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-fg-muted">
-				<span>Strength</span><span class="font-mono text-fg-body">{s.strength} / {s.maxStrength}</span>
-			</div>
-			{@render bar(s.strength, s.maxStrength, SIDE[side].bar)}
-		</div>
-		<div>
-			<div class="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-fg-muted">
-				<span>Frontage used</span><span class="font-mono text-fg-body">{s.usedWidth} / {s.maxWidth}</span>
-			</div>
-			{@render bar(s.usedWidth, s.maxWidth, "bg-primary")}
-		</div>
 		<div class="grid grid-cols-3 gap-2 text-center">
 			<div class="panel-muted rounded-sm p-2">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Standing</p>
@@ -489,10 +476,9 @@
 				></div>
 				<div class="absolute inset-y-0 left-1/2 w-px bg-fg/40"></div>
 			</div>
-			<div class="mt-1.5 flex justify-between text-xs">
-				<span class="font-mono text-red-300">{momentum}%</span>
+			<div class="mt-1.5 flex items-center justify-between text-xs">
 				<span class="text-[10px] uppercase tracking-wide text-fg-muted">Strength on the field</span>
-				<span class="font-mono text-friendly-fg">{100 - momentum}%</span>
+				<span class="font-mono text-fg-body">{momentum}%</span>
 			</div>
 		</div>
 
@@ -788,7 +774,7 @@
 									loading={deploying}
 									loadingText="Deploying..."
 								>
-									{engagedWidth ? `Deploy ${engagedWidth} width` : "Deploy to reserve"}
+									{engagedWidth ? "Deploy" : "Deploy to reserve"}
 									{#if reserveCount}· {reserveCount} reserve{/if}
 									· {picks.reduce((s, p) => s + p.card.readyCount, 0)} units
 								</Button>
@@ -871,34 +857,6 @@
 				defender={data.defender.name}
 				terrain={data.battle.terrain}
 			/>
-
-			<ul class="divide-y divide-line/10">
-				{#each showAllRounds ? data.rounds : data.rounds.slice(0, 6) as r (r.number)}
-					<li class="flex items-center justify-between gap-3 py-2 text-sm">
-						<span class="font-mono text-fg-muted">#{r.number}</span>
-						<span class="flex-1 text-fg-soft">
-							<span class="text-red-300">{r.attackerDamage}</span> dealt by {r.attackersEngaged} attacker{r.attackersEngaged ===
-							1
-								? ""
-								: "s"},
-							<span class="text-friendly-fg">{r.defenderDamage}</span> by {r.defendersEngaged} defender{r.defendersEngaged ===
-							1
-								? ""
-								: "s"}
-						</span>
-						<span class="hidden text-xs text-fg-muted sm:inline">{formatDateTime(r.at)}</span>
-					</li>
-				{/each}
-			</ul>
-			{#if data.rounds.length > 6}
-				<button
-					type="button"
-					class="text-xs text-fg-body hover:text-primary-hover"
-					onclick={() => (showAllRounds = !showAllRounds)}
-				>
-					{showAllRounds ? "Show fewer rounds" : `Show all ${data.rounds.length} rounds`}
-				</button>
-			{/if}
 		{/if}
 	</section>
 
