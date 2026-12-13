@@ -15,22 +15,22 @@ not here. This document is about **how** we write the code.
   fresh in-memory Postgres per suite — do not raise the worker count.
 - `bun run smoke` walks every page route in mock mode. Use it before calling a
   routing change done.
-- Formatting is Prettier: tabs, no trailing commas, 120 columns, Svelte plugin.
+- Formatting is Bun's built-in formatter (`bun fmt`): tabs, no trailing commas, 120 columns, Svelte components included (see `bunfig.toml`).
   Run `bun run format` on files you touched, never on the whole tree.
 
 ## 2. Where code belongs
 
-| Concern | Location | Rule |
-| --- | --- | --- |
-| Game numbers and pure rules | `src/lib/config/game/` | Pure data + pure functions. No database, no SvelteKit, no I/O. |
-| Feature toggles, plans, presentation catalogues | `src/lib/config/features/` | Pure; re-exported from `src/lib/config/index.ts`. |
-| Database tables | `src/lib/server/schema.ts` | Drizzle. One section per domain, snake_case table names, camelCase exports. |
-| Business logic | `src/lib/server/services/` (domain tree) or `src/lib/server/service/` (cross-cutting) | Routes call services; services own the rules and the transactions. |
-| Pages and actions | `src/routes/(authenticated)/(dock)/…` | Thin loads and actions: parse input, call a service, return a result. |
-| Cron endpoints | `src/routes/api/cron/<name>/+server.ts` | One `GET`, guarded in `hooks.server.ts`; report with `cronResponse` / `cronCrash`. |
-| App components | `src/lib/component/` | Shared across pages; export UI primitives from `component/ui/index.ts`. |
-| Player documentation | `src/lib/docs/*.md` | mdsvex with frontmatter (`title`, `description`, `order`, `category`). |
-| Telegram bot | `bot/bot/` | Python; mirrors web config values explicitly. |
+| Concern                                         | Location                                                                              | Rule                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Game numbers and pure rules                     | `src/lib/config/game/`                                                                | Pure data + pure functions. No database, no SvelteKit, no I/O.                     |
+| Feature toggles, plans, presentation catalogues | `src/lib/config/features/`                                                            | Pure; re-exported from `src/lib/config/index.ts`.                                  |
+| Database tables                                 | `src/lib/server/schema.ts`                                                            | Drizzle. One section per domain, snake_case table names, camelCase exports.        |
+| Business logic                                  | `src/lib/server/services/` (domain tree) or `src/lib/server/service/` (cross-cutting) | Routes call services; services own the rules and the transactions.                 |
+| Pages and actions                               | `src/routes/(authenticated)/(dock)/…`                                                 | Thin loads and actions: parse input, call a service, return a result.              |
+| Cron endpoints                                  | `src/routes/api/cron/<name>/+server.ts`                                               | One `GET`, guarded in `hooks.server.ts`; report with `cronResponse` / `cronCrash`. |
+| App components                                  | `src/lib/component/`                                                                  | Shared across pages; export UI primitives from `component/ui/index.ts`.            |
+| Player documentation                            | `src/lib/docs/*.md`                                                                   | mdsvex with frontmatter (`title`, `description`, `order`, `category`).             |
+| Telegram bot                                    | `bot/bot/`                                                                            | Python; mirrors web config values explicitly.                                      |
 
 If a new config module is added, export it from `src/lib/config/index.ts`. If a
 new table is added, apply it with `bun x drizzle-kit push` in the same change.
@@ -146,7 +146,7 @@ new table is added, apply it with `bun x drizzle-kit push` in the same change.
 ## 10. Git and commits
 
 - Other sessions may share this checkout. **Stage files explicitly** (`git add
-  <path>`), review `git diff --staged`, and never commit someone else's hunks.
+<path>`), review `git diff --staged`, and never commit someone else's hunks.
   No `git add -A`, no `git checkout --`, no stashing other work.
 - Commit one self-contained change at a time: a config module and its tests, a
   route and its UI, a bug and its regression test. Do not save everything for

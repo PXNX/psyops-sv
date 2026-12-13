@@ -46,8 +46,8 @@ the build, so normalize external URLs to absolute ones before rendering them.
 
 ## Formatting and code style
 
-- Run `bun --smol x prettier --write <changed files>` before committing; the
-  repo uses tabs and a wide print width.
+- Run `bun --smol fmt <changed files>` before committing; the
+  repo uses tabs and a wide print width (`bunfig.toml`).
 - Comments explain intent (why), not mechanics (what) - many files open with a
   short paragraph describing the system.
 - Types over `any`; share interfaces from the module that owns the concept.
