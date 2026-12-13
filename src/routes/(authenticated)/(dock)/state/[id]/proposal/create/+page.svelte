@@ -293,8 +293,6 @@
 			? EXPLOITATION_POLICIES[$formData.exploitationPolicy as keyof typeof EXPLOITATION_POLICIES]
 			: null
 	);
-	const draftCost = $derived(totalCosts());
-	const treasuryBalance = $derived(data.treasury?.balance ?? 0);
 
 	const motionLines = $derived.by((): string[] => {
 		if (!$formData.proposalType) return ["Choose a subject under § 1 to begin the motion."];
@@ -373,13 +371,11 @@
 		return list;
 	});
 	const unmet = $derived(requirements.filter((r) => !r.ok));
-	const errorCount = $derived(Object.values($errors).filter((v) => (Array.isArray(v) ? v.length > 0 : !!v)).length);
 </script>
 
 <PageContainer maxWidth="4xl">
 	<PageHeader
 		title={canAutoExecute() ? "Decree" : "Draft a Bill"}
-		subtitle={canAutoExecute() ? "Takes effect on signing" : "1 day of voting · 60% to pass"}
 		icon={canAutoExecute() ? FluentShieldTask20Filled : FluentDocument20Filled}
 		backHref="/state/{data.state.id}/parliament"
 		backLabel="Parliament"
@@ -499,7 +495,7 @@
 								<span><span class="font-serif text-fg-muted mr-1">§ 3</span> Rate</span>
 								{#key $formData.taxRate}
 									<span class="animate-tick font-mono text-lg font-bold text-primary-fg">
-										{$formData.taxRate || 0}%<span class="ml-1 text-xs font-normal text-fg-muted">/ 50%</span>
+										{$formData.taxRate || 0}%
 									</span>
 								{/key}
 							</label>
@@ -513,11 +509,6 @@
 								class="range range-sm w-full text-primary"
 								disabled={$submitting}
 							/>
-							<div class="flex justify-between text-[10px] font-mono text-fg-muted px-1 mt-1">
-								<span>1%</span>
-								<span>25%</span>
-								<span>50%</span>
-							</div>
 							{#if $errors.taxRate}
 								<p class="field-error">{$errors.taxRate}</p>
 							{/if}
@@ -727,8 +718,7 @@
 											<span class="block text-sm font-semibold text-fg truncate">{getRegionName(region.id)}</span>
 											<span class="block text-xs text-fg-muted truncate">
 												Infra {region.infrastructure ?? 0}{#if p && $formData.proposalType !== "infrastructure"}
-													· level {p.level}/{p.max}{/if}{#if p && p.infrastructure < p.infrastructureRequired}
-													<span class="text-red-300"> · needs infra {p.infrastructureRequired}</span>{/if}
+													· level {p.level}/{p.max}{/if}
 											</span>
 										</span>
 									</button>
@@ -786,20 +776,9 @@
 						{#if $formData.proposalType && isValidBuildingType($formData.proposalType)}
 							{@const template = data.buildingTemplates[$formData.proposalType]}
 							{#if template}
-								<dl class="grid grid-cols-3 gap-2 text-xs">
-									<div class="panel-muted rounded-sm p-2.5">
-										<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Build time</dt>
-										<dd class="font-mono text-fg">{template.constructionTime} days</dd>
-									</div>
-									<div class="panel-muted rounded-sm p-2.5">
-										<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Infra needed</dt>
-										<dd class="font-mono text-fg">{template.infrastructureRequired}</dd>
-									</div>
-									<div class="panel-muted rounded-sm p-2.5 min-w-0">
-										<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Adds</dt>
-										<dd class="text-fg truncate">+1 {template.statLabel.toLowerCase()}</dd>
-									</div>
-								</dl>
+								<p class="text-xs text-fg-muted">
+									Build time <span class="font-mono text-fg">{template.constructionTime} days</span>
+								</p>
 							{/if}
 						{/if}
 					</div>
@@ -828,13 +807,6 @@
 								</li>
 							{/each}
 						</ol>
-						<p class="mt-3 border-t border-dashed border-line/20 pt-2 text-[11px] text-fg-muted">
-							{#if canAutoExecute()}
-								Decree · signed by the executive, effective at once.
-							{:else}
-								Bill · open to a one-day vote, 60% of the ayes and noes to pass.
-							{/if}
-						</p>
 					</div>
 				</section>
 
@@ -869,60 +841,6 @@
 						{/each}
 					</ul>
 				</section>
-
-				{#if isBuildingProposal && draftCost}
-					<section class="panel-muted rounded-sm p-3">
-						<p class="section-title"><FluentMoney20Filled class="size-4" /> Treasury check</p>
-						<dl class="mt-2 space-y-1 text-xs">
-							<div class="flex items-center justify-between gap-2">
-								<dt class="text-fg-muted">In the treasury</dt>
-								<dd class="font-mono text-fg">${treasuryBalance.toLocaleString()}</dd>
-							</div>
-							<div class="flex items-center justify-between gap-2">
-								<dt class="text-fg-muted">This bill costs</dt>
-								<dd class="font-mono {canAfford() ? 'text-fg' : 'text-hostile-fg'}">
-									${(draftCost?.currency ?? 0).toLocaleString()}
-								</dd>
-							</div>
-							{#if canAutoExecute()}
-								<div class="flex items-center justify-between gap-2 border-t border-line/10 pt-1">
-									<dt class="text-fg-muted">After signing</dt>
-									<dd
-										class="font-mono {treasuryBalance - (draftCost?.currency ?? 0) >= 0
-											? 'text-positive-fg'
-											: 'text-hostile-fg'}"
-									>
-										${(treasuryBalance - (draftCost?.currency ?? 0)).toLocaleString()}
-									</dd>
-								</div>
-							{/if}
-						</dl>
-						{#if !canAfford()}
-							<p class="mt-2 flex items-start gap-1 text-[11px] text-hostile-fg">
-								<FluentWarning20Filled class="mt-0.5 size-3.5 shrink-0" />
-								The treasury or the state's stockpile is short for this one.
-							</p>
-						{/if}
-					</section>
-				{/if}
-
-				{#if errorCount}
-					<section class="rounded-sm border border-red-500/30 bg-red-600/10 p-3">
-						<p class="flex items-center gap-1.5 text-xs font-semibold text-red-300">
-							<FluentWarning20Filled class="size-4" />
-							{errorCount} field{errorCount === 1 ? "" : "s"} need attention
-						</p>
-						<ul class="mt-1 space-y-0.5 text-[11px] text-red-300/80">
-							{#each Object.entries($errors) as [field, message] (field)}
-								{#if message && (Array.isArray(message) ? message.length : true)}
-									<li class="truncate">
-										{field}: {Array.isArray(message) ? message.join(", ") : (message ?? "")}
-									</li>
-								{/if}
-							{/each}
-						</ul>
-					</section>
-				{/if}
 			</aside>
 		</div>
 
@@ -935,15 +853,6 @@
 						Signed into law the moment you submit - no vote needed.
 					{:else}
 						Tabled on the floor for one day of voting; 60% of the ayes and noes must agree.
-					{/if}
-					{#if unmet.length}
-						<span class="block text-primary-fg">
-							Still to do: {unmet[0].label}{unmet.length > 1 ? ` (+${unmet.length - 1} more)` : ""}.
-						</span>
-					{:else if errorCount}
-						<span class="block text-red-300">
-							{errorCount} field{errorCount === 1 ? "" : "s"} need attention.
-						</span>
 					{/if}
 				</span>
 			</p>

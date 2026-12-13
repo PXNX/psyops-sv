@@ -53,6 +53,11 @@
 	];
 
 	const resourceMap = $derived(new Map(data.resources.map((r) => [r.resourceType, r.quantity])));
+	// Held resources first; the zero rows fold behind "Show all".
+	const heldResources = $derived(allResources.filter((resource) => (resourceMap.get(resource) || 0) > 0));
+	const sortedResources = $derived([...heldResources, ...allResources.filter((r) => !heldResources.includes(r))]);
+	let showAll = $state(false);
+	const visibleResources = $derived(showAll || heldResources.length === 0 ? sortedResources : heldResources);
 	const availableQuantity = $derived(tradeMode === "sell" ? resourceMap.get(selectedResource) || 0 : Infinity);
 	const currentMarketPrice = $derived(data.marketPrices[selectedResource] || 1000);
 	// The market sells at its price and buys back for less.
@@ -117,7 +122,7 @@
 				<span class="text-right">Sell</span>
 			</div>
 			<ul class="divide-y divide-line/10">
-				{#each allResources as resource}
+				{#each visibleResources as resource}
 					{@const quantity = resourceMap.get(resource) || 0}
 					{@const isSelected = selectedResource === resource}
 					<li>
@@ -131,23 +136,33 @@
 						>
 							<span class="flex items-center gap-2 min-w-0">
 								<ResourceIcon name={resource} class="size-5 shrink-0" />
-								<span
-									class="truncate text-sm {isSelected ? 'text-primary-fg font-semibold' : 'text-fg-soft'}"
-									>{goodLabel(resource)}</span
-								>
+								<span class="truncate text-sm {isSelected ? 'text-primary-fg font-semibold' : 'text-fg-soft'}">
+									{goodLabel(resource)}
+								</span>
 							</span>
-							<span class="text-right font-mono text-sm tabular-nums {quantity > 0 ? 'text-fg' : 'text-fg-muted/60'}"
-								>{quantity.toLocaleString()}</span
-							>
-							<span class="text-right font-mono text-xs tabular-nums text-fg-soft"
-								>{formatCurrency(data.marketPrices[resource] || 0)}</span
-							>
-							<span class="text-right font-mono text-xs tabular-nums text-fg-muted"
-								>{formatCurrency(data.sellPrices[resource] ?? 0)}</span
-							>
+							<span class="text-right font-mono text-sm tabular-nums {quantity > 0 ? 'text-fg' : 'text-fg-muted/60'}">
+								{quantity.toLocaleString()}
+							</span>
+							<span class="text-right font-mono text-xs tabular-nums text-fg-soft">
+								{formatCurrency(data.marketPrices[resource] || 0)}
+							</span>
+							<span class="text-right font-mono text-xs tabular-nums text-fg-muted">
+								{formatCurrency(data.sellPrices[resource] ?? 0)}
+							</span>
 						</button>
 					</li>
 				{/each}
+				{#if heldResources.length > 0 && heldResources.length < allResources.length}
+					<li>
+						<button
+							type="button"
+							onclick={() => (showAll = !showAll)}
+							class="w-full px-4 py-2 text-xs text-fg-muted hover:text-fg-soft hover:bg-surface-9 transition-colors"
+						>
+							{showAll ? "Show held only" : `Show all ${allResources.length} items`}
+						</button>
+					</li>
+				{/if}
 			</ul>
 		</section>
 
@@ -201,48 +216,42 @@
 					</div>
 				</div>
 
-				<div class="grid grid-cols-2 gap-3">
-					<div class="min-w-0">
-						<label for="quantity" class="field-label">
-							Units
-							{#if tradeMode === "sell"}<span class="font-normal text-fg-muted">max {availableQuantity}</span>{/if}
-						</label>
-						<div class="join w-full">
-							<input
-								type="number"
-								id="quantity"
-								name="quantity"
-								min="1"
-								max={tradeMode === "sell" ? availableQuantity : undefined}
-								bind:value={tradeQuantity}
-								class="join-item flex-1 min-w-0 field-control rounded-sm px-3 py-2.5 font-mono"
+				<div class="min-w-0">
+					<label for="quantity" class="field-label">
+						Units
+						{#if tradeMode === "sell"}<span class="font-normal text-fg-muted">max {availableQuantity}</span>{/if}
+					</label>
+					<div class="join w-full">
+						<input
+							type="number"
+							id="quantity"
+							name="quantity"
+							min="1"
+							max={tradeMode === "sell" ? availableQuantity : undefined}
+							bind:value={tradeQuantity}
+							class="join-item flex-1 min-w-0 field-control rounded-sm px-3 py-2.5 font-mono"
+							disabled={!data.canTrade}
+						/>
+						{#if tradeMode === "sell" && availableQuantity > 0}
+							<Button
+								type="button"
+								variant="secondary"
+								class="join-item text-xs"
+								onclick={() => (tradeQuantity = availableQuantity)}
 								disabled={!data.canTrade}
-							/>
-							{#if tradeMode === "sell" && availableQuantity > 0}
-								<Button
-									type="button"
-									variant="secondary"
-									class="join-item text-xs"
-									onclick={() => (tradeQuantity = availableQuantity)}
-									disabled={!data.canTrade}
-								>
-									Max
-								</Button>
-							{/if}
-						</div>
-					</div>
-					<div class="min-w-0">
-						<p class="field-label">Unit price</p>
-						<p class="field-control rounded-sm px-3 py-2.5 font-mono text-fg truncate">
-							{formatCurrency(tradePrice)}
-						</p>
-						{#if tradeMode === "sell"}<p class="field-hint">70% of market</p>{/if}
+							>
+								Max
+							</Button>
+						{/if}
 					</div>
 				</div>
 
 				<dl class="panel-muted rounded-sm p-3 text-sm space-y-1.5">
 					<div class="flex justify-between gap-3">
-						<dt class="text-fg-muted">{tradeQuantity || 0} × {formatCurrency(tradePrice)}</dt>
+						<dt class="text-fg-muted">
+							{formatCurrency(tradePrice)} each × {tradeQuantity || 0}{#if tradeMode === "sell"}
+								<span class="text-fg-faint">· 70% of market</span>{/if}
+						</dt>
 						<dd class="font-mono text-fg-soft">{formatCurrency(totalCost)}</dd>
 					</div>
 					<div class="flex justify-between items-baseline gap-3 pt-1.5 border-t border-line/15">

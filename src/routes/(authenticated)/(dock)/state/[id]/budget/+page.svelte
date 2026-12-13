@@ -1,6 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/budget/+page.svelte -->
 <!-- The treasury's bank statement: balance, 30-day summary and a ledger of
-     every movement with its running balance. -->
+     every movement. -->
 <script lang="ts">
 	import { page } from "$app/state";
 	import { goto } from "$app/navigation";
@@ -96,48 +96,50 @@
 			</div>
 		</div>
 
-		<!-- 30-day summary -->
-		<dl class="grid grid-cols-3 divide-x divide-line/10 text-center">
-			<div class="p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Credits 30d</dt>
-				<dd class="font-mono text-sm sm:text-base font-bold text-positive-fg truncate">
-					+{fmt(data.analytics.totalIncome)}
-				</dd>
-			</div>
-			<div class="p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Debits 30d</dt>
-				<dd class="font-mono text-sm sm:text-base font-bold text-red-300 truncate">
-					−{fmt(data.analytics.totalExpenses)}
-				</dd>
-			</div>
-			<div class="p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Net</dt>
-				<dd
-					class="font-mono text-sm sm:text-base font-bold truncate {data.analytics.netChange >= 0
-						? 'text-positive-fg'
-						: 'text-red-300'}"
-				>
-					{data.analytics.netChange >= 0 ? "+" : "−"}{fmt(Math.abs(data.analytics.netChange))}
-				</dd>
-			</div>
-		</dl>
+		<!-- 30-day summary; the category split opens from it -->
+		<details title="Credits, debits and net for the last 30 days - open for the split by category">
+			<summary class="grid grid-cols-3 divide-x divide-line/10 text-center cursor-pointer">
+				<span class="block p-3">
+					<span class="block text-[10px] uppercase tracking-wide text-fg-muted">Credits 30d</span>
+					<span class="block font-mono text-sm sm:text-base font-bold text-positive-fg truncate">
+						+{fmt(data.analytics.totalIncome)}
+					</span>
+				</span>
+				<span class="block p-3">
+					<span class="block text-[10px] uppercase tracking-wide text-fg-muted">Debits 30d</span>
+					<span class="block font-mono text-sm sm:text-base font-bold text-red-300 truncate">
+						−{fmt(data.analytics.totalExpenses)}
+					</span>
+				</span>
+				<span class="block p-3">
+					<span class="block text-[10px] uppercase tracking-wide text-fg-muted">Net</span>
+					<span
+						class="block font-mono text-sm sm:text-base font-bold truncate {data.analytics.netChange >= 0
+							? 'text-positive-fg'
+							: 'text-red-300'}"
+					>
+						{data.analytics.netChange >= 0 ? "+" : "−"}{fmt(Math.abs(data.analytics.netChange))}
+					</span>
+				</span>
+			</summary>
 
-		{#if categories.length > 0}
-			<ul class="px-5 py-3 border-t border-line/10 space-y-1.5">
-				{#each categories as category (category.type)}
-					<li class="flex items-center gap-2 text-sm">
-						<span class="text-fg-soft capitalize">{labelOf(category.type)}</span>
-						<span class="flex-1 border-b border-dotted border-line/20 translate-y-1" aria-hidden="true"></span>
-						{#if category.income}
-							<span class="font-mono text-xs text-positive-fg">+{fmt(category.income)}</span>
-						{/if}
-						{#if category.expenses}
-							<span class="font-mono text-xs text-red-300">−{fmt(category.expenses)}</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
+			{#if categories.length > 0}
+				<ul class="px-5 py-3 border-t border-line/10 space-y-1.5">
+					{#each categories as category (category.type)}
+						<li class="flex items-center gap-2 text-sm">
+							<span class="text-fg-soft capitalize">{labelOf(category.type)}</span>
+							<span class="flex-1 border-b border-dotted border-line/20 translate-y-1" aria-hidden="true"></span>
+							{#if category.income}
+								<span class="font-mono text-xs text-positive-fg">+{fmt(category.income)}</span>
+							{/if}
+							{#if category.expenses}
+								<span class="font-mono text-xs text-red-300">−{fmt(category.expenses)}</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</details>
 	</section>
 
 	<!-- How local tax is split with the regions -->
@@ -157,17 +159,16 @@
 		{:else}
 			<!-- Column heads (wide screens) -->
 			<div
-				class="hidden sm:grid grid-cols-[4.5rem_1fr_7rem_7rem] gap-3 px-5 py-2 text-[10px] uppercase tracking-wide text-fg-muted bg-surface-4/60 border-b border-line/10"
+				class="hidden sm:grid grid-cols-[4.5rem_1fr_7rem] gap-3 px-5 py-2 text-[10px] uppercase tracking-wide text-fg-muted bg-surface-4/60 border-b border-line/10"
 			>
 				<span>Date</span>
 				<span>Particulars</span>
 				<span class="text-right">Amount</span>
-				<span class="text-right">Balance</span>
 			</div>
 			<ol class="divide-y divide-dashed divide-line/12">
 				{#each data.transactions as tx (tx.id)}
 					<li
-						class="grid grid-cols-[1fr_auto] sm:grid-cols-[4.5rem_1fr_7rem_7rem] gap-x-3 gap-y-0.5 px-4 sm:px-5 py-3 hover:bg-surface-9/50 transition-colors"
+						class="grid grid-cols-[1fr_auto] sm:grid-cols-[4.5rem_1fr_7rem] gap-x-3 gap-y-0.5 px-4 sm:px-5 py-3 hover:bg-surface-9/50 transition-colors"
 					>
 						<span class="hidden sm:block font-mono text-xs text-fg-muted leading-5">
 							{dayOf(tx.createdAt)}<br />{timeOf(tx.createdAt)}
@@ -193,11 +194,6 @@
 								: 'text-red-300'}"
 						>
 							{tx.amount >= 0 ? "+" : "−"}{fmt(Math.abs(tx.amount))}
-						</span>
-						<span
-							class="col-start-2 sm:col-start-auto text-right font-mono text-xs sm:text-sm text-fg-muted sm:text-fg-soft whitespace-nowrap"
-						>
-							{fmt(tx.balanceAfter)}
 						</span>
 					</li>
 				{/each}

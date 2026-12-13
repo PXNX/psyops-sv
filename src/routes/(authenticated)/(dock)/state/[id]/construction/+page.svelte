@@ -92,19 +92,10 @@
 			<span class="text-xs text-fg-muted">{data.housing.households} of {data.housing.units} households rented</span>
 		</div>
 
-		<div class="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+		<div class="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
 			<div>
 				<p class="text-fg-muted">Gross rent / day</p>
 				<p class="font-mono font-bold text-fg">${data.housing.dailyRevenue.toLocaleString()}</p>
-			</div>
-			<div>
-				<p class="text-fg-muted">Property tax / day</p>
-				<p class="font-mono font-bold text-warning">
-					${data.housing.taxDaily.toLocaleString()}
-					<span class="text-[10px] font-normal text-fg-muted">
-						({Math.round(data.housing.propertyTaxRate * 100)}%)
-					</span>
-				</p>
 			</div>
 			<div>
 				<p class="text-fg-muted">To owners / day</p>
@@ -113,20 +104,6 @@
 			<div>
 				<p class="text-fg-muted">To treasury / day</p>
 				<p class="font-mono font-bold text-fg-soft">${data.housing.treasuryDaily.toLocaleString()}</p>
-			</div>
-			<div>
-				<p class="text-fg-muted">Rent / household</p>
-				<p class="font-mono font-bold text-fg">${data.housing.rent}</p>
-			</div>
-			<div>
-				<p class="text-fg-muted">Weekly gross</p>
-				<p class="font-mono font-bold text-fg">${data.housing.weeklyRevenue.toLocaleString()}</p>
-			</div>
-			<div>
-				<p class="text-fg-muted">Stability</p>
-				<p class="font-mono font-bold {data.housing.stability < 0 ? 'text-red-300' : 'text-positive-fg'}">
-					{data.housing.stability}
-				</p>
 			</div>
 		</div>
 
@@ -142,14 +119,10 @@
 					<p class="text-[10px] tracking-wide text-fg-muted uppercase">Your housing</p>
 					<span class="font-mono text-[11px] text-fg-faint">{data.housing.you.levels} levels owned</span>
 				</div>
-				<div class="mt-2 grid grid-cols-3 gap-3 text-xs">
+				<div class="mt-2 grid grid-cols-2 gap-3 text-xs">
 					<div>
 						<p class="text-fg-muted">Net / day</p>
 						<p class="font-mono font-bold text-positive-fg">${data.housing.you.daily.toLocaleString()}</p>
-					</div>
-					<div>
-						<p class="text-fg-muted">Net / week</p>
-						<p class="font-mono font-bold text-fg">${data.housing.you.weekly.toLocaleString()}</p>
 					</div>
 					<div>
 						<p class="text-fg-muted">Tax withheld / day</p>

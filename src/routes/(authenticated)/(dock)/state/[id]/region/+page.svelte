@@ -10,6 +10,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
+	import { goodLabel } from "#lib/config/index.js";
 	import { goto } from "$app/navigation";
 
 	const { data } = $props();
@@ -26,6 +27,17 @@
 		{ value: "hospitals", label: "Hospitals" },
 		{ value: "fortifications", label: "Fortifications" }
 	];
+
+	// Every resource a region can hold, with its chip tone. Iterating the
+	// list keeps the chips complete when a resource is added.
+	const resourceChips = [
+		{ key: "oil", tone: "bg-primary/15 border-primary/30 text-primary-fg" },
+		{ key: "steel", tone: "bg-surface-6 border-line/20 text-fg-soft" },
+		{ key: "chromium", tone: "bg-friendly-bg/20 border-friendly/30 text-friendly-fg" },
+		{ key: "tungsten", tone: "bg-politics-bg/20 border-politics/30 text-politics-fg" },
+		{ key: "rubber", tone: "bg-surface-6 border-line/20 text-fg-soft" },
+		{ key: "aluminium", tone: "bg-surface-6 border-line/20 text-fg-soft" }
+	] as const;
 
 	function applyFilters() {
 		const params = new URLSearchParams();
@@ -79,6 +91,7 @@
 	<!-- Regions Grid -->
 	<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 		{#each data.regions as region}
+			{@const resources = resourceChips.filter((chip) => region[chip.key])}
 			<a href="/region/{region.id}" class="group panel-interactive rounded-sm overflow-hidden">
 				<!-- Region Header -->
 				<div class="h-24 relative bg-surface-4/70 border-b border-line/10">
@@ -127,33 +140,14 @@
 					</div>
 
 					<!-- Resources (if any) -->
-					{#if region.oil || region.steel || region.chromium || region.tungsten || region.rubber || region.aluminium}
+					{#if resources.length}
 						<div class="pt-2 border-t border-line/10">
 							<div class="flex flex-wrap gap-1">
-								{#if region.oil}
-									<span class="px-2 py-0.5 bg-primary/15 border border-primary/30 rounded-sm text-xs text-primary-fg">
-										Oil
+								{#each resources as resource (resource.key)}
+									<span class="px-2 py-0.5 border rounded-sm text-xs {resource.tone}">
+										{goodLabel(resource.key)}
 									</span>
-								{/if}
-								{#if region.steel}
-									<span class="px-2 py-0.5 bg-surface-6 border border-line/20 rounded-sm text-xs text-fg-soft">
-										Steel
-									</span>
-								{/if}
-								{#if region.chromium}
-									<span
-										class="px-2 py-0.5 bg-friendly-bg/20 border border-friendly/30 rounded-sm text-xs text-friendly-fg"
-									>
-										Chromium
-									</span>
-								{/if}
-								{#if region.tungsten}
-									<span
-										class="px-2 py-0.5 bg-politics-bg/20 border border-politics/30 rounded-sm text-xs text-politics-fg"
-									>
-										Tungsten
-									</span>
-								{/if}
+								{/each}
 							</div>
 						</div>
 					{/if}

@@ -109,9 +109,9 @@
 					<span>{hasStarted ? "closes in" : "opens in"}</span>
 					<span class="font-mono text-sm text-fg tabular-nums">{countdown}</span>
 				{/if}
-			</p>
-			<p class="mt-1 text-[10px] text-fg-muted/80">
-				{formatDateTime(data.election.startDate)} – {formatDateTime(data.election.endDate)}
+				<span class="text-[10px] text-fg-muted/80">
+					{formatDateTime(data.election.startDate)} – {formatDateTime(data.election.endDate)}
+				</span>
 			</p>
 			{#if hasEnded}
 				<a
@@ -137,18 +137,18 @@
 				<EmptyState icon={FluentFlag20Filled} title="No parties on the ballot" />
 			</div>
 		{:else}
-			<!-- Instruction line, as printed on real ballots -->
-			<p class="px-5 py-2 text-center text-[10px] uppercase tracking-[0.2em] text-fg-muted bg-surface-4/60">
-				{#if data.resultsVisible}
-					Result
-				{:else if data.userVote}
-					Your ballot is in the box
-				{:else if data.voterIssue}
-					<span class="text-red-300 normal-case tracking-normal text-xs">{data.voterIssue}</span>
-				{:else}
-					Mark one box only
-				{/if}
-			</p>
+			<!-- Instruction line, as printed on real ballots (the stamp already says a ballot was cast) -->
+			{#if data.resultsVisible || !data.userVote}
+				<p class="px-5 py-2 text-center text-[10px] uppercase tracking-[0.2em] text-fg-muted bg-surface-4/60">
+					{#if data.resultsVisible}
+						Result
+					{:else if data.voterIssue}
+						<span class="text-red-300 normal-case tracking-normal text-xs">{data.voterIssue}</span>
+					{:else}
+						Mark one box only
+					{/if}
+				</p>
+			{/if}
 
 			<div role="radiogroup" aria-label="Ballot">
 				{#each sortedParties as party, index (party.id)}
@@ -183,11 +183,11 @@
 					>
 						<span class="w-5 shrink-0 text-center font-serif text-sm font-bold text-fg-muted">{index + 1}</span>
 
-						<a href="/party/{party.id}" class="shrink-0" onclick={(e) => e.stopPropagation()}>
+						<div class="shrink-0">
 							{#if party.logo}
 								<Logo
 									src={party.logo}
-									alt={party.name}
+									alt=""
 									class="size-11 sm:size-12 rounded-sm"
 									placeholderIcon={FluentFlag20Filled}
 								/>
@@ -199,7 +199,7 @@
 									{party.abbreviation || party.name.substring(0, 2)}
 								</span>
 							{/if}
-						</a>
+						</div>
 
 						<div class="flex-1 min-w-0 space-y-1">
 							<a

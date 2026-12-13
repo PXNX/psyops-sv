@@ -37,7 +37,6 @@
 	<!-- Header with State Info -->
 	<PageHeader
 		title="Ministry of Foreign Affairs"
-		subtitle={data.isPresident ? "👑 Accessing as President" : undefined}
 		icon={FluentGlobe20Filled}
 		backHref="/state/{data.state.id}"
 		backLabel={data.state.name}
@@ -139,21 +138,22 @@
 									</p>
 								</div>
 
-								<div class="flex gap-2">
-									<form method="POST" action="?/approveResidence" use:enhance={withToast} class="flex-1">
-										<input type="hidden" name="applicationId" value={application.id} />
-										<Button type="submit" variant="soft-emerald" size="sm" block icon={FluentCheckmark20Filled}>
-											Approve
-										</Button>
-									</form>
-
-									<form method="POST" action="?/rejectResidence" use:enhance={withToast} class="flex-1">
-										<input type="hidden" name="applicationId" value={application.id} />
-										<Button type="submit" variant="soft-red" size="sm" block icon={FluentDismiss20Filled}>
-											Reject
-										</Button>
-									</form>
-								</div>
+								<form method="POST" action="?/approveResidence" use:enhance={withToast} class="flex gap-2">
+									<input type="hidden" name="applicationId" value={application.id} />
+									<Button type="submit" variant="soft-emerald" size="sm" grow icon={FluentCheckmark20Filled}>
+										Approve
+									</Button>
+									<Button
+										type="submit"
+										formaction="?/rejectResidence"
+										variant="soft-red"
+										size="sm"
+										grow
+										icon={FluentDismiss20Filled}
+									>
+										Reject
+									</Button>
+								</form>
 							</div>
 						{/each}
 					</div>
@@ -268,23 +268,31 @@
 										{/if}
 									</div>
 
-									<div class="flex gap-2">
-										<form method="POST" action="?/reviewVisaApplication" use:enhance={withToast} class="flex-1">
-											<input type="hidden" name="applicationId" value={application.id} />
-											<input type="hidden" name="decision" value="approved" />
-											<Button type="submit" variant="soft-emerald" size="sm" block icon={FluentCheckmark20Filled}>
-												Approve ${Number(data.visaSettings.visaCost).toLocaleString()}
-											</Button>
-										</form>
-
-										<form method="POST" action="?/reviewVisaApplication" use:enhance={withToast} class="flex-1">
-											<input type="hidden" name="applicationId" value={application.id} />
-											<input type="hidden" name="decision" value="rejected" />
-											<Button type="submit" variant="soft-red" size="sm" block icon={FluentDismiss20Filled}>
-												Reject
-											</Button>
-										</form>
-									</div>
+									<form method="POST" action="?/reviewVisaApplication" use:enhance={withToast} class="flex gap-2">
+										<input type="hidden" name="applicationId" value={application.id} />
+										<Button
+											type="submit"
+											name="decision"
+											value="approved"
+											variant="soft-emerald"
+											size="sm"
+											grow
+											icon={FluentCheckmark20Filled}
+										>
+											Approve ${Number(data.visaSettings.visaCost).toLocaleString()}
+										</Button>
+										<Button
+											type="submit"
+											name="decision"
+											value="rejected"
+											variant="soft-red"
+											size="sm"
+											grow
+											icon={FluentDismiss20Filled}
+										>
+											Reject
+										</Button>
+									</form>
 								</div>
 							{/each}
 						</div>
@@ -293,44 +301,46 @@
 			{/if}
 
 			<!-- Active Visas -->
-			<div class="collapse collapse-arrow panel rounded-sm" class:collapse-open={activeVisasExpanded}>
-				<input type="checkbox" bind:checked={activeVisasExpanded} />
-				<div class="collapse-title font-semibold text-fg flex items-center gap-2">
-					<FluentPeople20Filled class="size-5 text-positive" />
-					<span>Active Visas</span>
-					<Badge tone="green">{data.activeVisas.length}</Badge>
-				</div>
-				<div class="collapse-content">
-					<div class="space-y-2 pt-2 max-h-96 overflow-y-auto">
-						{#each data.activeVisas as visa (visa.id)}
-							{@const daysLeft = getDaysRemaining(visa.expiresAt)}
-							<div out:vanish class="panel-muted rounded-sm p-3 flex items-center justify-between gap-3">
-								<div class="min-w-0">
-									<p class="font-medium text-sm text-fg">{visa.user?.profile?.name || "Unknown User"}</p>
-									<p class="text-xs text-fg-muted">
-										Expires {formatDate(visa.expiresAt)} ({daysLeft}d left)
-									</p>
+			{#if data.activeVisas.length > 0}
+				<div class="collapse collapse-arrow panel rounded-sm" class:collapse-open={activeVisasExpanded}>
+					<input type="checkbox" bind:checked={activeVisasExpanded} />
+					<div class="collapse-title font-semibold text-fg flex items-center gap-2">
+						<FluentPeople20Filled class="size-5 text-positive" />
+						<span>Active Visas</span>
+						<Badge tone="green">{data.activeVisas.length}</Badge>
+					</div>
+					<div class="collapse-content">
+						<div class="space-y-2 pt-2 max-h-96 overflow-y-auto">
+							{#each data.activeVisas as visa (visa.id)}
+								{@const daysLeft = getDaysRemaining(visa.expiresAt)}
+								<div out:vanish class="panel-muted rounded-sm p-3 flex items-center justify-between gap-3">
+									<div class="min-w-0">
+										<p class="font-medium text-sm text-fg">{visa.user?.profile?.name || "Unknown User"}</p>
+										<p class="text-xs text-fg-muted">
+											Expires {formatDate(visa.expiresAt)} ({daysLeft}d left)
+										</p>
+									</div>
+									<form
+										method="POST"
+										action="?/revokeVisa"
+										use:confirmSubmit={{
+											title: "Revoke this visa?",
+											body: "The holder loses this visa immediately. The fee they paid is not refunded.",
+											confirmLabel: "Revoke",
+											danger: true
+										}}
+										use:enhance={withToast}
+									>
+										<input type="hidden" name="visaId" value={visa.id} />
+										<input type="hidden" name="reason" value="Revoked by foreign minister" />
+										<Button type="submit" variant="soft-red" size="sm" icon={FluentDismiss20Filled}>Revoke</Button>
+									</form>
 								</div>
-								<form
-									method="POST"
-									action="?/revokeVisa"
-									use:confirmSubmit={{
-										title: "Revoke this visa?",
-										body: "The holder loses this visa immediately. The fee they paid is not refunded.",
-										confirmLabel: "Revoke",
-										danger: true
-									}}
-									use:enhance={withToast}
-								>
-									<input type="hidden" name="visaId" value={visa.id} />
-									<input type="hidden" name="reason" value="Revoked by foreign minister" />
-									<Button type="submit" variant="soft-red" size="sm" icon={FluentDismiss20Filled}>Revoke</Button>
-								</form>
-							</div>
-						{/each}
+							{/each}
+						</div>
 					</div>
 				</div>
-			</div>
+			{/if}
 		</div>
 	</div>
 </PageContainer>

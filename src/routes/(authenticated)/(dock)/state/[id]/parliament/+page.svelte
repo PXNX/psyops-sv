@@ -241,10 +241,9 @@
 								<p class="font-bold text-fg truncate group-hover:text-primary-hover transition-colors">
 									{party.name}
 								</p>
-								<p class="text-xs text-fg-muted truncate">
-									{#if party.ideology}{party.ideology} ·
-									{/if}{Math.round(((data.partyDistribution[selectedParty] ?? 0) / data.totalSeats) * 100)}% of seats
-								</p>
+								{#if party.ideology}
+									<p class="text-xs text-fg-muted truncate">{party.ideology}</p>
+								{/if}
 							</div>
 							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-hover" />
 						</a>
@@ -357,21 +356,6 @@
 									<span class="text-red-300">
 										Noes <strong>{proposal.voteCounts.against}</strong>
 									</span>
-								</div>
-								<div class="relative h-2.5 rounded-full bg-surface-0 flex overflow-hidden">
-									<div
-										class="bg-positive h-full transition-all duration-500"
-										style="width: {proposal.percentageFor}%"
-									></div>
-									<div
-										class="bg-red-500 h-full ml-auto transition-all duration-500"
-										style="width: {proposal.percentageAgainst}%"
-									></div>
-									<div
-										class="absolute inset-y-0 w-0.5 bg-fg/80"
-										style="left: {required}%"
-										title="{required}% needed"
-									></div>
 								</div>
 								<p class="text-[10px] text-fg-muted text-center">{required}% of votes cast to pass</p>
 							</div>
