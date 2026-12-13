@@ -43,6 +43,7 @@
 		icon={FluentPeople20Filled}
 		backHref="/admin"
 		backLabel="Admin overview"
+		documentTitle={false}
 	/>
 
 	{#if form?.error}
@@ -65,6 +66,7 @@
 			name="q"
 			value={data.query}
 			placeholder="Search by name or email…"
+			aria-label="Search players by name or email"
 			class="field-control rounded-sm pl-12 pr-32 py-3 w-full"
 		/>
 		<Button type="submit" variant="primary" class="absolute right-2 top-1/2 -translate-y-1/2">Search</Button>
@@ -195,7 +197,12 @@
 							<input type="hidden" name="userId" value={data.selected.id} />
 							<div>
 								<label class="field-label" for="warnReason">Reason</label>
-								<select id="warnReason" name="reason" bind:value={warningReason} class="field-control rounded-sm px-3 py-2.5 w-full">
+								<select
+									id="warnReason"
+									name="reason"
+									bind:value={warningReason}
+									class="field-control rounded-sm px-3 py-2.5 w-full"
+								>
 									{#each reasons as [value, label]}
 										<option {value}>{label}</option>
 									{/each}
@@ -209,8 +216,7 @@
 									bind:value={warningNote}
 									rows="2"
 									class="field-control rounded-sm px-3 py-2.5 w-full"
-									placeholder="Explain what needs to change…"
-								></textarea>
+									placeholder="Explain what needs to change…"></textarea>
 							</div>
 							<Button type="submit" variant="soft-amber" icon={FluentWarning20Filled}>Issue warning</Button>
 						</form>
@@ -256,19 +262,15 @@
 									<input type="checkbox" bind:checked={permanent} class="checkbox checkbox-error" />
 									<span class="text-sm text-fg-soft">Permanent</span>
 								</label>
-								<Button
-									type="submit"
-									variant="danger"
-									icon={FluentDismissCircle20Filled}
-								>
-									Restrict
-								</Button>
+								<Button type="submit" variant="danger" icon={FluentDismissCircle20Filled}>Restrict</Button>
 							</div>
 						</form>
 						{#if data.selected.restriction}
 							<form method="POST" action="?/liftRestriction" use:enhance class="mt-3">
 								<input type="hidden" name="userId" value={data.selected.id} />
-								<Button type="submit" size="sm" variant="secondary" icon={FluentCheckmark20Filled}>Lift restriction</Button>
+								<Button type="submit" size="sm" variant="secondary" icon={FluentCheckmark20Filled}>
+									Lift restriction
+								</Button>
 							</form>
 						{/if}
 					</section>
@@ -284,14 +286,7 @@
 								use:confirmSubmit={{ title: "Reset this name?", body: "The user must pick a new one.", danger: true }}
 							>
 								<input type="hidden" name="userId" value={data.selected.id} />
-								<Button
-									type="submit"
-									size="sm"
-									variant="secondary"
-									icon={FluentEdit20Filled}
-								>
-									Reset name
-								</Button>
+								<Button type="submit" size="sm" variant="secondary" icon={FluentEdit20Filled}>Reset name</Button>
 							</form>
 							<form
 								method="POST"
@@ -322,7 +317,9 @@
 									<div class="panel-muted rounded-sm p-3">
 										<div class="flex items-center justify-between gap-2 flex-wrap">
 											<Badge tone="amber" size="xs">{VIOLATION_LABELS[warning.reason] ?? warning.reason}</Badge>
-											<span class="text-xs text-fg-muted">{formatDateTime(warning.issuedAt)} · by {warning.issuerName}</span>
+											<span class="text-xs text-fg-muted">
+												{formatDateTime(warning.issuedAt)} · by {warning.issuerName}
+											</span>
 										</div>
 										<p class="text-sm text-fg-soft mt-2">{warning.description}</p>
 									</div>

@@ -33,6 +33,7 @@
 		icon={FluentFlag20Filled}
 		backHref="/admin"
 		backLabel="Admin overview"
+		documentTitle={false}
 	/>
 
 	{#if form?.error}

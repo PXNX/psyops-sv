@@ -12,6 +12,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
+	import { toast } from "#lib/ui/toast.svelte.js";
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import { ACTION_LABELS, ACTION_TONES } from "#lib/utils/moderation.js";
 
@@ -68,6 +69,24 @@
 		{ href: "/api/cron/proposals", label: "Proposals", icon: FluentPeople20Filled },
 		{ href: "/api/cron/elections", label: "Elections", icon: FluentShield20Filled }
 	];
+
+	let runningJob = $state<string | null>(null);
+
+	// The cron endpoints are GET handlers that return JSON; trigger them in the
+	// background so the admin stays on this page instead of navigating away.
+	async function runCron(job: { href: string; label: string }) {
+		if (runningJob) return;
+		runningJob = job.href;
+		try {
+			const response = await fetch(job.href);
+			if (!response.ok) throw new Error(`Request failed (${response.status})`);
+			toast.success(`${job.label} job finished.`);
+		} catch {
+			toast.error(`${job.label} job failed. Check the server logs.`);
+		} finally {
+			runningJob = null;
+		}
+	}
 
 	const stats = $derived([
 		{ label: "Players", value: data.stats.users, tone: "text-fg" },
@@ -158,7 +177,16 @@
 			</p>
 			<div class="grid grid-cols-2 gap-2">
 				{#each cronJobs as job}
-					<Button href={job.href} variant="secondary" size="sm" icon={job.icon} class="justify-start">
+					<Button
+						type="button"
+						variant="secondary"
+						size="sm"
+						icon={job.icon}
+						class="justify-start"
+						onclick={() => runCron(job)}
+						disabled={runningJob !== null}
+						loading={runningJob === job.href}
+					>
 						{job.label}
 					</Button>
 				{/each}

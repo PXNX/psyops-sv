@@ -14,7 +14,7 @@
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Button, IconButton, Badge, badgeClass } from "#lib/component/ui/index.js";
+	import { Button, IconButton, Badge, DatePicker, badgeClass } from "#lib/component/ui/index.js";
 	import { enhance } from "$app/forms";
 	import { formatDateTime } from "#lib/utils/formatting.js";
 
@@ -27,9 +27,14 @@
 		currencyAmount: 0,
 		premiumDays: 0,
 		maxRedemptions: "",
-		expiresAt: "",
 		resources: [] as Array<{ type: string; quantity: number }>
 	});
+
+	// Expiration is split into a themed calendar and a time input; the server
+	// action parses the combined `YYYY-MM-DDTHH:mm` value with `new Date()`.
+	let expiresDate = $state("");
+	let expiresTime = $state("");
+	const expiresAtValue = $derived(expiresDate ? `${expiresDate}T${expiresTime || "00:00"}` : "");
 
 	let newResource = $state({ type: "iron", quantity: 0 });
 	let submitting = $state(false);
@@ -80,9 +85,10 @@
 			currencyAmount: 0,
 			premiumDays: 0,
 			maxRedemptions: "",
-			expiresAt: "",
 			resources: []
 		};
+		expiresDate = "";
+		expiresTime = "";
 		showCreateModal = false;
 	}
 
@@ -136,7 +142,7 @@
 		</div>
 	{/if}
 
-	{#if form?.error}
+	{#if form?.error && !showCreateModal}
 		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
 			<FluentDismiss20Filled class="size-5 shrink-0" />
 			<p class="font-medium">{form.error}</p>
@@ -198,7 +204,7 @@
 								<code class="text-politics-fg font-mono font-semibold text-xs sm:text-sm">{code.code}</code>
 							</td>
 							<td>
-								<p class="text-sm text-fg-soft max-w-xs truncate">
+								<p class="text-sm text-fg-soft max-w-xs truncate" title={code.description || undefined}>
 									{code.description || "—"}
 								</p>
 							</td>
@@ -329,6 +335,13 @@
 					/>
 				</div>
 
+				{#if form?.error}
+					<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-3 flex items-center gap-3">
+						<FluentDismiss20Filled class="size-5 shrink-0" />
+						<p class="text-sm font-medium">{form.error}</p>
+					</div>
+				{/if}
+
 				<!-- Code -->
 				<div class="space-y-2">
 					<label for="code" class="field-label">
@@ -401,7 +414,9 @@
 					<p class="field-label">Resource Rewards</p>
 
 					<div class="flex gap-2">
+						<label for="resourceType" class="sr-only">Resource type</label>
 						<select
+							id="resourceType"
 							bind:value={newResource.type}
 							disabled={submitting}
 							class="field-control rounded-sm px-3 py-2.5 flex-1 min-w-0"
@@ -413,7 +428,9 @@
 								</option>
 							{/each}
 						</select>
+						<label for="resourceQuantity" class="sr-only">Quantity</label>
 						<input
+							id="resourceQuantity"
 							type="number"
 							bind:value={newResource.quantity}
 							min="1"
@@ -476,15 +493,27 @@
 
 					<!-- Expires At -->
 					<div class="space-y-2">
-						<label for="expiresAt" class="field-label"> Expires At </label>
-						<input
-							type="datetime-local"
-							id="expiresAt"
-							name="expiresAt"
-							bind:value={newCode.expiresAt}
-							disabled={submitting}
-							class="field-control rounded-sm px-3 py-2.5 w-full"
-						/>
+						<span class="field-label"> Expires At </span>
+						<div class="flex gap-2">
+							<DatePicker
+								id="expiresAtDate"
+								bind:value={expiresDate}
+								placeholder="No expiration"
+								disabled={submitting}
+								class="flex-1"
+							/>
+							<div class="w-32 shrink-0">
+								<label for="expiresAtTime" class="sr-only">Expiration time</label>
+								<input
+									id="expiresAtTime"
+									type="time"
+									bind:value={expiresTime}
+									disabled={submitting || !expiresDate}
+									class="field-control rounded-sm px-3 py-2.5 w-full"
+								/>
+							</div>
+						</div>
+						<input type="hidden" name="expiresAt" value={expiresAtValue} />
 						<p class="field-hint">Leave empty for no expiration</p>
 					</div>
 				</div>
