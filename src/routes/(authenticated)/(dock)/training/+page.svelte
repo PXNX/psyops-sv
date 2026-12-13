@@ -12,7 +12,6 @@
 	import FluentGauge20Regular from "~icons/fluent/gauge-20-regular";
 	import FluentBox20Regular from "~icons/fluent/box-20-regular";
 	import FluentFlag20Regular from "~icons/fluent/flag-20-regular";
-	import FluentHatGraduation20Regular from "~icons/fluent/hat-graduation-20-regular";
 	import FluentPersonAdd20Regular from "~icons/fluent/person-add-20-regular";
 	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
@@ -165,9 +164,7 @@
 				0
 			)
 		);
-	const officersAlive = $derived((data.officers ?? []).filter((o) => o.alive).length);
 	const lowOrg = $derived(ready.filter((u) => u.organization < data.exerciseConfig.MIN_ORG_TO_START).length);
-	const inService = $derived(ready.length + (view === "navy" ? data.navy.ships.length : 0));
 	const tone = (v: number | null) =>
 		v == null ? "text-fg" : v < 25 ? "text-error" : v < 50 ? "text-warning" : "text-fg";
 
@@ -222,18 +219,8 @@
 	<!-- Status strip -->
 	<div class="panel overflow-hidden animate-rise-in">
 		<div
-			class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-5 [&>*]:bg-surface-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1"
+			class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 [&>*]:bg-surface-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1"
 		>
-			<StatTile
-				label="In service"
-				icon={FluentFlag20Regular}
-				value={inService}
-				hint={view === "navy" && data.navy.ships.length
-					? `${data.navy.ships.length} hulls · ${ready.length} naval units`
-					: branchUnits.length > ready.length
-						? `${branchUnits.length - ready.length} more in training`
-						: "none in training"}
-			/>
 			<StatTile
 				label="Strength"
 				icon={FluentShield20Regular}
@@ -263,14 +250,6 @@
 				suffix="%"
 				tone={tone(avg("supplyLevel"))}
 				hint={avg("fuel") != null ? `fuel ${avg("fuel")}%` : "average supply"}
-			/>
-			<StatTile
-				label="Commanders"
-				icon={FluentHatGraduation20Regular}
-				value={officersAlive}
-				hint={(data.commanderTrainings ?? []).length
-					? `${(data.commanderTrainings ?? []).length} at the academy`
-					: `${(data.unitGroups ?? []).length} formations`}
 			/>
 		</div>
 	</div>

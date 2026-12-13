@@ -69,7 +69,6 @@
 									</span>
 									<span class="font-mono text-xs text-positive-fg">
 										+{formatNumber(form.rewards.currency)}
-										<span class="text-positive-fg ml-1">✓</span>
 									</span>
 								</div>
 							{/if}
@@ -81,7 +80,6 @@
 									</span>
 									<span class="font-mono text-xs text-primary-fg">
 										+{formatNumber(form.rewards.premiumDays)} days
-										<span class="text-primary-fg ml-1">✓</span>
 									</span>
 								</div>
 							{/if}
@@ -97,7 +95,6 @@
 									</span>
 									<span class="font-mono text-xs text-positive-fg">
 										+{formatNumber(resource.quantity)}
-										<span class="text-positive-fg ml-1">✓</span>
 									</span>
 								</div>
 							{/each}
@@ -182,7 +179,6 @@
 										</span>
 										<span class="font-mono text-xs text-positive-fg">
 											+{formatNumber(redemption.currencyReceived)}
-											<span class="text-positive-fg ml-1">✓</span>
 										</span>
 									</div>
 								{/if}
@@ -195,7 +191,6 @@
 										</span>
 										<span class="font-mono text-xs text-primary-fg">
 											+{formatNumber(redemption.premiumDaysReceived)} days
-											<span class="text-primary-fg ml-1">✓</span>
 										</span>
 									</div>
 								{/if}
@@ -212,7 +207,6 @@
 										</span>
 										<span class="font-mono text-xs text-positive-fg">
 											+{formatNumber(resource.quantity)}
-											<span class="text-positive-fg ml-1">✓</span>
 										</span>
 									</div>
 								{/each}

@@ -87,12 +87,7 @@
 	<PageHeader title="Messages" icon={FluentChat20Filled} />
 
 	<section class="space-y-2 animate-rise-in">
-		<h2 class="section-title px-1">
-			Channels
-			<span class="ml-auto font-mono text-[10px] font-normal tracking-wide text-fg-muted normal-case">
-				{data.partyChat ? "2 channels" : "1 channel"}
-			</span>
-		</h2>
+		<h2 class="section-title px-1">Channels</h2>
 		<div class="panel divide-y divide-line/10 overflow-hidden rounded-sm rise-stagger">
 			<!-- Global -->
 			{#snippet globalAvatar()}
@@ -187,14 +182,7 @@
 	</section>
 
 	<section class="mt-6 space-y-2 animate-rise-in" style:--rise-delay="60ms">
-		<h2 class="section-title px-1">
-			Direct
-			{#if data.directChats.length > 0}
-				<span class="ml-auto font-mono text-[10px] font-normal tracking-wide text-fg-muted normal-case">
-					{data.directChats.length}
-				</span>
-			{/if}
-		</h2>
+		<h2 class="section-title px-1">Direct</h2>
 		{#if data.directChats.length === 0}
 			<EmptyState
 				icon={FluentPerson20Filled}

@@ -66,7 +66,7 @@
 				<label class="flex items-center justify-between cursor-pointer group">
 					<div>
 						<p class="text-sm font-medium text-fg-body">Automation</p>
-						<p class="text-xs text-fg-muted">Automatically run production, training and factory shifts</p>
+						<p class="text-xs text-fg-muted">Runs in the background</p>
 					</div>
 					<input
 						type="checkbox"
@@ -126,10 +126,7 @@
 				</a> first, then request premium directly in the bot.
 			</p>
 		{:else}
-			<p class="text-sm text-fg-muted">
-				Open the bot and send <code class="px-1.5 py-0.5 rounded-sm bg-surface-4 text-fg-soft font-mono">/premium</code> to
-				activate premium for free.
-			</p>
+			<p class="text-sm text-fg-muted">Open the bot and pick a plan to activate premium for free.</p>
 		{/if}
 		{#if data.botUsername}
 			<Button

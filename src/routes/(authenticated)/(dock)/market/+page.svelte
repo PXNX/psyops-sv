@@ -58,20 +58,6 @@
 	const weekAxis = $derived((t: number) => (now - heroStart < 2 * DAY ? dtgTime(t) : dtgShortDate(t)));
 </script>
 
-{#snippet change(pct: number | null, label?: string)}
-	{#if pct !== null}
-		<span
-			class="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums {pct >=
-			0
-				? 'bg-success/15 text-positive-fg'
-				: 'bg-error/10 text-hostile-fg'}"
-		>
-			{pct >= 0 ? "▲" : "▼"}
-			{Math.abs(pct).toFixed(1)}%{#if label}<span class="font-sans font-normal opacity-70">{label}</span>{/if}
-		</span>
-	{/if}
-{/snippet}
-
 <PageContainer maxWidth="6xl">
 	<PageHeader title="Market">
 		{#snippet actions()}
@@ -110,8 +96,6 @@
 							{/key}
 							{#if hover}
 								<span class="font-mono text-xs text-fg-muted">{weekTime(hover.t)}</span>
-							{:else}
-								{@render change(hero.change24h ?? hero.change7d, hero.change24h !== null ? "24h" : "7d")}
 							{/if}
 						</span>
 					</span>

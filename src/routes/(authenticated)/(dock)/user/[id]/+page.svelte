@@ -31,7 +31,6 @@
 	import FluentBuilding20Filled from "~icons/fluent/building-20-filled";
 	import FluentMoreHorizontal20Filled from "~icons/fluent/more-horizontal-20-filled";
 	import FluentChevronDown20Filled from "~icons/fluent/chevron-down-20-filled";
-	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 
 	import Modal from "#lib/component/Modal.svelte";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
@@ -479,26 +478,24 @@
 						</dd>
 					</div>
 					<div class="min-w-0">
-						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Residence</dt>
-						<dd class="truncate border-b border-dotted border-line/40 pb-0.5 font-mono">
+						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Region</dt>
+						<dd class="border-b border-dotted border-line/40 pb-0.5 font-mono">
 							{#if data.homeRegion}
 								<a href="/region/{data.homeRegion.id}" class="text-fg-body hover:text-fg hover:underline">
 									{data.homeRegion.name}
 								</a>
-							{:else}
-								<span class="text-fg-muted">None</span>
-							{/if}
-						</dd>
-					</div>
-					<div class="min-w-0">
-						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Location</dt>
-						<dd class="truncate border-b border-dotted border-line/40 pb-0.5 font-mono">
-							{#if data.residence}
+							{:else if data.residence}
 								<a href="/region/{data.residence.region.id}" class="text-fg-body hover:text-fg hover:underline">
 									{data.residence.region.name}
 								</a>
 							{:else}
-								<span class="text-fg-muted">Unknown</span>
+								<span class="text-fg-muted">None</span>
+							{/if}
+							{#if data.homeRegion && data.residence && data.residence.region.id !== data.homeRegion.id}
+								<span class="text-fg-muted"> · travelling to </span>
+								<a href="/region/{data.residence.region.id}" class="text-fg-body hover:text-fg hover:underline">
+									{data.residence.region.name}
+								</a>
 							{/if}
 						</dd>
 					</div>
@@ -628,10 +625,6 @@
 						<Button href="/visas" variant="secondary" size="sm" icon={FluentBookCompass24Filled}>Passport</Button>
 					{/if}
 
-					<Button href="/user/{data.user.id}/career" variant="secondary" size="sm" icon={FluentHistory20Filled}>
-						Service record
-					</Button>
-
 					<IconButton
 						icon={FluentShareAndroid20Filled}
 						label="Share"
@@ -668,17 +661,6 @@
 		<BottomSheet bind:open={showActionsSheet} title="Actions">
 			<div class="space-y-1">
 				{#if !data.isOwnProfile}
-					<ActionListItem
-						icon={FluentGiftCardArrowRight20Filled}
-						tone="blue"
-						title="Send Gift"
-						description="Send currency to this user"
-						onclick={() => {
-							shareLink(data.user.name || "User", window.location.href);
-							showActionsSheet = false;
-						}}
-					/>
-
 					<ActionListItem
 						icon={FluentStar20Filled}
 						tone="amber"
@@ -913,32 +895,6 @@
 				{/if}
 			</div>
 		{/if}
-
-		<!-- Tutorials are presented here, so no floating help button is needed -->
-		<section class="panel mt-5 rounded-sm p-4">
-			<h2 class="section-title flex items-center gap-2 text-base">
-				<FluentBookCompass24Filled class="size-5 text-primary" />
-				Tutorials &amp; guides
-			</h2>
-			<p class="mt-1 text-xs text-fg-muted">
-				Relaunch an interactive tour or read the full explanation in the documentation.
-			</p>
-			<div class="mt-3 grid gap-2 sm:grid-cols-3">
-				<a href="/training?view=navy&tutorial=navy" class="panel-interactive block rounded-sm p-3 no-underline">
-					<h3 class="text-sm font-semibold text-heading">Fleet tour</h3>
-					<p class="mt-1 text-xs text-fg-muted">Ports, docks, ships, mines and sea intel.</p>
-				</a>
-				<a href="/training?view=aviation&tutorial=air" class="panel-interactive block rounded-sm p-3 no-underline">
-					<h3 class="text-sm font-semibold text-heading">Air force tour</h3>
-					<p class="mt-1 text-xs text-fg-muted">Squadrons and directed missions.</p>
-				</a>
-				<a href="/map?tutorial=map" class="panel-interactive block rounded-sm p-3 no-underline">
-					<h3 class="text-sm font-semibold text-heading">Map tour</h3>
-					<p class="mt-1 text-xs text-fg-muted">Naval, land and airspace modes.</p>
-				</a>
-			</div>
-			<a href="/docs" class="mt-3 inline-block text-xs text-primary-fg hover:underline">All documentation →</a>
-		</section>
 	</PageContainer>
 
 	<!-- Appoint Minister Modal -->
