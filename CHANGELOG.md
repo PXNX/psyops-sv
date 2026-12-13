@@ -6,6 +6,25 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-12]
+
+### Added
+
+- feat(ui): the map history panel uses a themed calendar - keyboard navigation, min/max days and a clear button - instead of the browser's native date field, and search dropdowns use daisyUI's dropdown
+- feat(ui): the desktop shell keeps every section in the left command rail so the page gets the full width, and the phone "More" sheet is a native menu; the shell is built entirely from Tailwind and daisyUI utilities
+- feat(docs): the documentation layout's typography comes from Tailwind prose modifiers instead of a bespoke style block
+
+### Fixed
+
+- fix(ui): search boxes, filters, toggles and form fields across the map, party, state, war, training, posts, giftcode, bloc, moderators, admin and moderation screens have accessible names
+- fix(ui): disabled buttons look disabled instead of keeping their hover styles
+- fix(ui): moderator reports redirect to the real login page, empty-state links point at existing routes, and the party-create cancel button returns to the party list
+- fix(admin): the telemetry top-users table shows names and emails, scheduled jobs run without leaving the admin page, and the gift-code dialog reports errors in place and uses the themed date picker
+- fix(moderation): report review dates and reviewer names are shown, and the dismissal note is labelled
+- fix(settings): the delete-account confirmation is a real modal with Escape and focus handling
+- fix(supply): the stabilize button stays disabled until its action finishes
+- fix(welcome): the region step's copy matches the list shown when geolocation fails
+
 ## [2026-12-11]
 
 ### Added
