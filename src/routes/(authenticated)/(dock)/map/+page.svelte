@@ -8,7 +8,6 @@
      region opens a side panel (desktop) or bottom sheet (phone). -->
 <script lang="ts">
 	import panzoom, { type PanZoom } from "panzoom";
-	import WorldMap from "#lib/assets/worldmap3.svg?raw";
 	import { enhance, type SubmitFunction } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import { onMount, tick } from "svelte";
@@ -262,6 +261,27 @@
 	let now = $state(new Date());
 	let isDesktop = $state(false);
 	let sheetOpen = $state(false);
+
+	// The 692 KB world SVG is loaded as its own chunk after hydration instead of
+	// being inlined into this route's JS: the page script drops from ~850 KB to
+	// ~155 KB and the artwork gets its own immutable, cacheable file. The map is
+	// interactive-only anyway, and every derived layer already reacts to
+	// WorldMap changing. Kept as ?raw (not ?url) so the icon svgo pipeline does
+	// not strip the artwork's fill/stroke attributes.
+	let WorldMap = $state("");
+	onMount(() => {
+		let cancelled = false;
+		import("#lib/assets/worldmap3.svg?raw")
+			.then((module) => {
+				if (!cancelled) WorldMap = module.default;
+			})
+			.catch(() => {
+				/* the map shell stays usable; region paths just never appear */
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
 
 	onMount(() => {
 		const mq = window.matchMedia("(min-width: 768px)");
@@ -1839,6 +1859,14 @@
 		}}
 		role="presentation"
 	>
+		{#if !WorldMap}
+			<div
+				class="pointer-events-none absolute inset-0 z-10 grid place-items-center text-[11px] tracking-[0.2em] text-fg-muted uppercase"
+				aria-hidden="true"
+			>
+				Loading map…
+			</div>
+		{/if}
 		<!-- Panned scene: world map + tactical overlay in the same 1400×600 space -->
 		<div
 			use:initPanzoom
