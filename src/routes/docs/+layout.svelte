@@ -9,6 +9,7 @@
 	import FluentNavigation20Regular from "~icons/fluent/navigation-20-regular";
 	import FluentHome20Regular from "~icons/fluent/home-20-regular";
 	import DocToc from "#lib/component/docs/DocToc.svelte";
+	import { IconButton } from "#lib/component/ui/index.js";
 	import { searchDocs } from "#lib/utils/docs-search.js";
 
 	const { data, children } = $props();
@@ -154,14 +155,7 @@
 						class="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
 					/>
 					{#if query}
-						<button
-							type="button"
-							class="text-fg-muted hover:text-fg"
-							onclick={() => (query = "")}
-							aria-label="Clear search"
-						>
-							<FluentDismiss20Regular class="size-4" />
-						</button>
+						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
 					{:else}
 						<kbd class="hidden rounded border border-line/20 px-1 text-[10px] text-fg-faint sm:inline">/</kbd>
 					{/if}
@@ -232,7 +226,25 @@
 				<DocToc variant="inline" />
 				<article
 					data-doc-content
-					class="panel prose max-w-none rounded-sm p-5 md:p-7 prose-headings:font-serif prose-headings:text-heading prose-p:text-fg-soft prose-a:text-primary-fg prose-li:text-fg-soft prose-strong:text-fg prose-code:text-fg prose-blockquote:text-fg-muted prose-th:text-fg prose-td:text-fg-soft hover:prose-a:text-primary-hover"
+					class="panel prose max-w-none rounded-sm p-5 md:p-7
+						prose-headings:font-serif prose-headings:text-heading
+						prose-h1:mt-6 prose-h1:text-[1.75rem]
+						prose-h2:mt-8 prose-h2:border-b prose-h2:border-line/25 prose-h2:pb-[0.35rem] prose-h2:scroll-mt-20
+						prose-h3:mt-[1.4rem] prose-h3:scroll-mt-20
+						prose-p:text-fg-soft prose-p:leading-[1.75]
+						prose-a:text-primary-fg prose-a:underline-offset-2 prose-a:hover:underline hover:prose-a:text-primary-hover
+						prose-li:text-fg-soft prose-li:leading-[1.75]
+						prose-strong:text-fg
+						prose-code:text-fg prose-code:rounded prose-code:bg-surface-2 prose-code:px-[0.35rem] prose-code:py-[0.1rem] prose-code:font-mono prose-code:text-[0.85em]
+						prose-pre:rounded prose-pre:border prose-pre:border-line/[0.18] prose-pre:overflow-x-auto
+						prose-blockquote:text-fg-muted prose-blockquote:border-l-2 prose-blockquote:border-primary/45 prose-blockquote:pl-[0.9rem] prose-blockquote:italic
+						prose-table:block prose-table:overflow-x-auto prose-table:text-[0.85rem]
+						prose-th:text-fg prose-th:border prose-th:border-line/25 prose-th:bg-surface-3/70 prose-th:px-[0.65rem] prose-th:py-[0.45rem] prose-th:text-left
+						prose-td:text-fg-soft prose-td:border prose-td:border-line/25 prose-td:px-[0.65rem] prose-td:py-[0.45rem]
+						prose-img:max-w-full prose-img:rounded prose-img:border prose-img:border-line/[0.18]
+						prose-ul:list-disc prose-ul:pl-5
+						prose-ol:list-decimal prose-ol:pl-5
+						prose-hr:my-6 prose-hr:border-line/20"
 				>
 					{@render children()}
 				</article>
@@ -340,52 +352,10 @@
 		--tw-prose-td-borders: color-mix(in oklab, var(--color-line) 25%, transparent);
 	}
 
-	article :global(h1) {
-		font-family: var(--font-serif);
-		font-size: 1.75rem;
-		margin-top: 1.5rem;
-	}
-
-	article :global(h2) {
-		font-family: var(--font-serif);
-		border-bottom: 1px solid color-mix(in oklab, var(--color-line) 25%, transparent);
-		padding-bottom: 0.35rem;
-		margin-top: 2rem;
-		scroll-margin-top: 5rem;
-	}
-
-	article :global(h3) {
-		font-family: var(--font-serif);
-		margin-top: 1.4rem;
-		scroll-margin-top: 5rem;
-	}
-
-	article :global(p),
-	article :global(li) {
-		line-height: 1.75;
-	}
-
-	article :global(a) {
-		text-underline-offset: 2px;
-	}
-
-	article :global(a:hover) {
-		text-decoration: underline;
-	}
-
-	article :global(code) {
-		font-family: var(--font-mono);
-		border-radius: 0.25rem;
-		background: var(--color-surface-2);
-		padding: 0.1rem 0.35rem;
-		font-size: 0.85em;
-	}
-
+	/* A code block is tinted toward black, which no single palette utility
+	   expresses; the inline code inside it drops its own chip styling. */
 	article :global(pre) {
 		background: color-mix(in oklab, var(--color-surface-0) 80%, black);
-		border: 1px solid color-mix(in oklab, var(--color-line) 18%, transparent);
-		border-radius: 0.25rem;
-		overflow-x: auto;
 	}
 
 	article :global(pre code) {
@@ -394,38 +364,7 @@
 		font-size: 0.85em;
 	}
 
-	article :global(table) {
-		width: 100%;
-		font-size: 0.85rem;
-		display: block;
-		overflow-x: auto;
-	}
-
-	article :global(th),
-	article :global(td) {
-		border: 1px solid color-mix(in oklab, var(--color-line) 25%, transparent);
-		padding: 0.45rem 0.65rem;
-	}
-
-	article :global(th) {
-		background: color-mix(in oklab, var(--color-surface-3) 70%, transparent);
-		color: var(--color-fg);
-		text-align: left;
-	}
-
-	article :global(blockquote) {
-		border-left: 2px solid color-mix(in oklab, var(--color-primary) 45%, transparent);
-		padding-left: 0.9rem;
-		font-style: italic;
-		color: var(--color-fg-muted);
-	}
-
-	article :global(img) {
-		max-width: 100%;
-		border-radius: 0.25rem;
-		border: 1px solid color-mix(in oklab, var(--color-line) 18%, transparent);
-	}
-
+	/* details/summary/svg have no prose-* element variants. */
 	article :global(details) {
 		border: 1px solid color-mix(in oklab, var(--color-line) 18%, transparent);
 		border-radius: 0.25rem;
@@ -441,21 +380,6 @@
 
 	article :global(summary:hover) {
 		color: var(--color-primary-fg);
-	}
-
-	article :global(ul) {
-		list-style: disc;
-		padding-left: 1.25rem;
-	}
-
-	article :global(ol) {
-		list-style: decimal;
-		padding-left: 1.25rem;
-	}
-
-	article :global(hr) {
-		border-color: color-mix(in oklab, var(--color-line) 20%, transparent);
-		margin: 1.5rem 0;
 	}
 
 	article :global(svg) {

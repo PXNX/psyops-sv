@@ -2,7 +2,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Seo from "#lib/component/Seo.svelte";
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
-	import { Badge } from "#lib/component/ui/index.js";
+	import { Badge, IconButton } from "#lib/component/ui/index.js";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
@@ -60,14 +60,7 @@
 						}}
 					/>
 					{#if query}
-						<button
-							type="button"
-							class="text-fg-muted hover:text-fg"
-							onclick={() => (query = "")}
-							aria-label="Clear search"
-						>
-							<FluentDismiss20Regular class="size-4" />
-						</button>
+						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
 					{/if}
 				</div>
 				<span class="text-xs tabular-nums text-fg-muted">
