@@ -7,7 +7,6 @@
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentArrowTrending20Filled from "~icons/fluent/arrow-trending-20-filled";
-	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import FluentChartMultiple20Regular from "~icons/fluent/chart-multiple-20-regular";
 	import FluentDataBarVertical20Filled from "~icons/fluent/data-bar-vertical-20-filled";
 	import FluentDataArea20Filled from "~icons/fluent/data-area-20-filled";
@@ -121,9 +120,6 @@
 					<FluentDataArea20Filled class="size-4 text-friendly" />
 					Subscribers · 30 days
 				</h2>
-				{#if stats.totalSubscribers > 0}
-					<span class="shrink-0 font-mono text-xs text-fg-muted">{stats.totalSubscribers} total</span>
-				{/if}
 			</div>
 
 			{#if stats.totalSubscribers === 0}
@@ -170,9 +166,6 @@
 					<FluentDataBarVertical20Filled class="size-4 text-positive" />
 					Views · 30 days
 				</h2>
-				{#if stats.views30d > 0}
-					<span class="shrink-0 font-mono text-xs text-fg-muted">{stats.views30d} reads</span>
-				{/if}
 			</div>
 
 			{#if stats.views30d === 0}
@@ -205,12 +198,6 @@
 						</Tooltip.Root>
 					</Chart>
 				</div>
-				{#if stats.peakViewsDay.count > 0}
-					<p class="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-fg-muted">
-						<FluentCalendar20Filled class="size-3.5" />
-						Peak day {formatDate(stats.peakViewsDay.date)} · {stats.peakViewsDay.count} views
-					</p>
-				{/if}
 			{/if}
 		</section>
 	</div>

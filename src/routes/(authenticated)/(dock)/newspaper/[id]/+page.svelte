@@ -10,8 +10,6 @@
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
-	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
-	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { enhance } from "$app/forms";
 	import Logo from "#lib/component/Logo.svelte";
@@ -39,7 +37,6 @@
 	const rest = $derived(data.articles.slice(1));
 	const roleLabel = { owner: "Publisher", editor: "Editor", author: "Writer" } as const;
 	const roleTone = { owner: "blue", editor: "purple", author: "neutral" } as const;
-	const latestIssue = $derived(data.articles[0]?.createdAt ?? null);
 
 	let showAllStaff = $state(false);
 </script>
@@ -102,10 +99,6 @@
 				class="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted"
 			>
 				<span>No. {String(data.newspaper.id).padStart(4, "0")}</span>
-				<span aria-hidden="true">·</span>
-				<span>Est. {formatDate(data.newspaper.createdAt)}</span>
-				<span aria-hidden="true">·</span>
-				<span>{data.subscriberCount} readers</span>
 			</p>
 
 			{#if data.newspaper.background}
@@ -184,6 +177,9 @@
 					{data.isSubscribed ? "Subscribed" : "Subscribe"}
 				</Button>
 			</form>
+			{#if data.isSubscribed && data.subscribedAt}
+				<span class="text-xs text-fg-muted">Subscribed since {formatDate(data.subscribedAt)}</span>
+			{/if}
 			{#if canSeeStats}
 				<IconButton
 					icon={FluentChartMultiple20Regular}
@@ -258,76 +254,6 @@
 					>
 						{showAllStaff ? "Show fewer" : `Show all ${data.staff.length}`}
 					</button>
-				{/if}
-			</section>
-
-			<!-- Side facts -->
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">The paper</h2>
-				<dl class="mt-3 divide-y divide-line/10 text-sm">
-					<div class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-						<dt class="flex items-center gap-1.5 text-fg-muted">
-							<FluentHistory20Filled class="size-3.5" />Founded
-						</dt>
-						<dd class="font-mono text-xs text-fg">{formatDate(data.newspaper.createdAt)}</dd>
-					</div>
-					<div class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-						<dt class="flex items-center gap-1.5 text-fg-muted">
-							<FluentDocument20Filled class="size-3.5" />Stories
-						</dt>
-						<dd class="font-mono text-xs text-fg">{data.articleCount}</dd>
-					</div>
-					<div class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-						<dt class="flex items-center gap-1.5 text-fg-muted">
-							<FluentPeople20Filled class="size-3.5" />Readers
-						</dt>
-						<dd class="font-mono text-xs text-fg">{data.subscriberCount}</dd>
-					</div>
-					<div class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-						<dt class="flex items-center gap-1.5 text-fg-muted">
-							<FluentCalendar20Filled class="size-3.5" />Latest issue
-						</dt>
-						<dd class="font-mono text-xs text-fg">
-							{latestIssue ? formatDate(latestIssue) : "None yet"}
-						</dd>
-					</div>
-				</dl>
-			</section>
-
-			<!-- Read state -->
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">Your read</h2>
-				{#if data.isSubscribed}
-					<p class="mt-3 flex items-center gap-2 text-sm font-medium text-positive-fg">
-						<FluentCheckmark20Filled class="size-4 shrink-0" />
-						Subscribed
-					</p>
-					<p class="mt-1 text-xs text-fg-muted">
-						{#if data.subscribedAt}
-							Since {formatDate(data.subscribedAt)}. Every edition lands in your feed.
-						{:else}
-							Every edition lands in your feed.
-						{/if}
-					</p>
-					<a
-						href="#subscribe"
-						class="mt-3 inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
-					>
-						Manage subscription
-					</a>
-				{:else}
-					<p class="mt-3 text-sm font-medium text-fg">Not subscribed</p>
-					<p class="mt-1 text-xs text-fg-muted">
-						{data.subscriberCount}
-						{data.subscriberCount === 1 ? "reader follows" : "readers follow"} this paper. Subscribe to keep its editions
-						in your feed.
-					</p>
-					<a
-						href="#subscribe"
-						class="mt-3 inline-flex items-center gap-1 text-xs text-friendly transition-colors hover:text-friendly-fg"
-					>
-						Subscribe above
-					</a>
 				{/if}
 			</section>
 		</aside>

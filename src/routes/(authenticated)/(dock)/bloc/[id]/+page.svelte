@@ -134,8 +134,7 @@
 				{data.bloc.name}
 			</h1>
 			<p class="mt-1 text-[10px] uppercase tracking-[0.2em] text-fg-muted">
-				Signed {formatDate(data.bloc.createdAt)} · {data.memberCount}
-				{data.memberCount === 1 ? "signatory" : "signatories"}
+				Signed {formatDate(data.bloc.createdAt)}
 			</p>
 			{#if data.bloc.description}
 				<p
@@ -152,43 +151,13 @@
 			{/if}
 
 			<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-				<Badge tone="neutral" icon={FluentFlag20Filled}>
-					{data.memberCount}
-					{data.memberCount === 1 ? "signatory" : "signatories"}
-				</Badge>
 				{#if data.bloc.visaFreeForMembers}
 					<Badge tone="green" icon={FluentShield20Filled}>Visa-free travel</Badge>
-				{/if}
-				{#if data.bloc.defenceSpendingGuideline != null}
-					<Badge tone="amber" icon={FluentShield20Filled}>
-						Defence {data.bloc.defenceSpendingGuideline}%
-					</Badge>
 				{/if}
 				{#if data.activeWars.length}
 					<Badge tone="red" icon={FluentFlag20Filled}>{data.activeWars.length} at war</Badge>
 				{/if}
 			</div>
-
-			<!-- Signatories' flags -->
-			{#if data.memberStates.length}
-				<div class="mt-5 flex flex-wrap justify-center gap-2">
-					{#each data.memberStates as state, i (state.id)}
-						<a
-							href="/state/{state.id}"
-							title={state.name}
-							class="animate-pop-in transition-transform hover:-translate-y-0.5"
-							style="--rise-delay: {Math.min(i, 10) * 40}ms"
-						>
-							<Logo
-								src={state.logo}
-								alt={state.name}
-								class="size-9 rounded-sm"
-								placeholderIcon={FluentBuildingGovernment20Filled}
-							/>
-						</a>
-					{/each}
-				</div>
-			{/if}
 		</div>
 	</article>
 
@@ -221,17 +190,47 @@
 					<Badge tone="neutral">No open action</Badge>
 				{/if}
 			</div>
-			<p class="mt-2 text-xs text-fg-muted">
-				{#if data.isMemberPresident}
+
+			{#if data.myApplication}
+				<form method="POST" action="?/withdrawApplication" use:enhance class="mt-3 border-t border-line/15 pt-3">
+					<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+						<div class="flex-1 space-y-2">
+							<p class="text-xs text-fg-muted">
+								Application open · member states vote · closes
+								<span class="font-mono">{formatDateTime(data.myApplication.expiresAt)}</span>
+							</p>
+							{@render tally(
+								data.myApplication.pro,
+								data.myApplication.contra,
+								data.memberCount,
+								"admit",
+								"refuse",
+								"bg-positive"
+							)}
+						</div>
+						<Button type="submit" variant="soft-red" size="sm" icon={FluentDismiss20Filled}>Withdraw</Button>
+					</div>
+				</form>
+			{:else if data.canJoin}
+				<form method="POST" action="?/join" use:enhance class="mt-3 border-t border-line/15 pt-3">
+					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+						<p class="text-xs text-fg-muted">
+							Your state is not in a bloc. Applying signs this charter; members vote on admission.
+						</p>
+						<Button type="submit" variant="primary" icon={FluentPersonAdd20Filled} class="w-full sm:w-auto">
+							Apply
+						</Button>
+					</div>
+				</form>
+			{:else if data.isMemberPresident}
+				<p class="mt-2 text-xs text-fg-muted">
 					Your state signed this charter. The leave action sits in the header above.
-				{:else if data.myApplication}
-					Your state's application is open; the member states vote on it.
-				{:else if data.canJoin}
-					Your state is not in a bloc. Applying signs this charter.
-				{:else}
+				</p>
+			{:else}
+				<p class="mt-2 text-xs text-fg-muted">
 					Your state is already in another bloc, or has another application pending.
-				{/if}
-			</p>
+				</p>
+			{/if}
 		{:else}
 			<div class="flex items-center gap-3 text-sm text-fg-muted">
 				<FluentInfo20Filled class="size-5 shrink-0 text-primary-fg" />
@@ -245,14 +244,12 @@
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Bloc strength</h2>
 			<p class="font-mono text-sm text-fg-muted">
-				{data.memberCount}
-				{data.memberCount === 1 ? "member" : "members"} ·
 				<a href="/state/{data.strength.topMember?.id}" class="hover:text-primary-fg">
 					strongest: {data.strength.topMember?.name ?? "—"}
 				</a>
 			</p>
 		</div>
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Combined power</p>
 				<p class="font-mono text-lg font-bold text-positive-fg">{data.strength.power.toLocaleString()}</p>
@@ -268,10 +265,6 @@
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Regions</p>
 				<p class="font-mono text-lg font-bold text-fg">{data.strength.regions.toLocaleString()}</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Top member power</p>
-				<p class="font-mono text-lg font-bold text-fg">{data.strength.topMember?.score ?? 0}</p>
 			</div>
 		</div>
 		{#if data.strength.members.length}
@@ -314,58 +307,6 @@
 		>
 			{form.message ?? "Bloc membership updated"}
 		</div>
-	{/if}
-
-	<!-- Join / pending application -->
-	{#if data.myApplication}
-		<section class="panel rounded-sm p-4 sm:p-5" style="border-color: {data.bloc.color}55">
-			<form method="POST" action="?/withdrawApplication" use:enhance>
-				<div class="flex flex-col sm:flex-row sm:items-center gap-3">
-					<div class="flex-1 space-y-2">
-						<p class="text-sm font-bold text-fg">
-							Application of {data.userState?.name ?? "your state"}
-							<Badge tone="amber" size="xs">Pending</Badge>
-						</p>
-						{@render tally(
-							data.myApplication.pro,
-							data.myApplication.contra,
-							data.memberCount,
-							"admit",
-							"refuse",
-							"bg-positive"
-						)}
-						<p class="text-[11px] text-fg-muted">
-							Closes <span class="font-mono">{formatDateTime(data.myApplication.expiresAt)}</span>
-						</p>
-					</div>
-					<Button type="submit" variant="soft-red" size="sm" icon={FluentDismiss20Filled}>Withdraw</Button>
-				</div>
-			</form>
-		</section>
-	{:else if data.canJoin}
-		<section class="panel rounded-sm p-4 sm:p-5" style="border-color: {data.bloc.color}55">
-			<form method="POST" action="?/join" use:enhance>
-				<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-					<div class="flex items-center gap-3">
-						{#if data.userState}
-							<Logo
-								src={data.userState.logo}
-								alt={data.userState.name}
-								class="size-10 rounded-sm"
-								placeholderIcon={FluentBuildingGovernment20Filled}
-							/>
-						{/if}
-						<div>
-							<p class="text-sm font-bold text-fg">Sign the charter</p>
-							{#if data.userState}
-								<p class="text-xs text-fg-muted">As {data.userState.name} · members vote on admission</p>
-							{/if}
-						</div>
-					</div>
-					<Button type="submit" variant="primary" icon={FluentPersonAdd20Filled} class="w-full sm:w-auto">Apply</Button>
-				</div>
-			</form>
-		</section>
 	{/if}
 
 	<!-- Leadership -->

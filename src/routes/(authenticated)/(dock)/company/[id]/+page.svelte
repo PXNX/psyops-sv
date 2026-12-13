@@ -20,7 +20,6 @@
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import FluentArrowDownload20Filled from "~icons/fluent/arrow-download-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
-	import FluentLockClosed20Filled from "~icons/fluent/lock-closed-20-filled";
 	import FluentLightbulb20Filled from "~icons/fluent/lightbulb-20-filled";
 	import FluentTag20Filled from "~icons/fluent/tag-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
@@ -57,7 +56,6 @@
 
 	let balanceEl = $state<HTMLElement | null>(null);
 	let capitalEl = $state<HTMLElement | null>(null);
-	let certificateEl = $state<HTMLElement | null>(null);
 
 	const maxRate = $derived(Math.max(1, ...data.resourceProduction.map((r) => r.productionRate)));
 	const myPercent = $derived(data.shares ? Math.round((data.myHolding / data.shares.totalShares) * 1000) / 10 : 0);
@@ -80,7 +78,6 @@
 	const chartVolume = $derived(chartSeries.reduce((n, p) => n + p.volume, 0));
 	const chartChange = $derived(changePct(chartSeries));
 	const myValue = $derived(currentPrice !== null ? data.myHolding * currentPrice : null);
-	const totalPosts = $derived(data.factories.reduce((n, f) => n + f.maxWorkers, 0));
 
 	type StatTile = { label: string; value: string; hint?: string };
 	const statTiles = $derived.by(() => {
@@ -92,20 +89,10 @@
 				hint: data.shares ? "At the current quote" : "Indicative, pre-IPO"
 			});
 		}
-		if (currentPrice !== null) {
-			tiles.push({
-				label: "Share price",
-				value: `$${money(currentPrice)}`,
-				hint: data.shares?.isListed ? "Last quote" : "Issue price"
-			});
-		}
 		tiles.push({
 			label: "Shares issued",
 			value: data.shares ? data.shares.totalShares.toLocaleString() : "None"
 		});
-		if (data.isOwner) tiles.push({ label: "Cash at bank", value: `$${money(data.budget.balance)}` });
-		tiles.push({ label: "Factories", value: data.factories.length.toLocaleString() });
-		tiles.push({ label: "Employees", value: data.totalWorkers.toLocaleString(), hint: `${totalPosts} posts` });
 		return tiles;
 	});
 
@@ -327,8 +314,8 @@
 		</dl>
 	</header>
 
-	<!-- The register at a glance: valuation, quote, capital, cash, works, staff -->
-	<dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+	<!-- The register at a glance: valuation and issued capital -->
+	<dl class="grid grid-cols-2 gap-2">
 		{#each statTiles as tile (tile.label)}
 			<div class="panel-muted rounded-sm p-3">
 				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">{tile.label}</dt>
@@ -393,14 +380,6 @@
 					<div class="panel-muted rounded-sm p-3">
 						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Last quote</p>
 						<p class="font-mono text-lg font-bold text-fg">${money(currentPrice)}</p>
-					</div>
-					<div class="panel-muted rounded-sm p-3">
-						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Issue price</p>
-						<p class="font-mono text-lg font-bold text-primary-fg">${money(data.shares.ipoPrice)}</p>
-					</div>
-					<div class="panel-muted rounded-sm p-3">
-						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Market cap</p>
-						<p class="font-mono text-lg font-bold text-positive-fg">${money(data.marketCap ?? 0)}</p>
 					</div>
 				{:else}
 					<div class="panel-muted col-span-2 rounded-sm p-3 sm:col-span-3">
@@ -612,68 +591,14 @@
 				<p class="text-sm text-fg-muted">Privately held. No shares issued.</p>
 			{/if}
 		{:else}
-			<!-- Your certificate -->
-			{#if data.myHolding > 0}
-				<div
-					bind:this={certificateEl}
-					class="relative rounded-sm border-4 border-double border-line/50 bg-primary/5 p-4 sm:p-6 text-center animate-rise-in"
-				>
-					<div class="absolute inset-1.5 rounded-sm border border-line/15 pointer-events-none"></div>
-					<p class="mt-1 font-serif text-xl sm:text-2xl font-black uppercase tracking-widest text-primary-fg">
-						Share Certificate
-					</p>
-					<p class="mt-3 font-serif italic text-sm sm:text-base text-fg-soft">
-						This certifies that you are the holder of
-					</p>
-					{#key data.myHolding}
-						<p class="mt-1 font-mono text-3xl font-bold text-fg animate-tick">
-							{data.myHolding.toLocaleString()}
-						</p>
-					{/key}
-					<p class="font-serif italic text-sm sm:text-base text-fg-soft">
-						shares of <span class="not-italic font-semibold text-fg">{data.company.name}</span>
-						· {myPercent}% of the issued capital
-					</p>
-					{#if myValue !== null}
-						<p class="mt-1 font-mono text-xs text-positive-fg">
-							valued at ${money(myValue)} · ${money(currentPrice ?? 0)}/share
-						</p>
-					{/if}
-					<div
-						class="mx-auto mt-4 size-12 rounded-full border-2 border-line/50 overflow-hidden animate-stamp"
-						style="transform: rotate(-8deg)"
-					>
-						<Logo
-							src={data.company.logo}
-							alt=""
-							placeholderIcon={FluentBuilding20Filled}
-							placeholderGradient="from-surface-13 to-surface-6"
-							class="size-full"
-						/>
-					</div>
-				</div>
-			{/if}
-
-			<dl class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+			<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2">
 				<div class="panel-muted rounded-sm p-3">
 					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issued</dt>
 					<dd class="font-mono text-base font-bold text-fg">{data.shares.totalShares.toLocaleString()}</dd>
 				</div>
 				<div class="panel-muted rounded-sm p-3">
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide flex items-center gap-1">
-						<FluentLockClosed20Filled class="size-3" /> Founder
-					</dt>
-					<dd class="font-mono text-base font-bold text-fg">
-						{data.shares.founderLockedShares.toLocaleString()}
-					</dd>
-				</div>
-				<div class="panel-muted rounded-sm p-3">
 					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issue price</dt>
 					<dd class="font-mono text-base font-bold text-primary-fg">${data.shares.ipoPrice.toLocaleString()}</dd>
-				</div>
-				<div class="panel-muted rounded-sm p-3">
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">On offer</dt>
-					<dd class="font-mono text-base font-bold text-fg">{data.floatOutstanding.toLocaleString()}</dd>
 				</div>
 				<div
 					class="panel-muted rounded-sm p-3"
@@ -816,7 +741,7 @@
 											class="flex items-center gap-2 shrink-0"
 											use:enhance={() => {
 												isBuying[listing.id] = true;
-												const handle = settle(() => certificateEl ?? capitalEl);
+												const handle = settle(() => capitalEl);
 												return async (args) => {
 													await handle(args);
 													isBuying[listing.id] = false;
@@ -1003,15 +928,6 @@
 				<Button href="/factory/create" variant="secondary" size="sm" icon={FluentAdd20Filled}>New factory</Button>
 			{/if}
 		</div>
-		<p class="text-xs text-fg-muted">
-			{data.factories.length}
-			{data.factories.length === 1 ? "factory" : "factories"} · {data.totalWorkers} of {totalPosts} posts filled
-			{#if data.uniqueStates.length}
-				· operating in {data.uniqueStates.length}
-				{data.uniqueStates.length === 1 ? "state" : "states"}
-			{/if}
-		</p>
-
 		{#if data.factories.length > 0}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 				{#each data.factories as factory (factory.id)}
