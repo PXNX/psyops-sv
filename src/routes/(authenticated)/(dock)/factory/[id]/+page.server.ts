@@ -35,7 +35,7 @@ import {
 import { regionsCivilianNeeds } from "#lib/server/services/civilians/supply.js";
 import { regionCivilianEmployment } from "#lib/server/services/economy/civilian-work.js";
 import type { Actions, PageServerLoad } from "./$types";
-import { superValidate, message } from "sveltekit-superforms";
+import { superValidate, message, type Infer, type SuperValidated } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters/valibot";
 import { editFactorySchema } from "./schema";
 
@@ -104,7 +104,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const factoryEditPromise = (async () => {
 		if (!isOwner) {
 			return {
-				editForm: null as Awaited<ReturnType<typeof superValidate<typeof editFactorySchema>>> | null,
+				editForm: null as SuperValidated<Infer<typeof editFactorySchema>> | null,
 				wageStats: {
 					highestInRegion: null as number | null,
 					averageInRegion: null as number | null,

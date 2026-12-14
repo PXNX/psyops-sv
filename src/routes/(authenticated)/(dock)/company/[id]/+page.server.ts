@@ -97,7 +97,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	// Data for the "Edit Company" bottom sheet — only needed for the owner.
 	const companyEditPromise = (async () => {
-		let editForm: Awaited<ReturnType<typeof superValidate<typeof editCompanySchema>>> | null = null;
+		let editForm: SuperValidated<Infer<typeof editCompanySchema>> | null = null;
 		let isCompanyEditOnCooldown = false;
 		let companyEditCooldownEndsAt: string | null = null;
 
@@ -232,16 +232,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	]);
 
 	// Group workers by factory in memory (fast)
-	const workersByFactory = allWorkers.reduce(
-		(acc, worker) => {
-			if (!acc[worker.factoryId]) {
-				acc[worker.factoryId] = [];
-			}
-			acc[worker.factoryId].push(worker);
-			return acc;
-		},
-		{} as Record<number, typeof allWorkers>
-	);
+	const workersByFactory: Record<number, (typeof allWorkers)[number][]> = {};
+	for (const worker of allWorkers) {
+		(workersByFactory[worker.factoryId] ??= []).push(worker);
+	}
 
 	// Calculate pending resources for each factory (all in memory, no DB calls)
 	const factoriesWithDetails = companyFactories.map((factory) => {

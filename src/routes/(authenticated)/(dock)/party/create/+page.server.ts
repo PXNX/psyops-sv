@@ -302,8 +302,7 @@ export const actions: Actions = {
 						ideology,
 						description: description || null,
 						founderId: account.id,
-						stateId: finalStateId,
-						memberCount: 1
+						stateId: finalStateId
 					})
 					.returning();
 

@@ -13,7 +13,7 @@ import { error, fail } from "@sveltejs/kit";
 import { and, eq, desc, sql } from "drizzle-orm";
 import type { PageServerLoad, Actions } from "./$types";
 import { getLogoUrl, uploadFileFromForm } from "#lib/server/backblaze.js";
-import { superValidate, message } from "sveltekit-superforms";
+import { superValidate, message, type Infer, type SuperValidated } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters/valibot";
 import { newspaperSchema } from "./schema";
 import { coverImage, excerpt, readingMinutes } from "#lib/server/services/content/article-text.js";
@@ -132,7 +132,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const isSubscribed = !!subscription;
 
 	// Data for the "Edit Newspaper" bottom sheet — only needed when viewing as the owner.
-	let editForm: Awaited<ReturnType<typeof superValidate<typeof newspaperSchema>>> | null = null;
+	let editForm: SuperValidated<Infer<typeof newspaperSchema>> | null = null;
 	let userBalance = 0;
 	let canAffordEdit = false;
 

@@ -14,7 +14,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getLogoUrl, getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import { getContext } from "#lib/server/context.js";
-import { superValidate, message } from "sveltekit-superforms";
+import { superValidate, message, type Infer, type SuperValidated } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters/valibot";
 import { createPartySchema } from "../create/schema";
 import { recordRename } from "#lib/server/services/history/renames.js";
@@ -169,7 +169,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const partyRank = allPartiesWithCounts.findIndex((p) => p.id === partyId) + 1;
 
 	// Data for the "Edit Party" bottom sheet — only needed for the party leader.
-	let editForm: Awaited<ReturnType<typeof superValidate<typeof createPartySchema>>> | null = null;
+	let editForm: SuperValidated<Infer<typeof createPartySchema>> | null = null;
 	let partyEditCost = EDIT_COST;
 	let partyEditUserBalance = 0;
 	let canAffordPartyEdit = false;
