@@ -17,13 +17,14 @@ import { getLogoUrl } from "#lib/server/backblaze.js";
 type AccountWithProfile = {
 	id: string;
 	role: string;
-	profile: { name: string | null; logo: string | null } | null;
+	// profile.logo and party.logo are file ids (integers), see schema.ts.
+	profile: { name: string | null; logo: number | null } | null;
 };
 
 type PartyRow = {
 	id: number;
 	name: string;
-	logo: string | null;
+	logo: number | null;
 };
 
 type ActionActor = {

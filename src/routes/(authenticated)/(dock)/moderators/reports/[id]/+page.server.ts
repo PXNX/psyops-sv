@@ -10,7 +10,8 @@ import { listModerationActions } from "#lib/server/moderation/actions.js";
 type AccountWithProfile = {
 	id: string;
 	role: string;
-	profile: { name: string | null; logo: string | null } | null;
+	// profile.logo is a file id (integer), see schema.ts.
+	profile: { name: string | null; logo: number | null } | null;
 };
 
 type UserActor = {
@@ -65,6 +66,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (!report) {
 		throw error(404, "Report not found");
 	}
+	// Captured after the guard so the resolveTarget closure below keeps the
+	// narrowed (non-undefined) type.
+	const existingReport = report;
 
 	const isStaff = account.role === "admin" || account.role === "moderator";
 
@@ -91,16 +95,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	async function resolveTarget(): Promise<ReportTarget | null> {
-		if (report.targetType === "account") {
+		if (existingReport.targetType === "account") {
 			const targetUser = await db.query.accounts.findFirst({
-				where: eq(accounts.id, report.targetId),
+				where: eq(accounts.id, existingReport.targetId),
 				with: { profile: true }
 			});
 			return getUserWithLogo(targetUser);
 		}
 
-		if (report.targetType === "party") {
-			const partyId = parseInt(report.targetId);
+		if (existingReport.targetType === "party") {
+			const partyId = parseInt(existingReport.targetId);
 			if (isNaN(partyId)) return null;
 			const party = await db.query.politicalParties.findFirst({ where: eq(politicalParties.id, partyId) });
 			if (!party) return null;
@@ -108,8 +112,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			return { kind: "party", id: party.id, name: party.name, color: party.color, logoUrl };
 		}
 
-		if (report.targetType === "message") {
-			const messageId = parseInt(report.targetId);
+		if (existingReport.targetType === "message") {
+			const messageId = parseInt(existingReport.targetId);
 			if (isNaN(messageId)) return null;
 			const message = await db.query.chatMessages.findFirst({
 				where: eq(chatMessages.id, messageId),
