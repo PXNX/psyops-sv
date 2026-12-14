@@ -97,16 +97,16 @@ export async function executeProposal(stateId: number, proposalType: string, acc
 			await db.insert(stateBorders).values({
 				stateId,
 				status: borderDetails.borderStatus,
-				changedBy: borderDetails.borderStatus === "closed" ? accountId : null,
-				changedAt: borderDetails.borderStatus === "closed" ? new Date() : null
+				closedBy: borderDetails.borderStatus === "closed" ? accountId : null,
+				closedAt: borderDetails.borderStatus === "closed" ? new Date() : null
 			});
 		} else {
 			await db
 				.update(stateBorders)
 				.set({
 					status: borderDetails.borderStatus,
-					changedBy: borderDetails.borderStatus === "closed" ? accountId : null,
-					changedAt: borderDetails.borderStatus === "closed" ? new Date() : null,
+					closedBy: borderDetails.borderStatus === "closed" ? accountId : null,
+					closedAt: borderDetails.borderStatus === "closed" ? new Date() : null,
 					updatedAt: new Date()
 				})
 				.where(eq(stateBorders.id, border.id));

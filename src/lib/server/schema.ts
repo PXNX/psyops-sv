@@ -224,6 +224,8 @@ export const governmentBudgetTransactionTypeEnum = pgEnum("government_budget_tra
 	"ai_research",
 	"smuggling_route",
 	"supply_convoy",
+	// Emergency rationing ordered for a region (services/military/convoys.ts)
+	"emergency_rationing",
 	"infrastructure_repair",
 	"trade_lane",
 	"zone_closure",
@@ -2912,6 +2914,10 @@ export const statesRelationsUpdated = relations(states, ({ one, many }) => ({
 	visaSettings: one(stateVisaSettings, {
 		fields: [states.id],
 		references: [stateVisaSettings.stateId]
+	}),
+	border: one(stateBorders, {
+		fields: [states.id],
+		references: [stateBorders.stateId]
 	}),
 	proposals: many(parliamentaryProposals),
 	sanctionsImposed: many(stateSanctions, { relationName: "sanctioning_state" }),
