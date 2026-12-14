@@ -176,12 +176,14 @@ const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][]
 ];
 
 const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
-	// Prerender requests (build time) must not redirect: reading url.search
-	// or throwing a redirect there fails the prerender of `/`.
+	// Chronicle fork: the site opens on the simulation, not the psyops dashboard.
+	// Runs even during prerendering (reading only the pathname): the crawler
+	// turns this redirect into a stub that adapter-node serves as a real 308.
+	if (event.request.method === "GET" && event.url.pathname === "/") redirect(308, "/chronicle");
+	// Other prerender requests must not redirect: reading url.search or
+	// throwing a redirect there fails the prerender of the linked page.
 	if (event.request.headers.get("x-sveltekit-prerender")) return resolve(event);
 	if (event.request.method === "GET") {
-		// Chronicle fork: the site opens on the simulation, not the psyops dashboard.
-		if (event.url.pathname === "/") redirect(308, "/chronicle");
 		for (const [pattern, target] of LEGACY_ROUTES) {
 			const match = event.url.pathname.match(pattern);
 			if (match) redirect(308, target(match, event.url.search));
