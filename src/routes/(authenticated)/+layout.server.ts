@@ -1,4 +1,5 @@
-import { redirect } from "@sveltejs/kit";
+// AUTH DISABLED (Chronicle fork, for now): login redirect commented out below.
+// import { redirect } from "@sveltejs/kit";
 import { db } from "#lib/server/db.js";
 import { inboxMessages, residences, regions, states, userProfiles } from "#lib/server/schema.js";
 import { and, count, eq } from "drizzle-orm";
@@ -6,13 +7,15 @@ import { and, count, eq } from "drizzle-orm";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async (event) => {
-	if (event.locals.session === null || event.locals.account === null) {
-		// untrack: the login redirect only needs the path for the `next` param;
-		// reading it tracked would rerun this load on every navigation.
-		throw redirect(302, "/auth/login?next=" + event.untrack(() => event.url.pathname));
-	}
+	// AUTH DISABLED (Chronicle fork, for now): no login redirect; the
+	// prefilled admin session from hooks.server.ts always provides an account.
+	// if (event.locals.session === null || event.locals.account === null) {
+	// 	// untrack: the login redirect only needs the path for the `next` param;
+	// 	// reading it tracked would rerun this load on every navigation.
+	// 	throw redirect(302, "/auth/login?next=" + event.untrack(() => event.url.pathname));
+	// }
 
-	const account = event.locals.account;
+	const account = event.locals.account!;
 
 	// This load intentionally doesn't depend on the URL, so it only reruns when
 	// invalidated (form actions, refreshAll) — not on every page change. The

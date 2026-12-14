@@ -3,7 +3,9 @@ import { error, redirect } from "@sveltejs/kit";
 // src/hooks.server.ts
 import { TokenBucket } from "#lib/server/rate-limit.js";
 import { sequence, type HandleServerError, type Handle } from "@sveltejs/kit/hooks";
-import { validateSessionToken } from "#lib/server/auth.js";
+// AUTH DISABLED (Chronicle fork, for now): real session validation is
+// commented out below; every request gets the prefilled mock admin session.
+// import { validateSessionToken } from "#lib/server/auth.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { cookieName as localeCookie } from "#lib/paraglide/runtime.js";
 import { themes } from "#lib/themes.js";
@@ -110,38 +112,43 @@ function createMockAuthHandle(): Handle {
 	};
 }
 
-function createRealAuthHandle(): Handle {
-	return async ({ event, resolve }) => {
-		const sessionToken = event.cookies.get("session");
+// AUTH DISABLED (Chronicle fork, for now): restored by uncommenting this
+// block and the selection line beneath it.
+// function createRealAuthHandle(): Handle {
+// 	return async ({ event, resolve }) => {
+// 		const sessionToken = event.cookies.get("session");
+//
+// 		if (!sessionToken) {
+// 			event.locals.account = null;
+// 			event.locals.session = null;
+// 			return resolve(event);
+// 		}
+//
+// 		const { account, session } = await validateSessionToken(sessionToken);
+//
+// 		// validateSessionToken always resolves to an object; when the token is
+// 		// invalid or expired both fields are null. Clear the stale cookie so the
+// 		// browser stops sending it (otherwise authenticated routes keep receiving
+// 		// a null account and crash).
+// 		if (!account || !session) {
+// 			event.locals.account = null;
+// 			event.locals.session = null;
+// 			event.cookies.delete("session", { path: "/" });
+// 			return resolve(event);
+// 		}
+//
+// 		event.locals.account = account;
+// 		event.locals.session = session;
+// 		setSpanAttributes({ "app.account.id": account.id });
+//
+// 		return resolve(event);
+// 	};
+// }
 
-		if (!sessionToken) {
-			event.locals.account = null;
-			event.locals.session = null;
-			return resolve(event);
-		}
-
-		const { account, session } = await validateSessionToken(sessionToken);
-
-		// validateSessionToken always resolves to an object; when the token is
-		// invalid or expired both fields are null. Clear the stale cookie so the
-		// browser stops sending it (otherwise authenticated routes keep receiving
-		// a null account and crash).
-		if (!account || !session) {
-			event.locals.account = null;
-			event.locals.session = null;
-			event.cookies.delete("session", { path: "/" });
-			return resolve(event);
-		}
-
-		event.locals.account = account;
-		event.locals.session = session;
-		setSpanAttributes({ "app.account.id": account.id });
-
-		return resolve(event);
-	};
-}
-
-const authHandle: Handle = isMockMode ? createMockAuthHandle() : createRealAuthHandle();
+// const authHandle: Handle = isMockMode ? createMockAuthHandle() : createRealAuthHandle();
+// Prefilled session: every request runs as the mock admin account, so no
+// login is required anywhere (Chronicle fork; restore real auth above).
+const authHandle: Handle = createMockAuthHandle();
 
 // Scheduled jobs change game state: only Vercel's scheduler or an admin may
 // trigger them. Lives in a hook because layout loads never run for endpoints.
@@ -169,7 +176,12 @@ const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][]
 ];
 
 const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
+	// Prerender requests (build time) must not redirect: reading url.search
+	// or throwing a redirect there fails the prerender of `/`.
+	if (event.request.headers.get("x-sveltekit-prerender")) return resolve(event);
 	if (event.request.method === "GET") {
+		// Chronicle fork: the site opens on the simulation, not the psyops dashboard.
+		if (event.url.pathname === "/") redirect(308, "/chronicle");
 		for (const [pattern, target] of LEGACY_ROUTES) {
 			const match = event.url.pathname.match(pattern);
 			if (match) redirect(308, target(match, event.url.search));
@@ -180,19 +192,21 @@ const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
 
 // Staff areas: form actions and endpoints skip layout loads, so the role check
 // for everything under /admin and /moderation has to live here.
+// AUTH DISABLED (Chronicle fork, for now): the role check is commented out —
+// the prefilled admin session above would pass it anyway.
 const staffGuardHandle: Handle = async ({ event, resolve }) => {
-	const path = event.url.pathname;
-	const needsAdmin = path === "/admin" || path.startsWith("/admin/");
-	const needsModerator = path === "/moderation" || path.startsWith("/moderation/");
-	if (needsAdmin || needsModerator) {
-		const role = event.locals.account?.role;
-		if (!role) {
-			if (event.request.method === "GET") redirect(302, "/auth/login?next=" + encodeURIComponent(path));
-			return new Response("Unauthorized", { status: 401 });
-		}
-		const allowed = needsAdmin ? role === "admin" : role === "admin" || role === "moderator";
-		if (!allowed) error(403, needsAdmin ? "Only admins can access this page" : "Only moderators can access this page");
-	}
+	// const path = event.url.pathname;
+	// const needsAdmin = path === "/admin" || path.startsWith("/admin/");
+	// const needsModerator = path === "/moderation" || path.startsWith("/moderation/");
+	// if (needsAdmin || needsModerator) {
+	// 	const role = event.locals.account?.role;
+	// 	if (!role) {
+	// 		if (event.request.method === "GET") redirect(302, "/auth/login?next=" + encodeURIComponent(path));
+	// 		return new Response("Unauthorized", { status: 401 });
+	// 	}
+	// 	const allowed = needsAdmin ? role === "admin" : role === "admin" || role === "moderator";
+	// 	if (!allowed) error(403, needsAdmin ? "Only admins can access this page" : "Only moderators can access this page");
+	// }
 	return resolve(event);
 };
 
