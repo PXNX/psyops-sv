@@ -4111,6 +4111,12 @@ export interface IntelFindings {
 		fortifications: number;
 		/** Air-defence radar coverage levels seen in the region. */
 		radar: number;
+		/** Energy, housing, connectivity and airbase levels (absent on older reports). */
+		grid?: number;
+		storage?: number;
+		connectivity?: number;
+		housing?: number;
+		airbase?: number;
 		underConstruction: number;
 	} | null;
 	battle: {

@@ -12,7 +12,7 @@ import { ballisticAt, ballisticLaunch, hash32, mulberry32, type Vec2 } from "./b
 
 export interface FleetReplayEvent {
 	kind: string;
-	createdAt: Date | string;
+	createdAt: Date | string | null;
 	data: unknown;
 }
 

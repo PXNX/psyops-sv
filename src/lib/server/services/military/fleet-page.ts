@@ -56,7 +56,7 @@ export const fleetLoad = async (userId: string) => {
 		.from(regions);
 	const [sensorOptions, picture, air] = await Promise.all([
 		seaIntelOptions(db, userId, { q: 0, r: 0 }),
-		side ? seaPicture(db, world.side?.stateIds ?? []) : Promise.resolve({}),
+		side ? seaPicture(db, world.side?.stateIds ?? []) : Promise.resolve({} as Awaited<ReturnType<typeof seaPicture>>),
 		side ? airSupportOf(db, side.stateId) : Promise.resolve({ units: [], byType: {}, roles: {} })
 	]);
 

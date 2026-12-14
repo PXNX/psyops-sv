@@ -24,8 +24,9 @@ export function ageLabel(from: Date | string, now: Date = new Date()): string {
 	return `${Math.floor(h / 24)}d`;
 }
 
-/** Time left until a moment: "12m", "1h 05m", or null when it has passed. */
-export function countdown(to: Date | string, now: Date = new Date()): string | null {
+/** Time left until a moment: "12m", "1h 05m", or null when it has passed or is not set. */
+export function countdown(to: Date | string | null | undefined, now: Date = new Date()): string | null {
+	if (!to) return null;
 	const ms = new Date(to).getTime() - now.getTime();
 	if (ms <= 0) return null;
 	const m = Math.ceil(ms / 60_000);

@@ -596,6 +596,11 @@ async function observe(
 					hospitals: region.hospitals ?? 0,
 					fortifications: region.fortifications ?? 0,
 					radar: region.radar ?? 0,
+					grid: region.grid ?? 0,
+					storage: region.storage ?? 0,
+					connectivity: region.connectivity ?? 0,
+					housing: region.housing ?? 0,
+					airbase: region.airbase ?? 0,
 					underConstruction
 				}
 			: null,
