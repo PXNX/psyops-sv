@@ -37,15 +37,15 @@
 		return () => clearInterval(interval);
 	});
 
-	const fromRegionName = $derived(() => {
-		const key = `region_${travel.fromRegionId}` as keyof typeof m;
-		return m[key]?.() ?? `Region ${travel.fromRegionId}`;
-	});
+	/** Localized region name, falling back to a plain label for ids the
+	 *  message catalogue does not cover. */
+	function regionName(id: number): string {
+		const fn: unknown = (m as Record<string, unknown>)[`region_${id}`];
+		return typeof fn === "function" ? ((fn as () => string)() ?? `Region ${id}`) : `Region ${id}`;
+	}
 
-	const toRegionName = $derived(() => {
-		const key = `region_${travel.toRegionId}` as keyof typeof m;
-		return m[key]?.() ?? `Region ${travel.toRegionId}`;
-	});
+	const fromRegionName = $derived(() => regionName(travel.fromRegionId));
+	const toRegionName = $derived(() => regionName(travel.toRegionId));
 
 	const progressPercent = $derived(Math.round(progress * 100));
 

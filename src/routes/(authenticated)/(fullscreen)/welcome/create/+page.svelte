@@ -10,7 +10,6 @@
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
-	import PsyopsLogo from "#lib/assets/logo.svg";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
 	import { buttonClass } from "#lib/component/ui/styles.js";
 
@@ -154,7 +153,7 @@
 	<div class="text-center space-y-3">
 		<div class="flex justify-center">
 			<div class="size-16 bg-politics-bg/15 border border-politics/30 rounded-sm flex items-center justify-center">
-				<PsyopsLogo class="size-10 text-politics" />
+				<img src="/logo.svg" alt="Psyops" class="size-10" />
 			</div>
 		</div>
 		<h1 class="text-3xl font-bold text-fg">Complete Your Profile</h1>

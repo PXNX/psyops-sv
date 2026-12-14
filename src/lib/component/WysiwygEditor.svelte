@@ -344,11 +344,7 @@
 			<EditorContent {editor} />
 
 			<!-- Bubble Menu for Text Selection -->
-			<BubbleMenu
-				class="flex gap-0.5 rounded-sm border border-line/15 bg-surface-6 p-1 shadow-xl"
-				tippyOptions={{ duration: 100 }}
-				{editor}
-			>
+			<BubbleMenu class="flex gap-0.5 rounded-sm border border-line/15 bg-surface-6 p-1 shadow-xl" {editor}>
 				{#each inlineMarks as item (item.label)}
 					<ToolbarButton
 						icon={item.icon}
@@ -370,7 +366,11 @@
 </div>
 
 <!-- Remote image / link insertion. Images are embedded by URL only. -->
-<Modal bind:open={insertOpen} title={insertKind === "image" ? "Insert image" : insertKind === "video" ? "Embed YouTube video" : "Insert link"} size="small">
+<Modal
+	bind:open={insertOpen}
+	title={insertKind === "image" ? "Insert image" : insertKind === "video" ? "Embed YouTube video" : "Insert link"}
+	size="small"
+>
 	<form
 		class="space-y-3"
 		onsubmit={(e) => {

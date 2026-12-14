@@ -206,7 +206,10 @@ export async function historyFor(
 				tone: "green"
 			});
 	} else if (kind === "state") {
-		const [state] = await db.select().from(states).where(eq(states.id, id));
+		const [state] = await db
+			.select()
+			.from(states)
+			.where(eq(states.id, Number(id)));
 		if (state?.createdAt)
 			entries.push({
 				id: `founded-${id}`,
@@ -219,7 +222,7 @@ export async function historyFor(
 			.select({ at: presidents.electedAt, userId: presidents.userId, term: presidents.term })
 			.from(presidents)
 			.innerJoin(accounts, eq(presidents.userId, accounts.id))
-			.where(eq(presidents.stateId, id));
+			.where(eq(presidents.stateId, Number(id)));
 		if (president) {
 			const person = await personFor(db, president.userId);
 			entries.push({
@@ -236,7 +239,7 @@ export async function historyFor(
 			.select({ at: ministers.appointedAt, userId: ministers.userId, ministry: ministers.ministry })
 			.from(ministers)
 			.innerJoin(accounts, eq(ministers.userId, accounts.id))
-			.where(eq(ministers.stateId, id));
+			.where(eq(ministers.stateId, Number(id)));
 		for (const m of cabinet) {
 			const person = await personFor(db, m.userId);
 			entries.push({
@@ -249,7 +252,10 @@ export async function historyFor(
 				person
 			});
 		}
-		const bailouts = await db.select().from(stateBailouts).where(eq(stateBailouts.recipientStateId, id));
+		const bailouts = await db
+			.select()
+			.from(stateBailouts)
+			.where(eq(stateBailouts.recipientStateId, Number(id)));
 		for (const b of bailouts)
 			entries.push({
 				id: `bailout-${b.id}`,
@@ -258,7 +264,7 @@ export async function historyFor(
 				title: `Bailout of $${b.amount.toLocaleString()}`,
 				tone: "amber"
 			});
-		for (const w of await warsOfState(db, id))
+		for (const w of await warsOfState(db, Number(id)))
 			entries.push({
 				id: `war-${w.id}`,
 				at: w.declaredAt,
@@ -268,14 +274,17 @@ export async function historyFor(
 				tone: w.result === "won" ? "green" : w.result === "lost" ? "red" : "neutral"
 			});
 	} else if (kind === "bloc") {
-		const [bloc] = await db.select().from(blocs).where(eq(blocs.id, id));
+		const [bloc] = await db
+			.select()
+			.from(blocs)
+			.where(eq(blocs.id, Number(id)));
 		if (bloc?.createdAt)
 			entries.push({ id: `founded-${id}`, at: bloc.createdAt, kind: "founded", title: "Bloc founded", tone: "green" });
 		const leaders = await db
 			.select({ at: blocLeaders.appointedAt, userId: blocLeaders.userId })
 			.from(blocLeaders)
 			.innerJoin(accounts, eq(blocLeaders.userId, accounts.id))
-			.where(eq(blocLeaders.blocId, id));
+			.where(eq(blocLeaders.blocId, Number(id)));
 		for (const l of leaders) {
 			const person = await personFor(db, l.userId);
 			entries.push({
@@ -291,7 +300,7 @@ export async function historyFor(
 			.select({ at: blocDiplomats.appointedAt, userId: blocDiplomats.userId })
 			.from(blocDiplomats)
 			.innerJoin(accounts, eq(blocDiplomats.userId, accounts.id))
-			.where(eq(blocDiplomats.blocId, id));
+			.where(eq(blocDiplomats.blocId, Number(id)));
 		for (const d of diplomats) {
 			const person = await personFor(db, d.userId);
 			entries.push({
@@ -303,7 +312,7 @@ export async function historyFor(
 				person
 			});
 		}
-		for (const w of await warsOfBloc(db, id))
+		for (const w of await warsOfBloc(db, Number(id)))
 			entries.push({
 				id: `war-${w.id}`,
 				at: w.declaredAt,
@@ -313,7 +322,10 @@ export async function historyFor(
 				tone: w.result === "won" ? "green" : w.result === "lost" ? "red" : "neutral"
 			});
 	} else {
-		const [party] = await db.select().from(politicalParties).where(eq(politicalParties.id, id));
+		const [party] = await db
+			.select()
+			.from(politicalParties)
+			.where(eq(politicalParties.id, Number(id)));
 		if (party?.foundedAt)
 			entries.push({
 				id: `founded-${id}`,
@@ -326,7 +338,7 @@ export async function historyFor(
 			.select({ at: partyMembers.joinedAt, userId: partyMembers.userId, role: partyMembers.role })
 			.from(partyMembers)
 			.innerJoin(accounts, eq(partyMembers.userId, accounts.id))
-			.where(eq(partyMembers.partyId, id));
+			.where(eq(partyMembers.partyId, Number(id)));
 		for (const m of members) {
 			const person = await personFor(db, m.userId);
 			entries.push({

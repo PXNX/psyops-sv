@@ -2153,6 +2153,7 @@ export const giftCodeResourcesRelations = relations(giftCodeResources, ({ one })
 export type Account = typeof accounts.$inferSelect;
 export type UserProfile = typeof userProfiles.$inferSelect;
 export type State = typeof states.$inferSelect;
+export type UserTravel = typeof userTravels.$inferSelect;
 export type Region = typeof regions.$inferSelect;
 export type PoliticalParty = typeof politicalParties.$inferSelect;
 export type Company = typeof companies.$inferSelect;
@@ -4883,7 +4884,7 @@ export const fleets = pgTable(
 		name: varchar("name", { length: 100 }).notNull(),
 		commanderId: integer("commander_id").references(() => commanders.id, { onDelete: "set null" }),
 		/** The hull whose crew sets the fleet's standard; one per fleet. */
-		flagshipId: integer("flagship_id").references(() => fleetShips.id, { onDelete: "set null" }),
+		flagshipId: integer("flagship_id").references((): AnyPgColumn => fleetShips.id, { onDelete: "set null" }),
 		/** How the fleet fights; see FLEET_DOCTRINES in fleet.config.ts. */
 		doctrine: fleetDoctrineEnum("doctrine").default("gunline").notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -4995,7 +4996,7 @@ export const fleetShips = pgTable(
 	{
 		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
 		/** Null while the hull is unassigned or the fleet is disbanded. */
-		fleetId: integer("fleet_id").references(() => fleets.id, { onDelete: "set null" }),
+		fleetId: integer("fleet_id").references((): AnyPgColumn => fleets.id, { onDelete: "set null" }),
 		stateId: integer("state_id")
 			.notNull()
 			.references(() => states.id, { onDelete: "cascade" }),

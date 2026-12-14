@@ -1,7 +1,7 @@
 <!-- /lib/component/ResourceIcon.svelte -->
 <script lang="ts">
-	import { isometricIconMarkup } from "#lib/icons/isometric";
-	import { resourceIconNames } from "#lib/icons/names";
+	import { isometricIconMarkup } from "#lib/icons/isometric.js";
+	import { resourceIconNames } from "#lib/icons/names.js";
 
 	type Props = {
 		name: string;

@@ -289,7 +289,7 @@ export const COMMANDER_MEDALS: Record<CommanderMedalId, CommanderMedal> = {
 		label: "Wound Badge",
 		description: "For carrying on after a grave wound.",
 		ribbon: ["#5b1f1f", "#c9a227", "#5b1f1f"],
-		tone: "red",
+		tone: "amber",
 		xp: 10,
 		manual: false
 	},

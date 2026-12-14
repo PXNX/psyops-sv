@@ -282,7 +282,6 @@ export const themesHandle: Handle = async ({ event, resolve }) => {
 // creating a handle to use the paraglide middleware
 const paraglideHandle: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, async ({ request: localizedRequest, locale }) => {
-		event.request = localizedRequest;
 		// Remember the first detected locale (browser/Accept-Language) so the
 		// choice sticks until the user changes it in Settings. Cookies must be
 		// set before the response is generated.
@@ -293,9 +292,12 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 				sameSite: "lax"
 			});
 		}
-		return resolve(event, {
-			transformPageChunk: ({ html }) => html.replace("%lang%", locale)
-		});
+		return resolve(
+			{ ...event, request: localizedRequest },
+			{
+				transformPageChunk: ({ html }) => html.replace("%lang%", locale)
+			}
+		);
 	});
 
 export const handle = sequence(

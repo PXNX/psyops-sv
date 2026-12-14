@@ -3,6 +3,7 @@
   Renders a short, satisfying particle effect then auto-removes.
 -->
 <script lang="ts">
+	import type * as ThreeTypes from "three";
 	import { onMount } from "svelte";
 
 	interface Props {
@@ -33,6 +34,7 @@
 	}
 
 	onMount(async () => {
+		// Loaded lazily: three.js is only needed while the effect plays.
 		const THREE = await import("three");
 
 		const dur = duration ?? DURATIONS[variant];
@@ -70,8 +72,8 @@
 			col: Float32Array;
 			sz: Float32Array;
 			tick: (t: number, dt: number) => void;
-			extras?: (s: THREE.Scene) => THREE.Object3D[];
-			tickExtras?: (e: THREE.Object3D[], t: number) => void;
+			extras?: (s: ThreeTypes.Scene) => ThreeTypes.Object3D[];
+			tickExtras?: (e: ThreeTypes.Object3D[], t: number) => void;
 		}
 
 		function color(hex: string) {
@@ -230,7 +232,7 @@
 					}
 				},
 				extras(sc) {
-					const objs: THREE.Object3D[] = [];
+					const objs: ThreeTypes.Object3D[] = [];
 
 					/* 5 shockwave rings from each origin */
 					for (let o = 0; o < 3; o++) {
@@ -281,25 +283,25 @@
 				tickExtras(e, t) {
 					/* Shockwave rings from each origin */
 					for (let i = 0; i < 6; i++) {
-						const ring = e[i] as THREE.Mesh;
+						const ring = e[i] as ThreeTypes.Mesh;
 						const originIdx = Math.floor(i / 2);
 						const ringIdx = i % 2;
 						const delay = originIdx * 0.04 + ringIdx * 0.03;
 						const rt = Math.max(0, t - delay);
 						const s = rt * 35;
 						ring.scale.set(s, s, 1);
-						(ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - rt * 2.5);
+						(ring.material as ThreeTypes.MeshBasicMaterial).opacity = Math.max(0, 1 - rt * 2.5);
 					}
 
 					/* White flash – full screen, fast */
-					const flash = e[6] as THREE.Mesh;
-					(flash.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - t * 5);
+					const flash = e[6] as ThreeTypes.Mesh;
+					(flash.material as ThreeTypes.MeshBasicMaterial).opacity = Math.max(0, 1 - t * 5);
 					const fs = 4 + t * 20;
 					flash.scale.set(fs, fs, 1);
 
 					/* Blood-red afterglow – covers entire viewport */
-					const glow = e[7] as THREE.Mesh;
-					(glow.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.8 - t * 1.5);
+					const glow = e[7] as ThreeTypes.Mesh;
+					(glow.material as ThreeTypes.MeshBasicMaterial).opacity = Math.max(0, 0.8 - t * 1.5);
 					const gs = 3 + t * 15;
 					glow.scale.set(gs, gs, 1);
 				}
@@ -443,10 +445,10 @@
 					return [ring];
 				},
 				tickExtras(e, t) {
-					const ring = e[0] as THREE.Mesh;
+					const ring = e[0] as ThreeTypes.Mesh;
 					const s = t * 14;
 					ring.scale.set(s, s, 1);
-					(ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.7 - t * 1.4);
+					(ring.material as ThreeTypes.MeshBasicMaterial).opacity = Math.max(0, 0.7 - t * 1.4);
 				}
 			};
 		}

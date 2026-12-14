@@ -124,8 +124,13 @@
 		return `${mins % 60}m`;
 	}
 
-	const destroyedLevels = (b: Battle) =>
-		b.buildingsDestroyed ? Object.values(b.buildingsDestroyed).reduce((n, v) => n + (v ?? 0), 0) : 0;
+	const destroyedLevels = (b: Battle) => {
+		let total = 0;
+		for (const v of Object.values(b.buildingsDestroyed ?? {})) {
+			total += v ?? 0;
+		}
+		return total;
+	};
 </script>
 
 <svelte:head>

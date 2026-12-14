@@ -352,6 +352,7 @@ export const CONQUEST_DAMAGE: Record<RegionStat, number> = {
 	hospitals: 0.2,
 	education: 0.2,
 	connectivity: 0.3,
+	housing: 0.2,
 	// Runways are cratered; the conqueror has to enact its own airbase.
 	airbase: 1
 };

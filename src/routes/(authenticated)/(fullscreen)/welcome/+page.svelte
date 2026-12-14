@@ -2,7 +2,6 @@
 <!-- An opening scene, not a tutorial. The player has just inherited a fortune
      and a reputation from a relative the world is still talking about. -->
 <script lang="ts">
-	import PsyopsLogo from "#lib/assets/logo.svg";
 	import { fade, fly } from "svelte/transition";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
@@ -55,7 +54,7 @@
 	<div class="text-center space-y-5" in:fly={{ y: -20, duration: 600, delay: 80 }}>
 		<div class="flex justify-center">
 			<div class="panel size-24 rounded-sm flex items-center justify-center animate-float">
-				<PsyopsLogo class="size-14 text-primary-fg" />
+				<img src="/logo.svg" alt="PsyOps" class="size-14" />
 			</div>
 		</div>
 		<p class="font-mono text-[11px] uppercase tracking-[0.28em] text-fg-muted">The reading of the will</p>

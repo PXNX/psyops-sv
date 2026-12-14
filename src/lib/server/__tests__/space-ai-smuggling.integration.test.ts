@@ -148,16 +148,14 @@ describe("space programme", () => {
 		expect(await spaceDefenceLevel(handle.db, sylvania)).toBe(0);
 		const cost = await nextSpaceDefenceCost(handle.db, sylvania);
 		expect(cost).toBe(120_000);
-		await handle.db
-			.insert(spaceOperations)
-			.values({
-				stateId: sylvania,
-				kind: "asat_strike",
-				outcome: "success",
-				cost: 0,
-				successChance: 50,
-				attributionChance: 50
-			});
+		await handle.db.insert(spaceOperations).values({
+			stateId: sylvania,
+			kind: "asat_strike",
+			outcome: "success",
+			cost: 0,
+			successChance: 50,
+			attributionChance: 50
+		});
 		// Upgrade uses the caller's authority, so give Sylvania's president the role.
 		await expect(upgradeSpaceDefence(handle.db, "user-3")).resolves.toBe(1);
 		expect(await spaceDefenceLevel(handle.db, sylvania)).toBe(1);

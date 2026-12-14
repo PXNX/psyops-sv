@@ -1,8 +1,8 @@
 // src/routes/(authenticated)/moderation/+layout.server.ts
 import { error, redirect } from "@sveltejs/kit";
-import type { PageServerLoad } from "./$types";
+import type { LayoutServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: LayoutServerLoad = async ({ locals }) => {
 	const account = locals.account;
 
 	if (!account) {

@@ -7,6 +7,7 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { isViolationReason, issueWarning as recordWarning, notifyAction } from "#lib/server/moderation/enforcement.js";
+
 // The reviewer is a second account/profile pair in the same report query.
 const reviewerAccounts = alias(accounts, "reviewer_accounts");
 const reviewerProfiles = alias(userProfiles, "reviewer_profiles");

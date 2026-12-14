@@ -9,7 +9,8 @@
 // Pure data and pure functions only: the economy page imports this for the
 // plant catalogue, services for upkeep and diversity.
 
-export type PowerPlantType = "coal" | "gas" | "nuclear" | "solar" | "wind" | "hydro" | "geothermal" | "fusion";
+export type PowerPlantType =
+	"coal" | "gas" | "nuclear" | "solar" | "wind" | "hydro" | "geothermal" | "oil" | "tidal" | "smr" | "fusion";
 
 export interface PowerPlantSpec {
 	label: string;
@@ -554,7 +555,8 @@ export const GRID_CENTRALIZATION: GridCentralizationSpec[] = [
 		efficiency: 0.92,
 		attackExposure: 0.35,
 		buildCostFactor: 1.15,
-		blurb: "Every region serves only its own customers; surplus is curtailed and deficits are blackouts. Hard to knock out, clumsy to run."
+		blurb:
+			"Every region serves only its own customers; surplus is curtailed and deficits are blackouts. Hard to knock out, clumsy to run."
 	},
 	{
 		level: 1,
