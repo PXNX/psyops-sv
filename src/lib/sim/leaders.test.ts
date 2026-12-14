@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createWorld } from "./world";
-import { findMinister, seniorLeaders } from "./derived";
+import { findMinister, MINISTRY_ORDER, seniorLeaders } from "./derived";
 import { stepDays } from "./engine";
 
 describe("senior political leaders", () => {
@@ -16,10 +16,15 @@ describe("senior political leaders", () => {
 			// No person holds two offices in the roster.
 			const ids = mine.map((l) => l.person.id);
 			expect(new Set(ids).size).toBe(ids.length);
-			// Ministers are the same people the law automation would name.
-			for (const leader of mine.filter((l) => l.office === "minister")) {
-				expect(findMinister(world, polity, leader.ministry!)?.id).toBe(leader.person.id);
-			}
+			// Every ministry is filled exactly once (next-best person when the
+			// first choice already holds an earlier office).
+			const ministries = mine.filter((l) => l.office === "minister").map((l) => l.ministry);
+			expect(new Set(ministries).size).toBe(MINISTRY_ORDER.length);
+			expect(ministries.toSorted()).toEqual([...MINISTRY_ORDER].toSorted());
+			// The first-assigned minister is the same person the law
+			// automation would name with no exclusions.
+			const first = mine.find((l) => l.ministry === MINISTRY_ORDER[0]);
+			expect(first!.person.id).toBe(findMinister(world, polity, MINISTRY_ORDER[0])!.id);
 		}
 	});
 

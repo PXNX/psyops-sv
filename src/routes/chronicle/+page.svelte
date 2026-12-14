@@ -32,6 +32,7 @@
 		formatDateShort,
 		isAtWar,
 		LAW_DEFS,
+		leadersByPolity,
 		masteredTechCount,
 		militaryPower,
 		outstandingOf,
@@ -299,13 +300,7 @@
 	// users, like the oligarchs: same people who decide the laws.
 	const allLeaders = $derived(seniorLeaders(world));
 	const leaderTitleByPerson = $derived(new Map(allLeaders.map((l) => [l.person.id, l.title])));
-	const leadersByPolity = $derived(
-		world.polities.map((polity) => ({
-			polity,
-			president: allLeaders.find((l) => l.polity.id === polity.id && l.office === "president"),
-			ministers: allLeaders.filter((l) => l.polity.id === polity.id && l.office === "minister")
-		}))
-	);
+	const leaderGroups = $derived(leadersByPolity(world));
 	const selectedPerson: Person | undefined = $derived(
 		selectedPersonId ? personById(world, selectedPersonId) : undefined
 	);
@@ -1029,7 +1024,7 @@
 			leader who is also an oligarch.
 		</p>
 		<div class="mt-4 grid gap-4 md:grid-cols-3">
-			{#each leadersByPolity as group}
+			{#each leaderGroups as group}
 				<div class="panel-muted min-w-0 p-3">
 					<div class="flex items-center gap-2">
 						<span class="h-3 w-3 shrink-0 rounded-full" style="background: {group.polity.color}"></span>

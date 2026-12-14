@@ -244,10 +244,20 @@ export const MINISTRY_ORDER: readonly LawMinistry[] = [
  * never the president/ruler. Deterministic; ties break on id order.
  * Shared by the legislative automation and the leaders roster, so the
  * minister named in a law event is the minister the UI shows.
+ * `excludeIds` lets a caller filling several offices (the roster) take
+ * the next-best person instead of naming the same minister twice; the
+ * law automation calls without it and gets the first choice.
  */
-export function findMinister(world: World, polity: Polity, ministry: LawMinistry): Person | undefined {
+export function findMinister(
+	world: World,
+	polity: Polity,
+	ministry: LawMinistry,
+	excludeIds?: ReadonlySet<string>
+): Person | undefined {
 	const wanted = MINISTRY_ROLES[ministry];
-	const candidates = polityPeople(world, polity.id).filter((p) => p.alive && p.id !== polity.rulerId);
+	const candidates = polityPeople(world, polity.id).filter(
+		(p) => p.alive && p.id !== polity.rulerId && !(excludeIds?.has(p.id) ?? false)
+	);
 	candidates.sort((a, b) => {
 		const rank = (role: string) => {
 			const i = wanted.indexOf(role);
@@ -296,8 +306,11 @@ export function seniorLeaders(world: World): SeniorLeader[] {
 		}
 		const taken = new Set<string>(ruler ? [ruler.id] : []);
 		for (const ministry of MINISTRY_ORDER) {
-			const minister = findMinister(world, polity, ministry);
-			if (!minister || taken.has(minister.id)) continue;
+			// Same selection as the law automation, skipping people already
+			// placed in an earlier office (next-best minister, never a
+			// parallel ranking of our own).
+			const minister = findMinister(world, polity, ministry, taken);
+			if (!minister) continue;
 			taken.add(minister.id);
 			leaders.push({
 				person: minister,
@@ -309,4 +322,18 @@ export function seniorLeaders(world: World): SeniorLeader[] {
 		}
 	}
 	return leaders;
+}
+
+/** Senior leaders grouped by polity, for roster displays. */
+export function leadersByPolity(world: World): {
+	polity: Polity;
+	president?: SeniorLeader;
+	ministers: SeniorLeader[];
+}[] {
+	const all = seniorLeaders(world);
+	return world.polities.map((polity) => ({
+		polity,
+		president: all.find((l) => l.polity.id === polity.id && l.office === "president"),
+		ministers: all.filter((l) => l.polity.id === polity.id && l.office === "minister")
+	}));
 }

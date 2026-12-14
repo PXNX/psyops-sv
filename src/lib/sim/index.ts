@@ -32,6 +32,7 @@ export {
 	polityPeople,
 	politySettlements,
 	relationKey,
+	leadersByPolity,
 	seniorLeaders,
 	settlementById,
 	settlementPeople,
