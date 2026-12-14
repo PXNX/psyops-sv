@@ -22,7 +22,7 @@
 		"fmt": "bun --smol fmt --no-script --ignore-unknown --ignore-pattern 'src/lib/assets/world-regions.geojson' --ignore-pattern 'bun.lock'",
 		"fmt:check": "bun --smol fmt --no-script --check --ignore-unknown --ignore-pattern 'src/lib/assets/world-regions.geojson' --ignore-pattern 'bun.lock'",
 		"i18n": "typesafe-i18n",
-		"test": "bun test src/lib/sim src/lib/realworld src/lib/config/game/logistics-routes.test.ts src/lib/config/game/war.config.test.ts",
+		"test": "bun test src/lib/sim src/lib/realworld src/lib/config/game/logistics-routes.test.ts src/lib/config/game/war.config.test.ts src/lib/server/chronicle-tick.test.ts",
 		"test:watch": "bun --smol x rstest --watch",
 		"smoke": "bun --smol scripts/smoke-routes.ts",
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",

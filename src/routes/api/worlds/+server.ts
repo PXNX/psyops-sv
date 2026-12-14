@@ -1,10 +1,11 @@
 import { json, type RequestHandler } from "@sveltejs/kit";
+import { db } from "#lib/server/db.js";
 import { databaseConfigured, listWorlds, putWorld } from "#lib/server/worlds";
 
 export const GET: RequestHandler = async () => {
 	if (!databaseConfigured()) return json({ error: "no database configured" }, { status: 503 });
 	try {
-		return json({ worlds: await listWorlds() });
+		return json({ worlds: await listWorlds(db) });
 	} catch (err) {
 		console.error("chronicle: list worlds failed", err);
 		return json({ error: "database unavailable" }, { status: 503 });
@@ -35,7 +36,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json({ error: "state is not valid json" }, { status: 400 });
 	}
 	try {
-		await putWorld(seed, Math.floor(tick), state);
+		await putWorld(db, seed, Math.floor(tick), state);
 		return json({ ok: true, seed, tick: Math.floor(tick) });
 	} catch (err) {
 		console.error("chronicle: store world failed", err);

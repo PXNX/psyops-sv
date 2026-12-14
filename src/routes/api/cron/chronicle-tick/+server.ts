@@ -1,0 +1,23 @@
+// The daily Chronicle tick: advance every stored world by one simulation
+// day, whether or not anyone opens the page. Meant to be called once a
+// day by the host scheduler (any hour — tickAllWorldsOnce is idempotent
+// per UTC day):
+//
+//   curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/chronicle-tick
+//
+// Access (CRON_SECRET bearer or admin) is enforced for all /api/cron/*
+// routes in hooks.server.ts.
+import type { RequestHandler } from "./$types";
+import { cronCrash, cronResponse, cronSkipped } from "#lib/server/cron.js";
+import { db } from "#lib/server/db.js";
+import { databaseConfigured, tickAllWorldsOnce } from "#lib/server/worlds.js";
+
+export const GET: RequestHandler = async () => {
+	if (!databaseConfigured()) return cronSkipped("chronicle-tick", "no database configured");
+	try {
+		const result = await tickAllWorldsOnce(db);
+		return cronResponse("chronicle-tick", result, result.failures);
+	} catch (error) {
+		return cronCrash("chronicle-tick", error);
+	}
+};

@@ -6,10 +6,15 @@
 // offline fallback; when the database is unreachable the API answers
 // 503 and the simulation simply carries on locally.
 //
+// Every function takes the db handle explicitly (routes pass the
+// singleton from ./db) so this module stays loadable outside SvelteKit —
+// ./db imports $app/env/private, which test runners cannot resolve.
+//
 // Server-only module: never import this from client code.
 
 import { desc, eq } from "drizzle-orm";
-import { db, isMockMode } from "./db";
+import { deserializeWorld, serializeWorld, stepDays } from "#lib/sim";
+import type { Database } from "./db";
 import { chronicleWorlds } from "./schema-chronicle";
 
 export interface StoredWorld {
@@ -20,18 +25,18 @@ export interface StoredWorld {
 }
 
 export function databaseConfigured(): boolean {
-	return Boolean(process.env.DATABASE_URL) || isMockMode;
+	return Boolean(process.env.DATABASE_URL) || process.env.USE_MOCK === "true";
 }
 
-export async function getWorld(seed: string): Promise<StoredWorld | null> {
-	const rows = await db.select().from(chronicleWorlds).where(eq(chronicleWorlds.seed, seed)).limit(1);
+export async function getWorld(dbh: Database, seed: string): Promise<StoredWorld | null> {
+	const rows = await dbh.select().from(chronicleWorlds).where(eq(chronicleWorlds.seed, seed)).limit(1);
 	const row = rows[0];
 	if (!row) return null;
 	return { seed: row.seed, tick: row.tick, state: row.state, updatedAt: row.updatedAt.toISOString() };
 }
 
-export async function putWorld(seed: string, tick: number, state: string): Promise<void> {
-	await db
+export async function putWorld(dbh: Database, seed: string, tick: number, state: string): Promise<void> {
+	await dbh
 		.insert(chronicleWorlds)
 		.values({ seed, tick, state })
 		.onConflictDoUpdate({
@@ -40,11 +45,54 @@ export async function putWorld(seed: string, tick: number, state: string): Promi
 		});
 }
 
-export async function listWorlds(): Promise<Omit<StoredWorld, "state">[]> {
-	const rows = await db
+export async function listWorlds(dbh: Database): Promise<Omit<StoredWorld, "state">[]> {
+	const rows = await dbh
 		.select({ seed: chronicleWorlds.seed, tick: chronicleWorlds.tick, updatedAt: chronicleWorlds.updatedAt })
 		.from(chronicleWorlds)
 		.orderBy(desc(chronicleWorlds.updatedAt))
 		.limit(50);
 	return rows.map((r) => ({ seed: r.seed, tick: r.tick, updatedAt: r.updatedAt.toISOString() }));
+}
+
+/**
+ * The daily tick: advance every stored world by one simulation day.
+ *
+ * Idempotent per UTC day — a world whose row was already written today
+ * (by an earlier tick run, or by a player saving from the browser) is
+ * left alone, so the scheduler's exact firing time does not matter and
+ * an hourly poke can never advance a world by more than a day. The
+ * simulation itself stays deterministic; the wall clock only decides
+ * whether today has been ticked yet.
+ */
+export async function tickAllWorldsOnce(
+	dbh: Database
+): Promise<{ ticked: number; alreadyTicked: number; failures: number }> {
+	const today = new Date().toISOString().slice(0, 10);
+	const rows = await dbh.select().from(chronicleWorlds);
+	let ticked = 0;
+	let alreadyTicked = 0;
+	let failures = 0;
+	for (const row of rows) {
+		if (row.updatedAt.toISOString().slice(0, 10) === today) {
+			alreadyTicked++;
+			continue;
+		}
+		try {
+			const world = deserializeWorld(row.state);
+			stepDays(world, 1);
+			const state = serializeWorld(world);
+			await dbh
+				.insert(chronicleWorlds)
+				.values({ seed: row.seed, tick: world.tick, state })
+				.onConflictDoUpdate({
+					target: chronicleWorlds.seed,
+					set: { tick: world.tick, state, updatedAt: new Date() }
+				});
+			ticked++;
+		} catch (err) {
+			failures++;
+			console.error(`chronicle: daily tick failed for world ${row.seed}`, err);
+		}
+	}
+	return { ticked, alreadyTicked, failures };
 }
