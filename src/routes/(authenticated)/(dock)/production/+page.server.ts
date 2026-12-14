@@ -294,7 +294,9 @@ export const actions: Actions = {
 		const affordable = (
 			Object.entries(PRODUCTION_RECIPES) as [ProductType, (typeof PRODUCTION_RECIPES)[ProductType]][]
 		).find(([, recipe]) =>
-			Object.entries(recipe.inputs).every(([resource, required]) => (available.get(resource) ?? 0) >= required)
+			(Object.entries(recipe.inputs) as [keyof typeof recipe.inputs, number][]).every(
+				([resource, required]) => (available.get(resource) ?? 0) >= required
+			)
 		);
 
 		if (!affordable) return fail(400, { error: "You cannot afford any production batch right now." });

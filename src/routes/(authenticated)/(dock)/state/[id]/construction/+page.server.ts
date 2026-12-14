@@ -47,7 +47,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			grid: regions.grid,
 			storage: regions.storage,
 			connectivity: regions.connectivity,
-			housing: regions.housing
+			housing: regions.housing,
+			airbase: regions.airbase
 		})
 		.from(regions)
 		.where(eq(regions.stateId, stateId))

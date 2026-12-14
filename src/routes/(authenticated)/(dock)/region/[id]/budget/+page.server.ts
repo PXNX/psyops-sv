@@ -62,7 +62,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 export const actions: Actions = {
 	// Ordering works from here uses exactly the same rules as the construction page.
-	build: constructionActions.build,
+	// The cast bridges only the route-literal in the generated Action type;
+	// the handler reads params.id, request and locals, which are identical here.
+	build: constructionActions.build as unknown as Actions["build"],
 	startProgramme: async ({ request, params, locals }) => {
 		const form = await request.formData();
 		try {

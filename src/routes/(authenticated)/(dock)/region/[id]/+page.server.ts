@@ -643,7 +643,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			effects: effects.map((e) => ({
 				id: e.id,
 				kind: e.kind,
-				label: EFFECT_LABEL[e.kind],
+				// Region effects also carry convoy supply boosts, which have no strike label.
+				label: EFFECT_LABEL[e.kind as keyof typeof EFFECT_LABEL] ?? e.kind,
 				magnitude: e.magnitude,
 				expiresAt: e.expiresAt.toISOString()
 			}))
