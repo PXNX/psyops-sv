@@ -57,10 +57,47 @@ export function disasterFactor(s: Settlement): number {
 		flood: 0.6,
 		blight: 0.55,
 		epidemic: 0.92,
-		"harsh winter": 0.5
+		"harsh winter": 0.5,
+		wildfire: 0.35,
+		earthquake: 0.55
 	};
 	const f = base[s.disaster.kind] ?? 0.7;
 	return 1 - s.disaster.severity * (1 - f);
+}
+
+/** Kill a notable through the single death path: oligarch estates break up, others are chronicled. */
+export function killNotable(world: World, person: Person, cause: string, home?: Settlement): void {
+	if (!person.alive) return;
+	person.alive = false;
+	person.health = 0;
+	const settlement = home ?? world.settlements.find((s) => s.id === person.settlementId);
+	if (person.isOligarch && person.estate && settlement) {
+		settlement.food += person.estate.granary * 0.6;
+		settlement.militia += Math.round(person.estate.loyalMilitia * 0.5);
+		refreshDerived(settlement);
+		const heirs = world.people.filter(
+			(p) => p.alive && p.isOligarch && p.estate && p.settlementId === settlement.id && p.id !== person.id
+		);
+		const landShare = person.estate.land / Math.max(1, heirs.length);
+		for (const heir of heirs) {
+			if (heir.estate) heir.estate.land = clamp(heir.estate.land + landShare, 0, 0.6);
+		}
+		addEvent(
+			world,
+			"oligarch",
+			`${person.name} dies; the estate is broken up`,
+			`${person.name} of ${settlement.name ?? "the marches"} died (${cause}) at ${person.age}. Grain, land and loyal spears scatter to heirs, rivals and the town militia.`,
+			{ personId: person.id, settlementId: settlement.id, polityId: settlement.polityId }
+		);
+	} else {
+		addEvent(
+			world,
+			"population",
+			`${person.name} dies (${cause}) at ${person.age}`,
+			`${person.name}, ${person.role} of ${settlement?.name ?? "the marches"}, is entered in the reckoning.`,
+			{ personId: person.id, settlementId: person.settlementId }
+		);
+	}
 }
 
 export function adjustRelationship(world: World, aId: string, bId: string, delta: number): void {

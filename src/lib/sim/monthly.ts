@@ -35,6 +35,7 @@ import {
 	explainPersonDecision,
 	fmt,
 	goalFor,
+	killNotable,
 	refreshDerived
 } from "./helpers";
 import { companyInfluence, runCompaniesMonthly, runNewsMonthly } from "./companies";
@@ -1100,16 +1101,7 @@ function needsAndHealth(world: World, rng: SeededRng): void {
 		const options = explainPersonDecision(world, person);
 		person.lastGoal = goalFor(world, person, options[0]);
 		if (person.health < 0.18 && rng.chance(0.03)) {
-			person.alive = false;
-			person.health = 0;
-			const home = settlementById(world, person.settlementId);
-			addEvent(
-				world,
-				"population",
-				`${person.name} dies worn down`,
-				`${person.name}, a ${person.role} of ${home?.name ?? "the marches"}, wasted away at ${person.age}. Hunger and fear wrote the ending.`,
-				{ personId: person.id, settlementId: person.settlementId }
-			);
+			killNotable(world, person, "worn down by hunger and fear");
 		}
 	}
 }

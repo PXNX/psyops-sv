@@ -8,7 +8,7 @@ export type Role = "oligarch" | "farmer" | "merchant" | "artisan" | "soldier" | 
 
 export type Biome = "plains" | "river" | "forest" | "hills" | "coast" | "steppe";
 
-export type DisasterKind = "drought" | "flood" | "blight" | "epidemic" | "harsh winter";
+export type DisasterKind = "drought" | "flood" | "blight" | "epidemic" | "harsh winter" | "wildfire" | "earthquake";
 
 export interface Disaster {
 	kind: DisasterKind;

@@ -9,7 +9,7 @@
  */
 import { MONTHS_PER_YEAR, seasonAt, seasonYield } from "./calendar";
 import { clamp, isAtWar, roleSkillAvg, totalPopulation, wasteBurden } from "./derived";
-import { addEvent, capitalise, disasterFactor, refreshDerived } from "./helpers";
+import { addEvent, capitalise, disasterFactor, killNotable, refreshDerived } from "./helpers";
 import { hasLaw, sanitationLevel } from "./laws";
 import { runMonthly } from "./monthly";
 import { SeededRng } from "./rng";
@@ -34,13 +34,160 @@ const FIRST_NAMES = [
 const LAST_NAMES = ["Ashby", "Fenner", "Gorse", "Hale", "Iversen", "Krait", "Lowen", "Moss", "Noll", "Osser"];
 
 const DISASTERS_BY_BIOME: Record<Settlement["biome"], DisasterKind[]> = {
-	plains: ["drought", "blight", "harsh winter"],
+	plains: ["drought", "blight", "harsh winter", "wildfire"],
 	river: ["flood", "blight", "epidemic"],
-	forest: ["blight", "epidemic", "drought"],
+	forest: ["blight", "epidemic", "drought", "wildfire"],
 	hills: ["harsh winter", "drought", "flood"],
 	coast: ["flood", "epidemic", "blight"],
-	steppe: ["drought", "harsh winter", "blight"]
+	steppe: ["drought", "harsh winter", "blight", "wildfire"]
 };
+
+/** Base weights per kind (before season affinity). Earthquakes are rare everywhere. */
+const DISASTER_BASE_WEIGHTS: Record<DisasterKind, number> = {
+	drought: 1,
+	flood: 1,
+	blight: 0.9,
+	epidemic: 0.7,
+	"harsh winter": 0.9,
+	wildfire: 0.8,
+	earthquake: 0.04
+};
+
+/** Seasonal affinity: some disasters are likelier in certain seasons. */
+const DISASTER_SEASON_WEIGHTS: Record<DisasterKind, Partial<Record<string, number>>> = {
+	drought: { Highsun: 2.2, Harvest: 1.4 },
+	flood: { Thaw: 2.0, Highsun: 1.3 },
+	blight: { Highsun: 1.6, Harvest: 1.5 },
+	epidemic: { Harvest: 1.4, Deepfrost: 1.2 },
+	"harsh winter": { Deepfrost: 2.5 },
+	wildfire: { Highsun: 3.0, Harvest: 1.8 },
+	earthquake: {} // earthquakes don't care about seasons
+};
+
+/** Biomes where earthquakes can occur at all (tectonic + coastal subsidence). */
+const EARTHQUAKE_BIOMES = new Set<Settlement["biome"]>(["hills", "coast", "river"]);
+
+function pickDisasterKind(rng: SeededRng, biome: Settlement["biome"], season: string): DisasterKind {
+	const kinds = [...DISASTERS_BY_BIOME[biome]];
+	// Earthquakes are a separate rare add-on for tectonic/coastal biomes,
+	// not part of the normal seasonal rotation.
+	if (EARTHQUAKE_BIOMES.has(biome)) kinds.push("earthquake");
+	const weights = kinds.map(
+		(k) => DISASTER_BASE_WEIGHTS[k] * (DISASTER_SEASON_WEIGHTS[k]?.[season] ?? 1)
+	);
+	const total = weights.reduce((a, b) => a + b, 0);
+	let roll = rng.next() * total;
+	for (let i = 0; i < kinds.length; i++) {
+		roll -= weights[i];
+		if (roll <= 0) return kinds[i];
+	}
+	return kinds[kinds.length - 1];
+}
+
+/** Immediate physical impact when a disaster strikes: stores, buildings, soil, lives. */
+function applyDisasterImpact(world: World, rng: SeededRng, s: Settlement, kind: DisasterKind, severity: number): string[] {
+	const polity = world.polities.find((p) => p.id === s.polityId);
+	const losses: string[] = [];
+
+	// --- Stores and stocks ---
+	if (kind === "flood" || kind === "wildfire" || kind === "earthquake") {
+		const foodLoss = s.food * severity * (kind === "flood" ? 0.45 : kind === "wildfire" ? 0.35 : 0.25);
+		if (foodLoss > 1) {
+			s.food = Math.max(0, s.food - foodLoss);
+			s.flow.foodConsumed += 0; // spoiled grain goes to waste, not eaten
+			s.waste.organic = Math.min(s.population * 12, s.waste.organic + foodLoss * 0.7);
+			s.flow.wasteGenerated += foodLoss * 0.7;
+			losses.push(`${Math.round(foodLoss)} grain spoiled`);
+		}
+	}
+	if (kind === "wildfire" || kind === "earthquake" || kind === "flood") {
+		const timberLoss = s.timber * severity * 0.3;
+		const goodsLoss = s.goods * severity * 0.25;
+		if (timberLoss > 0) {
+			s.timber = Math.max(0, s.timber - timberLoss);
+			losses.push(`${Math.round(timberLoss)} timber burned/crushed`);
+		}
+		if (goodsLoss > 0) {
+			s.goods = Math.max(0, s.goods - goodsLoss);
+			losses.push(`${Math.round(goodsLoss)} goods destroyed`);
+		}
+	}
+
+	// --- Buildings and infrastructure ---
+	if (kind === "earthquake" || kind === "wildfire" || kind === "flood") {
+		const infraHits = severity * (kind === "earthquake" ? 0.45 : kind === "wildfire" ? 0.3 : 0.22);
+		const before = s.infrastructure;
+		s.infrastructure = clamp(s.infrastructure - infraHits, 0.05, 1);
+		const fortHit = severity * (kind === "earthquake" ? 0.3 : 0.12);
+		s.fortification = clamp(s.fortification - fortHit, 0, 0.95);
+		if (before - s.infrastructure > 0.03) {
+			losses.push(`buildings and roads smashed (${Math.round((before - s.infrastructure) * 100)}% damaged)`);
+		}
+	}
+
+	// --- Soil and fertility ---
+	if (kind === "flood") {
+		// Floods deposit silt (fertility up later) but scour topsoil now.
+		s.fertility = clamp(s.fertility - severity * 0.18, 0.2, 1.6);
+	} else if (kind === "wildfire") {
+		s.fertility = clamp(s.fertility - severity * 0.28, 0.2, 1.6);
+		// Ash and charcoal enrich the next seasons slightly.
+		setTimeout(() => {}, 0); // (fertility recovery is handled monthly via composting)
+	} else if (kind === "drought") {
+		s.fertility = clamp(s.fertility - severity * 0.12, 0.2, 1.6);
+		s.water = clamp(s.water - severity * 0.35, 0, 1);
+	} else if (kind === "earthquake") {
+		s.fertility = clamp(s.fertility - severity * 0.08, 0.2, 1.6);
+	}
+
+	// --- Deaths: civilians and (rarely) notables ---
+	const deathRate =
+		kind === "earthquake"
+			? 0.018
+			: kind === "wildfire"
+				? 0.012
+				: kind === "flood"
+					? 0.008
+					: kind === "harsh winter"
+						? 0.006
+						: kind === "epidemic"
+							? 0.02 // epidemics kill over time via daily deathRate too
+							: 0.002;
+	const deaths = Math.round(s.population * deathRate * severity * rng.range(0.7, 1.3));
+	if (deaths > 0) {
+		s.population = Math.max(0, s.population - deaths);
+		s.flow.deaths += deaths;
+		losses.push(`${deaths} dead`);
+		// Notables: each living person faces the same per-capita risk, amplified.
+		for (const person of world.people) {
+			if (!person.alive || person.settlementId !== s.id) continue;
+			const risk = deathRate * severity * 3.5;
+			if (rng.chance(risk)) killNotable(world, person, kind, s);
+		}
+	}
+
+	// --- Militia losses (able-bodied men are often first responders / conscripts) ---
+	if (kind === "earthquake" || kind === "wildfire" || kind === "flood") {
+		const militiaLoss = Math.round(s.militia * severity * 0.12 * rng.range(0.5, 1));
+		if (militiaLoss > 0) {
+			s.militia = Math.max(0, s.militia - militiaLoss);
+			losses.push(`${militiaLoss} militia lost`);
+		}
+	}
+
+	// --- Treasury relief cost (the council pays to rebuild) ---
+	if (polity && losses.length > 0) {
+		const reliefCost = Math.round(severity * 400 * (1 + s.population / 5000));
+		if (polity.treasury > 50) {
+			const paid = Math.min(reliefCost, polity.treasury);
+			polity.treasury -= paid;
+			if (paid > 0) losses.push(`${paid} coin spent on relief and clearing`);
+		}
+	}
+
+	refreshDerived(s);
+	return losses;
+}
 
 function dailyEnvironment(world: World, rng: SeededRng): void {
 	world.climateIndex = clamp(world.climateIndex + (rng.next() - 0.49) * 0.004 - world.climateIndex * 0.002, -0.6, 1.2);
@@ -69,7 +216,7 @@ function dailyEnvironment(world: World, rng: SeededRng): void {
 		const burden = wasteBurden(s);
 		if (burden > 2) chance *= 1 + Math.min(2, (burden - 2) * 0.35);
 		if (rng.chance(chance)) {
-			const kind = rng.pick(DISASTERS_BY_BIOME[s.biome]);
+			const kind = pickDisasterKind(rng, s.biome, season);
 			const severity = clamp(rng.range(0.35, 0.95) + world.climateIndex * 0.12, 0.1, 1);
 			const duration = Math.round(rng.range(25, 95) * (kind === "epidemic" ? 1.5 : 1));
 			s.disaster = {
@@ -78,11 +225,12 @@ function dailyEnvironment(world: World, rng: SeededRng): void {
 				startedTick: world.tick,
 				endsTick: world.tick + duration
 			};
+			const losses = applyDisasterImpact(world, rng, s, kind, severity);
 			addEvent(
 				world,
 				"environment",
 				`${capitalise(kind)} strikes ${s.name}`,
-				`Severity ${Math.round(severity * 100)}%. Crops, stores and tempers suffer; the council of ${
+				`Severity ${Math.round(severity * 100)}%. ${losses.join("; ") || "Crops, stores and tempers suffer"}. The council of ${
 					world.polities.find((p) => p.id === s.polityId)?.name ?? "the marches"
 				} watches the sky.`,
 				{ settlementId: s.id, polityId: s.polityId }
@@ -289,40 +437,7 @@ function yearlyTurnover(world: World, rng: SeededRng): void {
 		if (!person.alive) continue;
 		person.age++;
 		if (person.age >= person.lifespan) {
-			person.alive = false;
-			person.health = 0;
-			const home = world.settlements.find((s) => s.id === person.settlementId);
-			if (person.isOligarch && person.estate) {
-				// The estate breaks up: grain to the town, spears to the militia,
-				// land shared among surviving oligarchs at home.
-				if (home) {
-					home.food += person.estate.granary * 0.6;
-					home.militia += Math.round(person.estate.loyalMilitia * 0.5);
-					refreshDerived(home);
-					const heirs = world.people.filter(
-						(p) => p.alive && p.isOligarch && p.estate && p.settlementId === home.id && p.id !== person.id
-					);
-					const landShare = person.estate.land / Math.max(1, heirs.length);
-					for (const heir of heirs) {
-						if (heir.estate) heir.estate.land = clamp(heir.estate.land + landShare, 0, 0.6);
-					}
-				}
-				addEvent(
-					world,
-					"oligarch",
-					`${person.name} dies; the estate is broken up`,
-					`${person.name} of ${home?.name ?? "the marches"} died at ${person.age}. Grain, land and loyal spears scatter to heirs, rivals and the town militia.`,
-					{ personId: person.id, settlementId: person.settlementId, polityId: home?.polityId }
-				);
-			} else if (person.age > 70 || rng.chance(0.3)) {
-				addEvent(
-					world,
-					"population",
-					`${person.name} dies at ${person.age}`,
-					`${person.name}, ${person.role} of ${home?.name ?? "the marches"}, is entered in the year's reckoning.`,
-					{ personId: person.id, settlementId: person.settlementId }
-				);
-			}
+			killNotable(world, person, "natural causes");
 		}
 	}
 
