@@ -5,7 +5,7 @@ import { manpowerCostOf } from "./manpower.config";
 
 export type MilitaryUnitTemplate = {
 	id: number;
-	unitType: string;
+	unitType: (typeof militaryUnitTypeEnum.enumValues)[number];
 	/** The domain the unit fights in: land, sea or air. */
 	domain: Domain;
 	baseAttack: number;

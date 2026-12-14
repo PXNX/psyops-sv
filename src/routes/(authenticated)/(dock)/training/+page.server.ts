@@ -393,33 +393,54 @@ async function deductResources(
 		})
 		.where(eq(userWallets.userId, userId));
 
-	// Deduct resources
+	// Deduct resources (typed like the availability checks above so the
+	// mixed resource/product inventory tables stay discriminated)
 	const deductions = [
-		{ table: resourceInventory, type: "iron", amount: template.ironCost, typeCol: resourceInventory.resourceType },
-		{ table: resourceInventory, type: "steel", amount: template.steelCost, typeCol: resourceInventory.resourceType },
 		{
 			table: resourceInventory,
-			type: "gunpowder",
+			type: "iron" as ResourceType,
+			amount: template.ironCost,
+			typeCol: resourceInventory.resourceType
+		},
+		{
+			table: resourceInventory,
+			type: "steel" as ResourceType,
+			amount: template.steelCost,
+			typeCol: resourceInventory.resourceType
+		},
+		{
+			table: resourceInventory,
+			type: "gunpowder" as ResourceType,
 			amount: template.gunpowderCost,
 			typeCol: resourceInventory.resourceType
 		},
-		{ table: productInventory, type: "rifles", amount: template.riflesCost, typeCol: productInventory.productType },
 		{
 			table: productInventory,
-			type: "ammunition",
+			type: "rifles" as ProductType,
+			amount: template.riflesCost,
+			typeCol: productInventory.productType
+		},
+		{
+			table: productInventory,
+			type: "ammunition" as ProductType,
 			amount: template.ammunitionCost,
 			typeCol: productInventory.productType
 		},
 		{
 			table: productInventory,
-			type: "artillery",
+			type: "artillery" as ProductType,
 			amount: template.artilleryCost,
 			typeCol: productInventory.productType
 		},
-		{ table: productInventory, type: "vehicles", amount: template.vehiclesCost, typeCol: productInventory.productType },
 		{
 			table: productInventory,
-			type: "explosives",
+			type: "vehicles" as ProductType,
+			amount: template.vehiclesCost,
+			typeCol: productInventory.productType
+		},
+		{
+			table: productInventory,
+			type: "explosives" as ProductType,
 			amount: template.explosivesCost,
 			typeCol: productInventory.productType
 		}
@@ -510,6 +531,9 @@ export const actions: Actions = {
 					"You live in an independent region. Join or create a state through a political party before training military units."
 			});
 		}
+		// Captured post-guard so the transaction closure below keeps the
+		// narrowed (non-null) type for the NOT NULL state_id column.
+		const stateId = residence.stateId;
 
 		const activeTravel = await db.query.userTravels.findFirst({
 			where: and(eq(userTravels.userId, account.id), eq(userTravels.status, "in_progress"))
@@ -585,7 +609,7 @@ export const actions: Actions = {
 				await tx.insert(militaryUnits).values({
 					name: unitName,
 					ownerId: account.id,
-					stateId: residence.stateId,
+					stateId,
 					regionId,
 					unitType: template.unitType,
 					organization: 100,
