@@ -148,6 +148,8 @@
 	/** Cost overviews read from fleet.config.ts — the same numbers the server
 	 *  deducts — so a new required material there also appears in the UI. */
 	const facilityCost = (cost: { money: number; steel: number }) => ({ currency: cost.money, steel: cost.steel });
+	const selectedPort = $derived(selectedHex ? portAt(selectedHex) : null);
+	const selectedDock = $derived(selectedHex ? dockAt(selectedHex) : null);
 	const portBuildCost = facilityCost(FACILITY.port);
 	const portUpgradeCosts = $derived(facilityCost(portUpgradeCost(selectedPort?.level ?? 1)));
 	const dockCosts = $derived(facilityCost(dockUpgradeCost(selectedDock?.level ?? 1)));
@@ -189,8 +191,6 @@
 		if (!d) return false;
 		return hexDistance(selectedShip, { q: Number(moveQ), r: Number(moveR) }) > shipReachHexes(d, selectedShip.fuel);
 	});
-	const selectedPort = $derived(selectedHex ? portAt(selectedHex) : null);
-	const selectedDock = $derived(selectedHex ? dockAt(selectedHex) : null);
 	const activeMoves = $derived(data.ships.filter((s) => s.status === "moving"));
 	/** Hexes worth jumping to: anything with a port, dock, ship or mine. The
 	 *  full grid lives on /map in naval mode, not in this console. */

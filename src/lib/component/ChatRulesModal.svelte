@@ -4,6 +4,13 @@
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import Button from "#lib/component/ui/Button.svelte";
+	import FluentEmojiWarning from "~icons/fluent-emoji/warning";
+	import FluentCommentError20Filled from "~icons/fluent/comment-error-20-filled";
+	import FluentCommentMultiple20Filled from "~icons/fluent/comment-multiple-20-filled";
+	import FluentImageOff20Filled from "~icons/fluent/image-off-20-filled";
+	import FluentPersonProhibited20Filled from "~icons/fluent/person-prohibited-20-filled";
+	import FluentShieldError20Filled from "~icons/fluent/shield-error-20-filled";
+	import FluentLockShield20Filled from "~icons/fluent/lock-shield-20-filled";
 
 	interface Props {
 		show: boolean;
@@ -27,7 +34,7 @@
 
 			<div class="panel-muted rounded-sm p-6 mb-6 space-y-4">
 				<div class="flex gap-3">
-					<Key1 class="size-7 shrink-0" />
+					<FluentCommentError20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Insults</h3>
 						<p class="text-sm text-fg-soft">Do not insult or harass other members.</p>
@@ -35,7 +42,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<Key2 class="size-7 shrink-0" />
+					<FluentCommentMultiple20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Spam</h3>
 						<p class="text-sm text-fg-soft">Do not send more than three consecutive messages or forwarded albums.</p>
@@ -43,7 +50,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<Key3 class="size-7 shrink-0" />
+					<FluentImageOff20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Pornographic Content</h3>
 						<p class="text-sm text-fg-soft">Pornographic or sexually explicit content is strictly prohibited.</p>
@@ -51,7 +58,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<Key4 class="size-7 shrink-0" />
+					<FluentPersonProhibited20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Hate Speech or Illegal Symbols</h3>
 						<p class="text-sm text-fg-soft">
@@ -61,7 +68,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<Key5 class="size-7 shrink-0" />
+					<FluentShieldError20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Graphic Violence</h3>
 						<p class="text-sm text-fg-soft">Do not share images of corpses or severely injured persons.</p>
@@ -69,7 +76,7 @@
 				</div>
 
 				<div class="flex gap-3">
-					<Key6 class="size-7 shrink-0" />
+					<FluentLockShield20Filled class="size-7 shrink-0" />
 					<div class="flex-1">
 						<h3 class="font-semibold text-fg mb-1">No Privacy Violations</h3>
 						<p class="text-sm text-fg-soft">Do not share private content of other persons without consent.</p>
@@ -78,7 +85,9 @@
 			</div>
 
 			<div class="bg-primary/12 rounded-sm border border-primary/35 p-4 mb-6">
-				<p class="text-sm text-primary-fg font-semibold mb-2 flex items-center gap-2"><FluentEmojiWarning class="size-4" /> Warning System</p>
+				<p class="text-sm text-primary-fg font-semibold mb-2 flex items-center gap-2">
+					<FluentEmojiWarning class="size-4" /> Warning System
+				</p>
 				<p class="text-sm text-fg-soft">
 					If an admin identifies a rule violation, it will be penalized with a warning depending on severity. After
 					three warnings, the next violation will result in a restriction or ban from the chat.
