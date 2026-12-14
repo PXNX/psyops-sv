@@ -298,7 +298,7 @@ describe("waste, recycling and education", () => {
 });
 
 describe("save migration", () => {
-	test("version 1 saves without science or companies resume as version 3", () => {
+	test("version 1 saves without science or companies resume as version 4", () => {
 		const legacy = JSON.parse(serializeWorld(createWorld("legacy"))) as Record<string, unknown>;
 		legacy.version = 1;
 		delete legacy.companies;
@@ -313,10 +313,11 @@ describe("save migration", () => {
 			delete polity.researchReason;
 		}
 		const migrated = deserializeWorld(JSON.stringify(legacy));
-		expect(migrated.version).toBe(3);
+		expect(migrated.version).toBe(4);
 		expect(migrated.companies).toEqual([]);
 		expect(migrated.loans).toEqual([]);
 		expect(migrated.polities[0].research.agronomy).toBe(0);
+		expect(migrated.polities[0].laws).toEqual([]);
 		stepDays(migrated, 90);
 		expect(Number.isFinite(migrated.tick)).toBe(true);
 	});

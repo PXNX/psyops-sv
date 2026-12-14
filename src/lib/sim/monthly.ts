@@ -37,6 +37,16 @@ import {
 	refreshDerived
 } from "./helpers";
 import { companyInfluence, runCompaniesMonthly, runNewsMonthly } from "./companies";
+import {
+	hasLaw,
+	LAW_DEFS,
+	LAW_ORDER,
+	MINISTRY_LABELS,
+	sanitationLevel,
+	type LawChannel,
+	type LawContext,
+	type LawMinistry
+} from "./laws";
 import type { SeededRng } from "./rng";
 import { TECH_DEFS, TECH_ORDER, techLevel } from "./science";
 import type { DisasterKind, Edict, Person, Polity, Settlement, TechId, World } from "./types";
@@ -53,22 +63,41 @@ function finance(world: World): void {
 		for (const s of settlements) {
 			// Literate towns pay their taxes properly; illiterate ones
 			// under-declare, evade and haggle the collectors to death.
-			const tax = s.population * polity.taxRate * 1.6 * (0.82 + s.education * 0.36);
+			// A census & cadastre law puts names on the roll and squeezes
+			// evasion out of the margins.
+			const cadastreFactor = hasLaw(polity, "cadastre") ? 1.25 : 1;
+			const tax = s.population * polity.taxRate * 1.6 * (0.82 + s.education * 0.36) * cadastreFactor;
 			s.flow.taxPaid += tax;
 			taxIncome += tax;
 			// Artisan goods trickle into coin through the market; organised
 			// workshops (manufacturing) move more of them, and real metal
-			// goods (metallurgy) fetch a better price.
+			// goods (metallurgy) fetch a better price. Guild charters raise
+			// the price of licensed work.
 			const goodsSold = Math.min(s.goods, s.population * 0.004 * s.infrastructure * (1 + manufacturing * 0.8));
 			s.goods -= goodsSold;
-			polity.treasury += goodsSold * 6 * (1 + metallurgy * 0.35);
+			const guildFactor = hasLaw(polity, "guild_licensing") ? 1.3 : 1;
+			polity.treasury += goodsSold * 6 * (1 + metallurgy * 0.35) * guildFactor;
 		}
 		polity.treasury += taxIncome;
 
-		// The polity buys ~1.5% of a month's consumption into its reserve.
-		const reserveQty = popTotal * MONTHLY_NEED * 0.015;
+		// Estate & inheritance tax: great fortunes pay a yearly levy.
+		if (hasLaw(polity, "estate_tax")) {
+			for (const person of polityPeople(world, polity.id)) {
+				if (!person.alive || !person.isOligarch || person.wealth <= 0) continue;
+				const levy = person.wealth * 0.008;
+				person.wealth -= levy;
+				polity.treasury += levy;
+			}
+		}
+
+		// The polity buys ~1.5% of a month's consumption into its reserve;
+		// a strategic-reserve law triples the depth, requisition more than
+		// doubles it again (at the farmers' resentment, priced in stability).
+		// A central bank charter makes the borrowing cheaper.
+		const reserveFactor = (hasLaw(polity, "grain_reserve") ? 3 : 1) * (hasLaw(polity, "grain_requisition") ? 2.2 : 1);
+		const reserveQty = popTotal * MONTHLY_NEED * 0.015 * reserveFactor;
 		const avgPrice = popTotal > 0 ? settlements.reduce((sum, s) => sum + s.priceFood * s.population, 0) / popTotal : 2;
-		const cost = reserveQty * avgPrice * 0.8;
+		const cost = reserveQty * avgPrice * 0.8 * (hasLaw(polity, "central_bank") ? 0.75 : 1);
 		if (polity.treasury > cost && cost > 0 && popTotal > 0) {
 			polity.treasury -= cost;
 			polity.grainReserve += reserveQty;
@@ -77,6 +106,19 @@ function finance(world: World): void {
 				const share = (s.population / popTotal) * reserveQty;
 				s.food = Math.max(0, s.food - share);
 				refreshDerived(s);
+			}
+		}
+
+		// Ongoing statute costs: a standing army is paid year-round, and
+		// a public-works duty puts paid corvée gangs on the roads.
+		if (hasLaw(polity, "standing_army")) {
+			polity.treasury = Math.max(0, polity.treasury - popTotal * 0.025);
+		}
+		if (hasLaw(polity, "public_works")) {
+			const worksCost = popTotal * 0.02;
+			if (polity.treasury > worksCost) {
+				polity.treasury -= worksCost;
+				for (const s of settlements) s.infrastructure = clamp(s.infrastructure + 0.004, 0, 1);
 			}
 		}
 
@@ -111,6 +153,14 @@ function finance(world: World): void {
 			// Schooling is worth coin: educated hands earn a premium in
 			// every trade except the oligarch's own estates.
 			if (person.role !== "oligarch") wage *= 0.9 + person.education * 0.28;
+			// Statute wages: the labor code lifts every hand; guilds lift
+			// artisans; conscripts are cheap; price controls squeeze the
+			// farmer; land reform trims the estate income.
+			if (person.role !== "oligarch" && hasLaw(polity, "labor_code")) wage *= 1.15;
+			if (person.role === "artisan" && hasLaw(polity, "guild_licensing")) wage *= 1.15;
+			if (person.role === "soldier" && hasLaw(polity, "conscription")) wage *= 0.7;
+			if (person.role === "farmer" && hasLaw(polity, "price_controls")) wage *= 0.9;
+			if (person.role === "oligarch" && hasLaw(polity, "land_reform")) wage *= 0.85;
 			const living = 9 + home.priceFood * 6;
 			const personalTax = polity.taxRate * 130;
 			person.wealth = Math.max(0, person.wealth + wage - living - personalTax);
@@ -145,10 +195,27 @@ function trade(world: World, rng: SeededRng): void {
 			);
 			const logistics =
 				clamp(1.2 - dist / (140 + 50 * techLogistics), 0.25, 1) * trustFactor * (1 + techLogistics * 0.35);
-			const qty = Math.min(surplus, deficit) * 0.3 * logistics;
+			// Statute trade factors: tariffs and border permits choke load
+			// volumes; a free internal market unchokes the home roads.
+			const sellerPolityForLaw = world.polities.find((p) => p.id === seller.polityId);
+			const buyerPolityForLaw = world.polities.find((p) => p.id === buyer.polityId);
+			const crossPolity = seller.polityId !== buyer.polityId;
+			let lawVolume = 1;
+			if (crossPolity && (hasLaw(sellerPolityForLaw, "tariffs") || hasLaw(buyerPolityForLaw, "tariffs")))
+				lawVolume *= 0.85;
+			if (crossPolity && (hasLaw(sellerPolityForLaw, "border_permits") || hasLaw(buyerPolityForLaw, "border_permits")))
+				lawVolume *= 0.6;
+			if (!crossPolity && hasLaw(sellerPolityForLaw, "free_market")) lawVolume *= 1.15;
+			const qty = Math.min(surplus, deficit) * 0.3 * logistics * lawVolume;
 			if (qty < 1) continue;
 
-			const price = (seller.priceFood + buyer.priceFood) / 2;
+			// A price-controls statute in either polity caps what grain
+			// may fetch on the road: hungry towns riot less, sellers earn less.
+			const rawPrice = (seller.priceFood + buyer.priceFood) / 2;
+			const price =
+				hasLaw(sellerPolityForLaw, "price_controls") || hasLaw(buyerPolityForLaw, "price_controls")
+					? Math.min(rawPrice, 4.5)
+					: rawPrice;
 			seller.food -= qty;
 			buyer.food += qty;
 			seller.flow.foodExported += qty;
@@ -169,6 +236,11 @@ function trade(world: World, rng: SeededRng): void {
 					const payment = Math.min(qty * price * 0.5, Math.max(0, buyerPolity.treasury));
 					buyerPolity.treasury -= payment;
 					sellerPolity.treasury += payment;
+					// Customs skim: a tariff law takes its cut at the border.
+					if (hasLaw(sellerPolity, "tariffs") || hasLaw(buyerPolity, "tariffs")) {
+						const skim = payment * 0.12;
+						sellerPolity.treasury += skim;
+					}
 				}
 				if (rel) rel.trade = clamp(rel.trade + 0.02, 0, 1);
 			}
@@ -211,7 +283,7 @@ function wasteAndRecycling(world: World, rng: SeededRng): void {
 		const manufacturing = techLevel(polity, "manufacturing");
 		const metallurgy = techLevel(polity, "metallurgy");
 		const reclamation = techLevel(polity, "reclamation");
-		const sanitation = techLevel(polity, "sanitation");
+		const sanitation = sanitationLevel(polity);
 		const artisanCraft = roleSkillAvg(world, s.id, "artisan", "craft");
 
 		// Sorting capacity this month, in waste units per head. Tuned so a
@@ -362,12 +434,17 @@ function educationAndCivilian(world: World): void {
 			teachers.length > 0
 				? teachers.reduce((sum, p) => sum + p.skills.admin * (0.6 + p.education * 0.7), 0) / teachers.length
 				: 0;
+		// A schooling mandate lifts the town target — and the treasury
+		// pays per head for the schoolmasters it implies.
+		const schoolingBonus = hasLaw(polity, "schooling_mandate") ? 0.15 : 0;
+		if (schoolingBonus > 0) polity.treasury = Math.max(0, polity.treasury - s.population * 0.015);
 		const target = clamp(
 			0.06 +
 				s.infrastructure * 0.2 +
 				techLevel(polity, "printing") * 0.3 +
 				Math.min(0.22, teachers.length * 0.05) +
 				teacherSkill * 0.12 +
+				schoolingBonus +
 				s.foodSecurity * 0.12 -
 				s.unrest * 0.08 -
 				(s.disaster?.severity ?? 0) * 0.12 -
@@ -449,7 +526,19 @@ function updateKnowledge(world: World): void {
 					world.polities.find((p) => p.id === settlementById(world, homeId)?.polityId),
 					"printing"
 				);
-				const effectiveLearn = clamp(learn + printing * 0.12 * (contact ? 1 : 0.4) + person.education * 0.12, 0, 0.85);
+				// Licensed presses carry less rumour: the censor dulls the
+				// printing bonus before it reaches the square.
+				const pressDamp = hasLaw(
+					world.polities.find((p) => p.id === settlementById(world, homeId)?.polityId),
+					"press_licensing"
+				)
+					? 0.4
+					: 1;
+				const effectiveLearn = clamp(
+					learn + printing * pressDamp * 0.12 * (contact ? 1 : 0.4) + person.education * 0.12,
+					0,
+					0.85
+				);
 				belief.foodPrice += (target.priceFood - belief.foodPrice) * effectiveLearn;
 				belief.safety +=
 					(1 - target.unrest - (isAtWar(world, target.polityId) ? 0.25 : 0) - belief.safety) * effectiveLearn;
@@ -483,11 +572,22 @@ function oligarchActions(world: World, rng: SeededRng): void {
 		const scores: { action: string; score: number }[] = [
 			{
 				action: "hoard",
-				score: t.greed * 0.7 + (home.monthsOfFood < 1.4 ? 0.35 : 0) + t.caution * 0.25 - t.compassion * 0.5
+				// Granary inspectors make hoarding in a lean month a losing game.
+				score:
+					t.greed * 0.7 +
+					(home.monthsOfFood < 1.4 ? 0.35 : 0) +
+					t.caution * 0.25 -
+					t.compassion * 0.5 -
+					(hasLaw(polity, "anti_hoarding") ? 0.3 : 0)
 			},
 			{
 				action: "release",
-				score: t.compassion * 0.75 + t.ambition * 0.45 + (home.monthsOfFood < 1.5 ? 0.5 : 0) - t.greed * 0.35
+				score:
+					t.compassion * 0.75 +
+					t.ambition * 0.45 +
+					(home.monthsOfFood < 1.5 ? 0.5 : 0) -
+					t.greed * 0.35 +
+					(hasLaw(polity, "anti_hoarding") ? 0.2 : 0)
 			},
 			{
 				action: "fund_militia",
@@ -618,6 +718,206 @@ function oligarchActions(world: World, rng: SeededRng): void {
 	}
 }
 
+/** Roles that normally staff each ministry; used to name the minister. */
+const MINISTRY_ROLES: Record<LawMinistry, string[]> = {
+	economy: ["merchant", "oligarch"],
+	foreign_affairs: ["merchant"],
+	defense: ["soldier"],
+	infrastructure: ["artisan"],
+	education: ["scribe", "priest"],
+	health: ["priest", "scribe"]
+};
+
+/**
+ * The person who heads a ministry in this polity: a plausible office
+ * holder from the existing population (role first, then admin skill),
+ * never the president/ruler. Deterministic; ties break on id order.
+ */
+function findMinister(world: World, polity: Polity, ministry: LawMinistry): Person | undefined {
+	const wanted = MINISTRY_ROLES[ministry];
+	const candidates = polityPeople(world, polity.id).filter((p) => p.alive && p.id !== polity.rulerId);
+	candidates.sort((a, b) => {
+		const rank = (role: string) => {
+			const i = wanted.indexOf(role);
+			return i === -1 ? wanted.length : i;
+		};
+		return rank(a.role) - rank(b.role) || b.skills.admin - a.skills.admin || a.id.localeCompare(b.id);
+	});
+	return candidates[0];
+}
+
+interface DecisionTraits {
+	greed: number;
+	compassion: number;
+	ambition: number;
+	caution: number;
+}
+
+/**
+ * Whose preferences decide a law, on top of the existing offices:
+ * a president decides alone (full personal traits), a minister decides
+ * with their ministry head averaging in, and parliament dilutes every
+ * preference toward the median member — which is why bills need more.
+ */
+function decisionTraits(world: World, polity: Polity, channel: LawChannel, ministry?: LawMinistry): DecisionTraits {
+	const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined;
+	const base: DecisionTraits = ruler
+		? {
+				greed: ruler.traits.greed,
+				compassion: ruler.traits.compassion,
+				ambition: ruler.traits.ambition,
+				caution: ruler.traits.caution
+			}
+		: { greed: 0.5, compassion: 0.5, ambition: 0.5, caution: 0.5 };
+	if (channel === "president") return base;
+	if (channel === "parliament") {
+		const damp = (v: number) => v * 0.45 + 0.275;
+		return {
+			greed: damp(base.greed),
+			compassion: damp(base.compassion),
+			ambition: damp(base.ambition),
+			caution: damp(base.caution)
+		};
+	}
+	if (!ministry) return base;
+	const minister = findMinister(world, polity, ministry);
+	if (!minister) return base;
+	const avg = (a: number, b: number) => (a + b) / 2;
+	return {
+		greed: avg(base.greed, minister.traits.greed),
+		compassion: avg(base.compassion, minister.traits.compassion),
+		ambition: avg(base.ambition, minister.traits.ambition),
+		caution: avg(base.caution, minister.traits.caution)
+	};
+}
+
+/** Legislative tempo per channel: decrees are fast, bills are slow. */
+const CHANNEL_TEMPO: Record<LawChannel, { cooldown: number; enact: number; repeal: number }> = {
+	president: { cooldown: 30, enact: 0.65, repeal: 0.25 },
+	ministry: { cooldown: 60, enact: 0.72, repeal: 0.3 },
+	parliament: { cooldown: 90, enact: 0.72, repeal: 0.34 }
+};
+
+/**
+ * The legislative automation: at most one law changes per polity per
+ * month, through the channel that already empowers its sponsor — a
+ * presidential decree, a minister within their remit, or a parliament
+ * vote. Enactment needs the channel's threshold; repeal happens only
+ * when support falls well below it, so law is durable but not eternal.
+ */
+function councilLaws(world: World): void {
+	for (const polity of world.polities) {
+		const settlements = politySettlements(world, polity.id);
+		const popTotal = settlements.reduce((sum, s) => sum + s.population, 0);
+		if (popTotal <= 0) continue;
+		const weighted = (pick: (s: Settlement) => number) =>
+			settlements.reduce((sum, s) => sum + pick(s) * s.population, 0) / popTotal;
+		const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined;
+		const ownPower = militaryPower(world, polity.id);
+		const common: Omit<LawContext, "greed" | "compassion" | "ambition" | "caution"> = {
+			avgMonths: weighted((s) => s.monthsOfFood),
+			avgUnrest: weighted((s) => s.unrest),
+			avgEducation: weighted((s) => s.education),
+			avgBurden: weighted((s) => wasteBurden(s)),
+			avgInfra: weighted((s) => s.infrastructure),
+			avgFoodSecurity: weighted((s) => s.foodSecurity),
+			treasury: polity.treasury,
+			popTotal,
+			atWar: isAtWar(world, polity.id),
+			threatened: settlements.some((s) =>
+				world.wars.some((w) => w.status === "active" && w.targetSettlementId === s.id)
+			),
+			rivalStronger: world.polities.some((p) => p.id !== polity.id && militaryPower(world, p.id) > ownPower * 1.3),
+			epidemicActive: settlements.some((s) => s.disaster?.kind === "epidemic"),
+			deathShare: settlements.reduce((sum, s) => sum + s.flow.deaths, 0) / popTotal,
+			hasNews: world.companies.some((c) => c.kind === "news" && c.polityId === polity.id && !c.dissolved),
+			tradedRecently: world.lastTrades.some((t) => settlementById(world, t.fromId)?.polityId === polity.id),
+			printing: techLevel(polity, "printing"),
+			manufacturing: techLevel(polity, "manufacturing"),
+			metallurgy: techLevel(polity, "metallurgy")
+		};
+
+		// Score every law through its own decision-maker's preferences.
+		const scored = LAW_ORDER.map((id) => {
+			const def = LAW_DEFS[id];
+			const ctx: LawContext = { ...common, ...decisionTraits(world, polity, def.channel, def.ministry) };
+			return { def, ctx, score: def.score(ctx) };
+		});
+
+		const enactThreshold = (channel: LawChannel) => {
+			let t = CHANNEL_TEMPO[channel].enact;
+			// A parliament under a legitimacy slump gridlocks.
+			if (channel === "parliament" && polity.legitimacy < 0.4) t += 0.1;
+			return t;
+		};
+
+		let bestEnact: (typeof scored)[number] | undefined;
+		let worstRepeal: (typeof scored)[number] | undefined;
+		for (const entry of scored) {
+			if (polity.laws.includes(entry.def.id)) {
+				if (
+					entry.score < CHANNEL_TEMPO[entry.def.channel].repeal &&
+					(!worstRepeal || entry.score < worstRepeal.score)
+				) {
+					worstRepeal = entry;
+				}
+			} else if (entry.score >= enactThreshold(entry.def.channel) && (!bestEnact || entry.score > bestEnact.score)) {
+				bestEnact = entry;
+			}
+		}
+
+		const applyChange = (entry: (typeof scored)[number], enacting: boolean) => {
+			const { def } = entry;
+			const label = MINISTRY_LABELS[def.ministry ?? "economy"];
+			const minister =
+				enacting && def.channel === "ministry" && def.ministry ? findMinister(world, polity, def.ministry) : undefined;
+			const decider =
+				def.channel === "president"
+					? `President ${ruler?.name ?? polity.name}`
+					: def.channel === "ministry"
+						? `${label} Minister ${minister?.name ?? "of " + polity.name}`
+						: `Parliament of ${polity.name}`;
+			if (enacting) {
+				polity.laws.push(def.id);
+				polity.legitimacy = clamp(
+					polity.legitimacy + (def.channel === "parliament" ? 0.025 : def.channel === "ministry" ? 0.005 : -0.02),
+					0,
+					1
+				);
+				polity.lawReason = `${decider} brought in the ${def.name}: ${def.reason(entry.ctx)}.`;
+				addEvent(world, "politics", `${decider} enacts the ${def.name}`, `${def.reason(entry.ctx)}. ${def.blurb}`, {
+					polityId: polity.id,
+					personId: ruler?.id
+				});
+			} else {
+				polity.laws = polity.laws.filter((id) => id !== def.id);
+				polity.legitimacy = clamp(
+					polity.legitimacy + (def.channel === "parliament" ? 0.01 : def.channel === "president" ? -0.01 : 0),
+					0,
+					1
+				);
+				polity.lawReason = `${decider} repealed the ${def.name}: conditions no longer justify it.`;
+				addEvent(
+					world,
+					"politics",
+					`${decider} repeals the ${def.name}`,
+					`The ${def.name} has outlived its case in ${polity.name}.`,
+					{ polityId: polity.id, personId: ruler?.id }
+				);
+			}
+			polity.lastLawTick = world.tick;
+		};
+
+		// One change a month, respecting the channel's legislative tempo.
+		// Enactment wins over repeal when both press.
+		if (bestEnact && world.tick - polity.lastLawTick >= CHANNEL_TEMPO[bestEnact.def.channel].cooldown) {
+			applyChange(bestEnact, true);
+		} else if (worstRepeal && world.tick - polity.lastLawTick >= CHANNEL_TEMPO[worstRepeal.def.channel].cooldown) {
+			applyChange(worstRepeal, false);
+		}
+	}
+}
+
 function applyEdicts(world: World): void {
 	for (const polity of world.polities) {
 		const settlements = politySettlements(world, polity.id);
@@ -701,7 +1001,9 @@ function applyEdicts(world: World): void {
 				const cost = popTotal * 0.5;
 				if (polity.treasury > cost) {
 					polity.treasury -= cost;
-					for (const s of settlements) s.militia += Math.round(s.population * 0.004);
+					// Conscription doubles the levy the same coin buys.
+					const levyFactor = hasLaw(polity, "conscription") ? 2 : 1;
+					for (const s of settlements) s.militia += Math.round(s.population * 0.004 * levyFactor);
 				}
 				break;
 			}
@@ -761,7 +1063,12 @@ function migration(world: World, rng: SeededRng): void {
 		const best = options[0];
 		const homeScore = options.find((o) => o.settlementId === home.id);
 		if (!homeScore || best.settlementId === home.id) continue;
-		const threshold = 0.12 + person.traits.caution * 0.12;
+		// Border permits raise the bar for crossing into a polity that
+		// demands papers: only a clearly better prospect clears it.
+		const destPolity = world.polities.find((p) => p.id === settlementById(world, best.settlementId)?.polityId);
+		const permitFactor =
+			destPolity && destPolity.id !== home.polityId && hasLaw(destPolity, "border_permits") ? 1.6 : 1;
+		const threshold = (0.12 + person.traits.caution * 0.12) * permitFactor;
 		if (best.total - homeScore.total < threshold) continue;
 		if (!rng.chance(0.4)) continue;
 		const dest = settlementById(world, best.settlementId);
@@ -855,14 +1162,26 @@ function stability(world: World): void {
 			1
 		);
 		s.stability += (target - s.stability) * 0.18;
+		// Statute pressure on unrest: land reform halves the estate
+		// grievance, the labor code and bread-price caps buy quiet,
+		// requisition, conscription camps and the censor's office breed
+		// their own resentment.
+		const lawUnrest =
+			(hasLaw(polity, "labor_code") ? -0.04 : 0) +
+			(hasLaw(polity, "price_controls") && s.foodSecurity < 0.6 ? -0.05 : 0) +
+			(hasLaw(polity, "grain_requisition") ? 0.05 : 0) +
+			(hasLaw(polity, "conscription") && atWar ? 0.04 : 0) +
+			(hasLaw(polity, "press_licensing") && techLevel(polity, "printing") > 0.3 ? 0.03 : 0) +
+			(hasLaw(polity, "public_works") ? 0.02 : 0);
 		const unrestTarget = clamp(
 			(1 - s.foodSecurity) * 0.75 +
-				landConcentration * 0.45 +
+				landConcentration * (hasLaw(polity, "land_reform") ? 0.22 : 0.45) +
 				Math.max(0, polity.taxRate - 0.15) * 1.1 +
 				(atWar ? 0.16 : 0) +
 				(s.disaster?.severity ?? 0) * 0.3 -
 				s.infrastructure * 0.15 +
-				clamp(wasteBurden(s) - 1.5, 0, 4) * 0.07,
+				clamp(wasteBurden(s) - 1.5, 0, 4) * 0.07 +
+				lawUnrest,
 			0,
 			1
 		);
@@ -1044,6 +1363,12 @@ function runResearch(world: World, rng: SeededRng): void {
 			.reduce((sum, p) => sum + p.skills.admin * (0.55 + p.education * 0.9), 0);
 		let base = 1.1 + scribeAdmin * 1.05 + priestAdmin * 0.3 + avgInfra * 1.3 + popTotal / 30000;
 		if (polity.edict === "invest") base *= 1.5;
+		// Statute knowledge policy: a chartered university quickens the
+		// scribes by a third, licensed presses slow the work, an
+		// established clergy puts a second bench behind the scribes.
+		if (hasLaw(polity, "university_charter")) base *= 1.35;
+		if (hasLaw(polity, "press_licensing")) base *= 0.85;
+		if (hasLaw(polity, "clergy_establishment")) base += priestAdmin * 0.35;
 		let funded = false;
 		if (polity.treasury > 4000) {
 			polity.treasury -= Math.min(300, polity.treasury * 0.02);
@@ -1074,6 +1399,9 @@ function runResearch(world: World, rng: SeededRng): void {
 }
 
 export function runMonthly(world: World, rng: SeededRng): void {
+	// Legislate first, so a law passed this month already shapes its
+	// taxes, reserves and levies below.
+	councilLaws(world);
 	finance(world);
 	trade(world, rng);
 	wasteAndRecycling(world, rng);

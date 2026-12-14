@@ -37,6 +37,17 @@ export {
 } from "./derived";
 export { deserializeWorld, serializeWorld, stepDay, stepDays } from "./engine";
 export {
+	hasLaw,
+	LAW_DEFS,
+	LAW_ORDER,
+	MINISTRY_LABELS,
+	sanitationLevel,
+	type LawChannel,
+	type LawDef,
+	type LawMinistry,
+	type LawVia
+} from "./laws";
+export {
 	addEvent,
 	computeInfluence,
 	computeNeeds,
@@ -57,6 +68,7 @@ export type {
 	Edict,
 	EventCategory,
 	HistoryEvent,
+	LawId,
 	Loan,
 	LoanStatus,
 	MonthlyFlow,

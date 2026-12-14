@@ -118,6 +118,37 @@ export interface Settlement {
 
 export type Edict = "balanced" | "release_grain" | "raise_taxes" | "cut_taxes" | "levy_militia" | "fortify" | "invest";
 
+/**
+ * Standing laws of a polity: durable legislation, as opposed to edicts
+ * (monthly executive posture). Laws are decided through the existing
+ * offices — presidential decree, ministerial auto-execution within a
+ * ministry's remit, or a parliamentary vote — see laws.ts.
+ */
+export type LawId =
+	| "cadastre"
+	| "estate_tax"
+	| "grain_reserve"
+	| "grain_requisition"
+	| "price_controls"
+	| "anti_hoarding"
+	| "land_reform"
+	| "schooling_mandate"
+	| "sanitation_code"
+	| "quarantine"
+	| "guild_licensing"
+	| "labor_code"
+	| "conscription"
+	| "standing_army"
+	| "arms_monopoly"
+	| "tariffs"
+	| "free_market"
+	| "border_permits"
+	| "press_licensing"
+	| "clergy_establishment"
+	| "university_charter"
+	| "central_bank"
+	| "public_works";
+
 export type TechId =
 	| "agronomy"
 	| "irrigation"
@@ -149,6 +180,11 @@ export interface Polity {
 	research: Record<TechId, number>;
 	researchFocus: TechId;
 	researchReason: string;
+	/** Laws currently in force, in enactment order. */
+	laws: LawId[];
+	/** Tick of the last enactment or repeal; councils legislate slowly. */
+	lastLawTick: number;
+	lawReason: string;
 }
 
 export type CompanyKind = "bank" | "news" | "manufacturing";
@@ -345,7 +381,7 @@ export interface TradeFlow {
 }
 
 export interface World {
-	version: 3;
+	version: 4;
 	seed: string;
 	rngState: number;
 	tick: number;

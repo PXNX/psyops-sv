@@ -2,6 +2,7 @@
  * Pure derived values shared by world generation, the engine and the UI.
  * Nothing here mutates state or draws random numbers.
  */
+import { hasLaw } from "./laws";
 import { techLevel } from "./science";
 import type { Company, Loan, Person, Polity, Role, Settlement, World } from "./types";
 
@@ -165,11 +166,18 @@ export function militaryPower(world: World, polityId: string, defending = false)
 	const pop = settlements.reduce((sum, s) => sum + s.population, 0);
 	const avgFort = pop > 0 ? settlements.reduce((sum, s) => sum + s.fortification * s.population, 0) / pop : 0;
 	// Technology: metallurgy puts weapons in hands, tactics makes numbers
-	// count, engineering multiplies every wall when defending.
+	// count, engineering multiplies every wall when defending. A standing
+	// army drills the numbers up a notch; an arms monopoly sharpens the
+	// steel behind them.
 	const polity = world.polities.find((p) => p.id === polityId);
-	const arms = 1 + 0.18 * techLevel(polity, "metallurgy") + 0.22 * techLevel(polity, "tactics");
+	const arms =
+		1 +
+		0.18 * techLevel(polity, "metallurgy") +
+		0.22 * techLevel(polity, "tactics") +
+		(hasLaw(polity, "arms_monopoly") ? 0.18 * techLevel(polity, "metallurgy") : 0);
 	const fortFactor = defending ? 1 + avgFort * (0.6 + 0.5 * techLevel(polity, "engineering")) : 1;
-	return militia * (0.7 + skill * 0.6) * logistics * fortFactor * arms;
+	const standingFactor = hasLaw(polity, "standing_army") ? 1.15 : 1;
+	return militia * (0.7 + skill * 0.6) * logistics * fortFactor * arms * standingFactor;
 }
 
 export function companyById(world: World, id: string): Company | undefined {

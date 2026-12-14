@@ -209,7 +209,10 @@ export function createWorld(seed: string): World {
 		lastWarTick: -10000,
 		research: emptyResearch(),
 		researchFocus: rng.pick(["agronomy", "logistics", "metallurgy", "medicine"] as const),
-		researchReason: "A new council endows its scribes and waits to see what sticks."
+		researchReason: "A new council endows its scribes and waits to see what sticks.",
+		laws: [],
+		lastLawTick: -10000,
+		lawReason: "No laws yet; the council governs by edict and custom."
 	}));
 
 	const usedNames = new Set<string>();
@@ -419,7 +422,7 @@ export function createWorld(seed: string): World {
 	const founding = foundCompanies(rng, polities, settlements, people);
 
 	const world: World = {
-		version: 3,
+		version: 4,
 		seed,
 		rngState: rng.state,
 		tick: 0,

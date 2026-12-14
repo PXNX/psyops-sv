@@ -10,6 +10,7 @@
 import { MONTHS_PER_YEAR, seasonAt, seasonYield } from "./calendar";
 import { clamp, isAtWar, roleSkillAvg, totalPopulation, wasteBurden } from "./derived";
 import { addEvent, capitalise, disasterFactor, refreshDerived } from "./helpers";
+import { hasLaw, sanitationLevel } from "./laws";
 import { runMonthly } from "./monthly";
 import { SeededRng } from "./rng";
 import { emptyResearch, techLevel } from "./science";
@@ -193,10 +194,12 @@ function dailyProductionAndPopulation(world: World, rng: SeededRng): void {
 		const burdenNow = wasteBurden(s);
 		if (burdenNow > 1.5) {
 			const excess = Math.min(1.2, (burdenNow - 1.5) * 0.25);
-			deathRate *= 1 + excess * (1 - techLevel(polity, "sanitation") * 0.55);
+			deathRate *= 1 + excess * (1 - sanitationLevel(polity) * 0.55);
 		}
 		if (s.disaster?.kind === "epidemic") {
-			deathRate *= 1 + s.disaster.severity * 2 * (1 - medicine * 0.5);
+			// Quarantine law blunts an epidemic by a third.
+			const quarantineFactor = hasLaw(polity, "quarantine") ? 0.65 : 1;
+			deathRate *= 1 + s.disaster.severity * 2 * (1 - medicine * 0.5) * quarantineFactor;
 			birthRate *= 0.55;
 		}
 		if (s.disaster?.kind === "drought" || s.disaster?.kind === "flood") {
@@ -410,7 +413,7 @@ export function deserializeWorld(json: string): World {
 	const parsed = JSON.parse(json) as Omit<World, "version"> & { version: number };
 	if (
 		!parsed ||
-		(parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) ||
+		(parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3 && parsed.version !== 4) ||
 		typeof parsed.seed !== "string" ||
 		typeof parsed.tick !== "number" ||
 		!Array.isArray(parsed.settlements) ||
@@ -418,13 +421,13 @@ export function deserializeWorld(json: string): World {
 		!Array.isArray(parsed.people) ||
 		!Array.isArray(parsed.history)
 	) {
-		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1, 2 or 3).");
+		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1, 2, 3 or 4).");
 	}
 	// Version 1 saves predate science and companies; version 2 predates the
-	// waste/education layer. Migrate in place with founding defaults so old
-	// worlds (and server rows) resume untouched apart from the new systems
-	// starting from their beginnings.
-	parsed.version = 3;
+	// waste/education layer; version 3 predates standing law. Migrate in
+	// place with founding defaults so old worlds (and server rows) resume
+	// untouched apart from the new systems starting from their beginnings.
+	parsed.version = 4;
 	for (const polity of parsed.polities) {
 		polity.research ??= emptyResearch();
 		for (const tech of Object.keys(emptyResearch()) as (keyof typeof polity.research)[]) {
@@ -432,6 +435,9 @@ export function deserializeWorld(json: string): World {
 		}
 		polity.researchFocus ??= "agronomy";
 		polity.researchReason ??= "Recovered from an older reckoning; the scribes start again.";
+		polity.laws ??= [];
+		polity.lastLawTick ??= -10000;
+		polity.lawReason ??= "No laws yet; the council governs by edict and custom.";
 	}
 	for (const s of parsed.settlements as Settlement[]) {
 		s.endowmentLeft ??= { timber: 1, stone: 1, ore: 1 };

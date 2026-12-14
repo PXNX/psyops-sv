@@ -30,6 +30,7 @@
 		formatDate,
 		formatDateShort,
 		isAtWar,
+		LAW_DEFS,
 		masteredTechCount,
 		militaryPower,
 		outstandingOf,
@@ -778,6 +779,15 @@
 						<p class="mt-1 text-fg-body">
 							Edict: <strong>{capitalise(selectedPolity.edict.replace("_", " "))}</strong> — {selectedPolity.edictReason}
 						</p>
+						<p class="mt-1 text-xs text-fg-muted">
+							Laws in force ({selectedPolity.laws.length}):
+							{#if selectedPolity.laws.length > 0}
+								{selectedPolity.laws.map((id) => LAW_DEFS[id].name).join(" · ")}
+							{:else}
+								none yet — the president, ministers and parliament have passed nothing
+							{/if}
+						</p>
+						<p class="mt-1 text-xs text-fg-muted">{selectedPolity.lawReason}</p>
 						{#if selectedRuler}
 							{@const ruler = selectedRuler}
 							<p class="mt-1 text-xs text-fg-muted">
@@ -869,6 +879,12 @@
 							<strong>{capitalise(polity.edict.replace("_", " "))}</strong>
 							<span class="text-fg-muted">— {polity.edictReason}</span>
 						</p>
+						<p class="mt-1 text-xs text-fg-muted">
+							{polity.laws.length} laws in force{#if polity.laws.length > 0}: {polity.laws
+									.map((id) => LAW_DEFS[id].name)
+									.join(" · ")}{/if}
+						</p>
+						<p class="mt-1 text-xs text-fg-faint">{polity.lawReason}</p>
 						{#if ruler}
 							<p class="mt-1 text-xs text-fg-muted">
 								Head:
