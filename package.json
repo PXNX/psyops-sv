@@ -1,5 +1,5 @@
 {
-	"name": "psyops-sv",
+	"name": "chronicle-sv",
 	"version": "0.1.20",
 	"private": true,
 	"type": "module",
@@ -22,7 +22,7 @@
 		"fmt": "bun --smol fmt --no-script --ignore-unknown --ignore-pattern 'src/lib/assets/world-regions.geojson' --ignore-pattern 'bun.lock'",
 		"fmt:check": "bun --smol fmt --no-script --check --ignore-unknown --ignore-pattern 'src/lib/assets/world-regions.geojson' --ignore-pattern 'bun.lock'",
 		"i18n": "typesafe-i18n",
-		"test": "bun --smol x rstest",
+		"test": "bun test src/lib/sim src/lib/realworld src/lib/config/game/logistics-routes.test.ts src/lib/config/game/war.config.test.ts",
 		"test:watch": "bun --smol x rstest --watch",
 		"smoke": "bun --smol scripts/smoke-routes.ts",
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",
@@ -47,7 +47,6 @@
 		"@poppanator/sveltekit-svg": "7.0.1",
 		"@rstest/core": "0.12.6",
 		"@sveltejs/adapter-auto": "10.0.0",
-		"@sveltejs/adapter-vercel": "7.0.5",
 		"@sveltejs/kit": "3.5.2",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@tailwindcss/forms": "0.5.11",
@@ -72,7 +71,6 @@
 		"@types/d3-scale": "4.0.9",
 		"@types/d3-time-format": "4.0.3",
 		"@types/leaflet": "1.9.23",
-		"@types/pg": "8.23.1",
 		"@types/three": "0.187.0",
 		"@types/uuid": "11.0.0",
 		"@types/web-push": "3.6.4",
@@ -111,6 +109,7 @@
 	},
 	"dependencies": {
 		"@iconify-json/mdi": "1.2.3",
+		"@sveltejs/adapter-node": "^6.0.7",
 		"@tiptap/extension-blockquote": "3.35.2",
 		"@tiptap/extension-bold": "3.35.2",
 		"@tiptap/extension-bullet-list": "3.35.2",
@@ -136,7 +135,7 @@
 		"three": "0.187.0"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
+		"#lib": "./src/lib/sim/index.js",
 		"#lib/*": "./src/lib/*"
 	}
 }

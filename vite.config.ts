@@ -1,4 +1,4 @@
-import adapter from "@sveltejs/adapter-vercel";
+import adapter from "@sveltejs/adapter-node";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { mdsvex } from "mdsvex";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
@@ -41,7 +41,7 @@ export default defineConfig({
 			// adapter-auto only supports some environments, see https://kit.svelte.dev/docs/adapter-auto for a list.
 			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
 			// See https://kit.svelte.dev/docs/adapters for more information about adapters.
-			adapter: adapter({ runtime: "bun1.x" })
+			adapter: adapter()
 		}),
 
 		Icons({
@@ -102,5 +102,5 @@ export default defineConfig({
 	}*/
 	// Fixed dev port so several projects can run side by side without Vite
 	// silently moving to the next free port.
-	server: { allowedHosts: true, port: 5180, strictPort: true }
+	server: { allowedHosts: true, port: 3040, strictPort: true }
 });
