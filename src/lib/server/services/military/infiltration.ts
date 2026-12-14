@@ -456,7 +456,7 @@ export interface PlantResult {
 export async function plantAsset(
 	db: Database,
 	userId: string,
-	input: { targetStateId: number; kind: AssetKind; now?: Date }
+	input: { targetStateId: number; kind: AssetKind; now?: Date; rng?: () => number }
 ): Promise<PlantResult> {
 	const now = input.now ?? new Date();
 	const spec = INFILTRATION_ASSETS[input.kind];
@@ -503,7 +503,7 @@ export async function plantAsset(
 		const seed = hash32(stateId, input.targetStateId, index);
 		const name = spyName(seed);
 		const portrait = spyPortrait(seed);
-		const traitIds = rollSpyTraits();
+		const traitIds = rollSpyTraits(input.rng ?? Math.random);
 		const [asset] = await tx
 			.insert(infiltrationAssets)
 			.values({
