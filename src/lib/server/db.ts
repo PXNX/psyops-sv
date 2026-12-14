@@ -4,8 +4,9 @@ import postgres from "postgres";
 import { DATABASE_URL, USE_MOCK } from "$app/env/private";
 import * as schema from "./schema";
 import * as investments from "./schema-investments";
+import * as chronicle from "./schema-chronicle";
 
-const fullSchema = { ...schema, ...investments };
+const fullSchema = { ...schema, ...investments, ...chronicle };
 
 export type Database = PostgresJsDatabase<typeof fullSchema>;
 
@@ -28,10 +29,13 @@ async function createMockDb(): Promise<Database> {
 }
 
 function createRealDb(): Database {
-	if (!DATABASE_URL) {
-		throw new Error("DATABASE_URL environment variable is required (or run `bun run dev:mock`)");
-	}
-	const queryClient = postgres(DATABASE_URL);
+	// Chronicle fork note: psyops throws here when DATABASE_URL is unset,
+	// which breaks the container image build (route analysis imports this
+	// module with no env present). postgres.js connects lazily, so fall
+	// back to a dummy URL for build-time imports only — at runtime the
+	// fork runs this one database (psyops schema + chronicle_worlds) via
+	// DATABASE_URL from the container env.
+	const queryClient = postgres(DATABASE_URL ?? "postgres://localhost:5432/chronicle-unconfigured");
 	return drizzle(queryClient, { schema: fullSchema });
 }
 
