@@ -70,6 +70,11 @@
 	let seedInput = $state(DEFAULT_SEED);
 	let personSearch = $state("");
 	let historyFilter = $state<"all" | EventCategory>("all");
+	let historySearch = $state("");
+	/** null = viewing live (world.tick); otherwise the replay date. */
+	let scrubTick = $state<number | null>(null);
+	let replaying = $state(false);
+	let replayTimer: ReturnType<typeof setInterval> | undefined;
 	let error = $state<string | null>(null);
 	let serverState = $state<"checking" | "server" | "local">("checking");
 	let lastSave = 0;
@@ -111,6 +116,9 @@
 		selectedSettlementId = next.settlements[0]?.id ?? selectedSettlementId;
 		selectedPersonId = null;
 		historyFilter = "all";
+		historySearch = "";
+		stopReplay();
+		scrubTick = null;
 		seedInput = next.seed;
 		hash = stateHash(next);
 		lastSave = 0;
@@ -170,6 +178,31 @@
 		} catch (e) {
 			error = e instanceof Error ? e.message : "Could not import that world.";
 		}
+	}
+
+	function stopReplay() {
+		if (replayTimer) clearInterval(replayTimer);
+		replayTimer = undefined;
+		replaying = false;
+	}
+
+	/** Play the recorded months back at a stately pace, then go live. */
+	function toggleReplay() {
+		if (replaying) {
+			stopReplay();
+			return;
+		}
+		if (scrubTick === null || scrubTick >= world.tick) scrubTick = 0;
+		replaying = true;
+		replayTimer = setInterval(() => {
+			const next = (scrubTick ?? 0) + 30;
+			if (next >= world.tick) {
+				scrubTick = null;
+				stopReplay();
+			} else {
+				scrubTick = next;
+			}
+		}, 700);
 	}
 
 	function selectSettlement(id: string) {
@@ -273,6 +306,11 @@
 		[...world.history]
 			.reverse()
 			.filter((e) => historyFilter === "all" || e.category === historyFilter)
+			.filter(
+				(e) =>
+					historySearch.trim() === "" ||
+					`${e.title} ${e.summary}`.toLowerCase().includes(historySearch.trim().toLowerCase())
+			)
 			.slice(0, 80)
 	);
 	const tensionPairs = $derived(
@@ -327,6 +365,106 @@
 	const popSpark = $derived(sparkline(world.stats.map((s) => s.population)));
 	const priceSpark = $derived(sparkline(world.stats.map((s) => s.avgPrice)));
 	const stabilitySpark = $derived(sparkline(world.stats.map((s) => s.stability)));
+
+	// --- History replay derivations -------------------------------------
+	const viewTick = $derived(scrubTick ?? world.tick);
+	const chartStats = $derived(world.stats.filter((s) => s.tick <= viewTick));
+	const popChart = $derived(sparkline(chartStats.map((s) => s.population)));
+	const foodChart = $derived(sparkline(chartStats.map((s) => s.food)));
+	const birthsChart = $derived(sparkline(chartStats.map((s) => s.births)));
+	const deathsChart = $derived(sparkline(chartStats.map((s) => s.deaths)));
+	const unrestChart = $derived(sparkline(chartStats.map((s) => s.unrest * 100)));
+	const educationChart = $derived(sparkline(chartStats.map((s) => s.education * 100)));
+	const treasuryChart = $derived(sparkline(chartStats.map((s) => s.treasury)));
+	const lastChartStat = $derived(chartStats.at(-1));
+
+	/** Settlement state at viewTick: latest snapshot at or before it, else today's values. */
+	const viewSettlements = $derived(
+		world.settlements.map((settlement) => {
+			let stat: { population: number; polityId: string; unrest: number; education: number } | undefined;
+			for (const snap of world.settlementStats) {
+				if (snap.settlementId === settlement.id && snap.tick <= viewTick) stat = snap;
+			}
+			return {
+				settlement,
+				population: stat?.population ?? settlement.population,
+				polityId: stat?.polityId ?? settlement.polityId,
+				unrest: stat?.unrest ?? settlement.unrest,
+				education: stat?.education ?? settlement.education
+			};
+		})
+	);
+
+	/** War fronts as they stood at viewTick, from each victim town toward an attacker town then. */
+	const viewWarLines = $derived(
+		world.wars
+			.filter((w) => w.startedTick <= viewTick && (w.endedTick === null || w.endedTick > viewTick))
+			.flatMap((war) => {
+				const target = viewSettlements.find((v) => v.settlement.id === war.targetSettlementId)?.settlement;
+				const attackers = viewSettlements.filter((v) => v.polityId === war.attackerId).map((v) => v.settlement);
+				if (!target || attackers.length === 0) return [];
+				let best = attackers[0];
+				let bestDist = Infinity;
+				for (const a of attackers) {
+					const d = Math.hypot(a.x - target.x, a.y - target.y);
+					if (d < bestDist) {
+						bestDist = d;
+						best = a;
+					}
+				}
+				return [{ ax: best.x, ay: best.y, bx: target.x, by: target.y }];
+			})
+	);
+
+	/** Events in the quarter ending at viewTick, counted per settlement for map rings. */
+	const viewEventCounts = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const e of world.history) {
+			if (e.settlementId && e.tick <= viewTick && e.tick > viewTick - 90) {
+				counts.set(e.settlementId, (counts.get(e.settlementId) ?? 0) + 1);
+			}
+		}
+		return counts;
+	});
+
+	const categoryHex: Record<EventCategory, string> = {
+		environment: "#2f7d4f",
+		economy: "#b07d2b",
+		politics: "#7c5cbf",
+		war: "#b23b3b",
+		migration: "#3d7ea6",
+		population: "#6b7280",
+		oligarch: "#c29a2d",
+		science: "#2a9d8f",
+		media: "#b04a6d"
+	};
+
+	/** Events per year, coloured by the year's dominant category. */
+	const eventsPerYear = $derived.by(() => {
+		const byYear = new Map<number, Map<EventCategory, number>>();
+		for (const e of world.history) {
+			const year = Math.floor(e.tick / 360);
+			const bucket = byYear.get(year) ?? new Map<EventCategory, number>();
+			bucket.set(e.category, (bucket.get(e.category) ?? 0) + 1);
+			byYear.set(year, bucket);
+		}
+		return [...byYear.entries()]
+			.sort((a, b) => a[0] - b[0])
+			.map(([year, bucket]) => {
+				let total = 0;
+				let dominant: EventCategory = "population";
+				let dominantCount = -1;
+				for (const [cat, count] of bucket) {
+					total += count;
+					if (count > dominantCount) {
+						dominantCount = count;
+						dominant = cat;
+					}
+				}
+				return { year, total, dominant };
+			});
+	});
+	const maxEventsPerYear = $derived(Math.max(1, ...eventsPerYear.map((y) => y.total)));
 
 	const categoryColor: Record<EventCategory, string> = {
 		environment: "bg-emerald-700/60 text-emerald-50",
@@ -1380,9 +1518,270 @@
 		</div>
 	</section>
 
+	{#snippet chartCard(
+		title: string,
+		now: string,
+		pointsA: string,
+		colorA: string,
+		legendA: string,
+		pointsB: string,
+		colorB: string,
+		legendB: string,
+		sub: string
+	)}
+		<div class="panel-muted p-3">
+			<div class="flex items-baseline justify-between gap-2">
+				<span class="section-title">{title}</span>
+				<span class="data2 text-sm">{now}</span>
+			</div>
+			{#if pointsA || pointsB}
+				<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-20 w-full" aria-hidden="true">
+					{#if pointsA}<polyline
+							points={pointsA}
+							fill="none"
+							stroke={colorA}
+							stroke-width="2"
+							vector-effect="non-scaling-stroke"
+						/>{/if}
+					{#if pointsB}<polyline
+							points={pointsB}
+							fill="none"
+							stroke={colorB}
+							stroke-width="2"
+							vector-effect="non-scaling-stroke"
+						/>{/if}
+				</svg>
+				<div class="mt-1 flex flex-wrap gap-x-3 text-[11px] text-fg-muted">
+					<span class="flex items-center gap-1">
+						<span class="inline-block h-2 w-2 rounded-full" style="background: {colorA}"></span>{legendA}
+					</span>
+					{#if legendB}
+						<span class="flex items-center gap-1">
+							<span class="inline-block h-2 w-2 rounded-full" style="background: {colorB}"></span>{legendB}
+						</span>
+					{/if}
+				</div>
+			{:else}
+				<p class="mt-2 text-xs text-fg-faint">Not enough months recorded yet — let the world run.</p>
+			{/if}
+			<p class="mt-1 text-xs text-fg-faint">{sub}</p>
+		</div>
+	{/snippet}
+
+	<section class="panel mt-4 p-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="section-title">
+				<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The long view — charts &amp; map replay
+			</h2>
+			<span class="data2 text-sm text-fg-muted">
+				{scrubTick === null ? "Live" : "Viewing"} · {formatDate(viewTick)}
+			</span>
+		</div>
+
+		<div class="mt-3 flex flex-wrap items-center gap-2">
+			<button
+				type="button"
+				class="field-control flex min-h-10 items-center gap-1 px-3 py-1 text-sm"
+				onclick={toggleReplay}
+				aria-pressed={replaying}
+			>
+				{#if replaying}
+					<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause replay
+				{:else}
+					<PlayIcon class="h-4 w-4" aria-hidden="true" /> Replay history
+				{/if}
+			</button>
+			<input
+				id="history-scrub"
+				class="min-w-40 flex-1 accent-primary"
+				type="range"
+				min="0"
+				max={world.tick}
+				step="30"
+				value={viewTick}
+				disabled={world.tick < 30}
+				aria-label="Scrub through recorded history by month"
+				oninput={(e) => {
+					stopReplay();
+					const v = Number(e.currentTarget.value);
+					scrubTick = v >= world.tick ? null : v;
+				}}
+			/>
+			<button
+				type="button"
+				class="field-control min-h-10 px-3 py-1 text-sm"
+				disabled={world.tick < 30}
+				onclick={() => {
+					stopReplay();
+					scrubTick = 0;
+				}}>Founding</button
+			>
+			<button
+				type="button"
+				class="field-control min-h-10 px-3 py-1 text-sm"
+				disabled={scrubTick === null}
+				onclick={() => {
+					stopReplay();
+					scrubTick = null;
+				}}>Live</button
+			>
+		</div>
+		<p class="mt-1 text-xs text-fg-faint">
+			Drag through the months: charts stop at the chosen date, and the map below shows who held each town, how big it
+			was, which wars were burning and what had just happened there. The detail panels elsewhere always show today.
+		</p>
+
+		<div class="mt-4 grid gap-4 lg:grid-cols-12">
+			<div class="grid content-start gap-3 lg:col-span-5">
+				{@render chartCard(
+					"Population & grain stock",
+					lastChartStat ? `${fmt(lastChartStat.population)} souls` : "—",
+					popChart,
+					"#c08a2d",
+					"Population",
+					foodChart,
+					"#7fa3c0",
+					"Grain in granaries",
+					"Each line on its own scale. Monthly reckoning since the founding."
+				)}
+				{@render chartCard(
+					"Births & deaths",
+					lastChartStat ? `+${fmt(lastChartStat.births)} / −${fmt(lastChartStat.deaths)}` : "—",
+					birthsChart,
+					"#7fb069",
+					"Births per month",
+					deathsChart,
+					"#b23b3b",
+					"Deaths per month",
+					"Famine, plague and war show up here first."
+				)}
+				{@render chartCard(
+					"Unrest & schooling",
+					lastChartStat
+						? `${Math.round(lastChartStat.unrest * 100)}% restless · ${Math.round(lastChartStat.education * 100)}% schooled`
+						: "—",
+					unrestChart,
+					"#b23b3b",
+					"Unrest",
+					educationChart,
+					"#2a9d8f",
+					"Can read & reckon",
+					"Hungry, taxed and crowded towns smoulder; schools are the slow cure."
+				)}
+				{@render chartCard(
+					"Treasuries",
+					lastChartStat ? `${fmt(lastChartStat.treasury)} coin` : "—",
+					treasuryChart,
+					"#c29a2d",
+					"All councils combined",
+					"",
+					"",
+					"",
+					"War chests drain in wartime and refill in peace — law and harvest permitting."
+				)}
+			</div>
+
+			<div class="lg:col-span-7">
+				<div
+					class="relative aspect-[10/8] w-full overflow-hidden rounded-sm border border-line/15 bg-surface-2 sm:aspect-[10/7]"
+				>
+					<svg
+						class="absolute inset-0 h-full w-full"
+						viewBox="0 0 100 100"
+						preserveAspectRatio="none"
+						aria-hidden="true"
+					>
+						{#each viewWarLines as line}
+							<line
+								x1={line.ax}
+								y1={line.ay}
+								x2={line.bx}
+								y2={line.by}
+								stroke="#e0655a"
+								stroke-opacity="0.85"
+								stroke-width="0.7"
+							/>
+						{/each}
+					</svg>
+					{#each viewSettlements as view}
+						{@const polity = polityById(world, view.polityId)}
+						{@const eventCount = viewEventCounts.get(view.settlement.id) ?? 0}
+						<button
+							type="button"
+							class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
+							style="left: {view.settlement.x}%; top: {view.settlement.y}%"
+							aria-label={`Inspect ${view.settlement.name} as of ${formatDate(viewTick)}, population ${fmt(view.population)}`}
+							aria-pressed={view.settlement.id === selectedSettlementId}
+							onclick={() => selectSettlement(view.settlement.id)}
+							title={`${view.settlement.name} — ${fmt(view.population)} souls, ${polity?.name ?? "unclaimed"}${eventCount > 0 ? `, ${eventCount} recent events` : ""}`}
+						>
+							<span class="relative">
+								<span
+									class="block rounded-full border-2 border-black/40 shadow"
+									style="background: {polity?.color ?? '#888'}; width: {Math.max(
+										10,
+										Math.min(26, 8 + view.population / 320)
+									)}px; height: {Math.max(10, Math.min(26, 8 + view.population / 320))}px"
+								></span>
+								{#if eventCount > 0}
+									<span
+										class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold text-black"
+										>{eventCount}</span
+									>
+								{/if}
+							</span>
+							<span
+								class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs"
+							>
+								{view.settlement.name}
+							</span>
+						</button>
+					{/each}
+				</div>
+				<p class="mt-2 text-xs text-fg-faint">
+					The map as of <span class="data2">{formatDate(viewTick)}</span>: colour is the owning polity then, dot size
+					its population then, red lines the wars burning then, amber badges events recorded there in the previous
+					quarter. Click a town to audit it today.
+				</p>
+
+				<div class="panel-muted mt-3 p-3">
+					<div class="section-title mb-2">Recorded events per year</div>
+					{#if eventsPerYear.length > 0}
+						<div class="flex h-28 items-end gap-1" aria-hidden="true">
+							{#each eventsPerYear as year}
+								<div
+									class="min-w-1 flex-1 rounded-t-sm"
+									style="height: {Math.max(3, (year.total / maxEventsPerYear) * 100)}%; background: {categoryHex[
+										year.dominant
+									]}"
+									title={`Year ${year.year + 1}: ${year.total} events, mostly ${year.dominant}`}
+								></div>
+							{/each}
+						</div>
+						<div class="mt-1 flex justify-between text-[11px] text-fg-faint">
+							<span>Year {eventsPerYear[0].year + 1}</span>
+							<span>colour = dominant kind of events</span>
+							<span>Year {eventsPerYear.at(-1)!.year + 1}</span>
+						</div>
+					{:else}
+						<p class="text-sm text-fg-faint">Nothing recorded yet.</p>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</section>
+
 	<section class="panel mt-4 p-4">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="section-title"><HistoryIcon class="h-4 w-4" aria-hidden="true" /> The chronicle — recorded history</h2>
+			<input
+				id="history-search"
+				class="field-control min-h-10 min-w-44 px-2 py-1 text-sm"
+				type="search"
+				placeholder="Search the chronicle…"
+				bind:value={historySearch}
+				aria-label="Search recorded history by text"
+			/>
 			<label class="field-label !mb-0" for="history-filter"
 				>Show
 				<select
@@ -1420,6 +1819,8 @@
 							class="text-left font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline disabled:no-underline"
 							disabled={!event.settlementId && !event.personId}
 							onclick={() => {
+								stopReplay();
+								scrubTick = event.tick;
 								if (event.personId) selectPerson(event.personId);
 								else if (event.settlementId) selectSettlement(event.settlementId);
 							}}>{event.title}</button
@@ -1435,7 +1836,7 @@
 		</ol>
 		<p class="mt-2 text-xs text-fg-faint">
 			Dates use the Chronicle calendar: twelve 30-day months, three-month seasons. Click an event linked to a place or
-			person to jump to them.
+			person to jump to them — and to set the replay map above to its date.
 		</p>
 	</section>
 

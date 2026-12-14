@@ -370,6 +370,31 @@ export interface MonthStat {
 	avgPrice: number;
 	stability: number;
 	wars: number;
+	/** Births recorded during the finished month. */
+	births: number;
+	/** Deaths recorded during the finished month. */
+	deaths: number;
+	/** Gross notable migration during the finished month (sum of |flows|). */
+	migration: number;
+	/** Population-weighted mean unrest, 0..1. */
+	unrest: number;
+	/** Population-weighted mean schooling, 0..1. */
+	education: number;
+	/** Sum of every polity treasury. */
+	treasury: number;
+}
+
+/** One settlement's monthly reckoning, for map replay and per-town charts. */
+export interface SettlementStat {
+	tick: number;
+	settlementId: string;
+	population: number;
+	/** Owning polity at this tick (conquest changes it). */
+	polityId: string;
+	foodSecurity: number;
+	unrest: number;
+	education: number;
+	monthsOfFood: number;
 }
 
 export interface TradeFlow {
@@ -381,7 +406,7 @@ export interface TradeFlow {
 }
 
 export interface World {
-	version: 4;
+	version: 5;
 	seed: string;
 	rngState: number;
 	tick: number;
@@ -396,6 +421,8 @@ export interface World {
 	loans: Loan[];
 	history: HistoryEvent[];
 	stats: MonthStat[];
+	/** Per-settlement monthly snapshots, oldest first, capped like stats. */
+	settlementStats: SettlementStat[];
 	/** Most recent month's trade routes, for the map and knowledge updates. */
 	lastTrades: TradeFlow[];
 	counters: { event: number; war: number; person: number; company: number; loan: number; newspaper: number };

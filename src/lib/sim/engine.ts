@@ -363,15 +363,41 @@ function monthlySnapshot(world: World): void {
 			1,
 			world.settlements.reduce((sum, s) => sum + s.population, 0)
 		);
+	const weighted = (pick: (s: Settlement) => number) =>
+		world.settlements.reduce((sum, s) => sum + pick(s) * s.population, 0) / Math.max(1, population);
 	world.stats.push({
 		tick: world.tick,
 		population,
 		food: Math.round(food),
 		avgPrice: Math.round(avgPrice * 100) / 100,
 		stability: Math.round(stability * 1000) / 1000,
-		wars: world.wars.filter((w) => w.status === "active").length
+		wars: world.wars.filter((w) => w.status === "active").length,
+		births: Math.round(world.settlements.reduce((sum, s) => sum + s.flow.births, 0)),
+		deaths: Math.round(world.settlements.reduce((sum, s) => sum + s.flow.deaths, 0)),
+		migration: Math.round(world.settlements.reduce((sum, s) => sum + Math.abs(s.flow.netMigration), 0)),
+		unrest: Math.round(weighted((s) => s.unrest) * 1000) / 1000,
+		education: Math.round(weighted((s) => s.education) * 1000) / 1000,
+		treasury: Math.round(world.polities.reduce((sum, p) => sum + p.treasury, 0))
 	});
 	if (world.stats.length > 720) world.stats.splice(0, world.stats.length - 720);
+	// Per-settlement reckonings ride along for map replay: who held the
+	// town and how big it was, month by month. Capped to the same window.
+	for (const s of world.settlements) {
+		world.settlementStats.push({
+			tick: world.tick,
+			settlementId: s.id,
+			population: Math.round(s.population),
+			polityId: s.polityId,
+			foodSecurity: Math.round(s.foodSecurity * 1000) / 1000,
+			unrest: Math.round(s.unrest * 1000) / 1000,
+			education: Math.round(s.education * 1000) / 1000,
+			monthsOfFood: Math.round(s.monthsOfFood * 100) / 100
+		});
+	}
+	const settlementStatCap = 720 * Math.max(1, world.settlements.length);
+	if (world.settlementStats.length > settlementStatCap) {
+		world.settlementStats.splice(0, world.settlementStats.length - settlementStatCap);
+	}
 	// Rotate flows: this month becomes lastFlow for audits.
 	for (const s of world.settlements) {
 		s.lastFlow = { ...s.flow };
@@ -413,7 +439,11 @@ export function deserializeWorld(json: string): World {
 	const parsed = JSON.parse(json) as Omit<World, "version"> & { version: number };
 	if (
 		!parsed ||
-		(parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3 && parsed.version !== 4) ||
+		(parsed.version !== 1 &&
+			parsed.version !== 2 &&
+			parsed.version !== 3 &&
+			parsed.version !== 4 &&
+			parsed.version !== 5) ||
 		typeof parsed.seed !== "string" ||
 		typeof parsed.tick !== "number" ||
 		!Array.isArray(parsed.settlements) ||
@@ -421,13 +451,14 @@ export function deserializeWorld(json: string): World {
 		!Array.isArray(parsed.people) ||
 		!Array.isArray(parsed.history)
 	) {
-		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1, 2, 3 or 4).");
+		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1, 2, 3, 4 or 5).");
 	}
 	// Version 1 saves predate science and companies; version 2 predates the
-	// waste/education layer; version 3 predates standing law. Migrate in
+	// waste/education layer; version 3 predates standing law; version 4
+	// predates the deeper monthly history. Migrate in
 	// place with founding defaults so old worlds (and server rows) resume
 	// untouched apart from the new systems starting from their beginnings.
-	parsed.version = 4;
+	parsed.version = 5;
 	for (const polity of parsed.polities) {
 		polity.research ??= emptyResearch();
 		for (const tech of Object.keys(emptyResearch()) as (keyof typeof polity.research)[]) {
@@ -439,6 +470,19 @@ export function deserializeWorld(json: string): World {
 		polity.lastLawTick ??= -10000;
 		polity.lawReason ??= "No laws yet; the council governs by edict and custom.";
 	}
+	// Version 5 extended the monthly reckoning and began recording
+	// per-settlement snapshots. Older rows simply start empty there;
+	// their global series keeps its founding fields with zeros beyond.
+	parsed.settlementStats ??= [];
+	for (const stat of parsed.stats ?? []) {
+		stat.births ??= 0;
+		stat.deaths ??= 0;
+		stat.migration ??= 0;
+		stat.unrest ??= 0;
+		stat.education ??= 0;
+		stat.treasury ??= 0;
+	}
+	parsed.stats ??= [];
 	for (const s of parsed.settlements as Settlement[]) {
 		s.endowmentLeft ??= { timber: 1, stone: 1, ore: 1 };
 		s.waste ??= { timber: 0, stone: 0, ore: 0, organic: 0, goods: 0 };

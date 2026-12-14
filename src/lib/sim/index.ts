@@ -78,6 +78,7 @@ export type {
 	PolityRelation,
 	Role,
 	Settlement,
+	SettlementStat,
 	TechId,
 	TradeFlow,
 	War,

@@ -298,7 +298,7 @@ describe("waste, recycling and education", () => {
 });
 
 describe("save migration", () => {
-	test("version 1 saves without science or companies resume as version 4", () => {
+	test("version 1 saves without science or companies resume as version 5", () => {
 		const legacy = JSON.parse(serializeWorld(createWorld("legacy"))) as Record<string, unknown>;
 		legacy.version = 1;
 		delete legacy.companies;
@@ -313,12 +313,26 @@ describe("save migration", () => {
 			delete polity.researchReason;
 		}
 		const migrated = deserializeWorld(JSON.stringify(legacy));
-		expect(migrated.version).toBe(4);
+		expect(migrated.version).toBe(5);
 		expect(migrated.companies).toEqual([]);
 		expect(migrated.loans).toEqual([]);
 		expect(migrated.polities[0].research.agronomy).toBe(0);
 		expect(migrated.polities[0].laws).toEqual([]);
+		expect(migrated.settlementStats).toEqual([]);
 		stepDays(migrated, 90);
 		expect(Number.isFinite(migrated.tick)).toBe(true);
+	});
+
+	test("monthly history records flows and per-settlement snapshots", () => {
+		const world = stepDays(createWorld("history-depth"), 90);
+		expect(world.stats.length).toBe(3);
+		const last = world.stats.at(-1)!;
+		expect(Number.isFinite(last.births)).toBe(true);
+		expect(Number.isFinite(last.treasury)).toBe(true);
+		expect(last.unrest).toBeGreaterThanOrEqual(0);
+		expect(world.settlementStats.length).toBe(3 * world.settlements.length);
+		const snap = world.settlementStats.at(-1)!;
+		expect(snap.settlementId).toBe(world.settlements.at(-1)!.id);
+		expect(snap.population).toBeGreaterThan(0);
 	});
 });

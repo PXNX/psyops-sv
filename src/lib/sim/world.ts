@@ -422,7 +422,7 @@ export function createWorld(seed: string): World {
 	const founding = foundCompanies(rng, polities, settlements, people);
 
 	const world: World = {
-		version: 4,
+		version: 5,
 		seed,
 		rngState: rng.state,
 		tick: 0,
@@ -436,6 +436,7 @@ export function createWorld(seed: string): World {
 		loans: [],
 		history: [],
 		stats: [],
+		settlementStats: [],
 		lastTrades: [],
 		counters: {
 			event: 0,
