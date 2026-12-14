@@ -2,7 +2,7 @@
  * Pure derived values shared by world generation, the engine and the UI.
  * Nothing here mutates state or draws random numbers.
  */
-import { hasLaw } from "./laws";
+import { hasLaw, MINISTRY_LABELS, type LawMinistry } from "./laws";
 import { techLevel } from "./science";
 import type { Company, Loan, Person, Polity, Role, Settlement, World } from "./types";
 
@@ -217,4 +217,96 @@ export function stateHash(world: World): string {
 		h = Math.imul(h, 0x01000193);
 	}
 	return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+/** Roles that normally staff each ministry; used to name the minister. */
+export const MINISTRY_ROLES: Record<LawMinistry, string[]> = {
+	economy: ["merchant", "oligarch"],
+	foreign_affairs: ["merchant"],
+	defense: ["soldier"],
+	infrastructure: ["artisan"],
+	education: ["scribe", "priest"],
+	health: ["priest", "scribe"]
+};
+
+export const MINISTRY_ORDER: readonly LawMinistry[] = [
+	"economy",
+	"foreign_affairs",
+	"defense",
+	"infrastructure",
+	"education",
+	"health"
+];
+
+/**
+ * The person who heads a ministry in this polity: a plausible office
+ * holder from the existing population (role first, then admin skill),
+ * never the president/ruler. Deterministic; ties break on id order.
+ * Shared by the legislative automation and the leaders roster, so the
+ * minister named in a law event is the minister the UI shows.
+ */
+export function findMinister(world: World, polity: Polity, ministry: LawMinistry): Person | undefined {
+	const wanted = MINISTRY_ROLES[ministry];
+	const candidates = polityPeople(world, polity.id).filter((p) => p.alive && p.id !== polity.rulerId);
+	candidates.sort((a, b) => {
+		const rank = (role: string) => {
+			const i = wanted.indexOf(role);
+			return i === -1 ? wanted.length : i;
+		};
+		return rank(a.role) - rank(b.role) || b.skills.admin - a.skills.admin || a.id.localeCompare(b.id);
+	});
+	return candidates[0];
+}
+
+/**
+ * Stable portrait seed for a person, derived from their id: the same
+ * notable always looks the same, across saves and sessions. Drives the
+ * deterministic CommanderPortrait artwork.
+ */
+export function portraitSeed(personId: string): number {
+	let h = 0x811c9dc5;
+	for (let i = 0; i < personId.length; i++) {
+		h ^= personId.charCodeAt(i);
+		h = Math.imul(h, 0x01000193);
+	}
+	return (h >>> 0) % 100000;
+}
+
+export interface SeniorLeader {
+	person: Person;
+	polity: Polity;
+	office: "president" | "minister";
+	ministry?: LawMinistry;
+	/** Display title, e.g. "President of Vey Charter" / "Economy Minister of Vey Charter". */
+	title: string;
+}
+
+/**
+ * Senior political leaders of every polity: its president (the ruler)
+ * and one minister per ministry. These are the offices that decide
+ * laws — the same people the legislative automation names. A person
+ * holds at most one ministry here; the presidency is separate.
+ */
+export function seniorLeaders(world: World): SeniorLeader[] {
+	const leaders: SeniorLeader[] = [];
+	for (const polity of world.polities) {
+		const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined;
+		if (ruler?.alive) {
+			leaders.push({ person: ruler, polity, office: "president", title: `President of ${polity.name}` });
+		}
+		const taken = new Set<string>(ruler ? [ruler.id] : []);
+		for (const ministry of MINISTRY_ORDER) {
+			const minister = findMinister(world, polity, ministry);
+			if (!minister || taken.has(minister.id)) continue;
+			taken.add(minister.id);
+			leaders.push({
+				person: minister,
+				polity,
+				office: "minister",
+				ministry,
+				title: `${MINISTRY_LABELS[ministry]} Minister of ${polity.name}`
+			});
+		}
+	}
+	return leaders;
 }

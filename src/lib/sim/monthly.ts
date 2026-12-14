@@ -14,6 +14,7 @@ import { seasonYield } from "./calendar";
 import {
 	clamp,
 	distance,
+	findMinister,
 	getRelation,
 	isAtWar,
 	militaryPower,
@@ -716,34 +717,6 @@ function oligarchActions(world: World, rng: SeededRng): void {
 			);
 		}
 	}
-}
-
-/** Roles that normally staff each ministry; used to name the minister. */
-const MINISTRY_ROLES: Record<LawMinistry, string[]> = {
-	economy: ["merchant", "oligarch"],
-	foreign_affairs: ["merchant"],
-	defense: ["soldier"],
-	infrastructure: ["artisan"],
-	education: ["scribe", "priest"],
-	health: ["priest", "scribe"]
-};
-
-/**
- * The person who heads a ministry in this polity: a plausible office
- * holder from the existing population (role first, then admin skill),
- * never the president/ruler. Deterministic; ties break on id order.
- */
-function findMinister(world: World, polity: Polity, ministry: LawMinistry): Person | undefined {
-	const wanted = MINISTRY_ROLES[ministry];
-	const candidates = polityPeople(world, polity.id).filter((p) => p.alive && p.id !== polity.rulerId);
-	candidates.sort((a, b) => {
-		const rank = (role: string) => {
-			const i = wanted.indexOf(role);
-			return i === -1 ? wanted.length : i;
-		};
-		return rank(a.role) - rank(b.role) || b.skills.admin - a.skills.admin || a.id.localeCompare(b.id);
-	});
-	return candidates[0];
 }
 
 interface DecisionTraits {

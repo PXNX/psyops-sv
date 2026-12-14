@@ -20,6 +20,7 @@
 	import ScaleIcon from "~icons/fluent/scale-fill-24-regular";
 	import BeakerIcon from "~icons/fluent/beaker-24-regular";
 	import NewsIcon from "~icons/fluent/news-24-regular";
+	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
 	import {
 		companiesOwnedBy,
@@ -38,7 +39,9 @@
 		polityById,
 		polityPeople,
 		politySettlements,
+		portraitSeed,
 		seasonAt,
+		seniorLeaders,
 		serializeWorld,
 		settlementById,
 		settlementPeople,
@@ -52,6 +55,7 @@
 		type EventCategory,
 		type Loan,
 		type Person,
+		type SeniorLeader,
 		type World
 	} from "#lib/sim";
 
@@ -290,6 +294,17 @@
 	);
 	const oligarchs = $derived(
 		world.people.filter((p) => p.alive && p.isOligarch).sort((a, b) => b.influence - a.influence)
+	);
+	// Senior political leaders (president + cabinet) as their own roster of
+	// users, like the oligarchs: same people who decide the laws.
+	const allLeaders = $derived(seniorLeaders(world));
+	const leaderTitleByPerson = $derived(new Map(allLeaders.map((l) => [l.person.id, l.title])));
+	const leadersByPolity = $derived(
+		world.polities.map((polity) => ({
+			polity,
+			president: allLeaders.find((l) => l.polity.id === polity.id && l.office === "president"),
+			ministers: allLeaders.filter((l) => l.polity.id === polity.id && l.office === "minister")
+		}))
 	);
 	const selectedPerson: Person | undefined = $derived(
 		selectedPersonId ? personById(world, selectedPersonId) : undefined
@@ -978,6 +993,64 @@
 			</aside>
 		{/if}
 	</section>
+	{#snippet leaderButton(leader: SeniorLeader, portrait: number)}
+		{@const person = leader.person}
+		{@const home = settlementById(world, person.settlementId)}
+		<button
+			type="button"
+			class="panel-interactive flex w-full items-center gap-3 p-2.5 text-left"
+			onclick={() => selectPerson(person.id)}
+			aria-pressed={person.id === selectedPersonId}
+			aria-label={`${leader.title}: ${person.name}`}
+		>
+			<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+				<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={portrait} />
+			</span>
+			<span class="min-w-0">
+				<span class="block truncate font-medium text-fg"
+					>{person.name}{#if person.isOligarch}<span class="text-primary"> ◆</span>{/if}</span
+				>
+				<span class="block truncate text-xs text-fg-muted">{leader.title}</span>
+				<span class="block truncate text-xs capitalize text-fg-faint"
+					>{person.role} · age {person.age}{#if home}
+						· {home.name}{/if}</span
+				>
+			</span>
+		</button>
+	{/snippet}
+
+	<section class="panel mt-4 p-4">
+		<h2 class="section-title">
+			<GavelIcon class="h-4 w-4" aria-hidden="true" /> Senior leaders — presidents &amp; ministers
+		</h2>
+		<p class="mt-1 text-xs text-fg-faint">
+			The people who hold office in each polity — the same president and ministers who decree, propose and vote the
+			standing laws. Listed like the oligarchs below, with portrait and name; click one to audit their mind. A ◆ marks a
+			leader who is also an oligarch.
+		</p>
+		<div class="mt-4 grid gap-4 md:grid-cols-3">
+			{#each leadersByPolity as group}
+				<div class="panel-muted min-w-0 p-3">
+					<div class="flex items-center gap-2">
+						<span class="h-3 w-3 shrink-0 rounded-full" style="background: {group.polity.color}"></span>
+						<span class="truncate font-medium text-fg">{group.polity.name}</span>
+					</div>
+					{#if group.president}
+						<div class="mt-2">{@render leaderButton(group.president, 56)}</div>
+					{/if}
+					<ul class="mt-2 space-y-2">
+						{#each group.ministers as leader}
+							<li>{@render leaderButton(leader, 40)}</li>
+						{/each}
+					</ul>
+					{#if !group.president && group.ministers.length === 0}
+						<p class="mt-2 text-sm text-fg-faint">No living leadership — the council governs by custom.</p>
+					{/if}
+				</div>
+			{/each}
+		</div>
+	</section>
+
 	<section class="mt-4 grid gap-4 lg:grid-cols-12">
 		<div class="panel min-w-0 p-4 lg:col-span-7">
 			<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Polities &amp; their councils</h2>
@@ -1153,26 +1226,32 @@
 					<li>
 						<button
 							type="button"
-							class="panel-interactive w-full p-3 text-left"
+							class="panel-interactive flex w-full gap-3 p-3 text-left"
 							onclick={() => selectPerson(person.id)}
 							aria-pressed={person.id === selectedPersonId}
 						>
-							<div class="flex flex-wrap items-baseline justify-between gap-2">
-								<span class="font-medium text-fg">
-									{person.name}
-									<span class="text-xs font-normal text-fg-faint">· {home?.name ?? "?"} · {polity?.name ?? "none"}</span
-									>
-								</span>
-								<span class="data2 text-xs text-primary">influence {person.influence.toFixed(1)}</span>
-							</div>
-							<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
-								<span>wealth {fmt(person.wealth)}</span>
-								<span>land {Math.round((person.estate?.land ?? 0) * 100)}%</span>
-								<span>granary {fmt(person.estate?.granary ?? 0)}</span>
-								<span>spears {fmt(person.estate?.loyalMilitia ?? 0)}</span>
-								<span>popularity {Math.round(person.popularity * 100)}%</span>
-							</div>
-							<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{person.lastDecision}”</p>
+							<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+								<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={44} />
+							</span>
+							<span class="min-w-0 flex-1">
+								<div class="flex flex-wrap items-baseline justify-between gap-2">
+									<span class="font-medium text-fg">
+										{person.name}
+										<span class="text-xs font-normal text-fg-faint"
+											>· {home?.name ?? "?"} · {polity?.name ?? "none"}</span
+										>
+									</span>
+									<span class="data2 text-xs text-primary">influence {person.influence.toFixed(1)}</span>
+								</div>
+								<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
+									<span>wealth {fmt(person.wealth)}</span>
+									<span>land {Math.round((person.estate?.land ?? 0) * 100)}%</span>
+									<span>granary {fmt(person.estate?.granary ?? 0)}</span>
+									<span>spears {fmt(person.estate?.loyalMilitia ?? 0)}</span>
+									<span>popularity {Math.round(person.popularity * 100)}%</span>
+								</div>
+								<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{person.lastDecision}”</p>
+							</span>
 						</button>
 					</li>
 				{:else}
@@ -1373,11 +1452,17 @@
 				{@const person = selectedPerson}
 				{@const home = settlementById(world, person.settlementId)}
 				<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
-					<div>
+					<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+						<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
+					</span>
+					<div class="min-w-0 flex-1">
 						<h3 class="text-xl text-heading">
 							{person.name}
 							{#if person.isOligarch}<span class="text-sm text-primary">◆ oligarch</span>{/if}
 						</h3>
+						{#if leaderTitleByPerson.has(person.id)}
+							<p class="text-sm font-medium text-primary">{leaderTitleByPerson.get(person.id)}</p>
+						{/if}
 						<p class="text-sm text-fg-muted capitalize">
 							{person.role} · age {person.age} · {#if home}<button
 									type="button"

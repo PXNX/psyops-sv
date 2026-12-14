@@ -16,9 +16,11 @@ export {
 	companiesOwnedBy,
 	companyById,
 	distance,
+	findMinister,
 	foodPriceOf,
 	foodSecurityOf,
 	getRelation,
+	MINISTRY_ORDER,
 	isAtWar,
 	militaryPower,
 	loansForBank,
@@ -26,9 +28,11 @@ export {
 	outstandingOf,
 	personById,
 	polityById,
+	portraitSeed,
 	polityPeople,
 	politySettlements,
 	relationKey,
+	seniorLeaders,
 	settlementById,
 	settlementPeople,
 	stateHash,
@@ -60,6 +64,7 @@ export {
 export { SeededRng, hashSeed } from "./rng";
 export { masteredTechCount, TECH_DEFS, TECH_ORDER, techComplete, techLevel, type TechDef } from "./science";
 export { createWorld } from "./world";
+export type { SeniorLeader } from "./derived";
 export type {
 	Biome,
 	Company,
