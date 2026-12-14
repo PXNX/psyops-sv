@@ -77,7 +77,12 @@ describe("using the network", () => {
 	let assetId: number;
 
 	beforeAll(async () => {
-		const r = await plantAsset(handle.db, "user-1", { targetStateId: sylvania, kind: "implant", now: afterCooldown() });
+		const r = await plantAsset(handle.db, "user-1", {
+			targetStateId: sylvania,
+			kind: "implant",
+			now: afterCooldown(),
+			rng: () => 0.5
+		});
 		assetId = r.assetId;
 	});
 
