@@ -1,0 +1,32 @@
+// Every top-level destination in one place. The dock shows a curated few
+// (`dock`), while the Overview directory and the command palette list the
+// rest - so a section is added here once and appears everywhere.
+
+export interface AppSection {
+	href: string;
+	label: string;
+	/** In the primary dock (the always-visible entry points). */
+	dock?: boolean;
+}
+
+export const APP_SECTIONS: AppSection[] = [
+	{ href: "/", label: "Overview", dock: true },
+	{ href: "/chronicle", label: "Chronicle", dock: true },
+	{ href: "/map", label: "Map", dock: true },
+	{ href: "/posts", label: "Posts", dock: true },
+	{ href: "/chat", label: "Comms", dock: true },
+	{ href: "/market", label: "Market", dock: true },
+	{ href: "/training", label: "Forces" },
+	{ href: "/intel", label: "Intel" },
+	{ href: "/ops", label: "Ops" },
+	{ href: "/supply", label: "Supply" },
+	{ href: "/armaments", label: "Armaments" },
+	{ href: "/civic", label: "Patronage" },
+	{ href: "/domains", label: "Domains" },
+	{ href: "/production", label: "Production" },
+	{ href: "/bonds", label: "Bonds" },
+	{ href: "/seasons", label: "Seasons" },
+	{ href: "/inbox", label: "Inbox" },
+	{ href: "/transactions", label: "Transactions" },
+	{ href: "/settings", label: "Settings" }
+];

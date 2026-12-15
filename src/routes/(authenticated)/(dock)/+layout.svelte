@@ -5,26 +5,18 @@
 <script lang="ts">
 	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
 	import FluentMap from "~icons/fluent/map-24-regular";
-	import FluentEye from "~icons/fluent/eye-tracking-24-regular";
-	import FluentIncognito from "~icons/fluent/incognito-24-regular";
 	import FluentNews from "~icons/fluent/news-24-regular";
 	import FluentChat from "~icons/fluent/chat-multiple-24-regular";
 	import FluentDataTrending from "~icons/fluent/data-trending-24-regular";
-	import FluentMoney from "~icons/fluent/money-20-filled";
-	import FluentShield from "~icons/fluent/shield-20-filled";
-	import FluentHeart from "~icons/fluent/heart-20-regular";
-	import FluentTarget from "~icons/fluent/target-24-regular";
-	import FluentGlobeShield from "~icons/fluent/globe-shield-20-filled";
-	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
-	import FluentTrophy from "~icons/fluent/trophy-20-regular";
-	import FluentBox from "~icons/fluent/box-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
-	import FluentGrid from "~icons/fluent/grid-24-regular";
 	import FluentBook from "~icons/fluent/book-24-regular";
 	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
+	import FluentSearch from "~icons/fluent/search-20-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
+	import CommandPalette from "#lib/component/CommandPalette.svelte";
+	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { gameDate } from "#lib/utils/game-time.js";
@@ -34,17 +26,33 @@
 	const { children, data } = $props();
 
 	// The dock is a handful of entry points, not an index of the app:
-	// everything else is reached from the pages that own it, and the
-	// Overview carries a directory of every section.
+	// everything else is reached from the pages that own it, the Overview
+	// carries a directory, and Cmd/Ctrl+K searches every section.
+	const DOCK_ICONS: Record<string, typeof FluentMap> = {
+		"/": FluentChartMultiple,
+		"/chronicle": FluentBook,
+		"/map": FluentMap,
+		"/posts": FluentNews,
+		"/chat": FluentChat,
+		"/market": FluentDataTrending
+	};
 	type NavItem = { href: string; icon: typeof FluentMap; label: string };
+	// No account (shouldn't happen behind the authenticated layout) falls
+	// back to settings rather than a broken profile link.
+	const profileHref = $derived(data.account ? "/user/" + data.account.id : "/settings");
 	const navItems: NavItem[] = $derived([
-		{ href: "/", icon: FluentChartMultiple, label: "Overview" },
-		{ href: "/chronicle", icon: FluentBook, label: "Chronicle" },
-		{ href: "/map", icon: FluentMap, label: "Map" },
-		{ href: "/posts", icon: FluentNews, label: "Posts" },
-		{ href: "/chat", icon: FluentChat, label: "Comms" },
-		{ href: "/market", icon: FluentDataTrending, label: "Market" },
-		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile" }
+		...APP_SECTIONS.filter((s) => s.dock).map((s) => ({
+			href: s.href,
+			label: s.label,
+			icon: DOCK_ICONS[s.href] ?? FluentMap
+		})),
+		{ href: profileHref, icon: FluentContactCard, label: "Profile" }
+	]);
+
+	let paletteOpen = $state(false);
+	const paletteItems = $derived([
+		...APP_SECTIONS.map((s) => ({ href: s.href, label: s.label })),
+		{ href: profileHref, label: "Profile" }
 	]);
 
 	const isActive = (href: string) => {
@@ -167,6 +175,17 @@
 			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
+			<!-- Wide screens get a visible entry point for the palette. -->
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm mr-1 hidden items-center gap-2 md:inline-flex"
+				onclick={() => (paletteOpen = true)}
+				aria-label="Search sections (Command K)"
+			>
+				<FluentSearch class="size-4" aria-hidden="true" />
+				<span class="text-xs text-fg-muted">Search</span>
+				<kbd class="kbd kbd-xs">⌘K</kbd>
+			</button>
 			<!-- The console's date-time, always in the top bar: NATO DTG (UTC).
 			     The game calendar (one real week = one year) rides in the tooltip. -->
 			<span
@@ -249,3 +268,5 @@
 {#if data.needsOnboarding && data.onboardingStep != null}
 	<OnboardingSheet onboardingStep={data.onboardingStep} profile={data.profile} residence={data.residence} />
 {/if}
+
+<CommandPalette bind:open={paletteOpen} items={paletteItems} />

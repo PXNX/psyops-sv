@@ -31,6 +31,7 @@
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
+	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { formatDate, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 	import type { PageData } from "./$types";
 	import FluentEmojiPartyPopper from "~icons/fluent-emoji/party-popper";
@@ -43,18 +44,7 @@
 	const regionName = $derived(data.userLocation ? getRegionName(data.userLocation.regionId) : null);
 
 	// Everything the short dock no longer holds: still one click from here.
-	const sections = [
-		{ href: "/intel", label: "Intel" },
-		{ href: "/ops", label: "Ops" },
-		{ href: "/supply", label: "Supply" },
-		{ href: "/armaments", label: "Armaments" },
-		{ href: "/civic", label: "Patronage" },
-		{ href: "/domains", label: "Domains" },
-		{ href: "/production", label: "Production" },
-		{ href: "/bonds", label: "Bonds" },
-		{ href: "/seasons", label: "Seasons" },
-		{ href: "/training", label: "Forces" }
-	];
+	const sections = APP_SECTIONS.filter((s) => !s.dock);
 
 	const situation = $derived.by(() => {
 		const items: { tone: "red" | "amber" | "blue" | "green"; label: string; href: string; detail: string }[] = [];
