@@ -137,7 +137,7 @@
 	</header>
 
 	<!-- Stat tiles -->
-	<dl class="mt-4 grid grid-cols-2 gap-3">
+	<dl class="grid grid-cols-2 gap-3">
 		<div class="panel flex items-center gap-3 p-3">
 			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
 				<IconSparkle class="size-5" />
@@ -163,7 +163,7 @@
 	</dl>
 
 	<!-- Works in progress: what your money is currently building -->
-	<section class="mt-8" aria-labelledby="works-title">
+	<section aria-labelledby="works-title">
 		<h2 id="works-title" class="section-title mb-2">
 			<IconWrench class="size-4" /> Works in progress
 			<span class="h-px flex-1 bg-line/15"></span>
@@ -222,7 +222,7 @@
 	</section>
 
 	<!-- Your buildings -->
-	<section class="mt-8" aria-labelledby="mine-title">
+	<section aria-labelledby="mine-title">
 		<h2 id="mine-title" class="section-title mb-2">
 			Your buildings
 			<span class="h-px flex-1 bg-line/15"></span>
@@ -251,7 +251,7 @@
 		{/if}
 	</section>
 
-	<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 		<!-- Goodwill per region -->
 		<section class="min-w-0" aria-labelledby="regions-title">
 			<h2 id="regions-title" class="section-title mb-2">

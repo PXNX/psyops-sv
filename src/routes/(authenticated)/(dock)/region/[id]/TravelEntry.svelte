@@ -277,15 +277,15 @@
 				<div class="min-w-0 flex flex-col gap-3">
 					{#if travelInfo}
 						<dl class="grid grid-cols-3 gap-2 text-sm">
-							<div class="rounded-sm bg-surface-2/60 px-3 py-2">
+							<div class="panel-muted rounded-sm px-3 py-2">
 								<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Fare</dt>
 								<dd class="font-mono font-bold text-warning">${travelInfo.cost.toLocaleString()}</dd>
 							</div>
-							<div class="rounded-sm bg-surface-2/60 px-3 py-2">
+							<div class="panel-muted rounded-sm px-3 py-2">
 								<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Duration</dt>
 								<dd class="font-mono">{travelInfo.timeHours} h</dd>
 							</div>
-							<div class="rounded-sm bg-surface-2/60 px-3 py-2">
+							<div class="panel-muted rounded-sm px-3 py-2">
 								<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Distance</dt>
 								<dd class="font-mono">{travelInfo.distanceKm} km</dd>
 							</div>
@@ -313,26 +313,26 @@
 {#if showTravel && travelInfo}
 	<Modal bind:open={showTravelSheet} title="Book Travel" size="default">
 		<div class="space-y-4">
-			<div class="flex rounded-sm overflow-hidden border border-[#8ea6e0]/25 bg-[#131c33]">
+			<div class="flex rounded-sm overflow-hidden border border-line/25 bg-surface-2">
 				<div class="flex-1 min-w-0 p-4">
-					<p class="text-[9px] uppercase tracking-[0.25em] text-[#8e9abb]">Ticket · To</p>
-					<p class="font-serif text-xl font-bold text-[#eef2ff] truncate">{regionName}</p>
+					<p class="text-[9px] uppercase tracking-[0.25em] text-fg-muted">Ticket · To</p>
+					<p class="font-serif text-xl font-bold text-fg truncate">{regionName}</p>
 					<dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
 						<div>
-							<dt class="text-[9px] uppercase tracking-[0.2em] text-[#8e9abb]">Duration</dt>
-							<dd class="font-mono text-[#dbe2f4]">{travelInfo.timeHours} h</dd>
+							<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Duration</dt>
+							<dd class="font-mono text-fg-body">{travelInfo.timeHours} h</dd>
 						</div>
 						<div>
-							<dt class="text-[9px] uppercase tracking-[0.2em] text-[#8e9abb]">Distance</dt>
-							<dd class="font-mono text-[#dbe2f4]">{travelInfo.distanceKm} km</dd>
+							<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Distance</dt>
+							<dd class="font-mono text-fg-body">{travelInfo.distanceKm} km</dd>
 						</div>
 					</dl>
 				</div>
 				<div
-					class="w-24 shrink-0 border-l-2 border-dashed border-[#8ea6e0]/25 p-3 flex flex-col items-center justify-center"
+					class="w-24 shrink-0 border-l-2 border-dashed border-line/25 p-3 flex flex-col items-center justify-center"
 				>
-					<p class="text-[9px] uppercase tracking-[0.2em] text-[#8e9abb]">Fare</p>
-					<p class="font-mono text-lg font-bold text-[#ffcb6b]">${travelInfo.cost.toLocaleString()}</p>
+					<p class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Fare</p>
+					<p class="font-mono text-lg font-bold text-primary-fg">${travelInfo.cost.toLocaleString()}</p>
 				</div>
 			</div>
 

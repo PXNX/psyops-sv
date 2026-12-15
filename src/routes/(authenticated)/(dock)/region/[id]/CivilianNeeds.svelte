@@ -26,8 +26,8 @@
 
 	let { needs }: Props = $props();
 
-	const tone = (s: number) => (s >= 0.85 ? "text-positive" : s >= 0.5 ? "text-amber-300" : "text-red-300");
-	const bar = (s: number) => (s >= 0.85 ? "bg-positive" : s >= 0.5 ? "bg-amber-400" : "bg-red-400");
+	const tone = (s: number) => (s >= 0.85 ? "text-positive" : s >= 0.5 ? "text-primary-fg" : "text-red-300");
+	const bar = (s: number) => (s >= 0.85 ? "bg-positive" : s >= 0.5 ? "bg-primary" : "bg-red-400");
 </script>
 
 {#if needs}
@@ -58,7 +58,7 @@
 		{#if needs.reasons.length}
 			<ul class="mt-3 space-y-1">
 				{#each needs.reasons as reason}
-					<li class="text-xs text-amber-300/90">— {reason}</li>
+					<li class="text-xs text-primary-fg/90">— {reason}</li>
 				{/each}
 			</ul>
 		{:else}

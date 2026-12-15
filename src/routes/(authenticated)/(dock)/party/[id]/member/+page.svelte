@@ -24,6 +24,7 @@
 	import Modal from "#lib/component/Modal.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button, IconButton, Badge } from "#lib/component/ui/index.js";
 	import { formatDate } from "#lib/utils/formatting.js";
 
@@ -280,15 +281,17 @@
 			</div>
 
 			{#if roster.length === 0}
-				<div class="panel-muted rounded-sm p-8 text-center">
-					<FluentPeople20Filled class="mx-auto mb-3 size-10 text-fg-faint/40" />
-					{#if query}
-						<p class="text-sm text-fg-soft">No member matches “{search.trim()}”.</p>
-						<Button variant="ghost" size="xs" class="mt-2" onclick={() => (search = "")}>Clear the search</Button>
-					{:else}
-						<p class="text-sm text-fg-soft">This party has no members yet.</p>
-					{/if}
-				</div>
+				<EmptyState
+					icon={FluentPeople20Filled}
+					title={query ? `No member matches “${search.trim()}”.` : "This party has no members yet."}
+					class="p-8"
+				>
+					{#snippet actions()}
+						{#if query}
+							<Button variant="ghost" size="xs" onclick={() => (search = "")}>Clear the search</Button>
+						{/if}
+					{/snippet}
+				</EmptyState>
 			{:else}
 				{#each roster as group (group.role)}
 					<div class="space-y-2">
@@ -410,11 +413,7 @@
 
 		<!-- Join CTA -->
 		{#if data.canJoin && !data.isMember}
-			<div
-				class="panel rounded-sm p-4 sm:p-5 overflow-hidden relative"
-				style="background-color: {data.party.color}0d; background-image: radial-gradient(circle at top, {data.party
-					.color}40, transparent 70%);"
-			>
+			<div class="panel rounded-sm p-4 sm:p-5 overflow-hidden relative" style="background-color: {data.party.color}0d;">
 				<form
 					method="POST"
 					action="/party/{data.party.id}?/join"

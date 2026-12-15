@@ -87,7 +87,7 @@
 					{revolution.support}/100
 				</span>
 			</div>
-			<div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+			<div class="h-1.5 rounded-full bg-surface-8 overflow-hidden">
 				<div class="h-full bg-hostile" style="width: {revolution.support}%"></div>
 			</div>
 			<p class="text-xs text-fg-muted">
