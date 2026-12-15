@@ -54,26 +54,30 @@ export async function listWorlds(dbh: Database): Promise<Omit<StoredWorld, "stat
 	return rows.map((r) => ({ seed: r.seed, tick: r.tick, updatedAt: r.updatedAt.toISOString() }));
 }
 
+/** How often the server advances stored worlds while nobody is playing. */
+export const WORLD_TICK_INTERVAL_MS = 15 * 60 * 1000;
+
 /**
- * The daily tick: advance every stored world by one simulation day.
+ * The background tick: advance every stored world by one simulation day,
+ * at most once per 15-minute interval.
  *
- * Idempotent per UTC day — a world whose row was already written today
- * (by an earlier tick run, or by a player saving from the browser) is
- * left alone, so the scheduler's exact firing time does not matter and
- * an hourly poke can never advance a world by more than a day. The
- * simulation itself stays deterministic; the wall clock only decides
- * whether today has been ticked yet.
+ * A world whose row was written within the current interval - by an
+ * earlier tick run, or by a player saving from the browser - is left
+ * alone, so an active browser session takes over and the scheduler's
+ * exact firing time does not matter. The simulation itself stays
+ * deterministic; the wall clock only decides whether this interval has
+ * been ticked yet.
  */
 export async function tickAllWorldsOnce(
-	dbh: Database
+	dbh: Database,
+	now: Date = new Date()
 ): Promise<{ ticked: number; alreadyTicked: number; failures: number }> {
-	const today = new Date().toISOString().slice(0, 10);
 	const rows = await dbh.select().from(chronicleWorlds);
 	let ticked = 0;
 	let alreadyTicked = 0;
 	let failures = 0;
 	for (const row of rows) {
-		if (row.updatedAt.toISOString().slice(0, 10) === today) {
+		if (now.getTime() - row.updatedAt.getTime() < WORLD_TICK_INTERVAL_MS) {
 			alreadyTicked++;
 			continue;
 		}
@@ -91,7 +95,7 @@ export async function tickAllWorldsOnce(
 			ticked++;
 		} catch (err) {
 			failures++;
-			console.error(`chronicle: daily tick failed for world ${row.seed}`, err);
+			console.error(`chronicle: background tick failed for world ${row.seed}`, err);
 		}
 	}
 	return { ticked, alreadyTicked, failures };
