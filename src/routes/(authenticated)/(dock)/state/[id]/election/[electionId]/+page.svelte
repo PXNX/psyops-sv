@@ -17,7 +17,8 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import ElectionForecast from "#lib/component/civic/ElectionForecast.svelte";
-	import { formatDateTime } from "#lib/utils/formatting.js";
+	import { formatWhen } from "#lib/utils/game-time.js";
+	import { settings } from "#lib/settings.svelte.js";
 
 	const { data } = $props();
 
@@ -110,7 +111,10 @@
 					<span class="font-mono text-sm text-fg tabular-nums">{countdown}</span>
 				{/if}
 				<span class="text-[10px] text-fg-muted/80">
-					{formatDateTime(data.election.startDate)} – {formatDateTime(data.election.endDate)}
+					{formatWhen(data.election.startDate, settings.timeFormat)} – {formatWhen(
+						data.election.endDate,
+						settings.timeFormat
+					)}
 				</span>
 			</p>
 			{#if hasEnded}

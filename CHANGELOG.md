@@ -4,6 +4,7 @@
 
 ### Added
 
+- Time reads your way now: Settings → Appearance has a Time display preference that switches absolute moments such as an election's start and close or a journey's arrival between real time (NATO DTG, UTC) and game time (the world calendar, where one real week is a game year), and the current game date always sits in the top bar next to the clock.
 - The command console got a modern pass across the whole app: the dock is grouped into Command / World / Forces / You clusters with headings, phones show the UTC clock in the top bar, page titles use the display serif with an optional section kicker, and the dashboard is now a proper command deck with four distinct readouts - wallet, party, station and wars - each linking to where it is acted on, instead of the duplicated wallet and party cards it had before.
 - The world now keeps living while you are away at a steady pace: the server advances every stored world by one simulation day per real hour, so a season takes under 4 real days and a year 15, and an open browser still takes over the clock (a world saved by a player is left to the player until it has been idle for the interval).
 - The Chronicle now plays smoothly at every speed: the simulation runs outside the interface's reactive state and the page refreshes once per step, so watching at a season per step no longer stalls the page, and intervening stays instant while it runs.

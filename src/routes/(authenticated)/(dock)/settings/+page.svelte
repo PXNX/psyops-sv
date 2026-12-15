@@ -19,6 +19,8 @@
 	import FluentWeatherSunny20Filled from "~icons/fluent/weather-sunny-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
 	import FluentGlobe20Filled from "~icons/fluent/globe-20-filled";
+	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
+	import FluentCalendarLtr20Filled from "~icons/fluent/calendar-ltr-20-filled";
 	import { settings } from "#lib/settings.svelte.js";
 	import { getLocale, setLocale, locales } from "#lib/paraglide/runtime.js";
 	import TelegramLoginWidget from "#lib/components/TelegramLoginWidget.svelte";
@@ -70,11 +72,26 @@
 		const formData = new FormData();
 		formData.append("theme", settings.theme);
 		formData.append("loadImages", settings.loadImages.toString());
+		formData.append("timeFormat", settings.timeFormat);
 
 		await fetch("?/updateSettings", {
 			method: "POST",
 			body: formData
 		});
+	}
+
+	function setTimeFormat(mode: "real" | "game") {
+		if (settings.timeFormat === mode) return;
+		settings.setTimeFormat(mode);
+		updateSettings();
+	}
+
+	function timeButtonClass(mode: "real" | "game") {
+		return `press-spring flex items-center justify-center gap-2 rounded-sm border px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+			settings.timeFormat === mode
+				? "border-primary/70 bg-primary/12 text-primary-fg"
+				: "border-line/15 bg-surface-1 text-fg-soft hover:border-line/30 hover:bg-surface-2"
+		}`;
 	}
 
 	function setTheme(theme: "dark" | "light") {
@@ -244,6 +261,34 @@
 						class="toggle border-line/25 bg-surface-0 text-fg-muted checked:border-primary/60 checked:bg-primary/20 checked:text-primary-fg"
 					/>
 				</label>
+			</div>
+
+			<div class="border-t border-line/10 pt-4">
+				<p class="field-label">Time display</p>
+				<div class="grid grid-cols-2 gap-3" role="group" aria-label="Time display">
+					<button
+						type="button"
+						aria-pressed={settings.timeFormat === "real"}
+						onclick={() => setTimeFormat("real")}
+						class={timeButtonClass("real")}
+					>
+						<FluentClock20Filled class="size-5" />
+						Real time
+					</button>
+					<button
+						type="button"
+						aria-pressed={settings.timeFormat === "game"}
+						onclick={() => setTimeFormat("game")}
+						class={timeButtonClass("game")}
+					>
+						<FluentCalendarLtr20Filled class="size-5" />
+						Game time
+					</button>
+				</div>
+				<p class="field-hint">
+					How dates read when something ends, like an election closing or a journey arriving. Game time follows the
+					world calendar: one real week is one game year.
+				</p>
 			</div>
 		</section>
 

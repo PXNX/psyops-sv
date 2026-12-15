@@ -22,10 +22,12 @@
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentGrid from "~icons/fluent/grid-24-regular";
 	import FluentBook from "~icons/fluent/book-24-regular";
+	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
+	import { gameDate } from "#lib/utils/game-time.js";
 	import { onMount } from "svelte";
 
 	const { children, data } = $props();
@@ -188,8 +190,16 @@
 			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
+			<!-- Game date, always: the world calendar runs one year per real week. -->
+			<span
+				class="data flex items-center gap-1 text-[11px] whitespace-nowrap text-fg-muted sm:text-xs"
+				title="Game date - one real week is one game year"
+			>
+				<FluentCalendar class="hidden size-4 sm:block" aria-hidden="true" />
+				{gameDate(now)}
+			</span>
 			<!-- The phone bar has no status footer, so the clock rides up here. -->
-			<span class="data text-xs text-fg-muted md:hidden">{utc}</span>
+			<span class="data ml-1 text-xs text-fg-muted md:hidden">{utc}</span>
 			<AideDeCamp />
 			<a
 				href="/inbox"

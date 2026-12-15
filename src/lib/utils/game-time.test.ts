@@ -3,12 +3,15 @@ import {
 	GAME_EPOCH,
 	GAME_YEAR_MS,
 	REAL_DAY_MS,
+	formatWhen,
 	gameDate,
 	gameYear,
 	gameYearProgress,
 	gameYearsToMs,
-	gameYearsUntil
+	gameYearsUntil,
+	isTimeFormat
 } from "./game-time";
+import { dtg } from "./dtg";
 
 describe("game-time", () => {
 	it("converts game years to ms", () => {
@@ -34,5 +37,21 @@ describe("game-time", () => {
 	it("computes game years until target", () => {
 		expect(gameYearsUntil(GAME_EPOCH + GAME_YEAR_MS, GAME_EPOCH)).toBe(1);
 		expect(gameYearsUntil(GAME_EPOCH, GAME_EPOCH + GAME_YEAR_MS)).toBe(0);
+	});
+
+	it("formats a moment as real time or game time", () => {
+		const at = GAME_EPOCH + GAME_YEAR_MS * 3.3;
+		expect(formatWhen(at, "real")).toBe(dtg(at));
+		expect(formatWhen(at, "game")).toBe(gameDate(at));
+		// Strings and Dates read the same as timestamps.
+		expect(formatWhen(new Date(at), "game")).toBe(gameDate(at));
+		expect(formatWhen(new Date(at).toISOString(), "game")).toBe(gameDate(at));
+	});
+
+	it("only accepts the two time formats", () => {
+		expect(isTimeFormat("real")).toBe(true);
+		expect(isTimeFormat("game")).toBe(true);
+		expect(isTimeFormat("local")).toBe(false);
+		expect(isTimeFormat(null)).toBe(false);
 	});
 });

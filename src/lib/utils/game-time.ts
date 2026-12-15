@@ -1,6 +1,7 @@
 // Game calendar: one real week is one in-game year. Short tactical systems
 // (battles, sorties, cron ticks) keep using real time; long-lived institutions
 // — bonds, offices, dynasties — use this calendar instead.
+import { dtg } from "./dtg.js";
 
 export const REAL_DAY_MS = 86_400_000;
 export const GAME_YEAR_MS = 7 * REAL_DAY_MS;
@@ -26,6 +27,26 @@ export function gameYearProgress(at: Date | number = Date.now()): number {
 export function gameDate(at: Date | number = Date.now()): string {
 	const season = ["winter", "spring", "summer", "autumn"][Math.floor(gameYearProgress(at) * 4)] ?? "winter";
 	return `Year ${gameYear(at)}, ${season}`;
+}
+
+/**
+ * How a moment is written for the player: on the real clock (NATO DTG, UTC)
+ * or on the game calendar. The choice is a user preference; every surface
+ * that prints an absolute time should read it through formatWhen().
+ */
+export type TimeFormat = "real" | "game";
+
+export const TIME_FORMATS: readonly TimeFormat[] = ["real", "game"];
+
+export function isTimeFormat(value: unknown): value is TimeFormat {
+	return value === "real" || value === "game";
+}
+
+/** A moment in the player's chosen calendar: "12 NOV 2026, 13:44" or "Year 4, spring". */
+export function formatWhen(at: Date | string | number, mode: TimeFormat = "real"): string {
+	const moment = at instanceof Date ? at : new Date(at);
+	if (mode === "game") return gameDate(moment);
+	return dtg(moment);
 }
 
 /** How long until a real timestamp, in game years. */

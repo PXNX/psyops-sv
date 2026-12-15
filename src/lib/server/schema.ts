@@ -293,6 +293,8 @@ export const userProfiles = pgTable("user_profiles", {
 	telegramUsername: text("telegram_username"),
 	theme: text("theme").default("dark").notNull(),
 	loadImages: boolean("load_images").default(true).notNull(),
+	/** How absolute moments read: "real" (NATO DTG, UTC) or "game" (the 1-week = 1-year calendar). */
+	timeFormat: text("time_format").default("real").notNull(),
 	onboardingStep: integer("onboarding_step"),
 	// Premium membership: active while premiumUntil is in the future.
 	premiumUntil: timestamp("premium_until"),

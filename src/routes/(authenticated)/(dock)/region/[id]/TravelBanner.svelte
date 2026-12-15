@@ -2,7 +2,9 @@
 <!-- The player's journey in progress, as a boarding pass with a tear-off stub. -->
 <script lang="ts">
 	import FluentAirplaneTakeOff20Filled from "~icons/fluent/airplane-take-off-20-filled";
-	import { formatDateTime, getRegionName } from "#lib/utils/formatting.js";
+	import { getRegionName } from "#lib/utils/formatting.js";
+	import { formatWhen } from "#lib/utils/game-time.js";
+	import { settings } from "#lib/settings.svelte.js";
 
 	interface Props {
 		activeTravel: {
@@ -41,7 +43,7 @@
 		<dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
 			<div>
 				<dt class="text-[9px] uppercase tracking-[0.2em] text-[#8e9abb]">Arrival</dt>
-				<dd class="font-mono text-[#dbe2f4]">{formatDateTime(activeTravel.arrivalTime)}</dd>
+				<dd class="font-mono text-[#dbe2f4]">{formatWhen(activeTravel.arrivalTime, settings.timeFormat)}</dd>
 			</div>
 			<div>
 				<dt class="text-[9px] uppercase tracking-[0.2em] text-[#8e9abb]">Distance</dt>
