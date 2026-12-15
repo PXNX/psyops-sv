@@ -14,6 +14,7 @@
 	import HistoryIcon from "~icons/fluent/chat-history-24-regular";
 	import GlobeIcon from "~icons/fluent/globe-24-regular";
 	import GavelIcon from "~icons/fluent/gavel-24-regular";
+	import HandIcon from "~icons/fluent/hand-left-24-regular";
 	import FoodIcon from "~icons/fluent/food-24-regular";
 	import HandshakeIcon from "~icons/fluent/handshake-24-regular";
 	import LeafIcon from "~icons/fluent/earth-leaf-24-regular";
@@ -23,9 +24,15 @@
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
 	import {
+		brokerPeace,
 		companiesOwnedBy,
 		createWorld,
+		daysToInfluence,
+		decreeEdict,
 		deserializeWorld,
+		INFLUENCE_MAX,
+		patronizeResearch,
+		sendRelief,
 		explainPersonDecision,
 		explainWarTension,
 		formatDate,
@@ -53,9 +60,11 @@
 		techLevel,
 		totalPopulation,
 		warsInvolving,
+		type Edict,
 		type EventCategory,
 		type Loan,
 		type Person,
+		type TechId,
 		type SeniorLeader,
 		type World
 	} from "#lib/sim";
@@ -63,13 +72,22 @@
 	const DEFAULT_SEED = "first-chronicle";
 	const SAVE_KEY = "chronicle-world-v1";
 	const SEED_KEY = "chronicle-seed-v1";
+	const PLAY_KEY = "chronicle-playing-v1";
+	const SPEED_KEY = "chronicle-speed-v1";
+	/** Days advanced per 140 ms step; the watcher may change it at any time. */
+	const SPEED_OPTIONS = [1, 7, 30, 90];
 
 	const initialWorld = createWorld(DEFAULT_SEED);
 	let world = $state<World>(initialWorld);
 	let hash = $state(stateHash(initialWorld));
 	let ready = $state(false);
-	let playing = $state(false);
+	// Watching is the point: the world starts playing itself as soon as it
+	// has loaded, and the choice survives a reload (see onMount).
+	let playing = $state(true);
 	let speed = $state(1);
+	let interventionPolityId = $state(initialWorld.polities[0].id);
+	let interventionEdict = $state<Edict>("balanced");
+	let interventionTech = $state<TechId>("agronomy");
 	let selectedSettlementId = $state(initialWorld.settlements[0].id);
 	let selectedPersonId = $state<string | null>(null);
 	let seedInput = $state(DEFAULT_SEED);
@@ -220,6 +238,36 @@
 		if (person) selectedSettlementId = person.settlementId;
 	}
 
+	/** Restore the watcher's habits: autoplay on unless paused last time. */
+	function restoreWatchPrefs() {
+		const savedSpeed = Number(localStorage.getItem(SPEED_KEY));
+		if (SPEED_OPTIONS.includes(savedSpeed)) speed = savedSpeed;
+		playing = localStorage.getItem(PLAY_KEY) !== "paused";
+	}
+
+	/** Apply one intervention and fold its effects into the tracked state. */
+	function intervene(apply: () => boolean) {
+		if (!apply()) return;
+		hash = stateHash(world);
+		saveThrottled();
+	}
+
+	function decreeNow() {
+		intervene(() => decreeEdict(world, interventionPolity.id, interventionEdict));
+	}
+
+	function endowNow() {
+		intervene(() => patronizeResearch(world, interventionPolity.id, interventionTech));
+	}
+
+	function peaceNow(warId: string) {
+		intervene(() => brokerPeace(world, warId));
+	}
+
+	function reliefNow() {
+		intervene(() => sendRelief(world, selectedSettlement.id));
+	}
+
 	onMount(() => {
 		void (async () => {
 			const urlSeed = page.url.searchParams.get("seed");
@@ -229,6 +277,7 @@
 			const fromServer = await fetchServerWorld(targetSeed);
 			if (fromServer) {
 				adoptWorld(fromServer);
+				restoreWatchPrefs();
 				ready = true;
 				return;
 			}
@@ -246,6 +295,7 @@
 			} catch {
 				// Corrupt save: fall back to the seed world already in memory.
 			}
+			restoreWatchPrefs();
 			ready = true;
 		})();
 	});
@@ -257,9 +307,28 @@
 	});
 
 	$effect(() => {
-		if (!playing) return;
+		// Remember the watcher's choice across reloads.
+		if (!ready) return;
+		try {
+			localStorage.setItem(PLAY_KEY, playing ? "playing" : "paused");
+			localStorage.setItem(SPEED_KEY, String(speed));
+		} catch {
+			// Storage unavailable: the choice simply lasts this session.
+		}
+	});
+
+	$effect(() => {
+		// Only the loaded world plays; the seed world in memory waits.
+		if (!ready || !playing) return;
 		const id = setInterval(() => advance(speed), 140);
 		return () => clearInterval(id);
+	});
+
+	$effect(() => {
+		// A newly adopted world may not contain the selected polity.
+		if (world.polities.length > 0 && !world.polities.some((p) => p.id === interventionPolityId)) {
+			interventionPolityId = world.polities[0].id;
+		}
 	});
 
 	const population = $derived(totalPopulation(world));
@@ -272,6 +341,17 @@
 			)
 	);
 	const activeWars = $derived(world.wars.filter((w) => w.status === "active"));
+	const interventionPolity = $derived(world.polities.find((p) => p.id === interventionPolityId) ?? world.polities[0]);
+	const influenceNext = $derived(daysToInfluence(world));
+	const edictOptions: Edict[] = [
+		"balanced",
+		"release_grain",
+		"raise_taxes",
+		"cut_taxes",
+		"levy_militia",
+		"fortify",
+		"invest"
+	];
 	const selectedSettlement = $derived(
 		world.settlements.find((s) => s.id === selectedSettlementId) ?? world.settlements[0]
 	);
@@ -609,6 +689,7 @@
 						<option value={1}>1 day / step</option>
 						<option value={7}>1 week / step</option>
 						<option value={30}>1 month / step</option>
+						<option value={90}>1 season / step</option>
 					</select>
 				</label>
 				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(1, true)}>+1 day</button>
@@ -661,6 +742,127 @@
 			re-importing it resumes the exact same history.
 		</p>
 	</header>
+	<section class="panel mt-4 p-4">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h2 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> The chronicler's hand</h2>
+			<div class="flex flex-wrap items-center gap-2 text-sm">
+				<span class="flex items-center gap-1" aria-label="{world.influence} of {INFLUENCE_MAX} influence left">
+					{#each Array(INFLUENCE_MAX) as _, i}
+						<span
+							class="h-2.5 w-2.5 rounded-full {i < world.influence
+								? 'bg-primary'
+								: 'border border-line/30 bg-surface-3'}"
+						></span>
+					{/each}
+				</span>
+				<span class="data2">{world.influence} / {INFLUENCE_MAX}</span>
+				{#if influenceNext !== null}
+					<span class="text-xs text-fg-faint">next point in {influenceNext} days</span>
+				{:else}
+					<span class="text-xs text-fg-faint">full hand</span>
+				{/if}
+			</div>
+		</div>
+		<p class="mt-1 text-sm text-fg-muted">
+			The world plays itself. Influence is earned once a season and spent here and there: whisper an edict, endow a
+			chair, open a granary, or broker a peace.
+		</p>
+		<div class="mt-3 grid gap-3 lg:grid-cols-2">
+			<div class="panel-muted p-3">
+				<h3 class="section-title"><GavelIcon class="h-4 w-4" aria-hidden="true" /> The council ear</h3>
+				<label class="field-label mt-2 block" for="intervene-polity">
+					Polity
+					<select id="intervene-polity" class="field-control mt-1 w-full" bind:value={interventionPolityId}>
+						{#each world.polities as polity}
+							<option value={polity.id}>{polity.name}</option>
+						{/each}
+					</select>
+				</label>
+				<div class="mt-2 flex flex-wrap items-end gap-2">
+					<label class="field-label !mb-0" for="intervene-edict">
+						Edict
+						<select
+							id="intervene-edict"
+							class="field-control ml-1 min-h-10 px-2 py-1 text-sm"
+							bind:value={interventionEdict}
+						>
+							{#each edictOptions as edict}
+								<option value={edict}>{edict.replace("_", " ")}</option>
+							{/each}
+						</select>
+					</label>
+					<button
+						type="button"
+						class="btn btn-outline btn-sm min-h-10"
+						disabled={world.influence <= 0 || interventionPolity?.edict === interventionEdict}
+						onclick={decreeNow}
+					>
+						Decree
+					</button>
+				</div>
+				<div class="mt-2 flex flex-wrap items-end gap-2">
+					<label class="field-label !mb-0" for="intervene-tech">
+						Art
+						<select
+							id="intervene-tech"
+							class="field-control ml-1 min-h-10 px-2 py-1 text-sm"
+							bind:value={interventionTech}
+						>
+							{#each TECH_ORDER as tech}
+								<option value={tech} disabled={techLevel(interventionPolity, tech) >= 1}>
+									{TECH_DEFS[tech].name}{techLevel(interventionPolity, tech) >= 1 ? " (mastered)" : ""}
+								</option>
+							{/each}
+						</select>
+					</label>
+					<button
+						type="button"
+						class="btn btn-outline btn-sm min-h-10"
+						disabled={world.influence <= 0 || techLevel(interventionPolity, interventionTech) >= 1}
+						onclick={endowNow}
+					>
+						Endow a chair
+					</button>
+				</div>
+			</div>
+			<div class="panel-muted p-3">
+				<h3 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> Relief &amp; peace</h3>
+				<button
+					type="button"
+					class="btn btn-outline btn-sm mt-2 min-h-10"
+					disabled={world.influence <= 0}
+					onclick={reliefNow}
+				>
+					Send relief to {selectedSettlement.name}
+				</button>
+				<h4 class="section-title mt-3"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars</h4>
+				{#if activeWars.length === 0}
+					<p class="text-sm text-fg-muted">No war burns to broker.</p>
+				{:else}
+					<ul class="space-y-2">
+						{#each activeWars as war}
+							{@const atk = polityById(world, war.attackerId)}
+							{@const def = polityById(world, war.defenderId)}
+							<li class="flex flex-wrap items-center justify-between gap-2 text-sm">
+								<span>
+									<span style="color: {atk?.color}">{atk?.name}</span> vs
+									<span style="color: {def?.color}">{def?.name}</span>
+								</span>
+								<button
+									type="button"
+									class="btn btn-outline btn-sm min-h-10"
+									disabled={world.influence <= 0}
+									onclick={() => peaceNow(war.id)}
+								>
+									Broker peace
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		</div>
+	</section>
 	<section class="mt-4 grid gap-4 lg:grid-cols-12">
 		<div class="panel min-w-0 p-4 lg:col-span-7">
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
