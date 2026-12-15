@@ -121,13 +121,20 @@
 	let replayTimer: ReturnType<typeof setInterval> | undefined;
 	let error = $state<string | null>(null);
 	let serverState = $state<"checking" | "server" | "local">("checking");
-	let lastSave = 0;
+	let lastLocalSave = 0;
+	let lastServerSave = 0;
 	let saveInFlight = false;
 
-	function saveThrottled() {
+	/**
+	 * Local saves every 2 s (cheap, survives a tab crash); the server mirror
+	 * every 15 s, because each mirror uploads the whole world. Loading prefers
+	 * whichever copy is fresher by tick (see onMount), so the slower mirror
+	 * can never roll the world back.
+	 */
+	function saveThrottled(force = false) {
 		const now = Date.now();
-		if (now - lastSave < 2000) return;
-		lastSave = now;
+		if (!force && now - lastLocalSave < 2000) return;
+		lastLocalSave = now;
 		const serialized = serializeWorld(world);
 		try {
 			localStorage.setItem(SAVE_KEY, serialized);
@@ -135,22 +142,22 @@
 		} catch {
 			// Storage full or unavailable: the world lives in memory.
 		}
+		if (saveInFlight || (!force && now - lastServerSave < 15_000)) return;
+		lastServerSave = now;
 		// Mirror to the server database (best effort; localStorage is the fallback).
-		if (!saveInFlight) {
-			saveInFlight = true;
-			void fetch("/api/worlds", {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ seed: world.seed, tick: world.tick, state: serialized })
+		saveInFlight = true;
+		void fetch("/api/worlds", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ seed: world.seed, tick: world.tick, state: serialized })
+		})
+			.then((res) => {
+				if (res.ok) serverState = "server";
 			})
-				.then((res) => {
-					if (res.ok) serverState = "server";
-				})
-				.catch(() => undefined)
-				.finally(() => {
-					saveInFlight = false;
-				});
-		}
+			.catch(() => undefined)
+			.finally(() => {
+				saveInFlight = false;
+			});
 	}
 
 	function adoptWorld(next: World) {
@@ -165,7 +172,8 @@
 		scrubTick = null;
 		seedInput = next.seed;
 		hash = stateHash(next);
-		lastSave = 0;
+		lastLocalSave = 0;
+		lastServerSave = 0;
 		saveThrottled();
 	}
 
@@ -198,6 +206,12 @@
 		if (forceHash || world.tick % 30 === 0) hash = stateHash(world);
 		publish();
 		saveThrottled();
+	}
+
+	/** Play/pause; pausing is a checkpoint, so it mirrors to the server at once. */
+	function togglePlaying() {
+		playing = !playing;
+		if (!playing) saveThrottled(true);
 	}
 
 	/**
@@ -320,28 +334,27 @@
 			const urlSeed = page.url.searchParams.get("seed");
 			const savedSeed = localStorage.getItem(SEED_KEY);
 			const targetSeed = urlSeed ?? savedSeed ?? DEFAULT_SEED;
-			// The server copy (one world per seed) wins when it exists.
 			const fromServer = await fetchServerWorld(targetSeed);
-			if (fromServer) {
-				adoptWorld(fromServer);
-				restoreWatchPrefs();
-				ready = true;
-				return;
-			}
-			if (serverState === "checking") serverState = "local";
+			// The fresher copy wins: the browser saves locally every 2 s but
+			// only mirrors to the server every 15 s, so the server row can lag.
+			let saved: World | null = null;
 			try {
-				const saved = localStorage.getItem(SAVE_KEY);
-				if (urlSeed && urlSeed !== savedSeed) {
-					newWorld(urlSeed);
-				} else if (saved) {
-					world = deserializeWorld(saved);
-					selectedSettlementId = world.settlements[0]?.id ?? selectedSettlementId;
-					seedInput = world.seed;
-					hash = stateHash(world);
-				}
+				const raw = localStorage.getItem(SAVE_KEY);
+				if (raw) saved = deserializeWorld(raw);
 			} catch {
-				// Corrupt save: fall back to the seed world already in memory.
+				// Corrupt save: fall back to the server copy or the seed world.
 			}
+			if (fromServer && (!saved || saved.seed !== targetSeed || fromServer.tick >= saved.tick)) {
+				adoptWorld(fromServer);
+			} else if (saved && saved.seed === targetSeed) {
+				world = saved;
+				selectedSettlementId = world.settlements[0]?.id ?? selectedSettlementId;
+				seedInput = world.seed;
+				hash = stateHash(world);
+			} else if (urlSeed && urlSeed !== savedSeed) {
+				newWorld(urlSeed);
+			}
+			if (!fromServer && serverState === "checking") serverState = "local";
 			restoreWatchPrefs();
 			ready = true;
 		})();
@@ -736,7 +749,7 @@
 					type="button"
 					class="btn btn-primary btn-sm min-h-10"
 					aria-label={playing ? "Pause the simulation" : "Play the simulation"}
-					onclick={() => (playing = !playing)}
+					onclick={togglePlaying}
 				>
 					{#if playing}<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause{:else}<PlayIcon
 							class="h-4 w-4"
