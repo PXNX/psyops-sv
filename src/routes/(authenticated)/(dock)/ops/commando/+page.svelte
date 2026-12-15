@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge, Button, OddsRing, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import {
@@ -188,31 +189,29 @@
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div class="min-w-0">
-			<p class="section-title">J3 · Special operations</p>
-			<h1 class="mt-1 text-2xl font-semibold text-fg">Kommando missions</h1>
-			{#if data.state}
-				<p class="mt-0.5 text-sm text-fg-muted">{data.state.name} · missions behind the lines</p>
-			{/if}
-		</div>
-		<div class="flex items-center gap-2">
+	<PageHeader
+		documentTitle={false}
+		kicker="J3 · Special operations"
+		title="Kommando missions"
+		subtitle={data.state ? `${data.state.name} · missions behind the lines` : undefined}
+	>
+		{#snippet actions()}
 			<Button variant="ghost" size="sm" href="/ops" icon={IconBack}>Operations</Button>
 			{#if data.state}
 				<Button variant="secondary" size="sm" href="/ops/network">Network</Button>
 			{/if}
-		</div>
-	</header>
+		{/snippet}
+	</PageHeader>
 
 	{#if !data.state}
-		<div class="panel mt-6 p-6 text-sm text-fg-muted">
+		<div class="panel p-6 text-sm text-fg-muted">
 			Settle in a state to command its special forces. <a class="text-primary-fg hover:underline" href="/state">
 				Browse states
 			</a>
 		</div>
 	{:else}
 		<!-- Summary -->
-		<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 			<div class="panel flex items-center gap-3 p-3">
 				<OddsRing
 					value={units.length ? readyUnits.length / units.length : 0}
@@ -273,7 +272,7 @@
 			</div>
 		</dl>
 
-		<div class="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
 			<!-- Planner -->
 			<section class="panel p-4" aria-labelledby="planner-title">
 				<h2 id="planner-title" class="text-sm font-semibold text-fg">Plan a mission</h2>

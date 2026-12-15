@@ -8,6 +8,7 @@
 	import { enhance } from "$app/forms";
 	import { fade } from "svelte/transition";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import {
@@ -280,36 +281,33 @@
 {/snippet}
 
 <PageContainer maxWidth="6xl">
-	<!-- Header -->
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div class="min-w-0">
-			<p class="section-title">J3 · Information operations</p>
-			<h1 class="mt-1 text-2xl font-semibold text-fg">Covert operations</h1>
+	<PageHeader
+		documentTitle={false}
+		kicker="J3 · Information operations"
+		title="Covert operations"
+		subtitle={data.state
+			? `${data.state.name}${data.authority ? ` · ${data.authority.roleLabel}` : " · what your state knows"}`
+			: undefined}
+	>
+		{#snippet actions()}
 			{#if data.state}
-				<p class="mt-0.5 text-sm text-fg-muted">
-					{data.state.name}{data.authority ? ` · ${data.authority.roleLabel}` : " · what your state knows"}
-				</p>
-			{/if}
-		</div>
-		{#if data.state}
-			<div class="flex items-center gap-2">
 				<Button variant="secondary" size="sm" href="/ops/commando" icon={IconTarget}>Kommando</Button>
 				{#if data.authority}
 					<Button variant="secondary" size="sm" href="/ops/network" icon={IconNetwork}>Network</Button>
 				{/if}
-			</div>
-		{/if}
-	</header>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	{#if !data.state}
-		<div class="panel mt-6 p-6 text-sm text-fg-muted">
+		<div class="panel p-6 text-sm text-fg-muted">
 			Settle in a state to see its covert operations. <a class="text-primary-fg hover:underline" href="/state">
 				Browse states
 			</a>
 		</div>
 	{:else}
 		<!-- Status tiles -->
-		<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 			{#if data.state.treasury !== null}
 				<div class="panel flex items-center gap-3 p-3">
 					<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
@@ -405,7 +403,7 @@
 		</dl>
 
 		{#if data.planner}
-			<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
+			<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
 				<!-- Operation picker -->
 				<section class="min-w-0 space-y-5 self-start" aria-labelledby="picker-title">
 					<h2 id="picker-title" class="sr-only">Choose an operation</h2>
@@ -700,13 +698,13 @@
 				</div>
 			</div>
 		{:else}
-			<p class="mt-6 text-sm text-fg-muted">
+			<p class="text-sm text-fg-muted">
 				Operations are ordered by your state's president, defence minister or foreign minister.
 			</p>
 		{/if}
 
 		<!-- Situation -->
-		<div class="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 			<section class="panel p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="on-us-title">
 				<h2 id="on-us-title" class="section-title mb-1">
 					<IconAlert class="size-4" /> On {data.state.name}
@@ -759,7 +757,7 @@
 		</div>
 
 		<!-- Ledger -->
-		<section class="panel mt-3 p-4" aria-labelledby="ledger-title">
+		<section class="panel p-4" aria-labelledby="ledger-title">
 			<h2 id="ledger-title" class="section-title mb-2"><IconHistory class="size-4" /> Operations ledger</h2>
 			<OpsLedger rows={data.ledger} />
 		</section>
