@@ -50,7 +50,7 @@
 					? 'bg-primary border border-primary-hover'
 					: 'bg-surface-4 border border-line/15'}"
 			>
-				<FluentStar20Filled class="size-6 {data.status.active ? 'text-[#ffffff]' : 'text-fg-muted'}" />
+				<FluentStar20Filled class="size-6 {data.status.active ? 'text-primary-content' : 'text-fg-muted'}" />
 			</div>
 		</div>
 
@@ -70,7 +70,7 @@
 					</div>
 					<input
 						type="checkbox"
-						class="toggle border-line/25 checked:border-primary/60 checked:bg-primary checked:text-[#ffffff]"
+						class="toggle border-line/25 checked:border-primary/60 checked:bg-primary checked:text-primary-content"
 						bind:checked={automation}
 						onchange={(e) => e.currentTarget.form?.requestSubmit()}
 					/>
