@@ -25,6 +25,7 @@
 		"test": "bun test src/lib/sim src/lib/realworld src/lib/config/game/logistics-routes.test.ts src/lib/config/game/war.config.test.ts src/lib/server/chronicle-tick.test.ts",
 		"test:watch": "bun --smol x rstest --watch",
 		"smoke": "bun --smol scripts/smoke-routes.ts",
+		"audit:ui": "bun --smol scripts/ui-audit.ts",
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",
 		"mock:build": "cd packages/rest-mock && bun --smol run build",
 		"test:e2e": "bun --smol scripts/e2e-smoke-api.ts"

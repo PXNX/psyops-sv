@@ -59,6 +59,7 @@
 	<title>Edit post · PsyOps</title>
 </svelte:head>
 
+<h1 class="sr-only">Edit post</h1>
 <!-- Superforms posts $formData (JSON) through this form. -->
 <form method="POST" action="?/publish" use:enhance hidden></form>
 

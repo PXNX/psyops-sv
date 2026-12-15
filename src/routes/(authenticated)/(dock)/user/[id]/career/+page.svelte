@@ -146,6 +146,7 @@
 	<title>{`${data.user.name || "Player"} service record · PsyOps`}</title>
 </svelte:head>
 
+<h1 class="sr-only">Career record</h1>
 <PageContainer maxWidth="5xl">
 	<!-- Record header -->
 	<header class="panel rounded-sm overflow-hidden">

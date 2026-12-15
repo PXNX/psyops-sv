@@ -563,7 +563,7 @@
 				{#each data.memberStates as state (state.id)}
 					<article out:vanish class="panel-muted flex flex-col gap-2 rounded-sm p-3">
 						<div class="flex items-center gap-3">
-							<a href="/state/{state.id}" class="shrink-0">
+							<a href="/state/{state.id}" class="shrink-0" aria-label={state.name}>
 								<Logo
 									src={state.logo}
 									alt={state.name}
