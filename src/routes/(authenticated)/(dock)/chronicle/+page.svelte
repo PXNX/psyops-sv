@@ -78,7 +78,12 @@
 	const SPEED_OPTIONS = [1, 7, 30, 90];
 
 	const initialWorld = createWorld(DEFAULT_SEED);
-	let world = $state<World>(initialWorld);
+	// Raw, not deep $state: the simulation mutates the world thousands of
+	// times per step, and Svelte's deep proxy would turn every mutation into
+	// a reactive write (~20x the cost of the simulation itself). The world is
+	// published as a fresh snapshot after each advance instead (see publish),
+	// so the interface still updates, just once per step rather than per field.
+	let world = $state.raw<World>(initialWorld);
 	let hash = $state(stateHash(initialWorld));
 	let ready = $state(false);
 	// Watching is the point: the world starts playing itself as soon as it
@@ -175,7 +180,32 @@
 	function advance(days: number, forceHash = false) {
 		stepDays(world, days);
 		if (forceHash || world.tick % 30 === 0) hash = stateHash(world);
+		publish();
 		saveThrottled();
+	}
+
+	/**
+	 * Hand the interface a new snapshot of the mutated world. The world is raw
+	 * state, so nothing below its root updates by itself: copy the root, every
+	 * list and every listed record (and the nested lists the template iterates)
+	 * so each reactive expression re-reads current values.
+	 */
+	function publish() {
+		world = {
+			...world,
+			settlements: world.settlements.map((s) => ({ ...s })),
+			polities: world.polities.map((p) => ({ ...p })),
+			people: world.people.map((p) => ({ ...p })),
+			wars: world.wars.map((w) => ({ ...w })),
+			companies: world.companies.map((c) => ({ ...c, newspapers: [...c.newspapers] })),
+			loans: world.loans.map((l) => ({ ...l })),
+			relations: Object.fromEntries(Object.entries(world.relations).map(([k, r]) => [k, { ...r }])),
+			history: [...world.history],
+			stats: [...world.stats],
+			settlementStats: [...world.settlementStats],
+			lastTrades: [...world.lastTrades],
+			counters: { ...world.counters }
+		};
 	}
 
 	function newWorld(seedText: string) {
@@ -248,6 +278,7 @@
 	/** Apply one intervention and fold its effects into the tracked state. */
 	function intervene(apply: () => boolean) {
 		if (!apply()) return;
+		publish();
 		hash = stateHash(world);
 		saveThrottled();
 	}
