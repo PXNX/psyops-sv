@@ -80,7 +80,7 @@
 	<div class="modal modal-open modal-top z-5003" role="dialog" aria-modal="true" aria-label="Command palette">
 		<!-- Same backdrop convention as Modal.svelte. -->
 		<div class="modal-backdrop" onclick={() => (open = false)} role="presentation"></div>
-		<div class="panel relative z-10 w-full max-w-xl overflow-hidden rounded-sm p-0">
+		<div class="panel relative z-10 mx-auto w-[calc(100vw-1.5rem)] max-w-xl overflow-hidden rounded-sm p-0">
 			<div class="flex items-center gap-2 border-b border-line/15 px-4">
 				<SearchIcon class="size-5 shrink-0 text-fg-muted" aria-hidden="true" />
 				<input
