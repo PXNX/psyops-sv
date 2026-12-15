@@ -18,5 +18,7 @@ ENV NODE_ENV=production \
 COPY package.json bun.lock ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
+# server.js wraps the adapter-node handler with response compression.
+COPY server.js ./
 EXPOSE 3000
-CMD ["bun", "build/index.js"]
+CMD ["bun", "server.js"]

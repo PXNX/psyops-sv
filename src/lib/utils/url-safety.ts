@@ -15,6 +15,11 @@ export function isSafeHttpUrl(value: string): boolean {
 /** Links may also be relative in-app paths, fragments or mailto. */
 export function isSafeLinkUrl(value: string): boolean {
 	if (/^(mailto:)/i.test(value)) return true;
-	if (/^(\/|#|\?)/.test(value)) return true;
+	// Browsers normalise backslashes to slashes in http(s) URLs, and "//host"
+	// is protocol-relative, so both could leave the app despite the leading
+	// slash. Only a single-slash in-app path is relative.
+	if (value.includes("\\")) return false;
+	if (/^\/(?!\/)/.test(value)) return true;
+	if (/^[#?]/.test(value)) return true;
 	return isSafeHttpUrl(value);
 }

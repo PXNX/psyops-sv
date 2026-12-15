@@ -1,10 +1,5 @@
 import { error, redirect } from "@sveltejs/kit";
 
-// Patches an interceptor Bun's undici lacks before any route loads jsdom
-// (see the module for why). Hooks evaluate before route modules, so this is
-// the one place the patch is guaranteed to land in time.
-import "#lib/utils/undici-decompress.js";
-
 // src/hooks.server.ts
 import { TokenBucket } from "#lib/server/rate-limit.js";
 import { sequence, type HandleServerError, type Handle } from "@sveltejs/kit/hooks";
