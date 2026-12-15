@@ -126,7 +126,7 @@
 	const dropzoneClass = $derived(
 		[
 			"group relative w-full overflow-hidden rounded-sm border border-dashed transition-colors duration-200 hover:border-friendly/55",
-			dragActive ? "border-friendly bg-friendly-bg/10" : previewUrl ? "border-positive/60" : "border-white/15",
+			dragActive ? "border-friendly bg-friendly-bg/10" : previewUrl ? "border-positive/60" : "border-line/20",
 			$submitting || !canEdit ? "opacity-50" : "",
 			$errors.logo ? "border-red-500" : ""
 		]

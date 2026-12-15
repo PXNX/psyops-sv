@@ -181,7 +181,7 @@
 		</div>
 	</section>
 
-	<section class="mt-6 space-y-2 animate-rise-in" style:--rise-delay="60ms">
+	<section class="space-y-2 animate-rise-in" style:--rise-delay="60ms">
 		<h2 class="section-title px-1">Direct</h2>
 		{#if data.directChats.length === 0}
 			<EmptyState
