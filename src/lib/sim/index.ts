@@ -42,6 +42,15 @@ export {
 } from "./derived";
 export { deserializeWorld, serializeWorld, stepDay, stepDays } from "./engine";
 export {
+	brokerPeace,
+	daysToInfluence,
+	decreeEdict,
+	grantInfluence,
+	PATRONAGE_POINTS,
+	patronizeResearch,
+	sendRelief
+} from "./interventions";
+export {
 	hasLaw,
 	LAW_DEFS,
 	LAW_ORDER,
@@ -66,6 +75,7 @@ export { SeededRng, hashSeed } from "./rng";
 export { masteredTechCount, TECH_DEFS, TECH_ORDER, techComplete, techLevel, type TechDef } from "./science";
 export { createWorld } from "./world";
 export type { SeniorLeader } from "./derived";
+export { INFLUENCE_EVERY_DAYS, INFLUENCE_MAX, INFLUENCE_START } from "./types";
 export type {
 	Biome,
 	Company,

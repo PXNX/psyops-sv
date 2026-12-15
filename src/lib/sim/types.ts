@@ -408,6 +408,15 @@ export interface TradeFlow {
 	tick: number;
 }
 
+/**
+ * The chronicler's influence: the watcher's limited hold on an otherwise
+ * self-playing world. One point is earned per season of simulated time, so
+ * interventions stay occasional instead of becoming a second control loop.
+ */
+export const INFLUENCE_START = 3;
+export const INFLUENCE_MAX = 5;
+export const INFLUENCE_EVERY_DAYS = 90;
+
 export interface World {
 	version: 5;
 	seed: string;
@@ -415,6 +424,10 @@ export interface World {
 	tick: number;
 	/** Slow environmental drift; positive makes disasters likelier and worse. */
 	climateIndex: number;
+	/** Remaining influence points; spent on interventions (see interventions.ts). */
+	influence: number;
+	/** Tick the last influence point was earned. */
+	lastInfluenceTick: number;
 	settlements: Settlement[];
 	polities: Polity[];
 	people: Person[];

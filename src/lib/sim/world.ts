@@ -12,6 +12,7 @@ import { SeededRng } from "./rng";
 import { emptyResearch } from "./science";
 import {
 	emptyFlow,
+	INFLUENCE_START,
 	type Biome,
 	type Person,
 	type Polity,
@@ -427,6 +428,8 @@ export function createWorld(seed: string): World {
 		rngState: rng.state,
 		tick: 0,
 		climateIndex: 0,
+		influence: INFLUENCE_START,
+		lastInfluenceTick: 0,
 		settlements,
 		polities,
 		people,

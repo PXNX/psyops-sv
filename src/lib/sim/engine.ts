@@ -10,11 +10,20 @@
 import { MONTHS_PER_YEAR, seasonAt, seasonYield } from "./calendar";
 import { clamp, isAtWar, roleSkillAvg, totalPopulation, wasteBurden } from "./derived";
 import { addEvent, capitalise, disasterFactor, killNotable, refreshDerived } from "./helpers";
+import { grantInfluence } from "./interventions";
 import { hasLaw, sanitationLevel } from "./laws";
 import { runMonthly } from "./monthly";
 import { SeededRng } from "./rng";
 import { emptyResearch, techLevel } from "./science";
-import { emptyFlow, type DisasterKind, type Person, type Role, type Settlement, type World } from "./types";
+import {
+	emptyFlow,
+	INFLUENCE_START,
+	type DisasterKind,
+	type Person,
+	type Role,
+	type Settlement,
+	type World
+} from "./types";
 import { runWarMonthly } from "./war";
 
 const FIRST_NAMES = [
@@ -72,9 +81,7 @@ function pickDisasterKind(rng: SeededRng, biome: Settlement["biome"], season: st
 	// Earthquakes are a separate rare add-on for tectonic/coastal biomes,
 	// not part of the normal seasonal rotation.
 	if (EARTHQUAKE_BIOMES.has(biome)) kinds.push("earthquake");
-	const weights = kinds.map(
-		(k) => DISASTER_BASE_WEIGHTS[k] * (DISASTER_SEASON_WEIGHTS[k]?.[season] ?? 1)
-	);
+	const weights = kinds.map((k) => DISASTER_BASE_WEIGHTS[k] * (DISASTER_SEASON_WEIGHTS[k]?.[season] ?? 1));
 	const total = weights.reduce((a, b) => a + b, 0);
 	let roll = rng.next() * total;
 	for (let i = 0; i < kinds.length; i++) {
@@ -85,7 +92,13 @@ function pickDisasterKind(rng: SeededRng, biome: Settlement["biome"], season: st
 }
 
 /** Immediate physical impact when a disaster strikes: stores, buildings, soil, lives. */
-function applyDisasterImpact(world: World, rng: SeededRng, s: Settlement, kind: DisasterKind, severity: number): string[] {
+function applyDisasterImpact(
+	world: World,
+	rng: SeededRng,
+	s: Settlement,
+	kind: DisasterKind,
+	severity: number
+): string[] {
 	const polity = world.polities.find((p) => p.id === s.polityId);
 	const losses: string[] = [];
 
@@ -523,6 +536,9 @@ function monthlySnapshot(world: World): void {
 /** Advance the world by one day. Mutates and returns the world. */
 export function stepDay(world: World): World {
 	world.tick++;
+	// The watcher earns influence with the seasons; spending it is optional
+	// and never feeds back into the simulation's own decisions.
+	grantInfluence(world);
 	const rng = SeededRng.fromState(world.rngState);
 	dailyEnvironment(world, rng);
 	dailyProductionAndPopulation(world, rng);
@@ -613,5 +629,9 @@ export function deserializeWorld(json: string): World {
 	parsed.counters.company ??= 0;
 	parsed.counters.loan ??= 0;
 	parsed.counters.newspaper ??= 0;
+	// The chronicler's influence arrived after version 5 was first saved:
+	// older rows resume with a founding hand and a fresh season clock.
+	parsed.influence ??= INFLUENCE_START;
+	parsed.lastInfluenceTick ??= parsed.tick;
 	return parsed as World;
 }

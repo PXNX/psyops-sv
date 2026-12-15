@@ -42,7 +42,7 @@ function applyLosses(world: World, polityId: string, popLoss: number, militiaLos
 	}
 }
 
-function endWar(world: World, war: War, rng: SeededRng): void {
+export function endWar(world: World, war: War, rng: SeededRng, brokered = false): void {
 	war.status = "ended";
 	war.endedTick = world.tick;
 	const rel = getRelation(world, war.attackerId, war.defenderId);
@@ -82,8 +82,14 @@ function endWar(world: World, war: War, rng: SeededRng): void {
 	addEvent(
 		world,
 		"war",
-		`Peace between ${atk?.name} and ${def?.name}`,
-		`${war.outcome}${reparations} A year's truce binds both councils.`,
+		brokered
+			? `The chronicler brokers peace between ${atk?.name} and ${def?.name}`
+			: `Peace between ${atk?.name} and ${def?.name}`,
+		`${war.outcome}${reparations} ${
+			brokered
+				? "A whisper ends the fighting; a year's truce binds both councils."
+				: "A year's truce binds both councils."
+		}`,
 		{ polityId: war.attackerId }
 	);
 }

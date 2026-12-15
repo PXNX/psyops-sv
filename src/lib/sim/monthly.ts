@@ -53,7 +53,8 @@ import type { SeededRng } from "./rng";
 import { TECH_DEFS, TECH_ORDER, techLevel } from "./science";
 import type { DisasterKind, Edict, Person, Polity, Settlement, TechId, World } from "./types";
 
-const MONTHLY_NEED = 0.85 * 30; // per person
+/** Grain one person eats in a month; shared with interventions.ts. */
+export const MONTHLY_NEED = 0.85 * 30; // per person
 
 function finance(world: World): void {
 	for (const polity of world.polities) {
