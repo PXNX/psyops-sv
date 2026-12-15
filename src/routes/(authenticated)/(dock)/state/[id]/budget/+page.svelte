@@ -69,7 +69,7 @@
 		backLabel={data.state.name}
 	/>
 
-	<div class="mx-auto flex max-w-4xl flex-wrap gap-2">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/state/{data.state.id}/market" size="sm" variant="secondary">Buy resources →</Button>
 		<Button href="/market" size="sm" variant="ghost">World market</Button>
 	</div>

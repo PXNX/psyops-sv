@@ -92,7 +92,7 @@
 					type="button"
 					onclick={clearSearch}
 					aria-label="Clear search"
-					class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-fg-muted hover:text-fg hover:bg-primary/10 transition-colors"
+					class="tap-target absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-fg-muted hover:text-fg hover:bg-primary/10 transition-colors"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>

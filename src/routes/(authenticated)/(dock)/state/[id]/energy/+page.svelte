@@ -82,7 +82,7 @@
 			</div>
 			<div>
 				<p class="text-fg-muted">Upkeep paid</p>
-				<p class="font-mono font-bold {data.energy.maintenanceFactor < 100 ? 'text-amber-300' : 'text-positive-fg'}">
+				<p class="font-mono font-bold {data.energy.maintenanceFactor < 100 ? 'text-warning' : 'text-positive-fg'}">
 					{data.energy.maintenanceFactor}%
 				</p>
 			</div>
@@ -149,7 +149,7 @@
 			</div>
 			<div>
 				<p class="text-fg-muted">Curtailed</p>
-				<p class="font-mono font-bold text-amber-300">{data.regional.curtailed} MW</p>
+				<p class="font-mono font-bold text-warning">{data.regional.curtailed} MW</p>
 			</div>
 		</div>
 
@@ -424,7 +424,7 @@
 						<span class="text-lg shrink-0">{plant.icon}</span>
 						<span class="font-semibold text-fg truncate">{plant.name}</span>
 						<span class="text-xs text-fg-muted truncate">{plant.regionName ?? "State grid"} · {plant.label}</span>
-						<span class="ml-auto font-mono text-xs shrink-0 {plant.underConstruction ? 'text-amber-300' : 'text-fg'}">
+						<span class="ml-auto font-mono text-xs shrink-0 {plant.underConstruction ? 'text-warning' : 'text-fg'}">
 							{plant.underConstruction ? "Under construction" : plant.operational ? `${plant.output} MW` : "Offline"}
 						</span>
 					</li>

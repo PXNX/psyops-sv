@@ -117,7 +117,7 @@
 				<div class="flex items-center gap-2">
 					<dt class="text-fg-muted">State debt</dt>
 					<span class="flex-1 border-b border-dotted border-line/20 translate-y-1" aria-hidden="true"></span>
-					<dd class="font-mono {data.debt > 0 ? 'text-amber-300' : 'text-fg-muted'}">
+					<dd class="font-mono {data.debt > 0 ? 'text-warning' : 'text-fg-muted'}">
 						{data.debt > 0 ? `−${money.format(data.debt)}` : "None"}
 					</dd>
 				</div>

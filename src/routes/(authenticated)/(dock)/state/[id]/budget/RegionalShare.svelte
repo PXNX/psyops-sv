@@ -122,7 +122,7 @@
 					max={split.max}
 					placeholder="state"
 					bind:value={overrideShare}
-					class="input w-full"
+					class="field-control w-full rounded-sm px-3 py-2.5"
 				/>
 			</div>
 			<Button type="submit" size="sm" variant="secondary" loading={busy === "override"} disabled={!overrideRegion}>
