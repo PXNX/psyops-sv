@@ -27,6 +27,7 @@
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
 	import FluentBook20Filled from "~icons/fluent/book-20-filled";
+	import FluentGrid20Filled from "~icons/fluent/grid-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
@@ -40,6 +41,20 @@
 	let { data }: { data: PageData } = $props();
 
 	const regionName = $derived(data.userLocation ? getRegionName(data.userLocation.regionId) : null);
+
+	// Everything the short dock no longer holds: still one click from here.
+	const sections = [
+		{ href: "/intel", label: "Intel" },
+		{ href: "/ops", label: "Ops" },
+		{ href: "/supply", label: "Supply" },
+		{ href: "/armaments", label: "Armaments" },
+		{ href: "/civic", label: "Patronage" },
+		{ href: "/domains", label: "Domains" },
+		{ href: "/production", label: "Production" },
+		{ href: "/bonds", label: "Bonds" },
+		{ href: "/seasons", label: "Seasons" },
+		{ href: "/training", label: "Forces" }
+	];
 
 	const situation = $derived.by(() => {
 		const items: { tone: "red" | "amber" | "blue" | "green"; label: string; href: string; detail: string }[] = [];
@@ -702,6 +717,21 @@
 					Admin Panel
 				</Button>
 			{/if}
+		</div>
+	</SectionCard>
+
+	<!-- The dock is deliberately short; every other section is listed here. -->
+	<SectionCard>
+		<h2 class="section-title mb-3"><FluentGrid20Filled class="size-4" /> All sections</h2>
+		<div class="flex flex-wrap gap-2">
+			{#each sections as section (section.href)}
+				<a
+					href={section.href}
+					class="press-spring rounded-sm border border-line/15 bg-surface-4 px-3 py-1.5 text-xs font-medium text-fg-soft transition-colors hover:border-primary/50 hover:text-fg"
+				>
+					{section.label}
+				</a>
+			{/each}
 		</div>
 	</SectionCard>
 </PageContainer>

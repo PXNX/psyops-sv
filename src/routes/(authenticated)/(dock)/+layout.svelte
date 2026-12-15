@@ -28,39 +28,23 @@
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { gameDate } from "#lib/utils/game-time.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { onMount } from "svelte";
 
 	const { children, data } = $props();
 
-	// `mobile`: in the phone bottom bar. `more`: in the phone More menu -
-	// only for sections a phone cannot reach from another page.
-	// `group`: the rail cluster heading on wide screens.
-	type NavItem = {
-		href: string;
-		icon: typeof FluentMap;
-		label: string;
-		group: string;
-		mobile?: boolean;
-		more?: boolean;
-	};
+	// The dock is a handful of entry points, not an index of the app:
+	// everything else is reached from the pages that own it, and the
+	// Overview carries a directory of every section.
+	type NavItem = { href: string; icon: typeof FluentMap; label: string };
 	const navItems: NavItem[] = $derived([
-		{ href: "/", icon: FluentChartMultiple, label: "Overview", group: "Command", mobile: true },
-		{ href: "/chronicle", icon: FluentBook, label: "Chronicle", group: "Command", mobile: true },
-		{ href: "/map", icon: FluentMap, label: "Map", group: "Command", mobile: true },
-		{ href: "/intel", icon: FluentEye, label: "Intel", group: "Command" },
-		{ href: "/ops", icon: FluentIncognito, label: "Ops", group: "Command" },
-		{ href: "/posts", icon: FluentNews, label: "Posts", group: "World", mobile: true },
-		{ href: "/chat", icon: FluentChat, label: "Comms", group: "World" },
-		{ href: "/market", icon: FluentDataTrending, label: "Market", group: "World" },
-		{ href: "/civic", icon: FluentHeart, label: "Patronage", group: "World" },
-		{ href: "/supply", icon: FluentBox, label: "Supply", group: "Forces", more: true },
-		{ href: "/armaments", icon: FluentShield, label: "Armaments", group: "Forces", more: true },
-		{ href: "/training", icon: FluentTarget, label: "Forces", group: "Forces", mobile: true },
-		{ href: "/domains", icon: FluentGlobeShield, label: "Domains", group: "Forces" },
-		{ href: "/production", icon: FluentBuildingFactory, label: "Production", group: "Forces", mobile: true },
-		{ href: "/bonds", icon: FluentMoney, label: "Bonds", group: "Forces", more: true },
-		{ href: "/seasons", icon: FluentTrophy, label: "Seasons", group: "Forces", more: true },
-		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", group: "You", mobile: true }
+		{ href: "/", icon: FluentChartMultiple, label: "Overview" },
+		{ href: "/chronicle", icon: FluentBook, label: "Chronicle" },
+		{ href: "/map", icon: FluentMap, label: "Map" },
+		{ href: "/posts", icon: FluentNews, label: "Posts" },
+		{ href: "/chat", icon: FluentChat, label: "Comms" },
+		{ href: "/market", icon: FluentDataTrending, label: "Market" },
+		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile" }
 	]);
 
 	const isActive = (href: string) => {
@@ -77,13 +61,7 @@
 		const t = setInterval(() => (now = new Date()), 1000);
 		return () => clearInterval(t);
 	});
-	const utc = $derived(now.toISOString().slice(11, 19));
-	const date = $derived(now.toISOString().slice(0, 10));
-
 	let mainEl: HTMLElement | undefined;
-	let moreEl: HTMLDetailsElement | undefined;
-
-	const moreItems = $derived(navItems.filter((item) => item.more));
 
 	function pageKeyFor(pathname: string): string {
 		const seg = pathname.split("/")[1] || "";
@@ -118,7 +96,6 @@
 		const anchor = to?.url.hash ? document.getElementById(decodeURIComponent(to.url.hash.slice(1))) : null;
 		if (anchor) anchor.scrollIntoView({ block: "start" });
 		else mainEl?.scrollTo({ top: 0 });
-		moreEl?.removeAttribute("open");
 		onNavigated?.(to?.url.pathname ?? location.pathname);
 	});
 
@@ -190,16 +167,15 @@
 			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
-			<!-- Game date, always: the world calendar runs one year per real week. -->
+			<!-- The console's date-time, always in the top bar: NATO DTG (UTC).
+			     The game calendar (one real week = one year) rides in the tooltip. -->
 			<span
 				class="data flex items-center gap-1 text-[11px] whitespace-nowrap text-fg-muted sm:text-xs"
-				title="Game date - one real week is one game year"
+				title="{gameDate(now)} - the game calendar runs one year per real week"
 			>
 				<FluentCalendar class="hidden size-4 sm:block" aria-hidden="true" />
-				{gameDate(now)}
+				{dtg(now)}
 			</span>
-			<!-- The phone bar has no status footer, so the clock rides up here. -->
-			<span class="data ml-1 text-xs text-fg-muted md:hidden">{utc}</span>
 			<AideDeCamp />
 			<a
 				href="/inbox"
@@ -217,26 +193,6 @@
 					</span>
 				{/if}
 			</a>
-			<details class="dropdown dropdown-end md:hidden" bind:this={moreEl}>
-				<summary class="btn btn-ghost btn-square btn-sm list-none" aria-label="More sections">
-					<FluentGrid class="size-5" />
-				</summary>
-				<ul class="dropdown-content menu z-50 mt-2 w-52 rounded-sm border border-line/15 bg-surface-2 p-1 shadow-2xl">
-					{#each moreItems as item (item.href)}
-						<li>
-							<a
-								href={item.href}
-								class="gap-2 text-sm"
-								class:menu-active={isActive(item.href)}
-								aria-current={isActive(item.href) ? "page" : undefined}
-							>
-								<item.icon class="size-5" />
-								<span>{item.label}</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</details>
 		</div>
 	</header>
 
@@ -249,24 +205,11 @@
 			data-sveltekit-preload-code="viewport"
 			aria-label="Main"
 		>
-			{#each navItems as item, i (item.href)}
+			{#each navItems as item (item.href)}
 				{@const active = isActive(item.href)}
-				{@const display = item.mobile ? "flex" : "hidden md:flex"}
-				{#if item.group !== navItems[i - 1]?.group}
-					<!-- Rail cluster heading; the phone bar stays a flat row. -->
-					<div
-						class="hidden w-full px-1 pb-0.5 text-center text-[9px] font-bold tracking-[0.14em] text-fg-faint/80 uppercase select-none md:block {i ===
-						0
-							? 'pt-0'
-							: 'pt-2'}"
-						aria-hidden="true"
-					>
-						{item.group}
-					</div>
-				{/if}
 				<a
 					href={item.href}
-					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {display} {active
+					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active
 						? 'text-primary-fg md:bg-primary/12'
 						: ''}"
 					title={item.label}
@@ -299,8 +242,7 @@
 		{#if data.residence?.stateName}
 			<span class="truncate">AO · {data.residence.stateName}</span>
 		{/if}
-		<span class="data ml-auto">{date}</span>
-		<span class="data text-fg">{utc} UTC</span>
+		<span class="data ml-auto">{dtg(now)}</span>
 	</footer>
 </div>
 
