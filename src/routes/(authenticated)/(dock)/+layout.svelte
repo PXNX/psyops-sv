@@ -16,6 +16,7 @@
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import CommandPalette from "#lib/component/CommandPalette.svelte";
+	import InstallPrompt from "#lib/component/InstallPrompt.svelte";
 	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
@@ -195,6 +196,7 @@
 				<FluentCalendar class="hidden size-4 sm:block" aria-hidden="true" />
 				{dtg(now)}
 			</span>
+			<InstallPrompt />
 			<AideDeCamp />
 			<a
 				href="/inbox"
