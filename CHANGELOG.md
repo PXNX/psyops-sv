@@ -4,7 +4,9 @@
 
 ### Added
 
-- Time reads your way now: Settings → Appearance has a Time display preference that switches absolute moments such as an election's start and close or a journey's arrival between real time (NATO DTG, UTC) and game time (the world calendar, where one real week is a game year), and the current game date always sits in the top bar next to the clock.
+- Time reads your way now: Settings → Appearance has a Time display preference that switches absolute moments such as an election's start and close or a journey's arrival between real time (NATO DTG, UTC) and game time (the world calendar, where one real week is a game year), and the top bar always carries the full date-time (26 NOV 2026, 11:45), with the game date in its tooltip.
+- The dock is entry points now, not an index: Overview, Chronicle, Map, Posts, Comms, Market and Profile. Every other section - Intel, Ops, Supply, Armaments, Patronage, Domains, Production, Bonds, Seasons, Forces - is reached from the pages that own it and listed in an "All sections" directory on the Overview.
+- The Chronicle's settlement panel shows the current season and its harvest multiplier, and the simulation docs list every seasonal effect: harvest yields on grain and goods, estate granaries, season-weighted disaster odds, and the hunger chain that follows from them.
 - The command console got a modern pass across the whole app: the dock is grouped into Command / World / Forces / You clusters with headings, phones show the UTC clock in the top bar, page titles use the display serif with an optional section kicker, and the dashboard is now a proper command deck with four distinct readouts - wallet, party, station and wars - each linking to where it is acted on, instead of the duplicated wallet and party cards it had before.
 - The world now keeps living while you are away at a steady pace: the server advances every stored world by one simulation day per real hour, so a season takes under 4 real days and a year 15, and an open browser still takes over the clock (a world saved by a player is left to the player until it has been idle for the interval).
 - The Chronicle now plays smoothly at every speed: the simulation runs outside the interface's reactive state and the page refreshes once per step, so watching at a season per step no longer stalls the page, and intervening stays instant while it runs.
@@ -12,6 +14,10 @@
 - Science now carries the weapons and workshops properly: metallurgy, manufacturing, tactics and engineering compete for the scribes in peacetime too (ore-rich hills call for furnaces, goods-poor towns for workshops, stronger rivals for drill and walls), and three deeper arts build on them — steelworking turns workshop iron into spears that hold an edge and goods worth more, siege engineering raises walls faster and breaches enemy ones, and accountancy teaches double-entry books so banks lend larger sums at kinder rates and papers and works keep their coin. A prerequisite at 60% is mastered well enough to build the next art on.
 - The old psyops interface is back as the front door: the site opens on the familiar command-console dashboard again (top bar, icon dock, live UTC clock, situation briefing), and the Chronicle simulation now lives inside that same shell at `/chronicle` (also reachable as `/chronicles`) with a Chronicle entry in the dock and a quick action on the dashboard. The simulation itself is unchanged — same seed, same history — it just runs on top of the psyops UI instead of replacing it.
 - Banks, news outlets and manufactories actually pay now: newspapers earn subscriptions and market advertising from every reader they reach (more with presses and credibility), so profitable outlets buy new presses and grow into chains of three, four or five papers that report wars, weather and unrest through their owner's bias; manufactories charge real fees for the ore, timber and stone they work — and in wartime, with steelworking, arm far more militia. Bank lending widened to disaster reconstruction, fortification works and expansion loans for cash-poor works and presses, granted through their owners, who now stake their own coin in a struggling firm.
+
+### Fixed
+
+- Post pages no longer answer with a server error: the server-side HTML sanitiser now works on the Bun runtime the app is served with.
 
 ## [2026-12-14]
 
