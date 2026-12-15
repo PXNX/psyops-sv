@@ -49,6 +49,7 @@
 		politySettlements,
 		portraitSeed,
 		seasonAt,
+		seasonYield,
 		seniorLeaders,
 		serializeWorld,
 		settlementById,
@@ -1039,6 +1040,13 @@
 									>{selectedPolity.name}</span
 								>{/if}
 						</p>
+						<span
+							class="mt-2 inline-flex items-center gap-1 rounded-sm border border-line/20 bg-surface-3 px-2 py-1 text-xs text-fg-body"
+							title="Crop growth this season - the harvest multiplier on grain and goods"
+						>
+							<LeafIcon class="h-3.5 w-3.5 text-positive" aria-hidden="true" />
+							{seasonAt(world.tick)} · ×{seasonYield(world.tick).toFixed(2)} harvest
+						</span>
 					</div>
 					{#if selectedSettlement.disaster}
 						<span class="rounded-sm bg-error/80 px-2 py-1 text-xs font-semibold text-white">

@@ -27,13 +27,33 @@
 One tick is one day. The calendar is 12 months × 30 days = 360 days:
 Thawmoon, Seedmoon, Longday (Thaw), Highsun, Goldmoon, Stormmoon
 (Highsun), Harvestmoon, Reapmoon, Ambermoon (Harvest), Frostmoon,
-Darkmoon, Deepfrost (Deepfrost). Crop growth multipliers by season:
-0.95 / 1.55 / 1.25 / 0.30 — Deepfrost barely grows anything, so summer
-surplus is spent all winter.
+Darkmoon, Deepfrost (Deepfrost).
 
 Social systems run monthly (tick % 30 == 0); ageing, death and new
 notables yearly. Monthly aggregates are snapshotted into per-settlement
 ledgers (`lastFlow`) and a world time series for the charts.
+
+### Seasons
+
+Four seasons of three months each, and they reach almost every system:
+
+- **Harvest.** Daily grain production is multiplied by the season yield:
+  Thaw 0.95, Highsun 1.55, Harvest 1.25, Deepfrost 0.30. Artisan goods
+  get a small bonus in Highsun/Harvest (+5%) and a small penalty outside
+  them (-5%). Oligarchs' private estate granaries fill with the same
+  multiplier.
+- **Disaster odds.** The daily disaster roll is 1.6× likelier in Highsun
+  and 1.3× in Deepfrost, and the kind of disaster is season-weighted:
+  drought (×2.2 Highsun, ×1.4 Harvest), flood (×2.0 Thaw, ×1.3 Highsun),
+  blight (×1.6 Highsun, ×1.5 Harvest), epidemic (×1.4 Harvest, ×1.2
+  Deepfrost), harsh winter (×2.5 Deepfrost), wildfire (×3.0 Highsun,
+  ×1.8 Harvest). Earthquakes ignore the season.
+- **Everything downstream follows the harvest.** Food stocks decide
+  months of food, which set the grain price and trade; hunger drives
+  migration, unrest and stability; and war planning reads months of food
+  on hand. So Deepfrost is the season of empty granaries, dear grain,
+  restless towns and exhausted armies, and Highsun the season of full
+  barns and cheap bread.
 
 ## The world at founding
 
