@@ -362,6 +362,58 @@ function runBanks(world: World, rng: SeededRng): void {
 				termMonths: 36
 			});
 		}
+		// Disaster reconstruction: a town smashed by flood, fire or quake
+		// needs coin to rebuild before its granaries and roofs are gone.
+		const avgFort =
+			popTotal > 0 ? settlements.reduce((sum, s) => sum + s.fortification * s.population, 0) / popTotal : 0;
+		const threatenedNow = settlements.some((s) =>
+			world.wars.some((w) => w.status === "active" && w.targetSettlementId === s.id)
+		);
+		const damaged = [...settlements]
+			.filter((s) => s.disaster && (s.infrastructure < 0.6 || s.fortification < 0.3))
+			.sort((a, b) => a.infrastructure - b.infrastructure)[0];
+		if (damaged && damaged.disaster && polity.treasury < 6500) {
+			candidates.push({
+				borrowerKind: "polity",
+				borrowerId: polity.id,
+				purpose: `rebuilding ${damaged.name} after the ${damaged.disaster.kind}`,
+				amount: 1400 + (0.6 - damaged.infrastructure) * 3000,
+				rate: 0.012,
+				termMonths: 30
+			});
+		}
+		// Fortification works: weak walls under threat are worth borrowing for.
+		if ((threatenedNow || atWar) && avgFort < 0.4 && biggest) {
+			candidates.push({
+				borrowerKind: "polity",
+				borrowerId: polity.id,
+				purpose: `raising walls at ${biggest.name}`,
+				amount: 1900,
+				rate: 0.013,
+				termMonths: 36
+			});
+		}
+		// Company investment: a cash-poor works or press borrows through its
+		// owner (the owner stakes the coin in the firm via the top-up flow).
+		const poorFirms = world.companies
+			.filter((c) => !c.dissolved && c.polityId === bank.polityId && c.id !== bank.id && c.cash < 700)
+			.sort((a, b) => a.cash - b.cash);
+		for (const firm of poorFirms) {
+			const firmOwner = personById(world, firm.ownerId);
+			if (!firmOwner?.alive || firmOwner.id === owner.id) continue;
+			candidates.push({
+				borrowerKind: "oligarch",
+				borrowerId: firmOwner.id,
+				purpose:
+					firm.kind === "manufacturing"
+						? `expanding the works at ${settlementById(world, firm.homeSettlementId)?.name ?? "home"}`
+						: `buying presses for ${firm.name}`,
+				amount: firm.kind === "manufacturing" ? 1600 : 1300,
+				rate: 0.016,
+				termMonths: 24
+			});
+			break;
+		}
 		const ambitiousBorrower = world.people
 			.filter(
 				(p) =>
@@ -398,8 +450,11 @@ function runBanks(world: World, rng: SeededRng): void {
 			);
 			return !blacklisted && fundsOf(world, c) > (c.amount / c.termMonths + c.amount * c.rate) * 9;
 		});
+		// Double-entry books widen credit: an accountancy-kept polity borrows
+		// larger sums at kinder rates.
+		const accountancy = techLevel(polity, "accountancy");
 		if (candidate && activeCount < 6 && bank.cash > 2500 && rng.chance(0.7)) {
-			const amount = Math.min(candidate.amount, bank.cash * 0.4);
+			const amount = Math.min(candidate.amount * (1 + accountancy * 0.45), bank.cash * 0.4);
 			if (amount >= 400) {
 				world.counters.loan++;
 				const loan: Loan = {
@@ -410,7 +465,7 @@ function runBanks(world: World, rng: SeededRng): void {
 					purpose: candidate.purpose,
 					principal: Math.round(amount),
 					repaid: 0,
-					rate: candidate.rate,
+					rate: candidate.rate * (1 - accountancy * 0.2),
 					termMonths: candidate.termMonths,
 					issuedTick: world.tick,
 					dueTick: world.tick + candidate.termMonths * 30,
@@ -455,18 +510,27 @@ function runManufactories(world: World, rng: SeededRng): void {
 		if (company.kind !== "manufacturing" || company.dissolved) continue;
 		const owner = resolveOwner(world, company);
 		if (!owner) continue;
+		// A cash-starved works is topped up by its owner (this is where a
+		// bank "expansion" loan to the owner ends up working).
+		if (company.cash < 400 && owner.wealth > 2000) {
+			const inject = Math.min(900, owner.wealth * 0.12);
+			owner.wealth -= inject;
+			company.cash += inject;
+		}
 		const home = settlementById(world, company.homeSettlementId);
 		const polity = polityById(world, company.polityId);
 		if (!home || !polity) continue;
 		const metallurgy = techLevel(polity, "metallurgy");
 		const manufacturing = techLevel(polity, "manufacturing");
-		const inputFactor = 0.7 + manufacturing * 0.9 + metallurgy * 0.3;
-		const desired = home.population * 0.011 * inputFactor * disasterFactor(home) * rng.range(0.85, 1.15);
+		const steelworking = techLevel(polity, "steelworking");
+		const accountancy = techLevel(polity, "accountancy");
+		const inputFactor = 0.7 + manufacturing * 0.9 + metallurgy * 0.3 + steelworking * 0.25;
+		const desired = home.population * 0.014 * inputFactor * disasterFactor(home) * rng.range(0.85, 1.15);
 		const produced =
 			desired * clamp((home.endowment.ore + home.endowment.timber + home.endowment.stone) / 2.2, 0.45, 1.35);
 		let arms = 0;
 		if (isAtWar(world, home.polityId) && metallurgy > 0.25) {
-			arms = Math.round(produced * 0.18 * metallurgy);
+			arms = Math.round(produced * Math.min(0.5, 0.18 * metallurgy + 0.24 * steelworking));
 			home.militia += arms;
 		}
 		const goodsMade = Math.max(0, produced - arms * 1.5);
@@ -480,8 +544,9 @@ function runManufactories(world: World, rng: SeededRng): void {
 		home.waste.timber = Math.min(home.population * 12, home.waste.timber + produced * 0.09);
 		home.waste.stone = Math.min(home.population * 12, home.waste.stone + produced * 0.04);
 		home.flow.wasteGenerated += produced * 0.27;
-		const fee = produced * 1.4 * (1 + manufacturing * 0.8);
-		const upkeep = 90 + home.population * 0.015;
+		const fee =
+			produced * 5.2 * (1 + manufacturing * 0.9 + metallurgy * 0.3 + steelworking * 0.35) * (1 + accountancy * 0.15);
+		const upkeep = 55 + home.population * 0.012;
 		const net = fee - upkeep;
 		company.cash = Math.max(0, company.cash + net);
 		if (net > 0) {
@@ -541,9 +606,24 @@ function runNews(world: World, rng: SeededRng): void {
 		if (!polity) continue;
 		const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined;
 		const printing = techLevel(polity, "printing");
+		const accountancy = techLevel(polity, "accountancy");
 
-		// A printing outlet buys a press and launches another paper.
-		if (printing > 0.55 && outlet.cash > 3500 && outlet.newspapers.length < 3 && rng.chance(0.3)) {
+		// A cash-starved outlet is topped up by its owner, as with the works.
+		if (outlet.cash < 400 && owner.wealth > 2000) {
+			const inject = Math.min(900, owner.wealth * 0.12);
+			owner.wealth -= inject;
+			outlet.cash += inject;
+		}
+
+		// A profitable outlet buys a press and launches another paper.
+		// Cheap type and ledgers widen the papers an outlet may carry.
+		const maxPapers = printing > 0.55 ? 5 : printing > 0.3 ? 4 : 3;
+		if (
+			outlet.cash > 2000 &&
+			outlet.newspapers.length < maxPapers &&
+			(printing > 0.3 || outlet.cash > 3800) &&
+			rng.chance(0.35)
+		) {
 			const candidate = politySettlements(world, polity.id)
 				.filter((s) => !outlet.newspapers.some((p) => p.settlementId === s.id))
 				.sort((a, b) => b.population - a.population)[0];
@@ -562,7 +642,7 @@ function runNews(world: World, rng: SeededRng): void {
 					lastTick: world.tick
 				};
 				outlet.newspapers.push(paper);
-				outlet.cash -= 1500;
+				outlet.cash -= 1200;
 				addEvent(
 					world,
 					"media",
@@ -582,8 +662,17 @@ function runNews(world: World, rng: SeededRng): void {
 				0.05,
 				0.95
 			);
-			const revenue = locality.population * paper.reach * 0.0045 * (1 + printing * 0.8);
-			const wage = 30 + paper.reach * 130;
+			// Subscriptions and market ads: a paper earns from every reader its
+			// reach touches, more where printing spreads copies and where the
+			// sheet is believed; accountancy keeps the coin from leaking.
+			const revenue =
+				locality.population *
+				paper.reach *
+				0.065 *
+				(1 + printing * 0.9) *
+				(0.7 + paper.credibility * 0.5) *
+				(1 + accountancy * 0.3);
+			const wage = 22 + paper.reach * 80;
 			outlet.cash = Math.max(0, outlet.cash + revenue - wage);
 			const dividend = revenue * 0.12;
 			outlet.cash = Math.max(0, outlet.cash - dividend);

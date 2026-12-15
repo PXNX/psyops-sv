@@ -160,7 +160,10 @@ export type TechId =
 	| "logistics"
 	| "printing"
 	| "reclamation"
-	| "sanitation";
+	| "sanitation"
+	| "steelworking"
+	| "siege_engineering"
+	| "accountancy";
 
 export interface Polity {
 	id: string;

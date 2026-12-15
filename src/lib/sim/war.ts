@@ -5,8 +5,9 @@
  * border settlements. Peace comes from exhaustion or empty granaries —
  * hungry polities make peace, fed ones sometimes do not.
  */
-import { clamp, getRelation, militaryPower, politySettlements, settlementById } from "./derived";
+import { clamp, getRelation, militaryPower, polityById, politySettlements, settlementById } from "./derived";
 import { addEvent, capitalise, explainWarTension, fmt, refreshDerived } from "./helpers";
+import { techLevel } from "./science";
 import type { SeededRng } from "./rng";
 import type { Settlement, War, World } from "./types";
 
@@ -90,7 +91,8 @@ function endWar(world: World, war: War, rng: SeededRng): void {
 function battle(world: World, war: War, rng: SeededRng): void {
 	const target = settlementById(world, war.targetSettlementId);
 	war.battles++;
-	const atkPow = militaryPower(world, war.attackerId);
+	const atkSiege = techLevel(polityById(world, war.attackerId), "siege_engineering");
+	const atkPow = militaryPower(world, war.attackerId) * (1 + atkSiege * 0.3);
 	const defPow = militaryPower(world, war.defenderId, true);
 	const ratio = atkPow / Math.max(1, atkPow + defPow) + rng.gauss() * 0.07;
 

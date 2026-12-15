@@ -37,7 +37,10 @@ export const TECH_ORDER: readonly TechId[] = [
 	"engineering",
 	"printing",
 	"sanitation",
-	"reclamation"
+	"reclamation",
+	"steelworking",
+	"siege_engineering",
+	"accountancy"
 ];
 
 export const TECH_DEFS: Record<TechId, TechDef> = {
@@ -112,6 +115,30 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
 		cost: 140,
 		requires: "manufacturing",
 		blurb: "Sorting yards, scrap furnaces and compost pits: the town mines its own refuse."
+	},
+	steelworking: {
+		id: "steelworking",
+		name: "Steelworking",
+		cost: 170,
+		requires: "manufacturing",
+		blurb:
+			"Crucible steel and pattern-welded blades: workshops forge weapons that bend less and bite deeper, and metal goods fetch a finer price."
+	},
+	siege_engineering: {
+		id: "siege_engineering",
+		name: "Siege Engineering",
+		cost: 150,
+		requires: "engineering",
+		blurb:
+			"Towers, mantlets, saps and counter-mines: walls go up faster, hold longer, and enemy walls come down sooner."
+	},
+	accountancy: {
+		id: "accountancy",
+		name: "Accountancy",
+		cost: 110,
+		requires: "printing",
+		blurb:
+			"Double-entry ledgers and audited books: banks lend larger sums at kinder rates, and papers and works keep their coin longer."
 	}
 };
 
@@ -127,7 +154,10 @@ export function emptyResearch(): Record<TechId, number> {
 		logistics: 0,
 		printing: 0,
 		sanitation: 0,
-		reclamation: 0
+		reclamation: 0,
+		steelworking: 0,
+		siege_engineering: 0,
+		accountancy: 0
 	};
 }
 

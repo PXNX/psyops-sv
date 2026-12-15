@@ -173,9 +173,14 @@ export function militaryPower(world: World, polityId: string, defending = false)
 	const arms =
 		1 +
 		0.18 * techLevel(polity, "metallurgy") +
+		0.16 * techLevel(polity, "steelworking") +
 		0.22 * techLevel(polity, "tactics") +
-		(hasLaw(polity, "arms_monopoly") ? 0.18 * techLevel(polity, "metallurgy") : 0);
-	const fortFactor = defending ? 1 + avgFort * (0.6 + 0.5 * techLevel(polity, "engineering")) : 1;
+		(hasLaw(polity, "arms_monopoly")
+			? 0.18 * techLevel(polity, "metallurgy") + 0.12 * techLevel(polity, "steelworking")
+			: 0);
+	const fortFactor = defending
+		? 1 + avgFort * (0.6 + 0.5 * techLevel(polity, "engineering") + 0.3 * techLevel(polity, "siege_engineering"))
+		: 1;
 	const standingFactor = hasLaw(polity, "standing_army") ? 1.15 : 1;
 	return militia * (0.7 + skill * 0.6) * logistics * fortFactor * arms * standingFactor;
 }

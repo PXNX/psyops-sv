@@ -61,6 +61,7 @@ function finance(world: World): void {
 		const popTotal = settlements.reduce((sum, s) => sum + s.population, 0);
 		const manufacturing = techLevel(polity, "manufacturing");
 		const metallurgy = techLevel(polity, "metallurgy");
+		const steelworking = techLevel(polity, "steelworking");
 		let taxIncome = 0;
 		for (const s of settlements) {
 			// Literate towns pay their taxes properly; illiterate ones
@@ -78,7 +79,7 @@ function finance(world: World): void {
 			const goodsSold = Math.min(s.goods, s.population * 0.004 * s.infrastructure * (1 + manufacturing * 0.8));
 			s.goods -= goodsSold;
 			const guildFactor = hasLaw(polity, "guild_licensing") ? 1.3 : 1;
-			polity.treasury += goodsSold * 6 * (1 + metallurgy * 0.35) * guildFactor;
+			polity.treasury += goodsSold * 6 * (1 + metallurgy * 0.35 + steelworking * 0.25) * guildFactor;
 		}
 		polity.treasury += taxIncome;
 
@@ -984,8 +985,9 @@ function applyEdicts(world: World): void {
 			case "fortify": {
 				if (polity.treasury > 600) {
 					polity.treasury -= 600;
+					const siegeGain = 1 + techLevel(polity, "siege_engineering") * 0.7;
 					for (const s of settlements) {
-						s.fortification = clamp(s.fortification + 0.012, 0, 0.95);
+						s.fortification = clamp(s.fortification + 0.012 * siegeGain, 0, 0.95);
 						s.infrastructure = clamp(s.infrastructure + 0.004, 0, 1);
 					}
 				}
@@ -1223,6 +1225,10 @@ function runResearch(world: World, rng: SeededRng): void {
 			farmers.length > 0 ? farmers.reduce((sum, p) => sum + p.skills.farming, 0) / farmers.length : 0.3;
 		const oreAvg = settlements.reduce((sum, s) => sum + s.endowment.ore, 0) / settlements.length;
 		const hasNews = world.companies.some((c) => c.kind === "news" && c.polityId === polity.id && !c.dissolved);
+		const hasBank = world.companies.some((c) => c.kind === "bank" && c.polityId === polity.id && !c.dissolved);
+		const hasManufactory = world.companies.some(
+			(c) => c.kind === "manufacturing" && c.polityId === polity.id && !c.dissolved
+		);
 		const tradedRecently = world.lastTrades.some((t) => {
 			const from = settlementById(world, t.fromId);
 			return from?.polityId === polity.id;
@@ -1243,24 +1249,46 @@ function runResearch(world: World, rng: SeededRng): void {
 			},
 			metallurgy: {
 				score:
-					0.2 + (atWar ? 0.7 : threatened ? 0.4 : rivalStronger ? 0.35 : 0) + greed * 0.2 + (oreAvg > 0.8 ? 0.3 : 0),
-				reason: atWar ? "The war demands real weapons" : "Ore in the hills asks for furnaces"
+					0.4 +
+					(atWar ? 0.8 : threatened ? 0.5 : rivalStronger ? 0.45 : 0) +
+					greed * 0.25 +
+					(oreAvg > 0.55 ? 0.45 : oreAvg > 0.35 ? 0.2 : 0) +
+					(goodsPerCapita < 0.08 ? 0.3 : 0) +
+					ambition * 0.2,
+				reason: atWar
+					? "The war demands real weapons"
+					: oreAvg > 0.55
+						? "Ore in the hills asks for furnaces before the veins run out"
+						: "Bronze and iron for tools and spearheads"
 			},
 			manufacturing: {
 				score:
-					0.15 +
-					(goodsPerCapita < 0.1 ? 0.4 : 0) +
-					(polity.treasury < 3000 ? 0.3 : 0) +
-					ambition * 0.2 +
-					(oreAvg > 0.9 ? 0.25 : 0),
-				reason: "Workshops could turn the marches' materials into coin"
+					0.35 +
+					(goodsPerCapita < 0.08 ? 0.5 : goodsPerCapita < 0.15 ? 0.25 : 0) +
+					(polity.treasury < 4000 ? 0.3 : 0) +
+					ambition * 0.25 +
+					greed * 0.2 +
+					(oreAvg > 0.6 ? 0.35 : 0) +
+					(techLevel(polity, "metallurgy") >= 0.5 ? 0.35 : 0),
+				reason:
+					techLevel(polity, "metallurgy") >= 0.5
+						? "Furnaces are lit; organised workshops will multiply their worth"
+						: "Workshops could turn the marches' materials into coin"
 			},
 			tactics: {
-				score: 0.1 + (atWar ? 0.85 : rivalStronger ? 0.45 : 0) + ambition * 0.3,
+				score:
+					0.25 +
+					(atWar ? 0.9 : rivalStronger ? 0.55 : threatened ? 0.35 : 0) +
+					ambition * 0.35 +
+					(techLevel(polity, "metallurgy") >= 0.5 ? 0.2 : 0),
 				reason: atWar ? "Drilled companies waste fewer lives" : "The council wants spears that manoeuvre"
 			},
 			engineering: {
-				score: 0.15 + (threatened ? 0.8 : atWar ? 0.4 : 0) + (avgFort < 0.35 ? 0.35 : 0) + caution * 0.3,
+				score:
+					0.25 +
+					(threatened ? 0.85 : atWar ? 0.45 : rivalStronger ? 0.3 : 0) +
+					(avgFort < 0.45 ? 0.4 : 0) +
+					caution * 0.3,
 				reason: threatened ? "Enemy armies are on the border; walls must hold" : "Surveys and stronger walls"
 			},
 			medicine: {
@@ -1303,13 +1331,49 @@ function runResearch(world: World, rng: SeededRng): void {
 					avgOreLeft < 0.6
 						? "The veins thin; the town's own piles are the new ore field"
 						: "Sorting yards could turn slag and scrap back into stock"
+			},
+			steelworking: {
+				score:
+					0.3 +
+					(atWar ? 0.65 : rivalStronger ? 0.4 : threatened ? 0.3 : 0) +
+					(goodsPerCapita < 0.08 ? 0.3 : 0) +
+					greed * 0.3 +
+					ambition * 0.2,
+				reason: atWar
+					? "The war needs blades that hold an edge"
+					: "Crucible steel would make every workshop's iron worth twice"
+			},
+			siege_engineering: {
+				score:
+					0.2 +
+					(threatened ? 0.7 : atWar ? 0.45 : rivalStronger ? 0.3 : 0) +
+					(avgFort < 0.4 ? 0.35 : 0) +
+					caution * 0.25 +
+					ambition * 0.15,
+				reason: threatened
+					? "Enemy siegecraft must be met with counter-mines and towers"
+					: "Better walls — and the knowledge to breach a rival's"
+			},
+			accountancy: {
+				score:
+					0.3 +
+					(hasBank ? 0.5 : 0) +
+					(hasNews || hasManufactory ? 0.3 : 0) +
+					(tradedRecently ? 0.3 : 0) +
+					greed * 0.35 +
+					(polity.treasury < 3000 ? 0.25 : 0),
+				reason: hasBank
+					? "The bank's clerks beg for double-entry books; credit would widen"
+					: "Ledgers that balance would steady every tax roll and tithe"
 			}
 		};
 
 		const available = TECH_ORDER.filter((tech) => {
 			if (techLevel(polity, tech) >= 1) return false;
 			const requires = TECH_DEFS[tech].requires;
-			return !requires || techLevel(polity, requires) >= 1;
+			// A prerequisite at 60% is mastered well enough to build on —
+			// furnaces half-learned can still feed a workshop programme.
+			return !requires || techLevel(polity, requires) >= 0.6;
 		});
 		if (available.length === 0) {
 			polity.researchReason = "Every known art is mastered; the scribes copy ledgers.";
@@ -1317,7 +1381,9 @@ function runResearch(world: World, rng: SeededRng): void {
 		}
 		const best = available.reduce((acc, tech) => (scores[tech].score > scores[acc].score ? tech : acc), available[0]);
 		const current = polity.researchFocus;
-		const chosen = available.includes(current) && !(scores[best].score > scores[current].score + 0.3) ? current : best;
+		// Hysteresis 0.2: programmes mostly persist, but a clearly better
+		// claim (a war, an arms race) can redirect the scribes.
+		const chosen = available.includes(current) && !(scores[best].score > scores[current].score + 0.2) ? current : best;
 
 		// Educated scribes research; uneducated ones copy slowly and wrong.
 		const scribeAdmin = people
@@ -1344,7 +1410,7 @@ function runResearch(world: World, rng: SeededRng): void {
 		// every art within ten years; 0.55x leaves a real technological race.
 		const points = base * 0.55 * rng.range(0.85, 1.15);
 		const cost = TECH_DEFS[chosen].cost;
-		const before = polity.research[chosen];
+		const before = polity.research[chosen] ?? 0;
 		polity.research[chosen] = before + points;
 		polity.researchFocus = chosen;
 		const level = clamp(polity.research[chosen] / cost, 0, 1);

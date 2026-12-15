@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-15]
+
+### Added
+
+- Science now carries the weapons and workshops properly: metallurgy, manufacturing, tactics and engineering compete for the scribes in peacetime too (ore-rich hills call for furnaces, goods-poor towns for workshops, stronger rivals for drill and walls), and three deeper arts build on them — steelworking turns workshop iron into spears that hold an edge and goods worth more, siege engineering raises walls faster and breaches enemy ones, and accountancy teaches double-entry books so banks lend larger sums at kinder rates and papers and works keep their coin. A prerequisite at 60% is mastered well enough to build the next art on.
+- Banks, news outlets and manufactories actually pay now: newspapers earn subscriptions and market advertising from every reader they reach (more with presses and credibility), so profitable outlets buy new presses and grow into chains of three, four or five papers that report wars, weather and unrest through their owner's bias; manufactories charge real fees for the ore, timber and stone they work — and in wartime, with steelworking, arm far more militia. Bank lending widened to disaster reconstruction, fortification works and expansion loans for cash-poor works and presses, granted through their owners, who now stake their own coin in a struggling firm.
+
 ## [2026-12-14]
 
 ### Added
