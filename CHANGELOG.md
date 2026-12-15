@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Chronicle is one screen per concern now: World, Powers, Economy, People, History and Chronicle tabs instead of one endless scroll, with the tab in the URL so a view can be linked and reloaded. Watching at a season per step also got much cheaper, since only the open tab is rendered.
 - Time reads your way now: Settings → Appearance has a Time display preference that switches absolute moments such as an election's start and close or a journey's arrival between real time (NATO DTG, UTC) and game time (the world calendar, where one real week is a game year), and the top bar always carries the full date-time (26 NOV 2026, 11:45), with the game date in its tooltip.
 - The dock is entry points now, not an index: Overview, Chronicle, Map, Posts, Comms, Market and Profile. Every other section - Intel, Ops, Supply, Armaments, Patronage, Domains, Production, Bonds, Seasons, Forces - is reached from the pages that own it and listed in an "All sections" directory on the Overview.
 - The Chronicle's settlement panel shows the current season and its harvest multiplier, and the simulation docs list every seasonal effect: harvest yields on grain and goods, estate granaries, season-weighted disaster odds, and the hunger chain that follows from them.

@@ -78,6 +78,19 @@
 	/** Days advanced per 140 ms step; the watcher may change it at any time. */
 	const SPEED_OPTIONS = [1, 7, 30, 90];
 
+	// One screen per concern instead of one endless scroll; the tab lives in
+	// the URL so a view can be linked and reloaded.
+	const TABS = [
+		{ id: "world", label: "World" },
+		{ id: "powers", label: "Powers" },
+		{ id: "economy", label: "Economy" },
+		{ id: "people", label: "People" },
+		{ id: "history", label: "History" },
+		{ id: "chronicle", label: "Chronicle" }
+	] as const;
+	type TabId = (typeof TABS)[number]["id"];
+	const tab = $derived<TabId>((TABS.find((t) => t.id === page.url.searchParams.get("tab"))?.id ?? "world") as TabId);
+
 	const initialWorld = createWorld(DEFAULT_SEED);
 	// Raw, not deep $state: the simulation mutates the world thousands of
 	// times per step, and Svelte's deep proxy would turn every mutation into
@@ -774,6 +787,23 @@
 			re-importing it resumes the exact same history.
 		</p>
 	</header>
+	<nav
+		class="mt-4 flex flex-wrap self-start divide-x divide-line/10 overflow-hidden rounded-sm border border-line/15"
+		aria-label="Chronicle sections"
+	>
+		{#each TABS as t (t.id)}
+			<a
+				href="?tab={t.id}"
+				aria-current={tab === t.id ? "page" : undefined}
+				class="tap-target px-3 py-2 text-xs font-semibold tracking-wide uppercase transition-colors sm:px-4 {tab ===
+				t.id
+					? 'bg-friendly-bg/20 text-friendly-fg'
+					: 'text-fg-muted hover:bg-fg/5 hover:text-fg'}"
+			>
+				{t.label}
+			</a>
+		{/each}
+	</nav>
 	<section class="panel mt-4 p-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> The chronicler's hand</h2>
@@ -895,342 +925,6 @@
 			</div>
 		</div>
 	</section>
-	<section class="mt-4 grid gap-4 lg:grid-cols-12">
-		<div class="panel min-w-0 p-4 lg:col-span-7">
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 class="section-title"><LeafIcon class="h-4 w-4" aria-hidden="true" /> The marches</h2>
-				<div class="flex flex-wrap gap-3 text-xs text-fg-muted">
-					{#each world.polities as polity}
-						<span class="flex items-center gap-1.5">
-							<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {polity.color}"></span>
-							{polity.name}{#if isAtWar(world, polity.id)}
-								<span class="text-error">(at war)</span>{/if}
-						</span>
-					{/each}
-				</div>
-			</div>
-			<div
-				class="relative aspect-[10/8] w-full overflow-hidden rounded-sm border border-line/15 bg-surface-2 sm:aspect-[10/7]"
-			>
-				<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-					{#each world.lastTrades as trade}
-						{@const from = settlementById(world, trade.fromId)}
-						{@const to = settlementById(world, trade.toId)}
-						{#if from && to}
-							<line
-								x1={from.x}
-								y1={from.y}
-								x2={to.x}
-								y2={to.y}
-								stroke="#c08a2d"
-								stroke-opacity="0.35"
-								stroke-width="0.35"
-								stroke-dasharray="1.6 1.2"
-							/>
-						{/if}
-					{/each}
-					{#each warLines as line}
-						<line
-							x1={line.ax}
-							y1={line.ay}
-							x2={line.bx}
-							y2={line.by}
-							stroke="#e0655a"
-							stroke-opacity="0.85"
-							stroke-width="0.7"
-						/>
-					{/each}
-				</svg>
-				{#each world.settlements as settlement}
-					{@const polity = polityById(world, settlement.polityId)}
-					<button
-						type="button"
-						class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
-						style="left: {settlement.x}%; top: {settlement.y}%"
-						aria-label={`Inspect ${settlement.name}, population ${fmt(settlement.population)}`}
-						aria-pressed={settlement.id === selectedSettlementId}
-						onclick={() => selectSettlement(settlement.id)}
-					>
-						<span
-							class="block rounded-full border-2 shadow {settlement.id === selectedSettlementId
-								? 'border-white'
-								: 'border-black/40'}"
-							style="background: {polity?.color ?? '#888'}; width: {Math.max(
-								10,
-								Math.min(26, 8 + settlement.population / 320)
-							)}px; height: {Math.max(10, Math.min(26, 8 + settlement.population / 320))}px"
-						></span>
-						<span
-							class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs {settlement.id ===
-							selectedSettlementId
-								? 'text-heading underline'
-								: ''}"
-						>
-							{settlement.name}
-						</span>
-						{#if settlement.disaster}
-							<span class="rounded-sm bg-error/85 px-1 text-[10px] leading-tight font-semibold text-white"
-								>{settlement.disaster.kind}</span
-							>
-						{/if}
-					</button>
-				{/each}
-			</div>
-			<p class="mt-2 text-xs text-fg-faint">
-				Dotted bronze lines are last month's grain routes; red lines are active war fronts. Dot size follows population.
-				Click a settlement to audit it.
-			</p>
-
-			<div class="mt-4 grid gap-3 sm:grid-cols-3">
-				<div class="panel-muted p-3">
-					<div class="section-title mb-1"><PeopleIcon class="h-4 w-4" aria-hidden="true" /> Population</div>
-					<div class="data2 text-xl">{fmt(population)}</div>
-					<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
-						{#if popSpark}<polyline
-								points={popSpark}
-								fill="none"
-								stroke="#c08a2d"
-								stroke-width="2.5"
-								vector-effect="non-scaling-stroke"
-							/>{/if}
-					</svg>
-					<div class="text-xs text-fg-faint">Monthly reckoning since the founding.</div>
-				</div>
-				<div class="panel-muted p-3">
-					<div class="section-title mb-1"><FoodIcon class="h-4 w-4" aria-hidden="true" /> Grain price</div>
-					<div class="data2 text-xl">
-						{world.stats.at(-1) ? `${world.stats.at(-1)?.avgPrice.toFixed(1)} coin` : "—"}
-					</div>
-					<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
-						{#if priceSpark}<polyline
-								points={priceSpark}
-								fill="none"
-								stroke="#7fa3c0"
-								stroke-width="2.5"
-								vector-effect="non-scaling-stroke"
-							/>{/if}
-					</svg>
-					<div class="text-xs text-fg-faint">Population-weighted mean across the marches.</div>
-				</div>
-				<div class="panel-muted p-3">
-					<div class="section-title mb-1"><ScaleIcon class="h-4 w-4" aria-hidden="true" /> Stability</div>
-					<div class="data2 text-xl">{Math.round(avgStability * 100)}%</div>
-					<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
-						{#if stabilitySpark}<polyline
-								points={stabilitySpark}
-								fill="none"
-								stroke="#7fb069"
-								stroke-width="2.5"
-								vector-effect="non-scaling-stroke"
-							/>{/if}
-					</svg>
-					<div class="text-xs text-fg-faint">Fed, taxed and uninvaded towns hold together.</div>
-				</div>
-			</div>
-		</div>
-
-		{#if selectedSettlement}
-			<aside class="panel min-w-0 p-4 lg:col-span-5" aria-live="polite">
-				<div class="flex flex-wrap items-start justify-between gap-2">
-					<div>
-						<h2 class="text-2xl text-heading">{selectedSettlement.name}</h2>
-						<p class="text-sm text-fg-muted capitalize">
-							{selectedSettlement.biome} settlement of
-							{#if selectedPolity}<span class="font-medium" style="color: {selectedPolity.color}"
-									>{selectedPolity.name}</span
-								>{/if}
-						</p>
-						<span
-							class="mt-2 inline-flex items-center gap-1 rounded-sm border border-line/20 bg-surface-3 px-2 py-1 text-xs text-fg-body"
-							title="Crop growth this season - the harvest multiplier on grain and goods"
-						>
-							<LeafIcon class="h-3.5 w-3.5 text-positive" aria-hidden="true" />
-							{seasonAt(world.tick)} · ×{seasonYield(world.tick).toFixed(2)} harvest
-						</span>
-					</div>
-					{#if selectedSettlement.disaster}
-						<span class="rounded-sm bg-error/80 px-2 py-1 text-xs font-semibold text-white">
-							{capitalise(selectedSettlement.disaster.kind)} · {Math.round(selectedSettlement.disaster.severity * 100)}%
-							· {Math.max(0, selectedSettlement.disaster.endsTick - world.tick)}d left
-						</span>
-					{/if}
-				</div>
-
-				<div class="mt-3 grid grid-cols-3 gap-2">
-					{@render stat("Population", fmt(selectedSettlement.population))}
-					{@render stat(
-						"Grain",
-						`${selectedSettlement.monthsOfFood.toFixed(1)} mo`,
-						`${selectedSettlement.priceFood.toFixed(1)} coin/unit`
-					)}
-					{@render stat(
-						"Militia",
-						fmt(selectedSettlement.militia),
-						`${selectedSettlement.fortification >= 0.5 ? "fortified" : "open fields"}`
-					)}
-				</div>
-
-				<div class="mt-4 grid gap-3 sm:grid-cols-2">
-					{@render meter(
-						"Food security",
-						selectedSettlement.foodSecurity,
-						`${Math.round(selectedSettlement.foodSecurity * 100)}%`
-					)}
-					{@render meter(
-						"Stability",
-						selectedSettlement.stability,
-						`${Math.round(selectedSettlement.stability * 100)}%`
-					)}
-					{@render meter("Unrest", selectedSettlement.unrest, `${Math.round(selectedSettlement.unrest * 100)}%`)}
-					{@render meter(
-						"Infrastructure",
-						selectedSettlement.infrastructure,
-						`${Math.round(selectedSettlement.infrastructure * 100)}%`
-					)}
-					{@render meter(
-						"Fortification",
-						selectedSettlement.fortification,
-						`${Math.round(selectedSettlement.fortification * 100)}%`
-					)}
-					{@render meter(
-						"Fertility × water",
-						Math.min(1, (selectedSettlement.fertility * selectedSettlement.water) / 1.6),
-						`${selectedSettlement.fertility.toFixed(2)} × ${selectedSettlement.water.toFixed(2)}`
-					)}
-				</div>
-
-				<div class="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-					<div class="panel-muted px-2 py-1.5">
-						<span class="text-fg-faint">Timber</span>
-						<span class="data2 float-right">{fmt(selectedSettlement.timber)}</span>
-					</div>
-					<div class="panel-muted px-2 py-1.5">
-						<span class="text-fg-faint">Stone</span>
-						<span class="data2 float-right">{fmt(selectedSettlement.stone)}</span>
-					</div>
-					<div class="panel-muted px-2 py-1.5">
-						<span class="text-fg-faint">Ore</span> <span class="data2 float-right">{fmt(selectedSettlement.ore)}</span>
-					</div>
-					<div class="panel-muted px-2 py-1.5">
-						<span class="text-fg-faint">Goods</span>
-						<span class="data2 float-right">{fmt(selectedSettlement.goods)}</span>
-					</div>
-				</div>
-
-				<div class="mt-4">
-					<h3 class="section-title"><FoodIcon class="h-4 w-4" aria-hidden="true" /> Last month's ledger</h3>
-					<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Harvested</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.foodProduced)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Eaten</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.foodConsumed)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Births</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.births)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Deaths</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.deaths)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Net migration</dt>
-							<dd class="data2">
-								{selectedSettlement.lastFlow.netMigration > 0 ? "+" : ""}{fmt(selectedSettlement.lastFlow.netMigration)}
-							</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Imported</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.foodImported)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Exported</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.foodExported)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-fg-muted">Taxes paid</dt>
-							<dd class="data2">{fmt(selectedSettlement.lastFlow.taxPaid)}</dd>
-						</div>
-					</dl>
-				</div>
-
-				{#if selectedPolity}
-					<div class="panel-muted mt-4 p-3 text-sm">
-						<div class="flex flex-wrap items-baseline justify-between gap-2">
-							<span class="font-medium" style="color: {selectedPolity.color}">{selectedPolity.name} council</span>
-							<span class="data2 text-xs text-fg-faint"
-								>treasury {fmt(selectedPolity.treasury)} · tax {Math.round(selectedPolity.taxRate * 100)}% · reserve {fmt(
-									selectedPolity.grainReserve
-								)}</span
-							>
-						</div>
-						<p class="mt-1 text-fg-body">
-							Edict: <strong>{capitalise(selectedPolity.edict.replace("_", " "))}</strong> — {selectedPolity.edictReason}
-						</p>
-						<p class="mt-1 text-xs text-fg-muted">
-							Laws in force ({selectedPolity.laws.length}):
-							{#if selectedPolity.laws.length > 0}
-								{selectedPolity.laws.map((id) => LAW_DEFS[id].name).join(" · ")}
-							{:else}
-								none yet — the president, ministers and parliament have passed nothing
-							{/if}
-						</p>
-						<p class="mt-1 text-xs text-fg-muted">{selectedPolity.lawReason}</p>
-						{#if selectedRuler}
-							{@const ruler = selectedRuler}
-							<p class="mt-1 text-xs text-fg-muted">
-								Council head:
-								<button
-									type="button"
-									class="font-medium text-primary underline-offset-2 hover:underline"
-									onclick={() => selectPerson(ruler.id)}>{ruler.name}</button
-								>
-								(influence {ruler.influence.toFixed(1)})
-							</p>
-						{/if}
-					</div>
-				{/if}
-
-				<div class="mt-4">
-					<h3 class="section-title">
-						<PeopleIcon class="h-4 w-4" aria-hidden="true" /> Why residents stay or look away
-					</h3>
-					<ul class="mt-2 space-y-1.5 text-sm">
-						{#each residentDrivers as driver}
-							<li class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/10 pb-1.5">
-								<button
-									type="button"
-									class="font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline"
-									onclick={() => selectPerson(driver.person.id)}
-								>
-									{driver.person.name}
-									<span class="font-normal text-fg-faint"
-										>· {driver.person.role}{driver.person.isOligarch ? " · oligarch" : ""}</span
-									>
-								</button>
-								<span class={driver.leaving ? "text-warning" : "text-fg-muted"}>
-									{#if driver.leaving}
-										eyeing {driver.bestName} (+{driver.gap.toFixed(2)})
-									{:else}
-										settled (best elsewhere +{driver.gap.toFixed(2)})
-									{/if}
-								</span>
-							</li>
-						{:else}
-							<li class="text-fg-faint">No notable residents remain.</li>
-						{/each}
-					</ul>
-					<p class="mt-1 text-xs text-fg-faint">
-						Scores come from each person's beliefs about prices and safety elsewhere, weighted by caution, greed and
-						ambition.
-					</p>
-				</div>
-			</aside>
-		{/if}
-	</section>
 	{#snippet leaderButton(leader: SeniorLeader, portrait: number)}
 		{@const person = leader.person}
 		{@const home = settlementById(world, person.settlementId)}
@@ -1256,590 +950,6 @@
 			</span>
 		</button>
 	{/snippet}
-
-	<section class="panel mt-4 p-4">
-		<h2 class="section-title">
-			<GavelIcon class="h-4 w-4" aria-hidden="true" /> Senior leaders — presidents &amp; ministers
-		</h2>
-		<p class="mt-1 text-xs text-fg-faint">
-			The people who hold office in each polity — the same president and ministers who decree, propose and vote the
-			standing laws. Listed like the oligarchs below, with portrait and name; click one to audit their mind. A ◆ marks a
-			leader who is also an oligarch.
-		</p>
-		<div class="mt-4 grid gap-4 md:grid-cols-3">
-			{#each leaderGroups as group}
-				<div class="panel-muted min-w-0 p-3">
-					<div class="flex items-center gap-2">
-						<span class="h-3 w-3 shrink-0 rounded-full" style="background: {group.polity.color}"></span>
-						<span class="truncate font-medium text-fg">{group.polity.name}</span>
-					</div>
-					{#if group.president}
-						<div class="mt-2">{@render leaderButton(group.president, 56)}</div>
-					{/if}
-					<ul class="mt-2 space-y-2">
-						{#each group.ministers as leader}
-							<li>{@render leaderButton(leader, 40)}</li>
-						{/each}
-					</ul>
-					{#if !group.president && group.ministers.length === 0}
-						<p class="mt-2 text-sm text-fg-faint">No living leadership — the council governs by custom.</p>
-					{/if}
-				</div>
-			{/each}
-		</div>
-	</section>
-
-	<section class="mt-4 grid gap-4 lg:grid-cols-12">
-		<div class="panel min-w-0 p-4 lg:col-span-7">
-			<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Polities &amp; their councils</h2>
-			<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-				{#each world.polities as polity}
-					{@const settlements = politySettlements(world, polity.id)}
-					{@const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined}
-					{@const wars = warsInvolving(world, polity.id)}
-					<article class="panel-muted min-w-0 p-3">
-						<h3 class="flex items-center gap-2 text-base" style="color: {polity.color}">
-							<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {polity.color}"
-							></span>{polity.name}
-						</h3>
-						<dl class="mt-2 space-y-1 text-sm">
-							<div class="flex justify-between">
-								<dt class="text-fg-muted">Treasury</dt>
-								<dd class="data2">{fmt(polity.treasury)}</dd>
-							</div>
-							<div class="flex justify-between">
-								<dt class="text-fg-muted">Tax rate</dt>
-								<dd class="data2">{Math.round(polity.taxRate * 100)}%</dd>
-							</div>
-							<div class="flex justify-between">
-								<dt class="text-fg-muted">Grain reserve</dt>
-								<dd class="data2">{fmt(polity.grainReserve)}</dd>
-							</div>
-							<div class="flex justify-between">
-								<dt class="text-fg-muted">Military power</dt>
-								<dd class="data2">{fmt(militaryPower(world, polity.id))}</dd>
-							</div>
-							<div class="flex justify-between">
-								<dt class="text-fg-muted">Legitimacy</dt>
-								<dd class="data2">{Math.round(polity.legitimacy * 100)}%</dd>
-							</div>
-						</dl>
-						<p class="mt-2 text-sm text-fg-body">
-							<strong>{capitalise(polity.edict.replace("_", " "))}</strong>
-							<span class="text-fg-muted">— {polity.edictReason}</span>
-						</p>
-						<p class="mt-1 text-xs text-fg-muted">
-							{polity.laws.length} laws in force{#if polity.laws.length > 0}: {polity.laws
-									.map((id) => LAW_DEFS[id].name)
-									.join(" · ")}{/if}
-						</p>
-						<p class="mt-1 text-xs text-fg-faint">{polity.lawReason}</p>
-						{#if ruler}
-							<p class="mt-1 text-xs text-fg-muted">
-								Head:
-								<button
-									type="button"
-									class="text-primary underline-offset-2 hover:underline"
-									onclick={() => selectPerson(ruler.id)}>{ruler.name}</button
-								>
-							</p>
-						{/if}
-						{#if wars.length > 0}
-							<p class="mt-1 text-xs font-medium text-error">At war: {wars.map((w) => w.cause).join("; ")}</p>
-						{/if}
-						<div class="mt-2 flex flex-wrap gap-1">
-							{#each settlements as s}
-								<button
-									type="button"
-									class="rounded-sm border border-line/20 bg-surface-3 px-1.5 py-0.5 text-xs text-fg-body hover:border-primary/60"
-									onclick={() => selectSettlement(s.id)}
-									aria-label={`Inspect ${s.name}`}>{s.name}</button
-								>
-							{:else}
-								<span class="text-xs text-error">No territory remains.</span>
-							{/each}
-						</div>
-						<p class="mt-2 text-xs text-fg-faint">
-							{polityPeople(world, polity.id).filter((p) => p.isOligarch).length} oligarchs · {fmt(
-								settlements.reduce((sum, s) => sum + s.population, 0)
-							)} people
-						</p>
-					</article>
-				{/each}
-			</div>
-
-			<h3 class="section-title mt-5"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars, live and recent</h3>
-			{#if activeWars.length === 0 && world.wars.length === 0}
-				<p class="mt-2 text-sm text-fg-muted">
-					No wars yet. Hunger, rivalry and ambitious council heads are still deciding whether that holds.
-				</p>
-			{/if}
-			<ul class="mt-2 space-y-2">
-				{#each [...world.wars].sort((a, b) => b.startedTick - a.startedTick).slice(0, 4) as war}
-					{@const atk = polityById(world, war.attackerId)}
-					{@const def = polityById(world, war.defenderId)}
-					{@const target = settlementById(world, war.targetSettlementId)}
-					<li class="panel-muted p-3 text-sm">
-						<div class="flex flex-wrap items-baseline justify-between gap-2">
-							<strong class="text-fg">
-								<span style="color: {atk?.color}">{atk?.name}</span> vs
-								<span style="color: {def?.color}">{def?.name}</span>
-								<span
-									class="ml-1 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold {war.status === 'active'
-										? 'bg-error/80 text-white'
-										: 'bg-surface-3 text-fg-muted'}"
-								>
-									{war.status === "active" ? `battle ${war.battles + 1}` : "ended"}
-								</span>
-							</strong>
-							<span class="data2 text-xs text-fg-faint"
-								>{formatDate(war.startedTick)}{war.endedTick ? ` → ${formatDate(war.endedTick)}` : ""}</span
-							>
-						</div>
-						<p class="mt-1 text-fg-muted">
-							Cause: {war.cause}. Target: {target?.name ?? "—"}. Losses {fmt(war.attackerLosses)} to {fmt(
-								war.defenderLosses
-							)}.
-							{#if war.status === "ended"}{war.outcome}{/if}
-						</p>
-						<div class="mt-2 grid gap-2 sm:grid-cols-2">
-							{@render meter(
-								`${atk?.name ?? "Attacker"} exhaustion`,
-								war.attackerExhaustion / 0.18,
-								`${Math.round(war.attackerExhaustion * 100)}%`
-							)}
-							{@render meter(
-								`${def?.name ?? "Defender"} exhaustion`,
-								war.defenderExhaustion / 0.18,
-								`${Math.round(war.defenderExhaustion * 100)}%`
-							)}
-						</div>
-					</li>
-				{/each}
-			</ul>
-
-			<h3 class="section-title mt-5">
-				<GavelIcon class="h-4 w-4" aria-hidden="true" /> Why wars are looming — tension audit
-			</h3>
-			<ul class="mt-2 space-y-3">
-				{#each tensionPairs as pair}
-					<li class="panel-muted p-3 text-sm">
-						<div class="flex flex-wrap items-baseline justify-between gap-2">
-							<span
-								><span style="color: {pair.a.color}">{pair.a.name}</span> ↔
-								<span style="color: {pair.b.color}">{pair.b.name}</span></span
-							>
-							<span class="data2 {pair.total >= 0.6 ? 'font-semibold text-error' : 'text-fg-muted'}"
-								>tension {pair.total.toFixed(2)} / 0.60</span
-							>
-						</div>
-						<div class="mt-2 space-y-1">
-							{#each pair.factors.slice(0, 3) as factor}
-								{#if factor.value > 0.001}
-									<div class="flex items-center gap-2 text-xs">
-										<span class="w-36 shrink-0 truncate text-fg-muted sm:w-64" title={factor.label}>{factor.label}</span
-										>
-										<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"
-											><span class="block h-full bg-accent" style="width: {pct(factor.value / 0.4)}"></span></span
-										>
-										<span class="data2 w-10 text-right text-fg-body">+{factor.value.toFixed(2)}</span>
-									</div>
-								{/if}
-							{/each}
-						</div>
-					</li>
-				{/each}
-			</ul>
-		</div>
-
-		<div class="panel min-w-0 p-4 lg:col-span-5">
-			<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> The oligarchs</h2>
-			<p class="mt-1 text-xs text-fg-faint">
-				Land, grain, guild shares and loyal spears, ranked by influence. Click one to read their mind.
-			</p>
-			<ol class="mt-3 space-y-2">
-				{#each oligarchs as person}
-					{@const home = settlementById(world, person.settlementId)}
-					{@const polity = home ? polityById(world, home.polityId) : undefined}
-					<li>
-						<button
-							type="button"
-							class="panel-interactive flex w-full gap-3 p-3 text-left"
-							onclick={() => selectPerson(person.id)}
-							aria-pressed={person.id === selectedPersonId}
-						>
-							<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
-								<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={44} />
-							</span>
-							<span class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-baseline justify-between gap-2">
-									<span class="font-medium text-fg">
-										{person.name}
-										<span class="text-xs font-normal text-fg-faint"
-											>· {home?.name ?? "?"} · {polity?.name ?? "none"}</span
-										>
-									</span>
-									<span class="data2 text-xs text-primary">influence {person.influence.toFixed(1)}</span>
-								</div>
-								<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
-									<span>wealth {fmt(person.wealth)}</span>
-									<span>land {Math.round((person.estate?.land ?? 0) * 100)}%</span>
-									<span>granary {fmt(person.estate?.granary ?? 0)}</span>
-									<span>spears {fmt(person.estate?.loyalMilitia ?? 0)}</span>
-									<span>popularity {Math.round(person.popularity * 100)}%</span>
-								</div>
-								<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{person.lastDecision}”</p>
-							</span>
-						</button>
-					</li>
-				{:else}
-					<li class="text-sm text-fg-muted">
-						Every oligarch is dead. The councils will find new ones; the chronicle will note it.
-					</li>
-				{/each}
-			</ol>
-		</div>
-	</section>
-
-	<section class="mt-4 grid gap-4 lg:grid-cols-12">
-		<div class="panel min-w-0 p-4 lg:col-span-5">
-			<h2 class="section-title"><BeakerIcon class="h-4 w-4" aria-hidden="true" /> Science — the race in arts</h2>
-			<p class="mt-1 text-xs text-fg-faint">
-				{totalMastered} technologies mastered world-wide. Councils fund scribes and priests into one focus at a time; partial
-				progress already pays — agronomy feeds, metallurgy arms, irrigation blunts drought.
-			</p>
-			<div class="mt-3 space-y-4">
-				{#each world.polities as polity}
-					<div>
-						<div class="flex flex-wrap items-baseline justify-between gap-2">
-							<span class="font-medium text-fg">
-								<span
-									class="mr-1 inline-block h-2.5 w-2.5 rounded-full align-baseline"
-									style="background: {polity.color}"
-								></span>{polity.name}
-							</span>
-							<span class="data2 text-xs text-fg-muted">
-								{TECH_ORDER.filter((t) => techLevel(polity, t) >= 1).length}/{TECH_ORDER.length} mastered
-							</span>
-						</div>
-						<p class="mt-0.5 text-xs text-fg-faint">
-							Researching <strong class="text-fg-body">{TECH_DEFS[polity.researchFocus].name}</strong> —
-							<em>{polity.researchReason}</em>
-						</p>
-						<div class="mt-2 space-y-2">
-							{#each TECH_ORDER.filter((t) => techLevel(polity, t) > 0 || t === polity.researchFocus).sort((a, b) => techLevel(polity, b) - techLevel(polity, a)) as tech}
-								<div title={TECH_DEFS[tech].blurb}>
-									{@render meter(
-										TECH_DEFS[tech].name + (tech === polity.researchFocus ? " ★" : ""),
-										techLevel(polity, tech),
-										`${Math.round(techLevel(polity, tech) * 100)}%${techLevel(polity, tech) >= 1 ? " mastered" : ""}`
-									)}
-								</div>
-							{/each}
-						</div>
-						<p class="mt-1 text-[11px] text-fg-faint">
-							Unstarted: {TECH_ORDER.filter((t) => techLevel(polity, t) === 0 && t !== polity.researchFocus)
-								.map((t) => TECH_DEFS[t].name)
-								.join(", ") || "none"}
-						</p>
-					</div>
-				{/each}
-			</div>
-		</div>
-
-		<div class="panel min-w-0 p-4 lg:col-span-7">
-			<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Banks, press &amp; works</h2>
-			<p class="mt-1 text-xs text-fg-faint">
-				Oligarch-owned companies. Banks lend coin to councils and rivals at monthly interest; newspapers report the
-				month through an editorial bias and move opinion where they are read; manufactories turn ore and timber into
-				goods — and spears in wartime once metallurgy is known.
-			</p>
-			<ul class="mt-3 space-y-3">
-				{#each liveCompanies as company}
-					{@const owner = personById(world, company.ownerId)}
-					{@const home = settlementById(world, company.homeSettlementId)}
-					{@const polity = polityById(world, company.polityId)}
-					{@const bankLoans = company.kind === "bank" ? world.loans.filter((l) => l.bankId === company.id) : []}
-					<li class="panel-muted p-3">
-						<div class="flex flex-wrap items-baseline justify-between gap-2">
-							<span class="font-medium text-fg">
-								{#if company.kind === "bank"}
-									<BankIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
-								{:else if company.kind === "news"}
-									<NewsIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
-								{:else}
-									<FactoryIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
-								{/if}
-								{company.name}
-								<span class="text-xs font-normal text-fg-faint">
-									· {company.kind === "bank" ? "bank" : company.kind === "news" ? "news outlet" : "manufactory"}
-									· {home?.name ?? "?"} · {polity?.name ?? "none"}
-								</span>
-							</span>
-							<span class="data2 text-xs text-fg-muted">coin {fmt(company.cash)}</span>
-						</div>
-						<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
-							<span>owner {owner?.name ?? "?"}</span>
-							{#if company.kind === "bank"}
-								<span>{bankLoans.filter((l) => l.status === "active").length} active loans</span>
-								<span>{fmt(bankLoans.reduce((s, l) => s + outstandingOf(l), 0))} outstanding</span>
-							{:else if company.kind === "news"}
-								<span>{company.newspapers.length} newspaper{company.newspapers.length === 1 ? "" : "s"}</span>
-							{:else if polity}
-								<span>metallurgy {Math.round(techLevel(polity, "metallurgy") * 100)}%</span>
-								<span>manufacturing {Math.round(techLevel(polity, "manufacturing") * 100)}%</span>
-							{/if}
-						</div>
-						<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{company.lastDecision}”</p>
-
-						{#if company.kind === "bank" && bankLoans.length > 0}
-							<ul class="mt-2 space-y-1 text-xs">
-								{#each [...bankLoans].sort((a, b) => b.issuedTick - a.issuedTick).slice(0, 4) as loan}
-									<li class="flex flex-wrap items-baseline justify-between gap-2">
-										<span class="text-fg-body">
-											{borrowerLabel(loan)} — {loan.purpose}
-										</span>
-										<span class="data2 text-fg-muted">
-											{fmt(outstandingOf(loan))} of {fmt(loan.principal)} · {(loan.rate * 100).toFixed(1)}%/mo · {loan.status}
-										</span>
-									</li>
-								{/each}
-							</ul>
-						{:else if company.kind === "bank"}
-							<p class="mt-1 text-xs text-fg-faint">No loans on the books yet — it lends when a council is short.</p>
-						{/if}
-
-						{#if company.kind === "news"}
-							<ul class="mt-2 space-y-2 text-xs">
-								{#each company.newspapers as paper}
-									<li>
-										<span class="font-medium text-fg-body">{paper.name}</span>
-										<span class="data2 text-fg-muted">
-											· reach {Math.round(paper.reach * 100)}% · credibility {Math.round(paper.credibility * 100)}% · {biasLabel(
-												paper.bias
-											)} · sentiment {paper.lastSentiment >= 0 ? "+" : ""}{paper.lastSentiment.toFixed(2)}
-											· {settlementById(world, paper.settlementId)?.name ?? ""}
-										</span>
-										{#if paper.lastHeadline}
-											<p class="mt-0.5 line-clamp-2 text-fg-faint italic">{paper.lastHeadline}</p>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-						{/if}
-					</li>
-				{:else}
-					<li class="text-sm text-fg-muted">No companies survive. Heirs will refound them in time.</li>
-				{/each}
-			</ul>
-			<p class="mt-2 text-[11px] text-fg-faint">
-				{activeLoans.length} active loans world-wide · {world.companies.filter((c) => c.dissolved).length} wound up · on an
-				owner's death a company passes to a local heir or falls to the treasury.
-			</p>
-		</div>
-	</section>
-
-	<section class="mt-4 grid gap-4 lg:grid-cols-12">
-		<div class="panel min-w-0 p-4 lg:col-span-4">
-			<h2 class="section-title"><PeopleIcon class="h-4 w-4" aria-hidden="true" /> Notable inhabitants</h2>
-			<label class="field-label mt-3" for="person-search"
-				>Search the living
-				<input
-					id="person-search"
-					class="field-control mt-1 min-h-10 w-full px-2 py-1 text-sm"
-					type="search"
-					placeholder="Name…"
-					bind:value={personSearch}
-					autocomplete="off"
-				/>
-			</label>
-			<ul class="mt-2 max-h-[420px] space-y-1 overflow-y-auto pr-1">
-				{#each filteredPeople as person}
-					{@const home = settlementById(world, person.settlementId)}
-					<li>
-						<button
-							type="button"
-							class="flex w-full items-baseline justify-between gap-2 rounded-sm border border-transparent px-2 py-1.5 text-left text-sm hover:border-line/20 hover:bg-surface-3 {person.id ===
-							selectedPersonId
-								? 'border-primary/60 bg-surface-3'
-								: ''}"
-							onclick={() => selectPerson(person.id)}
-							aria-pressed={person.id === selectedPersonId}
-						>
-							<span class="font-medium text-fg-body"
-								>{person.name}{#if person.isOligarch}
-									<span class="text-primary">◆</span>{/if}</span
-							>
-							<span class="text-xs text-fg-faint">{person.role} · {home?.name ?? ""} · {person.age}</span>
-						</button>
-					</li>
-				{:else}
-					<li class="px-2 py-1 text-sm text-fg-faint">Nobody living matches that name.</li>
-				{/each}
-			</ul>
-			{#if personSearch.trim() !== ""}
-				<p class="mt-1 text-xs text-fg-faint">
-					Showing matches among the living; the dead remain in the chronicle below.
-				</p>
-			{/if}
-		</div>
-
-		<div class="panel min-w-0 p-4 lg:col-span-8">
-			<h2 class="section-title"><BookIcon class="h-4 w-4" aria-hidden="true" /> A mind, audited</h2>
-			{#if selectedPerson}
-				{@const person = selectedPerson}
-				{@const home = settlementById(world, person.settlementId)}
-				<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
-					<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
-						<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
-					</span>
-					<div class="min-w-0 flex-1">
-						<h3 class="text-xl text-heading">
-							{person.name}
-							{#if person.isOligarch}<span class="text-sm text-primary">◆ oligarch</span>{/if}
-						</h3>
-						{#if leaderTitleByPerson.has(person.id)}
-							<p class="text-sm font-medium text-primary">{leaderTitleByPerson.get(person.id)}</p>
-						{/if}
-						<p class="text-sm text-fg-muted capitalize">
-							{person.role} · age {person.age} · {#if home}<button
-									type="button"
-									class="text-primary underline-offset-2 hover:underline"
-									onclick={() => selectSettlement(home.id)}>{home.name}</button
-								>{/if}
-						</p>
-						<p class="mt-2 max-w-xl text-sm text-fg-body"><strong>Goal:</strong> {person.lastGoal}</p>
-						<p class="mt-1 max-w-xl text-sm text-fg-muted italic">“{person.lastDecision}”</p>
-					</div>
-					<div class="grid grid-cols-3 gap-2 text-center">
-						{@render stat("Wealth", fmt(person.wealth))}
-						{@render stat("Health", `${Math.round(person.health * 100)}%`)}
-						{@render stat("Popularity", `${Math.round(person.popularity * 100)}%`)}
-					</div>
-				</div>
-
-				<div class="mt-4 grid gap-4 md:grid-cols-3">
-					<div class="space-y-2.5">
-						<h4 class="section-title">Needs</h4>
-						{@render meter("Food", person.needs.food, `${Math.round(person.needs.food * 100)}%`)}
-						{@render meter("Safety", person.needs.safety, `${Math.round(person.needs.safety * 100)}%`)}
-						{@render meter("Income", person.needs.income, `${Math.round(person.needs.income * 100)}%`)}
-						{@render meter("Status", person.needs.status, `${Math.round(person.needs.status * 100)}%`)}
-					</div>
-					<div class="space-y-2.5">
-						<h4 class="section-title">Traits</h4>
-						{@render meter("Ambition", person.traits.ambition, person.traits.ambition.toFixed(2))}
-						{@render meter("Greed", person.traits.greed, person.traits.greed.toFixed(2))}
-						{@render meter("Compassion", person.traits.compassion, person.traits.compassion.toFixed(2))}
-						{@render meter("Caution", person.traits.caution, person.traits.caution.toFixed(2))}
-					</div>
-					<div class="space-y-2.5">
-						<h4 class="section-title">Skills</h4>
-						{@render meter("Farming", person.skills.farming, person.skills.farming.toFixed(2))}
-						{@render meter("Trade", person.skills.trade, person.skills.trade.toFixed(2))}
-						{@render meter("Warfare", person.skills.warfare, person.skills.warfare.toFixed(2))}
-						{@render meter("Craft", person.skills.craft, person.skills.craft.toFixed(2))}
-						{@render meter("Administration", person.skills.admin, person.skills.admin.toFixed(2))}
-					</div>
-				</div>
-
-				<div class="mt-5 grid gap-4 lg:grid-cols-2">
-					<div>
-						<h4 class="section-title"><GlobeIcon class="h-4 w-4" aria-hidden="true" /> What they believe</h4>
-						<table class="mt-2 w-full text-sm">
-							<thead
-								><tr class="text-left text-xs text-fg-faint"
-									><th class="py-1 pr-2 font-medium">Place</th><th class="py-1 pr-2 font-medium">Believed price</th><th
-										class="py-1 pr-2 font-medium">Actual</th
-									><th class="py-1 pr-2 font-medium">Safety</th><th class="py-1 font-medium">Confidence</th></tr
-								></thead
-							>
-							<tbody>
-								{#each personOptions as option}
-									{@const target = settlementById(world, option.settlementId)}
-									{#if target}
-										<tr
-											class="border-t border-line/10 {option.settlementId === person.settlementId
-												? 'text-fg'
-												: 'text-fg-muted'}"
-										>
-											<td class="py-1 pr-2 font-medium"
-												>{target.name}{#if option.settlementId === person.settlementId}
-													(home){/if}</td
-											>
-											<td class="data2 py-1 pr-2">{option.beliefPrice.toFixed(1)}</td>
-											<td class="data2 py-1 pr-2">{target.priceFood.toFixed(1)}</td>
-											<td class="data2 py-1 pr-2">{Math.round(option.safety * 100)}%</td>
-											<td class="data2 py-1">{Math.round(option.confidence * 100)}%</td>
-										</tr>
-									{/if}
-								{/each}
-							</tbody>
-						</table>
-						<p class="mt-1 text-xs text-fg-faint">
-							Decisions act on the believed column. Rumour travels with grain caravans — and lags behind hunger.
-						</p>
-					</div>
-					<div>
-						<h4 class="section-title"><HandshakeIcon class="h-4 w-4" aria-hidden="true" /> Bonds &amp; grudges</h4>
-						<ul class="mt-2 space-y-1 text-sm">
-							{#each Object.entries(person.relationships)
-								.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-								.slice(0, 8) as [otherId, trust]}
-								{@const other = personById(world, otherId)}
-								{#if other}
-									<li class="flex items-baseline justify-between gap-2">
-										<button
-											type="button"
-											class="text-fg-body underline-offset-2 hover:text-primary hover:underline"
-											onclick={() => selectPerson(other.id)}>{other.name}</button
-										>
-										<span class="data2 text-xs {trust >= 0 ? 'text-success' : 'text-error'}"
-											>{trust >= 0 ? "+" : ""}{(trust * 100).toFixed(0)} trust</span
-										>
-									</li>
-								{/if}
-							{:else}
-								<li class="text-fg-faint">No recorded bonds.</li>
-							{/each}
-						</ul>
-						{#if person.estate}
-							<div class="panel-muted mt-3 grid grid-cols-2 gap-2 p-3 text-sm sm:grid-cols-4">
-								{@render stat("Land", `${Math.round(person.estate.land * 100)}%`)}
-								{@render stat("Granary", fmt(person.estate.granary))}
-								{@render stat("Guild shares", String(Math.round(person.estate.guildShares)))}
-								{@render stat("Loyal spears", fmt(person.estate.loyalMilitia))}
-							</div>
-						{/if}
-						<ul class="mt-3 space-y-1 text-sm">
-							{#each companiesOwnedBy(world, person.id) as company}
-								<li class="flex items-baseline justify-between gap-2">
-									<span class="text-fg-body"
-										>{company.kind === "bank" ? "🏦" : company.kind === "news" ? "📰" : "🏭"} {company.name}</span
-									>
-									<span class="data2 text-xs text-fg-muted">coin {fmt(company.cash)}</span>
-								</li>
-							{:else}
-								<li class="text-xs text-fg-faint">Owns no bank, paper or works.</li>
-							{/each}
-						</ul>
-					</div>
-				</div>
-			{:else}
-				<p class="mt-3 text-sm text-fg-muted">
-					Pick a notable inhabitant — an oligarch, say — and audit their needs, traits, skills, beliefs and grudges.
-					Then run the world and watch the decision change.
-				</p>
-				<div class="mt-3 flex flex-wrap gap-2">
-					{#each oligarchs.slice(0, 3) as person}
-						<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => selectPerson(person.id)}
-							>{person.name}</button
-						>
-					{/each}
-				</div>
-			{/if}
-		</div>
-	</section>
 
 	{#snippet chartCard(
 		title: string,
@@ -1891,120 +1001,21 @@
 		</div>
 	{/snippet}
 
-	<section class="panel mt-4 p-4">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 class="section-title">
-				<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The long view — charts &amp; map replay
-			</h2>
-			<span class="data2 text-sm text-fg-muted">
-				{scrubTick === null ? "Live" : "Viewing"} · {formatDate(viewTick)}
-			</span>
-		</div>
-
-		<div class="mt-3 flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				class="field-control flex min-h-10 items-center gap-1 px-3 py-1 text-sm"
-				onclick={toggleReplay}
-				aria-pressed={replaying}
-			>
-				{#if replaying}
-					<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause replay
-				{:else}
-					<PlayIcon class="h-4 w-4" aria-hidden="true" /> Replay history
-				{/if}
-			</button>
-			<input
-				id="history-scrub"
-				class="min-w-40 flex-1 accent-primary"
-				type="range"
-				min="0"
-				max={world.tick}
-				step="30"
-				value={viewTick}
-				disabled={world.tick < 30}
-				aria-label="Scrub through recorded history by month"
-				oninput={(e) => {
-					stopReplay();
-					const v = Number(e.currentTarget.value);
-					scrubTick = v >= world.tick ? null : v;
-				}}
-			/>
-			<button
-				type="button"
-				class="field-control min-h-10 px-3 py-1 text-sm"
-				disabled={world.tick < 30}
-				onclick={() => {
-					stopReplay();
-					scrubTick = 0;
-				}}>Founding</button
-			>
-			<button
-				type="button"
-				class="field-control min-h-10 px-3 py-1 text-sm"
-				disabled={scrubTick === null}
-				onclick={() => {
-					stopReplay();
-					scrubTick = null;
-				}}>Live</button
-			>
-		</div>
-		<p class="mt-1 text-xs text-fg-faint">
-			Drag through the months: charts stop at the chosen date, and the map below shows who held each town, how big it
-			was, which wars were burning and what had just happened there. The detail panels elsewhere always show today.
-		</p>
-
-		<div class="mt-4 grid gap-4 lg:grid-cols-12">
-			<div class="grid content-start gap-3 lg:col-span-5">
-				{@render chartCard(
-					"Population & grain stock",
-					lastChartStat ? `${fmt(lastChartStat.population)} souls` : "—",
-					popChart,
-					"#c08a2d",
-					"Population",
-					foodChart,
-					"#7fa3c0",
-					"Grain in granaries",
-					"Each line on its own scale. Monthly reckoning since the founding."
-				)}
-				{@render chartCard(
-					"Births & deaths",
-					lastChartStat ? `+${fmt(lastChartStat.births)} / −${fmt(lastChartStat.deaths)}` : "—",
-					birthsChart,
-					"#7fb069",
-					"Births per month",
-					deathsChart,
-					"#b23b3b",
-					"Deaths per month",
-					"Famine, plague and war show up here first."
-				)}
-				{@render chartCard(
-					"Unrest & schooling",
-					lastChartStat
-						? `${Math.round(lastChartStat.unrest * 100)}% restless · ${Math.round(lastChartStat.education * 100)}% schooled`
-						: "—",
-					unrestChart,
-					"#b23b3b",
-					"Unrest",
-					educationChart,
-					"#2a9d8f",
-					"Can read & reckon",
-					"Hungry, taxed and crowded towns smoulder; schools are the slow cure."
-				)}
-				{@render chartCard(
-					"Treasuries",
-					lastChartStat ? `${fmt(lastChartStat.treasury)} coin` : "—",
-					treasuryChart,
-					"#c29a2d",
-					"All councils combined",
-					"",
-					"",
-					"",
-					"War chests drain in wartime and refill in peace — law and harvest permitting."
-				)}
-			</div>
-
-			<div class="lg:col-span-7">
+	{#if tab === "world"}
+		<section class="mt-4 grid gap-4 lg:grid-cols-12">
+			<div class="panel min-w-0 p-4 lg:col-span-7">
+				<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<h2 class="section-title"><LeafIcon class="h-4 w-4" aria-hidden="true" /> The marches</h2>
+					<div class="flex flex-wrap gap-3 text-xs text-fg-muted">
+						{#each world.polities as polity}
+							<span class="flex items-center gap-1.5">
+								<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {polity.color}"></span>
+								{polity.name}{#if isAtWar(world, polity.id)}
+									<span class="text-error">(at war)</span>{/if}
+							</span>
+						{/each}
+					</div>
+				</div>
 				<div
 					class="relative aspect-[10/8] w-full overflow-hidden rounded-sm border border-line/15 bg-surface-2 sm:aspect-[10/7]"
 				>
@@ -2014,7 +1025,23 @@
 						preserveAspectRatio="none"
 						aria-hidden="true"
 					>
-						{#each viewWarLines as line}
+						{#each world.lastTrades as trade}
+							{@const from = settlementById(world, trade.fromId)}
+							{@const to = settlementById(world, trade.toId)}
+							{#if from && to}
+								<line
+									x1={from.x}
+									y1={from.y}
+									x2={to.x}
+									y2={to.y}
+									stroke="#c08a2d"
+									stroke-opacity="0.35"
+									stroke-width="0.35"
+									stroke-dasharray="1.6 1.2"
+								/>
+							{/if}
+						{/each}
+						{#each warLines as line}
 							<line
 								x1={line.ax}
 								y1={line.ay}
@@ -2026,142 +1053,1161 @@
 							/>
 						{/each}
 					</svg>
-					{#each viewSettlements as view}
-						{@const polity = polityById(world, view.polityId)}
-						{@const eventCount = viewEventCounts.get(view.settlement.id) ?? 0}
+					{#each world.settlements as settlement}
+						{@const polity = polityById(world, settlement.polityId)}
 						<button
 							type="button"
 							class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
-							style="left: {view.settlement.x}%; top: {view.settlement.y}%"
-							aria-label={`Inspect ${view.settlement.name} as of ${formatDate(viewTick)}, population ${fmt(view.population)}`}
-							aria-pressed={view.settlement.id === selectedSettlementId}
-							onclick={() => selectSettlement(view.settlement.id)}
-							title={`${view.settlement.name} — ${fmt(view.population)} souls, ${polity?.name ?? "unclaimed"}${eventCount > 0 ? `, ${eventCount} recent events` : ""}`}
+							style="left: {settlement.x}%; top: {settlement.y}%"
+							aria-label={`Inspect ${settlement.name}, population ${fmt(settlement.population)}`}
+							aria-pressed={settlement.id === selectedSettlementId}
+							onclick={() => selectSettlement(settlement.id)}
 						>
-							<span class="relative">
-								<span
-									class="block rounded-full border-2 border-black/40 shadow"
-									style="background: {polity?.color ?? '#888'}; width: {Math.max(
-										10,
-										Math.min(26, 8 + view.population / 320)
-									)}px; height: {Math.max(10, Math.min(26, 8 + view.population / 320))}px"
-								></span>
-								{#if eventCount > 0}
-									<span
-										class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold text-black"
-										>{eventCount}</span
-									>
-								{/if}
-							</span>
 							<span
-								class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs"
+								class="block rounded-full border-2 shadow {settlement.id === selectedSettlementId
+									? 'border-white'
+									: 'border-black/40'}"
+								style="background: {polity?.color ?? '#888'}; width: {Math.max(
+									10,
+									Math.min(26, 8 + settlement.population / 320)
+								)}px; height: {Math.max(10, Math.min(26, 8 + settlement.population / 320))}px"
+							></span>
+							<span
+								class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs {settlement.id ===
+								selectedSettlementId
+									? 'text-heading underline'
+									: ''}"
 							>
-								{view.settlement.name}
+								{settlement.name}
 							</span>
+							{#if settlement.disaster}
+								<span class="rounded-sm bg-error/85 px-1 text-[10px] leading-tight font-semibold text-white"
+									>{settlement.disaster.kind}</span
+								>
+							{/if}
 						</button>
 					{/each}
 				</div>
 				<p class="mt-2 text-xs text-fg-faint">
-					The map as of <span class="data2">{formatDate(viewTick)}</span>: colour is the owning polity then, dot size
-					its population then, red lines the wars burning then, amber badges events recorded there in the previous
-					quarter. Click a town to audit it today.
+					Dotted bronze lines are last month's grain routes; red lines are active war fronts. Dot size follows
+					population. Click a settlement to audit it.
 				</p>
 
-				<div class="panel-muted mt-3 p-3">
-					<div class="section-title mb-2">Recorded events per year</div>
-					{#if eventsPerYear.length > 0}
-						<div class="flex h-28 items-end gap-1" aria-hidden="true">
-							{#each eventsPerYear as year}
-								<div
-									class="min-w-1 flex-1 rounded-t-sm"
-									style="height: {Math.max(3, (year.total / maxEventsPerYear) * 100)}%; background: {categoryHex[
-										year.dominant
-									]}"
-									title={`Year ${year.year + 1}: ${year.total} events, mostly ${year.dominant}`}
-								></div>
-							{/each}
+				<div class="mt-4 grid gap-3 sm:grid-cols-3">
+					<div class="panel-muted p-3">
+						<div class="section-title mb-1"><PeopleIcon class="h-4 w-4" aria-hidden="true" /> Population</div>
+						<div class="data2 text-xl">{fmt(population)}</div>
+						<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
+							{#if popSpark}<polyline
+									points={popSpark}
+									fill="none"
+									stroke="#c08a2d"
+									stroke-width="2.5"
+									vector-effect="non-scaling-stroke"
+								/>{/if}
+						</svg>
+						<div class="text-xs text-fg-faint">Monthly reckoning since the founding.</div>
+					</div>
+					<div class="panel-muted p-3">
+						<div class="section-title mb-1"><FoodIcon class="h-4 w-4" aria-hidden="true" /> Grain price</div>
+						<div class="data2 text-xl">
+							{world.stats.at(-1) ? `${world.stats.at(-1)?.avgPrice.toFixed(1)} coin` : "—"}
 						</div>
-						<div class="mt-1 flex justify-between text-[11px] text-fg-faint">
-							<span>Year {eventsPerYear[0].year + 1}</span>
-							<span>colour = dominant kind of events</span>
-							<span>Year {eventsPerYear.at(-1)!.year + 1}</span>
-						</div>
-					{:else}
-						<p class="text-sm text-fg-faint">Nothing recorded yet.</p>
-					{/if}
+						<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
+							{#if priceSpark}<polyline
+									points={priceSpark}
+									fill="none"
+									stroke="#7fa3c0"
+									stroke-width="2.5"
+									vector-effect="non-scaling-stroke"
+								/>{/if}
+						</svg>
+						<div class="text-xs text-fg-faint">Population-weighted mean across the marches.</div>
+					</div>
+					<div class="panel-muted p-3">
+						<div class="section-title mb-1"><ScaleIcon class="h-4 w-4" aria-hidden="true" /> Stability</div>
+						<div class="data2 text-xl">{Math.round(avgStability * 100)}%</div>
+						<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mt-1 h-14 w-full" aria-hidden="true">
+							{#if stabilitySpark}<polyline
+									points={stabilitySpark}
+									fill="none"
+									stroke="#7fb069"
+									stroke-width="2.5"
+									vector-effect="non-scaling-stroke"
+								/>{/if}
+						</svg>
+						<div class="text-xs text-fg-faint">Fed, taxed and uninvaded towns hold together.</div>
+					</div>
 				</div>
 			</div>
-		</div>
-	</section>
 
-	<section class="panel mt-4 p-4">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 class="section-title"><HistoryIcon class="h-4 w-4" aria-hidden="true" /> The chronicle — recorded history</h2>
-			<input
-				id="history-search"
-				class="field-control min-h-10 min-w-44 px-2 py-1 text-sm"
-				type="search"
-				placeholder="Search the chronicle…"
-				bind:value={historySearch}
-				aria-label="Search recorded history by text"
-			/>
-			<label class="field-label !mb-0" for="history-filter"
-				>Show
-				<select
-					id="history-filter"
-					class="field-control ml-1 inline-block min-h-10 px-2 py-1 text-sm"
-					bind:value={historyFilter}
+			{#if selectedSettlement}
+				<aside class="panel min-w-0 p-4 lg:col-span-5" aria-live="polite">
+					<div class="flex flex-wrap items-start justify-between gap-2">
+						<div>
+							<h2 class="text-2xl text-heading">{selectedSettlement.name}</h2>
+							<p class="text-sm text-fg-muted capitalize">
+								{selectedSettlement.biome} settlement of
+								{#if selectedPolity}<span class="font-medium" style="color: {selectedPolity.color}"
+										>{selectedPolity.name}</span
+									>{/if}
+							</p>
+							<span
+								class="mt-2 inline-flex items-center gap-1 rounded-sm border border-line/20 bg-surface-3 px-2 py-1 text-xs text-fg-body"
+								title="Crop growth this season - the harvest multiplier on grain and goods"
+							>
+								<LeafIcon class="h-3.5 w-3.5 text-positive" aria-hidden="true" />
+								{seasonAt(world.tick)} · ×{seasonYield(world.tick).toFixed(2)} harvest
+							</span>
+						</div>
+						{#if selectedSettlement.disaster}
+							<span class="rounded-sm bg-error/80 px-2 py-1 text-xs font-semibold text-white">
+								{capitalise(selectedSettlement.disaster.kind)} · {Math.round(
+									selectedSettlement.disaster.severity * 100
+								)}% · {Math.max(0, selectedSettlement.disaster.endsTick - world.tick)}d left
+							</span>
+						{/if}
+					</div>
+
+					<div class="mt-3 grid grid-cols-3 gap-2">
+						{@render stat("Population", fmt(selectedSettlement.population))}
+						{@render stat(
+							"Grain",
+							`${selectedSettlement.monthsOfFood.toFixed(1)} mo`,
+							`${selectedSettlement.priceFood.toFixed(1)} coin/unit`
+						)}
+						{@render stat(
+							"Militia",
+							fmt(selectedSettlement.militia),
+							`${selectedSettlement.fortification >= 0.5 ? "fortified" : "open fields"}`
+						)}
+					</div>
+
+					<div class="mt-4 grid gap-3 sm:grid-cols-2">
+						{@render meter(
+							"Food security",
+							selectedSettlement.foodSecurity,
+							`${Math.round(selectedSettlement.foodSecurity * 100)}%`
+						)}
+						{@render meter(
+							"Stability",
+							selectedSettlement.stability,
+							`${Math.round(selectedSettlement.stability * 100)}%`
+						)}
+						{@render meter("Unrest", selectedSettlement.unrest, `${Math.round(selectedSettlement.unrest * 100)}%`)}
+						{@render meter(
+							"Infrastructure",
+							selectedSettlement.infrastructure,
+							`${Math.round(selectedSettlement.infrastructure * 100)}%`
+						)}
+						{@render meter(
+							"Fortification",
+							selectedSettlement.fortification,
+							`${Math.round(selectedSettlement.fortification * 100)}%`
+						)}
+						{@render meter(
+							"Fertility × water",
+							Math.min(1, (selectedSettlement.fertility * selectedSettlement.water) / 1.6),
+							`${selectedSettlement.fertility.toFixed(2)} × ${selectedSettlement.water.toFixed(2)}`
+						)}
+					</div>
+
+					<div class="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+						<div class="panel-muted px-2 py-1.5">
+							<span class="text-fg-faint">Timber</span>
+							<span class="data2 float-right">{fmt(selectedSettlement.timber)}</span>
+						</div>
+						<div class="panel-muted px-2 py-1.5">
+							<span class="text-fg-faint">Stone</span>
+							<span class="data2 float-right">{fmt(selectedSettlement.stone)}</span>
+						</div>
+						<div class="panel-muted px-2 py-1.5">
+							<span class="text-fg-faint">Ore</span>
+							<span class="data2 float-right">{fmt(selectedSettlement.ore)}</span>
+						</div>
+						<div class="panel-muted px-2 py-1.5">
+							<span class="text-fg-faint">Goods</span>
+							<span class="data2 float-right">{fmt(selectedSettlement.goods)}</span>
+						</div>
+					</div>
+
+					<div class="mt-4">
+						<h3 class="section-title"><FoodIcon class="h-4 w-4" aria-hidden="true" /> Last month's ledger</h3>
+						<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Harvested</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.foodProduced)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Eaten</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.foodConsumed)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Births</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.births)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Deaths</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.deaths)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Net migration</dt>
+								<dd class="data2">
+									{selectedSettlement.lastFlow.netMigration > 0 ? "+" : ""}{fmt(
+										selectedSettlement.lastFlow.netMigration
+									)}
+								</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Imported</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.foodImported)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Exported</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.foodExported)}</dd>
+							</div>
+							<div class="flex justify-between">
+								<dt class="text-fg-muted">Taxes paid</dt>
+								<dd class="data2">{fmt(selectedSettlement.lastFlow.taxPaid)}</dd>
+							</div>
+						</dl>
+					</div>
+
+					{#if selectedPolity}
+						<div class="panel-muted mt-4 p-3 text-sm">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<span class="font-medium" style="color: {selectedPolity.color}">{selectedPolity.name} council</span>
+								<span class="data2 text-xs text-fg-faint"
+									>treasury {fmt(selectedPolity.treasury)} · tax {Math.round(selectedPolity.taxRate * 100)}% · reserve {fmt(
+										selectedPolity.grainReserve
+									)}</span
+								>
+							</div>
+							<p class="mt-1 text-fg-body">
+								Edict: <strong>{capitalise(selectedPolity.edict.replace("_", " "))}</strong> — {selectedPolity.edictReason}
+							</p>
+							<p class="mt-1 text-xs text-fg-muted">
+								Laws in force ({selectedPolity.laws.length}):
+								{#if selectedPolity.laws.length > 0}
+									{selectedPolity.laws.map((id) => LAW_DEFS[id].name).join(" · ")}
+								{:else}
+									none yet — the president, ministers and parliament have passed nothing
+								{/if}
+							</p>
+							<p class="mt-1 text-xs text-fg-muted">{selectedPolity.lawReason}</p>
+							{#if selectedRuler}
+								{@const ruler = selectedRuler}
+								<p class="mt-1 text-xs text-fg-muted">
+									Council head:
+									<button
+										type="button"
+										class="font-medium text-primary underline-offset-2 hover:underline"
+										onclick={() => selectPerson(ruler.id)}>{ruler.name}</button
+									>
+									(influence {ruler.influence.toFixed(1)})
+								</p>
+							{/if}
+						</div>
+					{/if}
+
+					<div class="mt-4">
+						<h3 class="section-title">
+							<PeopleIcon class="h-4 w-4" aria-hidden="true" /> Why residents stay or look away
+						</h3>
+						<ul class="mt-2 space-y-1.5 text-sm">
+							{#each residentDrivers as driver}
+								<li class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/10 pb-1.5">
+									<button
+										type="button"
+										class="font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline"
+										onclick={() => selectPerson(driver.person.id)}
+									>
+										{driver.person.name}
+										<span class="font-normal text-fg-faint"
+											>· {driver.person.role}{driver.person.isOligarch ? " · oligarch" : ""}</span
+										>
+									</button>
+									<span class={driver.leaving ? "text-warning" : "text-fg-muted"}>
+										{#if driver.leaving}
+											eyeing {driver.bestName} (+{driver.gap.toFixed(2)})
+										{:else}
+											settled (best elsewhere +{driver.gap.toFixed(2)})
+										{/if}
+									</span>
+								</li>
+							{:else}
+								<li class="text-fg-faint">No notable residents remain.</li>
+							{/each}
+						</ul>
+						<p class="mt-1 text-xs text-fg-faint">
+							Scores come from each person's beliefs about prices and safety elsewhere, weighted by caution, greed and
+							ambition.
+						</p>
+					</div>
+				</aside>
+			{/if}
+		</section>
+	{:else if tab === "powers"}
+		<section class="panel mt-4 p-4">
+			<h2 class="section-title">
+				<GavelIcon class="h-4 w-4" aria-hidden="true" /> Senior leaders — presidents &amp; ministers
+			</h2>
+			<p class="mt-1 text-xs text-fg-faint">
+				The people who hold office in each polity — the same president and ministers who decree, propose and vote the
+				standing laws. Listed like the oligarchs below, with portrait and name; click one to audit their mind. A ◆ marks
+				a leader who is also an oligarch.
+			</p>
+			<div class="mt-4 grid gap-4 md:grid-cols-3">
+				{#each leaderGroups as group}
+					<div class="panel-muted min-w-0 p-3">
+						<div class="flex items-center gap-2">
+							<span class="h-3 w-3 shrink-0 rounded-full" style="background: {group.polity.color}"></span>
+							<span class="truncate font-medium text-fg">{group.polity.name}</span>
+						</div>
+						{#if group.president}
+							<div class="mt-2">{@render leaderButton(group.president, 56)}</div>
+						{/if}
+						<ul class="mt-2 space-y-2">
+							{#each group.ministers as leader}
+								<li>{@render leaderButton(leader, 40)}</li>
+							{/each}
+						</ul>
+						{#if !group.president && group.ministers.length === 0}
+							<p class="mt-2 text-sm text-fg-faint">No living leadership — the council governs by custom.</p>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<section class="mt-4 grid gap-4 lg:grid-cols-12">
+			<div class="panel min-w-0 p-4 lg:col-span-7">
+				<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Polities &amp; their councils</h2>
+				<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+					{#each world.polities as polity}
+						{@const settlements = politySettlements(world, polity.id)}
+						{@const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined}
+						{@const wars = warsInvolving(world, polity.id)}
+						<article class="panel-muted min-w-0 p-3">
+							<h3 class="flex items-center gap-2 text-base" style="color: {polity.color}">
+								<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {polity.color}"
+								></span>{polity.name}
+							</h3>
+							<dl class="mt-2 space-y-1 text-sm">
+								<div class="flex justify-between">
+									<dt class="text-fg-muted">Treasury</dt>
+									<dd class="data2">{fmt(polity.treasury)}</dd>
+								</div>
+								<div class="flex justify-between">
+									<dt class="text-fg-muted">Tax rate</dt>
+									<dd class="data2">{Math.round(polity.taxRate * 100)}%</dd>
+								</div>
+								<div class="flex justify-between">
+									<dt class="text-fg-muted">Grain reserve</dt>
+									<dd class="data2">{fmt(polity.grainReserve)}</dd>
+								</div>
+								<div class="flex justify-between">
+									<dt class="text-fg-muted">Military power</dt>
+									<dd class="data2">{fmt(militaryPower(world, polity.id))}</dd>
+								</div>
+								<div class="flex justify-between">
+									<dt class="text-fg-muted">Legitimacy</dt>
+									<dd class="data2">{Math.round(polity.legitimacy * 100)}%</dd>
+								</div>
+							</dl>
+							<p class="mt-2 text-sm text-fg-body">
+								<strong>{capitalise(polity.edict.replace("_", " "))}</strong>
+								<span class="text-fg-muted">— {polity.edictReason}</span>
+							</p>
+							<p class="mt-1 text-xs text-fg-muted">
+								{polity.laws.length} laws in force{#if polity.laws.length > 0}: {polity.laws
+										.map((id) => LAW_DEFS[id].name)
+										.join(" · ")}{/if}
+							</p>
+							<p class="mt-1 text-xs text-fg-faint">{polity.lawReason}</p>
+							{#if ruler}
+								<p class="mt-1 text-xs text-fg-muted">
+									Head:
+									<button
+										type="button"
+										class="text-primary underline-offset-2 hover:underline"
+										onclick={() => selectPerson(ruler.id)}>{ruler.name}</button
+									>
+								</p>
+							{/if}
+							{#if wars.length > 0}
+								<p class="mt-1 text-xs font-medium text-error">At war: {wars.map((w) => w.cause).join("; ")}</p>
+							{/if}
+							<div class="mt-2 flex flex-wrap gap-1">
+								{#each settlements as s}
+									<button
+										type="button"
+										class="rounded-sm border border-line/20 bg-surface-3 px-1.5 py-0.5 text-xs text-fg-body hover:border-primary/60"
+										onclick={() => selectSettlement(s.id)}
+										aria-label={`Inspect ${s.name}`}>{s.name}</button
+									>
+								{:else}
+									<span class="text-xs text-error">No territory remains.</span>
+								{/each}
+							</div>
+							<p class="mt-2 text-xs text-fg-faint">
+								{polityPeople(world, polity.id).filter((p) => p.isOligarch).length} oligarchs · {fmt(
+									settlements.reduce((sum, s) => sum + s.population, 0)
+								)} people
+							</p>
+						</article>
+					{/each}
+				</div>
+
+				<h3 class="section-title mt-5"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars, live and recent</h3>
+				{#if activeWars.length === 0 && world.wars.length === 0}
+					<p class="mt-2 text-sm text-fg-muted">
+						No wars yet. Hunger, rivalry and ambitious council heads are still deciding whether that holds.
+					</p>
+				{/if}
+				<ul class="mt-2 space-y-2">
+					{#each [...world.wars].sort((a, b) => b.startedTick - a.startedTick).slice(0, 4) as war}
+						{@const atk = polityById(world, war.attackerId)}
+						{@const def = polityById(world, war.defenderId)}
+						{@const target = settlementById(world, war.targetSettlementId)}
+						<li class="panel-muted p-3 text-sm">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<strong class="text-fg">
+									<span style="color: {atk?.color}">{atk?.name}</span> vs
+									<span style="color: {def?.color}">{def?.name}</span>
+									<span
+										class="ml-1 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold {war.status === 'active'
+											? 'bg-error/80 text-white'
+											: 'bg-surface-3 text-fg-muted'}"
+									>
+										{war.status === "active" ? `battle ${war.battles + 1}` : "ended"}
+									</span>
+								</strong>
+								<span class="data2 text-xs text-fg-faint"
+									>{formatDate(war.startedTick)}{war.endedTick ? ` → ${formatDate(war.endedTick)}` : ""}</span
+								>
+							</div>
+							<p class="mt-1 text-fg-muted">
+								Cause: {war.cause}. Target: {target?.name ?? "—"}. Losses {fmt(war.attackerLosses)} to {fmt(
+									war.defenderLosses
+								)}.
+								{#if war.status === "ended"}{war.outcome}{/if}
+							</p>
+							<div class="mt-2 grid gap-2 sm:grid-cols-2">
+								{@render meter(
+									`${atk?.name ?? "Attacker"} exhaustion`,
+									war.attackerExhaustion / 0.18,
+									`${Math.round(war.attackerExhaustion * 100)}%`
+								)}
+								{@render meter(
+									`${def?.name ?? "Defender"} exhaustion`,
+									war.defenderExhaustion / 0.18,
+									`${Math.round(war.defenderExhaustion * 100)}%`
+								)}
+							</div>
+						</li>
+					{/each}
+				</ul>
+
+				<h3 class="section-title mt-5">
+					<GavelIcon class="h-4 w-4" aria-hidden="true" /> Why wars are looming — tension audit
+				</h3>
+				<ul class="mt-2 space-y-3">
+					{#each tensionPairs as pair}
+						<li class="panel-muted p-3 text-sm">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<span
+									><span style="color: {pair.a.color}">{pair.a.name}</span> ↔
+									<span style="color: {pair.b.color}">{pair.b.name}</span></span
+								>
+								<span class="data2 {pair.total >= 0.6 ? 'font-semibold text-error' : 'text-fg-muted'}"
+									>tension {pair.total.toFixed(2)} / 0.60</span
+								>
+							</div>
+							<div class="mt-2 space-y-1">
+								{#each pair.factors.slice(0, 3) as factor}
+									{#if factor.value > 0.001}
+										<div class="flex items-center gap-2 text-xs">
+											<span class="w-36 shrink-0 truncate text-fg-muted sm:w-64" title={factor.label}
+												>{factor.label}</span
+											>
+											<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"
+												><span class="block h-full bg-accent" style="width: {pct(factor.value / 0.4)}"></span></span
+											>
+											<span class="data2 w-10 text-right text-fg-body">+{factor.value.toFixed(2)}</span>
+										</div>
+									{/if}
+								{/each}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
+
+			<div class="panel min-w-0 p-4 lg:col-span-5">
+				<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> The oligarchs</h2>
+				<p class="mt-1 text-xs text-fg-faint">
+					Land, grain, guild shares and loyal spears, ranked by influence. Click one to read their mind.
+				</p>
+				<ol class="mt-3 space-y-2">
+					{#each oligarchs as person}
+						{@const home = settlementById(world, person.settlementId)}
+						{@const polity = home ? polityById(world, home.polityId) : undefined}
+						<li>
+							<button
+								type="button"
+								class="panel-interactive flex w-full gap-3 p-3 text-left"
+								onclick={() => selectPerson(person.id)}
+								aria-pressed={person.id === selectedPersonId}
+							>
+								<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+									<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={44} />
+								</span>
+								<span class="min-w-0 flex-1">
+									<div class="flex flex-wrap items-baseline justify-between gap-2">
+										<span class="font-medium text-fg">
+											{person.name}
+											<span class="text-xs font-normal text-fg-faint"
+												>· {home?.name ?? "?"} · {polity?.name ?? "none"}</span
+											>
+										</span>
+										<span class="data2 text-xs text-primary">influence {person.influence.toFixed(1)}</span>
+									</div>
+									<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
+										<span>wealth {fmt(person.wealth)}</span>
+										<span>land {Math.round((person.estate?.land ?? 0) * 100)}%</span>
+										<span>granary {fmt(person.estate?.granary ?? 0)}</span>
+										<span>spears {fmt(person.estate?.loyalMilitia ?? 0)}</span>
+										<span>popularity {Math.round(person.popularity * 100)}%</span>
+									</div>
+									<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{person.lastDecision}”</p>
+								</span>
+							</button>
+						</li>
+					{:else}
+						<li class="text-sm text-fg-muted">
+							Every oligarch is dead. The councils will find new ones; the chronicle will note it.
+						</li>
+					{/each}
+				</ol>
+			</div>
+		</section>
+	{:else if tab === "economy"}
+		<section class="mt-4 grid gap-4 lg:grid-cols-12">
+			<div class="panel min-w-0 p-4 lg:col-span-5">
+				<h2 class="section-title"><BeakerIcon class="h-4 w-4" aria-hidden="true" /> Science — the race in arts</h2>
+				<p class="mt-1 text-xs text-fg-faint">
+					{totalMastered} technologies mastered world-wide. Councils fund scribes and priests into one focus at a time; partial
+					progress already pays — agronomy feeds, metallurgy arms, irrigation blunts drought.
+				</p>
+				<div class="mt-3 space-y-4">
+					{#each world.polities as polity}
+						<div>
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<span class="font-medium text-fg">
+									<span
+										class="mr-1 inline-block h-2.5 w-2.5 rounded-full align-baseline"
+										style="background: {polity.color}"
+									></span>{polity.name}
+								</span>
+								<span class="data2 text-xs text-fg-muted">
+									{TECH_ORDER.filter((t) => techLevel(polity, t) >= 1).length}/{TECH_ORDER.length} mastered
+								</span>
+							</div>
+							<p class="mt-0.5 text-xs text-fg-faint">
+								Researching <strong class="text-fg-body">{TECH_DEFS[polity.researchFocus].name}</strong> —
+								<em>{polity.researchReason}</em>
+							</p>
+							<div class="mt-2 space-y-2">
+								{#each TECH_ORDER.filter((t) => techLevel(polity, t) > 0 || t === polity.researchFocus).sort((a, b) => techLevel(polity, b) - techLevel(polity, a)) as tech}
+									<div title={TECH_DEFS[tech].blurb}>
+										{@render meter(
+											TECH_DEFS[tech].name + (tech === polity.researchFocus ? " ★" : ""),
+											techLevel(polity, tech),
+											`${Math.round(techLevel(polity, tech) * 100)}%${techLevel(polity, tech) >= 1 ? " mastered" : ""}`
+										)}
+									</div>
+								{/each}
+							</div>
+							<p class="mt-1 text-[11px] text-fg-faint">
+								Unstarted: {TECH_ORDER.filter((t) => techLevel(polity, t) === 0 && t !== polity.researchFocus)
+									.map((t) => TECH_DEFS[t].name)
+									.join(", ") || "none"}
+							</p>
+						</div>
+					{/each}
+				</div>
+			</div>
+
+			<div class="panel min-w-0 p-4 lg:col-span-7">
+				<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Banks, press &amp; works</h2>
+				<p class="mt-1 text-xs text-fg-faint">
+					Oligarch-owned companies. Banks lend coin to councils and rivals at monthly interest; newspapers report the
+					month through an editorial bias and move opinion where they are read; manufactories turn ore and timber into
+					goods — and spears in wartime once metallurgy is known.
+				</p>
+				<ul class="mt-3 space-y-3">
+					{#each liveCompanies as company}
+						{@const owner = personById(world, company.ownerId)}
+						{@const home = settlementById(world, company.homeSettlementId)}
+						{@const polity = polityById(world, company.polityId)}
+						{@const bankLoans = company.kind === "bank" ? world.loans.filter((l) => l.bankId === company.id) : []}
+						<li class="panel-muted p-3">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<span class="font-medium text-fg">
+									{#if company.kind === "bank"}
+										<BankIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+									{:else if company.kind === "news"}
+										<NewsIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+									{:else}
+										<FactoryIcon class="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+									{/if}
+									{company.name}
+									<span class="text-xs font-normal text-fg-faint">
+										· {company.kind === "bank" ? "bank" : company.kind === "news" ? "news outlet" : "manufactory"}
+										· {home?.name ?? "?"} · {polity?.name ?? "none"}
+									</span>
+								</span>
+								<span class="data2 text-xs text-fg-muted">coin {fmt(company.cash)}</span>
+							</div>
+							<div class="data2 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted">
+								<span>owner {owner?.name ?? "?"}</span>
+								{#if company.kind === "bank"}
+									<span>{bankLoans.filter((l) => l.status === "active").length} active loans</span>
+									<span>{fmt(bankLoans.reduce((s, l) => s + outstandingOf(l), 0))} outstanding</span>
+								{:else if company.kind === "news"}
+									<span>{company.newspapers.length} newspaper{company.newspapers.length === 1 ? "" : "s"}</span>
+								{:else if polity}
+									<span>metallurgy {Math.round(techLevel(polity, "metallurgy") * 100)}%</span>
+									<span>manufacturing {Math.round(techLevel(polity, "manufacturing") * 100)}%</span>
+								{/if}
+							</div>
+							<p class="mt-1 line-clamp-2 text-xs text-fg-faint italic">“{company.lastDecision}”</p>
+
+							{#if company.kind === "bank" && bankLoans.length > 0}
+								<ul class="mt-2 space-y-1 text-xs">
+									{#each [...bankLoans].sort((a, b) => b.issuedTick - a.issuedTick).slice(0, 4) as loan}
+										<li class="flex flex-wrap items-baseline justify-between gap-2">
+											<span class="text-fg-body">
+												{borrowerLabel(loan)} — {loan.purpose}
+											</span>
+											<span class="data2 text-fg-muted">
+												{fmt(outstandingOf(loan))} of {fmt(loan.principal)} · {(loan.rate * 100).toFixed(1)}%/mo · {loan.status}
+											</span>
+										</li>
+									{/each}
+								</ul>
+							{:else if company.kind === "bank"}
+								<p class="mt-1 text-xs text-fg-faint">No loans on the books yet — it lends when a council is short.</p>
+							{/if}
+
+							{#if company.kind === "news"}
+								<ul class="mt-2 space-y-2 text-xs">
+									{#each company.newspapers as paper}
+										<li>
+											<span class="font-medium text-fg-body">{paper.name}</span>
+											<span class="data2 text-fg-muted">
+												· reach {Math.round(paper.reach * 100)}% · credibility {Math.round(paper.credibility * 100)}% · {biasLabel(
+													paper.bias
+												)} · sentiment {paper.lastSentiment >= 0 ? "+" : ""}{paper.lastSentiment.toFixed(2)}
+												· {settlementById(world, paper.settlementId)?.name ?? ""}
+											</span>
+											{#if paper.lastHeadline}
+												<p class="mt-0.5 line-clamp-2 text-fg-faint italic">{paper.lastHeadline}</p>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</li>
+					{:else}
+						<li class="text-sm text-fg-muted">No companies survive. Heirs will refound them in time.</li>
+					{/each}
+				</ul>
+				<p class="mt-2 text-[11px] text-fg-faint">
+					{activeLoans.length} active loans world-wide · {world.companies.filter((c) => c.dissolved).length} wound up · on
+					an owner's death a company passes to a local heir or falls to the treasury.
+				</p>
+			</div>
+		</section>
+	{:else if tab === "people"}
+		<section class="mt-4 grid gap-4 lg:grid-cols-12">
+			<div class="panel min-w-0 p-4 lg:col-span-4">
+				<h2 class="section-title"><PeopleIcon class="h-4 w-4" aria-hidden="true" /> Notable inhabitants</h2>
+				<label class="field-label mt-3" for="person-search"
+					>Search the living
+					<input
+						id="person-search"
+						class="field-control mt-1 min-h-10 w-full px-2 py-1 text-sm"
+						type="search"
+						placeholder="Name…"
+						bind:value={personSearch}
+						autocomplete="off"
+					/>
+				</label>
+				<ul class="mt-2 max-h-[420px] space-y-1 overflow-y-auto pr-1">
+					{#each filteredPeople as person}
+						{@const home = settlementById(world, person.settlementId)}
+						<li>
+							<button
+								type="button"
+								class="flex w-full items-baseline justify-between gap-2 rounded-sm border border-transparent px-2 py-1.5 text-left text-sm hover:border-line/20 hover:bg-surface-3 {person.id ===
+								selectedPersonId
+									? 'border-primary/60 bg-surface-3'
+									: ''}"
+								onclick={() => selectPerson(person.id)}
+								aria-pressed={person.id === selectedPersonId}
+							>
+								<span class="font-medium text-fg-body"
+									>{person.name}{#if person.isOligarch}
+										<span class="text-primary">◆</span>{/if}</span
+								>
+								<span class="text-xs text-fg-faint">{person.role} · {home?.name ?? ""} · {person.age}</span>
+							</button>
+						</li>
+					{:else}
+						<li class="px-2 py-1 text-sm text-fg-faint">Nobody living matches that name.</li>
+					{/each}
+				</ul>
+				{#if personSearch.trim() !== ""}
+					<p class="mt-1 text-xs text-fg-faint">
+						Showing matches among the living; the dead remain in the chronicle below.
+					</p>
+				{/if}
+			</div>
+
+			<div class="panel min-w-0 p-4 lg:col-span-8">
+				<h2 class="section-title"><BookIcon class="h-4 w-4" aria-hidden="true" /> A mind, audited</h2>
+				{#if selectedPerson}
+					{@const person = selectedPerson}
+					{@const home = settlementById(world, person.settlementId)}
+					<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
+						<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+							<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
+						</span>
+						<div class="min-w-0 flex-1">
+							<h3 class="text-xl text-heading">
+								{person.name}
+								{#if person.isOligarch}<span class="text-sm text-primary">◆ oligarch</span>{/if}
+							</h3>
+							{#if leaderTitleByPerson.has(person.id)}
+								<p class="text-sm font-medium text-primary">{leaderTitleByPerson.get(person.id)}</p>
+							{/if}
+							<p class="text-sm text-fg-muted capitalize">
+								{person.role} · age {person.age} · {#if home}<button
+										type="button"
+										class="text-primary underline-offset-2 hover:underline"
+										onclick={() => selectSettlement(home.id)}>{home.name}</button
+									>{/if}
+							</p>
+							<p class="mt-2 max-w-xl text-sm text-fg-body"><strong>Goal:</strong> {person.lastGoal}</p>
+							<p class="mt-1 max-w-xl text-sm text-fg-muted italic">“{person.lastDecision}”</p>
+						</div>
+						<div class="grid grid-cols-3 gap-2 text-center">
+							{@render stat("Wealth", fmt(person.wealth))}
+							{@render stat("Health", `${Math.round(person.health * 100)}%`)}
+							{@render stat("Popularity", `${Math.round(person.popularity * 100)}%`)}
+						</div>
+					</div>
+
+					<div class="mt-4 grid gap-4 md:grid-cols-3">
+						<div class="space-y-2.5">
+							<h4 class="section-title">Needs</h4>
+							{@render meter("Food", person.needs.food, `${Math.round(person.needs.food * 100)}%`)}
+							{@render meter("Safety", person.needs.safety, `${Math.round(person.needs.safety * 100)}%`)}
+							{@render meter("Income", person.needs.income, `${Math.round(person.needs.income * 100)}%`)}
+							{@render meter("Status", person.needs.status, `${Math.round(person.needs.status * 100)}%`)}
+						</div>
+						<div class="space-y-2.5">
+							<h4 class="section-title">Traits</h4>
+							{@render meter("Ambition", person.traits.ambition, person.traits.ambition.toFixed(2))}
+							{@render meter("Greed", person.traits.greed, person.traits.greed.toFixed(2))}
+							{@render meter("Compassion", person.traits.compassion, person.traits.compassion.toFixed(2))}
+							{@render meter("Caution", person.traits.caution, person.traits.caution.toFixed(2))}
+						</div>
+						<div class="space-y-2.5">
+							<h4 class="section-title">Skills</h4>
+							{@render meter("Farming", person.skills.farming, person.skills.farming.toFixed(2))}
+							{@render meter("Trade", person.skills.trade, person.skills.trade.toFixed(2))}
+							{@render meter("Warfare", person.skills.warfare, person.skills.warfare.toFixed(2))}
+							{@render meter("Craft", person.skills.craft, person.skills.craft.toFixed(2))}
+							{@render meter("Administration", person.skills.admin, person.skills.admin.toFixed(2))}
+						</div>
+					</div>
+
+					<div class="mt-5 grid gap-4 lg:grid-cols-2">
+						<div>
+							<h4 class="section-title"><GlobeIcon class="h-4 w-4" aria-hidden="true" /> What they believe</h4>
+							<table class="mt-2 w-full text-sm">
+								<thead
+									><tr class="text-left text-xs text-fg-faint"
+										><th class="py-1 pr-2 font-medium">Place</th><th class="py-1 pr-2 font-medium">Believed price</th
+										><th class="py-1 pr-2 font-medium">Actual</th><th class="py-1 pr-2 font-medium">Safety</th><th
+											class="py-1 font-medium">Confidence</th
+										></tr
+									></thead
+								>
+								<tbody>
+									{#each personOptions as option}
+										{@const target = settlementById(world, option.settlementId)}
+										{#if target}
+											<tr
+												class="border-t border-line/10 {option.settlementId === person.settlementId
+													? 'text-fg'
+													: 'text-fg-muted'}"
+											>
+												<td class="py-1 pr-2 font-medium"
+													>{target.name}{#if option.settlementId === person.settlementId}
+														(home){/if}</td
+												>
+												<td class="data2 py-1 pr-2">{option.beliefPrice.toFixed(1)}</td>
+												<td class="data2 py-1 pr-2">{target.priceFood.toFixed(1)}</td>
+												<td class="data2 py-1 pr-2">{Math.round(option.safety * 100)}%</td>
+												<td class="data2 py-1">{Math.round(option.confidence * 100)}%</td>
+											</tr>
+										{/if}
+									{/each}
+								</tbody>
+							</table>
+							<p class="mt-1 text-xs text-fg-faint">
+								Decisions act on the believed column. Rumour travels with grain caravans — and lags behind hunger.
+							</p>
+						</div>
+						<div>
+							<h4 class="section-title"><HandshakeIcon class="h-4 w-4" aria-hidden="true" /> Bonds &amp; grudges</h4>
+							<ul class="mt-2 space-y-1 text-sm">
+								{#each Object.entries(person.relationships)
+									.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+									.slice(0, 8) as [otherId, trust]}
+									{@const other = personById(world, otherId)}
+									{#if other}
+										<li class="flex items-baseline justify-between gap-2">
+											<button
+												type="button"
+												class="text-fg-body underline-offset-2 hover:text-primary hover:underline"
+												onclick={() => selectPerson(other.id)}>{other.name}</button
+											>
+											<span class="data2 text-xs {trust >= 0 ? 'text-success' : 'text-error'}"
+												>{trust >= 0 ? "+" : ""}{(trust * 100).toFixed(0)} trust</span
+											>
+										</li>
+									{/if}
+								{:else}
+									<li class="text-fg-faint">No recorded bonds.</li>
+								{/each}
+							</ul>
+							{#if person.estate}
+								<div class="panel-muted mt-3 grid grid-cols-2 gap-2 p-3 text-sm sm:grid-cols-4">
+									{@render stat("Land", `${Math.round(person.estate.land * 100)}%`)}
+									{@render stat("Granary", fmt(person.estate.granary))}
+									{@render stat("Guild shares", String(Math.round(person.estate.guildShares)))}
+									{@render stat("Loyal spears", fmt(person.estate.loyalMilitia))}
+								</div>
+							{/if}
+							<ul class="mt-3 space-y-1 text-sm">
+								{#each companiesOwnedBy(world, person.id) as company}
+									<li class="flex items-baseline justify-between gap-2">
+										<span class="text-fg-body"
+											>{company.kind === "bank" ? "🏦" : company.kind === "news" ? "📰" : "🏭"} {company.name}</span
+										>
+										<span class="data2 text-xs text-fg-muted">coin {fmt(company.cash)}</span>
+									</li>
+								{:else}
+									<li class="text-xs text-fg-faint">Owns no bank, paper or works.</li>
+								{/each}
+							</ul>
+						</div>
+					</div>
+				{:else}
+					<p class="mt-3 text-sm text-fg-muted">
+						Pick a notable inhabitant — an oligarch, say — and audit their needs, traits, skills, beliefs and grudges.
+						Then run the world and watch the decision change.
+					</p>
+					<div class="mt-3 flex flex-wrap gap-2">
+						{#each oligarchs.slice(0, 3) as person}
+							<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => selectPerson(person.id)}
+								>{person.name}</button
+							>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		</section>
+	{:else if tab === "history"}
+		<section class="panel mt-4 p-4">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h2 class="section-title">
+					<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The long view — charts &amp; map replay
+				</h2>
+				<span class="data2 text-sm text-fg-muted">
+					{scrubTick === null ? "Live" : "Viewing"} · {formatDate(viewTick)}
+				</span>
+			</div>
+
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					class="field-control flex min-h-10 items-center gap-1 px-3 py-1 text-sm"
+					onclick={toggleReplay}
+					aria-pressed={replaying}
 				>
-					<option value="all">All events</option>
-					<option value="environment">Environment</option>
-					<option value="economy">Economy</option>
-					<option value="politics">Politics</option>
-					<option value="war">Warfare</option>
-					<option value="migration">Migration</option>
-					<option value="population">Population</option>
-					<option value="oligarch">Oligarchs</option>
-					<option value="science">Science</option>
-					<option value="media">Press</option>
-				</select>
-			</label>
-		</div>
-		<ol class="mt-3 divide-y divide-line/10">
-			{#each historyFiltered as event}
-				<li class="flex gap-3 py-2.5">
-					<div class="w-36 shrink-0">
-						<div class="data2 text-xs text-fg-faint">{formatDateShort(event.tick)}</div>
-						<span
-							class="mt-1 inline-block rounded-sm px-1.5 py-0.5 text-[11px] font-semibold {categoryColor[
-								event.category
-							]}">{event.category}</span
+					{#if replaying}
+						<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause replay
+					{:else}
+						<PlayIcon class="h-4 w-4" aria-hidden="true" /> Replay history
+					{/if}
+				</button>
+				<input
+					id="history-scrub"
+					class="min-w-40 flex-1 accent-primary"
+					type="range"
+					min="0"
+					max={world.tick}
+					step="30"
+					value={viewTick}
+					disabled={world.tick < 30}
+					aria-label="Scrub through recorded history by month"
+					oninput={(e) => {
+						stopReplay();
+						const v = Number(e.currentTarget.value);
+						scrubTick = v >= world.tick ? null : v;
+					}}
+				/>
+				<button
+					type="button"
+					class="field-control min-h-10 px-3 py-1 text-sm"
+					disabled={world.tick < 30}
+					onclick={() => {
+						stopReplay();
+						scrubTick = 0;
+					}}>Founding</button
+				>
+				<button
+					type="button"
+					class="field-control min-h-10 px-3 py-1 text-sm"
+					disabled={scrubTick === null}
+					onclick={() => {
+						stopReplay();
+						scrubTick = null;
+					}}>Live</button
+				>
+			</div>
+			<p class="mt-1 text-xs text-fg-faint">
+				Drag through the months: charts stop at the chosen date, and the map below shows who held each town, how big it
+				was, which wars were burning and what had just happened there. The detail panels elsewhere always show today.
+			</p>
+
+			<div class="mt-4 grid gap-4 lg:grid-cols-12">
+				<div class="grid content-start gap-3 lg:col-span-5">
+					{@render chartCard(
+						"Population & grain stock",
+						lastChartStat ? `${fmt(lastChartStat.population)} souls` : "—",
+						popChart,
+						"#c08a2d",
+						"Population",
+						foodChart,
+						"#7fa3c0",
+						"Grain in granaries",
+						"Each line on its own scale. Monthly reckoning since the founding."
+					)}
+					{@render chartCard(
+						"Births & deaths",
+						lastChartStat ? `+${fmt(lastChartStat.births)} / −${fmt(lastChartStat.deaths)}` : "—",
+						birthsChart,
+						"#7fb069",
+						"Births per month",
+						deathsChart,
+						"#b23b3b",
+						"Deaths per month",
+						"Famine, plague and war show up here first."
+					)}
+					{@render chartCard(
+						"Unrest & schooling",
+						lastChartStat
+							? `${Math.round(lastChartStat.unrest * 100)}% restless · ${Math.round(lastChartStat.education * 100)}% schooled`
+							: "—",
+						unrestChart,
+						"#b23b3b",
+						"Unrest",
+						educationChart,
+						"#2a9d8f",
+						"Can read & reckon",
+						"Hungry, taxed and crowded towns smoulder; schools are the slow cure."
+					)}
+					{@render chartCard(
+						"Treasuries",
+						lastChartStat ? `${fmt(lastChartStat.treasury)} coin` : "—",
+						treasuryChart,
+						"#c29a2d",
+						"All councils combined",
+						"",
+						"",
+						"",
+						"War chests drain in wartime and refill in peace — law and harvest permitting."
+					)}
+				</div>
+
+				<div class="lg:col-span-7">
+					<div
+						class="relative aspect-[10/8] w-full overflow-hidden rounded-sm border border-line/15 bg-surface-2 sm:aspect-[10/7]"
+					>
+						<svg
+							class="absolute inset-0 h-full w-full"
+							viewBox="0 0 100 100"
+							preserveAspectRatio="none"
+							aria-hidden="true"
 						>
+							{#each viewWarLines as line}
+								<line
+									x1={line.ax}
+									y1={line.ay}
+									x2={line.bx}
+									y2={line.by}
+									stroke="#e0655a"
+									stroke-opacity="0.85"
+									stroke-width="0.7"
+								/>
+							{/each}
+						</svg>
+						{#each viewSettlements as view}
+							{@const polity = polityById(world, view.polityId)}
+							{@const eventCount = viewEventCounts.get(view.settlement.id) ?? 0}
+							<button
+								type="button"
+								class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
+								style="left: {view.settlement.x}%; top: {view.settlement.y}%"
+								aria-label={`Inspect ${view.settlement.name} as of ${formatDate(viewTick)}, population ${fmt(view.population)}`}
+								aria-pressed={view.settlement.id === selectedSettlementId}
+								onclick={() => selectSettlement(view.settlement.id)}
+								title={`${view.settlement.name} — ${fmt(view.population)} souls, ${polity?.name ?? "unclaimed"}${eventCount > 0 ? `, ${eventCount} recent events` : ""}`}
+							>
+								<span class="relative">
+									<span
+										class="block rounded-full border-2 border-black/40 shadow"
+										style="background: {polity?.color ?? '#888'}; width: {Math.max(
+											10,
+											Math.min(26, 8 + view.population / 320)
+										)}px; height: {Math.max(10, Math.min(26, 8 + view.population / 320))}px"
+									></span>
+									{#if eventCount > 0}
+										<span
+											class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold text-black"
+											>{eventCount}</span
+										>
+									{/if}
+								</span>
+								<span
+									class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs"
+								>
+									{view.settlement.name}
+								</span>
+							</button>
+						{/each}
 					</div>
-					<div class="min-w-0">
-						<button
-							type="button"
-							class="text-left font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline disabled:no-underline"
-							disabled={!event.settlementId && !event.personId}
-							onclick={() => {
-								stopReplay();
-								scrubTick = event.tick;
-								if (event.personId) selectPerson(event.personId);
-								else if (event.settlementId) selectSettlement(event.settlementId);
-							}}>{event.title}</button
-						>
-						<p class="text-sm text-fg-muted">{event.summary}</p>
+					<p class="mt-2 text-xs text-fg-faint">
+						The map as of <span class="data2">{formatDate(viewTick)}</span>: colour is the owning polity then, dot size
+						its population then, red lines the wars burning then, amber badges events recorded there in the previous
+						quarter. Click a town to audit it today.
+					</p>
+
+					<div class="panel-muted mt-3 p-3">
+						<div class="section-title mb-2">Recorded events per year</div>
+						{#if eventsPerYear.length > 0}
+							<div class="flex h-28 items-end gap-1" aria-hidden="true">
+								{#each eventsPerYear as year}
+									<div
+										class="min-w-1 flex-1 rounded-t-sm"
+										style="height: {Math.max(3, (year.total / maxEventsPerYear) * 100)}%; background: {categoryHex[
+											year.dominant
+										]}"
+										title={`Year ${year.year + 1}: ${year.total} events, mostly ${year.dominant}`}
+									></div>
+								{/each}
+							</div>
+							<div class="mt-1 flex justify-between text-[11px] text-fg-faint">
+								<span>Year {eventsPerYear[0].year + 1}</span>
+								<span>colour = dominant kind of events</span>
+								<span>Year {eventsPerYear.at(-1)!.year + 1}</span>
+							</div>
+						{:else}
+							<p class="text-sm text-fg-faint">Nothing recorded yet.</p>
+						{/if}
 					</div>
-				</li>
-			{:else}
-				<li class="py-3 text-sm text-fg-faint">
-					Nothing recorded in this category yet — run the world and history will oblige.
-				</li>
-			{/each}
-		</ol>
-		<p class="mt-2 text-xs text-fg-faint">
-			Dates use the Chronicle calendar: twelve 30-day months, three-month seasons. Click an event linked to a place or
-			person to jump to them — and to set the replay map above to its date.
-		</p>
-	</section>
+				</div>
+			</div>
+		</section>
+	{:else}
+		<section class="panel mt-4 p-4">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h2 class="section-title">
+					<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The chronicle — recorded history
+				</h2>
+				<input
+					id="history-search"
+					class="field-control min-h-10 min-w-44 px-2 py-1 text-sm"
+					type="search"
+					placeholder="Search the chronicle…"
+					bind:value={historySearch}
+					aria-label="Search recorded history by text"
+				/>
+				<label class="field-label !mb-0" for="history-filter"
+					>Show
+					<select
+						id="history-filter"
+						class="field-control ml-1 inline-block min-h-10 px-2 py-1 text-sm"
+						bind:value={historyFilter}
+					>
+						<option value="all">All events</option>
+						<option value="environment">Environment</option>
+						<option value="economy">Economy</option>
+						<option value="politics">Politics</option>
+						<option value="war">Warfare</option>
+						<option value="migration">Migration</option>
+						<option value="population">Population</option>
+						<option value="oligarch">Oligarchs</option>
+						<option value="science">Science</option>
+						<option value="media">Press</option>
+					</select>
+				</label>
+			</div>
+			<ol class="mt-3 divide-y divide-line/10">
+				{#each historyFiltered as event}
+					<li class="flex gap-3 py-2.5">
+						<div class="w-36 shrink-0">
+							<div class="data2 text-xs text-fg-faint">{formatDateShort(event.tick)}</div>
+							<span
+								class="mt-1 inline-block rounded-sm px-1.5 py-0.5 text-[11px] font-semibold {categoryColor[
+									event.category
+								]}">{event.category}</span
+							>
+						</div>
+						<div class="min-w-0">
+							<button
+								type="button"
+								class="text-left font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline disabled:no-underline"
+								disabled={!event.settlementId && !event.personId}
+								onclick={() => {
+									stopReplay();
+									scrubTick = event.tick;
+									if (event.personId) selectPerson(event.personId);
+									else if (event.settlementId) selectSettlement(event.settlementId);
+								}}>{event.title}</button
+							>
+							<p class="text-sm text-fg-muted">{event.summary}</p>
+						</div>
+					</li>
+				{:else}
+					<li class="py-3 text-sm text-fg-faint">
+						Nothing recorded in this category yet — run the world and history will oblige.
+					</li>
+				{/each}
+			</ol>
+			<p class="mt-2 text-xs text-fg-faint">
+				Dates use the Chronicle calendar: twelve 30-day months, three-month seasons. Click an event linked to a place or
+				person to jump to them — and to set the replay map above to its date.
+			</p>
+		</section>
+	{/if}
 
 	<footer class="mt-4 pb-2 text-center text-xs text-fg-faint">
 		Chronicle · forked from the psyops-sv stack · deterministic engine — same seed, same history, every time ·
