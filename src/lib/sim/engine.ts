@@ -629,6 +629,12 @@ export function deserializeWorld(json: string): World {
 	parsed.counters.company ??= 0;
 	parsed.counters.loan ??= 0;
 	parsed.counters.newspaper ??= 0;
+	// Ad contracts were added to papers later: older saves resume ad-free.
+	for (const company of parsed.companies) {
+		for (const paper of company.newspapers ?? []) {
+			paper.ads ??= [];
+		}
+	}
 	// The chronicler's influence arrived after version 5 was first saved:
 	// older rows resume with a founding hand and a fresh season clock.
 	parsed.influence ??= INFLUENCE_START;

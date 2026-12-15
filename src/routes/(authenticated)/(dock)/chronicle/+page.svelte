@@ -26,6 +26,7 @@
 	import {
 		brokerPeace,
 		companiesOwnedBy,
+		companyById,
 		createWorld,
 		daysToInfluence,
 		decreeEdict,
@@ -1714,6 +1715,18 @@
 											</span>
 											{#if paper.lastHeadline}
 												<p class="mt-0.5 line-clamp-2 text-fg-faint italic">{paper.lastHeadline}</p>
+											{/if}
+											{#if paper.ads.length > 0}
+												<p class="mt-0.5 text-[11px] text-fg-muted">
+													Advertisements:
+													{#each paper.ads as ad, i (ad.companyId)}
+														{#if i > 0}<span class="px-1 text-fg-faint" aria-hidden="true">·</span>{/if}
+														<span class="text-primary-fg"
+															>{companyById(world, ad.companyId)?.name ?? "a closed firm"}</span
+														>
+														<span class="data2 text-fg-faint">{fmt(ad.paid)}/mo</span>
+													{/each}
+												</p>
 											{/if}
 										</li>
 									{/each}

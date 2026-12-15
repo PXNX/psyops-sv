@@ -207,6 +207,21 @@ export interface Newspaper {
 	lastSentiment: number;
 	lastHeadline: string;
 	lastTick: number;
+	/** Paid advertisements running beside the news (companies.ts). */
+	ads: AdContract[];
+}
+
+/**
+ * A company buying space in a newspaper. The advertiser pays `paid` coin each
+ * month the contract runs, and reads as a boost to its own trade: manufactured
+ * goods sell better and banks take in more deposits where the paper is read.
+ */
+export interface AdContract {
+	/** The advertising company (never a news outlet). */
+	companyId: string;
+	/** Coin the advertiser pays the paper per month. */
+	paid: number;
+	sinceTick: number;
 }
 
 export interface Company {

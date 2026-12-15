@@ -45,6 +45,24 @@ function borrowerName(world: World, loan: Loan): string {
 	return personById(world, loan.borrowerId)?.name ?? "an oligarch";
 }
 
+/**
+ * How many readers a company's advertisements reach: the summed reach of
+ * every paper carrying one of its ad contracts. Banks and manufactories read
+ * this back as trade in their own monthly run (see runNews for the contracts).
+ */
+function adReachFor(world: World, companyId: string): number {
+	let reach = 0;
+	for (const company of world.companies) {
+		if (company.dissolved || company.kind !== "news") continue;
+		for (const paper of company.newspapers) {
+			for (const ad of paper.ads) {
+				if (ad.companyId === companyId) reach += paper.reach;
+			}
+		}
+	}
+	return reach;
+}
+
 function fundsOf(world: World, loan: Pick<Loan, "borrowerKind" | "borrowerId">): number {
 	if (loan.borrowerKind === "polity") return Math.max(0, polityById(world, loan.borrowerId)?.treasury ?? 0);
 	return Math.max(0, personById(world, loan.borrowerId)?.wealth ?? 0);
@@ -146,7 +164,8 @@ export function foundCompanies(
 			bias,
 			lastSentiment: 0,
 			lastHeadline: "",
-			lastTick: 0
+			lastTick: 0,
+			ads: []
 		};
 	};
 
@@ -300,6 +319,11 @@ function runBanks(world: World, rng: SeededRng): void {
 				);
 			}
 		}
+
+		// Newspaper ads bring depositors: coin parked with the bank, which it
+		// then lends out. The ad contract itself is charged by the paper.
+		const adReach = adReachFor(world, bank.id);
+		if (adReach > 0) bank.cash += Math.round(adReach * 140);
 
 		// 2) Issue a new loan where the polity plainly needs coin.
 		let issued = "";
@@ -546,8 +570,12 @@ function runManufactories(world: World, rng: SeededRng): void {
 		home.flow.wasteGenerated += produced * 0.27;
 		const fee =
 			produced * 5.2 * (1 + manufacturing * 0.9 + metallurgy * 0.3 + steelworking * 0.35) * (1 + accountancy * 0.15);
+		// Advertised wares sell: each reader the works reaches through its
+		// newspaper ads lifts the fee it charges.
+		const adReach = adReachFor(world, company.id);
+		const advertisedFee = fee * (1 + Math.min(0.3, adReach * 0.18));
 		const upkeep = 55 + home.population * 0.012;
-		const net = fee - upkeep;
+		const net = advertisedFee - upkeep;
 		company.cash = Math.max(0, company.cash + net);
 		if (net > 0) {
 			const dividend = net * 0.3;
@@ -639,7 +667,8 @@ function runNews(world: World, rng: SeededRng): void {
 					bias: clamp(outlet.newspapers[0]?.bias ?? 0, -1, 1),
 					lastSentiment: 0,
 					lastHeadline: "",
-					lastTick: world.tick
+					lastTick: world.tick,
+					ads: []
 				};
 				outlet.newspapers.push(paper);
 				outlet.cash -= 1200;
@@ -677,6 +706,43 @@ function runNews(world: World, rng: SeededRng): void {
 			const dividend = revenue * 0.12;
 			outlet.cash = Math.max(0, outlet.cash - dividend);
 			owner.wealth += dividend;
+
+			// Ad contracts: other companies buy space beside the news. The
+			// advertiser pays monthly while the paper keeps it in print; its
+			// own monthly run reads the reach back as trade (adReachFor).
+			paper.ads = paper.ads.filter((ad) => {
+				const advertiser = world.companies.find((c) => c.id === ad.companyId);
+				if (!advertiser || advertiser.dissolved || advertiser.cash < ad.paid) return false;
+				advertiser.cash -= ad.paid;
+				outlet.cash += ad.paid;
+				return true;
+			});
+			const adSlots = 2;
+			if (paper.ads.length < adSlots) {
+				const fee = Math.round(locality.population * paper.reach * 0.025 * (0.6 + paper.credibility * 0.6));
+				const candidates = world.companies.filter(
+					(c) => !c.dissolved && c.kind !== "news" && c.cash >= fee && !paper.ads.some((ad) => ad.companyId === c.id)
+				);
+				// Advertisers sell where the paper is read: prefer its polity,
+				// then the deepest purse. Deterministic - no extra RNG draws.
+				const local = candidates.filter((c) => c.polityId === locality.polityId);
+				const pool = local.length > 0 ? local : candidates;
+				const advertiser = [...pool].sort((a, b) => b.cash - a.cash || a.id.localeCompare(b.id))[0];
+				const adOwner = advertiser ? personById(world, advertiser.ownerId) : undefined;
+				if (advertiser && adOwner && fee > 0) {
+					advertiser.cash -= fee;
+					outlet.cash += fee;
+					paper.ads.push({ companyId: advertiser.id, paid: fee, sinceTick: world.tick });
+					adOwner.popularity = clamp(adOwner.popularity + paper.reach * 0.01, 0, 1);
+					addEvent(
+						world,
+						"media",
+						`${advertiser.name} advertises in ${paper.name}`,
+						`A standing page in ${paper.name} carries ${advertiser.name} to ${Math.round(paper.reach * 100)}% of ${locality.name}: ${fmt(fee)} coin a month changes hands.`,
+						{ settlementId: locality.id, polityId: locality.polityId, personId: advertiser.ownerId }
+					);
+				}
+			}
 
 			const recent = world.history.filter(
 				(e) =>
