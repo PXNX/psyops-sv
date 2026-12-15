@@ -5,6 +5,9 @@
 // Runs both on the server (isomorphic-dompurify uses a DOM shim there) and in
 // the browser (native DOMParser), so the same rules apply everywhere.
 
+// Must stay before isomorphic-dompurify: patches an interceptor Bun's undici
+// lacks, which jsdom asks for while the DOM shim is constructed.
+import "./undici-decompress.js";
 import DOMPurify from "isomorphic-dompurify";
 import { isSafeHttpUrl, isSafeLinkUrl } from "./url-safety.js";
 
