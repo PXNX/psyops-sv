@@ -22,6 +22,7 @@
 	import BeakerIcon from "~icons/fluent/beaker-24-regular";
 	import NewsIcon from "~icons/fluent/news-24-regular";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
+	import ExplainNumber from "#lib/component/ExplainNumber.svelte";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
 	import {
 		brokerPeace,
@@ -646,11 +647,22 @@
 	</div>
 {/snippet}
 
-{#snippet stat(label: string, value: string, hint?: string)}
+{#snippet stat(label: string, value: string, hint?: string, explain?: string)}
 	<div class="panel-muted px-3 py-2">
 		<div class="text-[11px] tracking-[0.12em] text-fg-muted uppercase">{label}</div>
-		<div class="data2 text-lg leading-tight text-fg">{value}</div>
+		{#if explain}
+			<ExplainNumber {label} {value} summary={explain} class="data2 text-lg leading-tight text-fg" />
+		{:else}
+			<div class="data2 text-lg leading-tight text-fg">{value}</div>
+		{/if}
 		{#if hint}<div class="text-xs text-fg-faint">{hint}</div>{/if}
+	</div>
+{/snippet}
+
+{#snippet polityStat(label: string, value: string, explain: string)}
+	<div class="flex justify-between gap-3">
+		<dt class="text-fg-muted">{label}</dt>
+		<dd class="data2"><ExplainNumber {label} {value} summary={explain} /></dd>
 	</div>
 {/snippet}
 
@@ -663,7 +675,7 @@
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
 				<h1 class="text-3xl text-heading sm:text-4xl">Chronicle</h1>
-				<p class="mt-1 max-w-2xl text-sm text-fg-muted">
+				<p class="mt-1 hidden max-w-2xl text-sm text-fg-muted sm:block">
 					A deterministic civilization of oligarchs, granaries and grudges. No storyteller, no player required: needs,
 					prices, beliefs and spears carry the world forward on their own.
 				</p>
@@ -673,9 +685,9 @@
 					<CalendarIcon class="h-5 w-5" aria-hidden="true" />
 					<span class="text-sm">{seasonAt(world.tick)} · tick {fmt(world.tick)}</span>
 				</div>
-				<div class="font-serif text-2xl text-heading sm:text-3xl">{formatDate(world.tick)}</div>
+				<div class="font-serif text-xl text-heading sm:text-3xl">{formatDate(world.tick)}</div>
 				<div
-					class="data2 mt-1 text-xs text-fg-faint"
+					class="data2 mt-1 hidden text-xs text-fg-faint sm:block"
 					title="Hash of the full world state. Same seed + same ticks = same hash."
 				>
 					seed “{world.seed}” · state {hash} ·
@@ -688,7 +700,7 @@
 			</div>
 		</div>
 
-		<div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+		<div class="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
 			{@render stat("Population", fmt(population))}
 			{@render stat("Grain stored", fmt(foodTotal), "units")}
 			{@render stat("Avg. stability", `${Math.round(avgStability * 100)}%`)}
@@ -716,7 +728,9 @@
 			</p>
 		{/if}
 
-		<div class="mt-4 flex flex-wrap items-end gap-3">
+		<div
+			class="-mx-4 mt-4 flex items-end gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
+		>
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
@@ -783,7 +797,7 @@
 				</label>
 			</div>
 		</div>
-		<p class="mt-2 text-xs text-fg-faint">
+		<p class="mt-2 hidden text-xs text-fg-faint sm:block">
 			The world saves itself here and on the server (one world per seed). Export a save before clearing site data;
 			re-importing it resumes the exact same history.
 		</p>
@@ -818,7 +832,13 @@
 						></span>
 					{/each}
 				</span>
-				<span class="data2">{world.influence} / {INFLUENCE_MAX}</span>
+				<span class="data2"
+					><ExplainNumber
+						label="Influence"
+						value="{world.influence} / {INFLUENCE_MAX}"
+						summary="The chronicler's hold on the world: one point is earned per season of simulated time, and each intervention spends one."
+					/></span
+				>
 				{#if influenceNext !== null}
 					<span class="text-xs text-fg-faint">next point in {influenceNext} days</span>
 				{:else}
@@ -1171,16 +1191,23 @@
 					</div>
 
 					<div class="mt-3 grid grid-cols-3 gap-2">
-						{@render stat("Population", fmt(selectedSettlement.population))}
+						{@render stat(
+							"Population",
+							fmt(selectedSettlement.population),
+							undefined,
+							"The people living here. Births and migrants arriving raise it; deaths, famine, epidemics, war and disasters lower it."
+						)}
 						{@render stat(
 							"Grain",
 							`${selectedSettlement.monthsOfFood.toFixed(1)} mo`,
-							`${selectedSettlement.priceFood.toFixed(1)} coin/unit`
+							`${selectedSettlement.priceFood.toFixed(1)} coin/unit`,
+							"Months of food on hand: stored grain divided by what the town eats. Under one month, people go hungry and the grain price climbs."
 						)}
 						{@render stat(
 							"Militia",
 							fmt(selectedSettlement.militia),
-							`${selectedSettlement.fortification >= 0.5 ? "fortified" : "open fields"}`
+							`${selectedSettlement.fortification >= 0.5 ? "fortified" : "open fields"}`,
+							"The town's armed citizens, raised by council levies and armed by manufactories. They fight in wars and revolts."
 						)}
 					</div>
 
@@ -1395,26 +1422,31 @@
 								></span>{polity.name}
 							</h3>
 							<dl class="mt-2 space-y-1 text-sm">
-								<div class="flex justify-between">
-									<dt class="text-fg-muted">Treasury</dt>
-									<dd class="data2">{fmt(polity.treasury)}</dd>
-								</div>
-								<div class="flex justify-between">
-									<dt class="text-fg-muted">Tax rate</dt>
-									<dd class="data2">{Math.round(polity.taxRate * 100)}%</dd>
-								</div>
-								<div class="flex justify-between">
-									<dt class="text-fg-muted">Grain reserve</dt>
-									<dd class="data2">{fmt(polity.grainReserve)}</dd>
-								</div>
-								<div class="flex justify-between">
-									<dt class="text-fg-muted">Military power</dt>
-									<dd class="data2">{fmt(militaryPower(world, polity.id))}</dd>
-								</div>
-								<div class="flex justify-between">
-									<dt class="text-fg-muted">Legitimacy</dt>
-									<dd class="data2">{Math.round(polity.legitimacy * 100)}%</dd>
-								</div>
+								{@render polityStat(
+									"Treasury",
+									fmt(polity.treasury),
+									"Coin the council holds. Taxes and loans fill it; war, relief and public works drain it."
+								)}
+								{@render polityStat(
+									"Tax rate",
+									`${Math.round(polity.taxRate * 100)}%`,
+									"The share of harvest and trade the council takes. High taxes fund the state but feed unrest."
+								)}
+								{@render polityStat(
+									"Grain reserve",
+									fmt(polity.grainReserve),
+									"Grain held by the council for hungry months, war, and the release-grain edict."
+								)}
+								{@render polityStat(
+									"Military power",
+									fmt(militaryPower(world, polity.id)),
+									"Numbers × skill × food logistics × fortification. It decides how wars go."
+								)}
+								{@render polityStat(
+									"Legitimacy",
+									`${Math.round(polity.legitimacy * 100)}%`,
+									"How much the governed accept the council's rule. Good edicts and victories raise it; taxes, defaults and defeat lower it."
+								)}
 							</dl>
 							<p class="mt-2 text-sm text-fg-body">
 								<strong>{capitalise(polity.edict.replace("_", " "))}</strong>
