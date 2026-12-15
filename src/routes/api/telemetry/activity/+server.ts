@@ -6,6 +6,7 @@ import type { RequestHandler } from "./$types";
 
 const PAGE_KEYS = new Set([
 	"overview",
+	"chronicle",
 	"map",
 	"intel",
 	"ops",
