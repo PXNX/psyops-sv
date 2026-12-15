@@ -54,12 +54,17 @@ export async function listWorlds(dbh: Database): Promise<Omit<StoredWorld, "stat
 	return rows.map((r) => ({ seed: r.seed, tick: r.tick, updatedAt: r.updatedAt.toISOString() }));
 }
 
-/** How often the server advances stored worlds while nobody is playing. */
-export const WORLD_TICK_INTERVAL_MS = 15 * 60 * 1000;
+/**
+ * How often the server advances stored worlds while nobody is playing:
+ * one simulation day per real hour, so a 90-day season takes 90 hours
+ * (under 4 real days) and a year 15. The scheduler pokes more often;
+ * this interval decides whether a world has been idle long enough.
+ */
+export const WORLD_TICK_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * The background tick: advance every stored world by one simulation day,
- * at most once per 15-minute interval.
+ * at most once per interval (60 minutes - one game day per real hour).
  *
  * A world whose row was written within the current interval - by an
  * earlier tick run, or by a player saving from the browser - is left

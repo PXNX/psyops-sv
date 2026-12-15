@@ -13,6 +13,12 @@ afterAll(async () => {
 });
 
 describe("chronicle background tick", () => {
+	test("paces one simulation day per real hour: a season every 90 hours", () => {
+		expect(WORLD_TICK_INTERVAL_MS).toBe(60 * 60_000);
+		// 90 days per season at one day per hour.
+		expect((WORLD_TICK_INTERVAL_MS * 90) / 3_600_000).toBe(90);
+	});
+
 	test("advances an idle world by one day, at most once per interval", async () => {
 		const now = new Date();
 		const world = stepDays(createWorld("tick-seed"), 5);

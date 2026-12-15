@@ -1,7 +1,7 @@
 // The Chronicle background tick: advance every stored world by one
 // simulation day, whether or not anyone opens the page. Meant to be
-// called every 15 minutes by the host scheduler (tickAllWorldsOnce is
-// idempotent per 15-minute interval):
+// poked by the host scheduler every 20 minutes; tickAllWorldsOnce only
+// advances a world idle for 60 minutes (one game day per real hour).
 //
 //   curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/chronicle-tick
 //
