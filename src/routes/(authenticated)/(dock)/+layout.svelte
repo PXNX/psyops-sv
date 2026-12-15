@@ -32,25 +32,33 @@
 
 	// `mobile`: in the phone bottom bar. `more`: in the phone More menu -
 	// only for sections a phone cannot reach from another page.
-	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean; more?: boolean };
+	// `group`: the rail cluster heading on wide screens.
+	type NavItem = {
+		href: string;
+		icon: typeof FluentMap;
+		label: string;
+		group: string;
+		mobile?: boolean;
+		more?: boolean;
+	};
 	const navItems: NavItem[] = $derived([
-		{ href: "/", icon: FluentChartMultiple, label: "Overview", mobile: true },
-		{ href: "/chronicle", icon: FluentBook, label: "Chronicle", mobile: true },
-		{ href: "/map", icon: FluentMap, label: "Map", mobile: true },
-		{ href: "/intel", icon: FluentEye, label: "Intel" },
-		{ href: "/ops", icon: FluentIncognito, label: "Ops" },
-		{ href: "/supply", icon: FluentBox, label: "Supply", more: true },
-		{ href: "/posts", icon: FluentNews, label: "Posts", mobile: true },
-		{ href: "/chat", icon: FluentChat, label: "Comms" },
-		{ href: "/market", icon: FluentDataTrending, label: "Market" },
-		{ href: "/bonds", icon: FluentMoney, label: "Bonds", more: true },
-		{ href: "/armaments", icon: FluentShield, label: "Armaments", more: true },
-		{ href: "/civic", icon: FluentHeart, label: "Patronage" },
-		{ href: "/training", icon: FluentTarget, label: "Forces", mobile: true },
-		{ href: "/domains", icon: FluentGlobeShield, label: "Domains" },
-		{ href: "/production", icon: FluentBuildingFactory, label: "Production", mobile: true },
-		{ href: "/seasons", icon: FluentTrophy, label: "Seasons", more: true },
-		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", mobile: true }
+		{ href: "/", icon: FluentChartMultiple, label: "Overview", group: "Command", mobile: true },
+		{ href: "/chronicle", icon: FluentBook, label: "Chronicle", group: "Command", mobile: true },
+		{ href: "/map", icon: FluentMap, label: "Map", group: "Command", mobile: true },
+		{ href: "/intel", icon: FluentEye, label: "Intel", group: "Command" },
+		{ href: "/ops", icon: FluentIncognito, label: "Ops", group: "Command" },
+		{ href: "/posts", icon: FluentNews, label: "Posts", group: "World", mobile: true },
+		{ href: "/chat", icon: FluentChat, label: "Comms", group: "World" },
+		{ href: "/market", icon: FluentDataTrending, label: "Market", group: "World" },
+		{ href: "/civic", icon: FluentHeart, label: "Patronage", group: "World" },
+		{ href: "/supply", icon: FluentBox, label: "Supply", group: "Forces", more: true },
+		{ href: "/armaments", icon: FluentShield, label: "Armaments", group: "Forces", more: true },
+		{ href: "/training", icon: FluentTarget, label: "Forces", group: "Forces", mobile: true },
+		{ href: "/domains", icon: FluentGlobeShield, label: "Domains", group: "Forces" },
+		{ href: "/production", icon: FluentBuildingFactory, label: "Production", group: "Forces", mobile: true },
+		{ href: "/bonds", icon: FluentMoney, label: "Bonds", group: "Forces", more: true },
+		{ href: "/seasons", icon: FluentTrophy, label: "Seasons", group: "Forces", more: true },
+		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", group: "You", mobile: true }
 	]);
 
 	const isActive = (href: string) => {
@@ -180,6 +188,8 @@
 			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
+			<!-- The phone bar has no status footer, so the clock rides up here. -->
+			<span class="data text-xs text-fg-muted md:hidden">{utc}</span>
 			<AideDeCamp />
 			<a
 				href="/inbox"
@@ -229,9 +239,21 @@
 			data-sveltekit-preload-code="viewport"
 			aria-label="Main"
 		>
-			{#each navItems as item (item.href)}
+			{#each navItems as item, i (item.href)}
 				{@const active = isActive(item.href)}
 				{@const display = item.mobile ? "flex" : "hidden md:flex"}
+				{#if item.group !== navItems[i - 1]?.group}
+					<!-- Rail cluster heading; the phone bar stays a flat row. -->
+					<div
+						class="hidden w-full px-1 pb-0.5 text-center text-[9px] font-bold tracking-[0.14em] text-fg-faint/80 uppercase select-none md:block {i ===
+						0
+							? 'pt-0'
+							: 'pt-2'}"
+						aria-hidden="true"
+					>
+						{item.group}
+					</div>
+				{/if}
 				<a
 					href={item.href}
 					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {display} {active
