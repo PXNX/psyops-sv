@@ -530,7 +530,9 @@
 
 <svelte:head><title>Chronicle — a deterministic civilization</title></svelte:head>
 
-<main class="mx-auto w-full max-w-[1500px] px-3 py-4 sm:px-5">
+<!-- A div, not <main>: this page now renders inside the psyops dock shell's
+     own <main> (see (dock)/+layout.svelte), so nested landmarks would stack. -->
+<div class="mx-auto w-full max-w-[1500px] px-3 py-4 sm:px-5">
 	<header class="panel px-4 py-4 sm:px-6">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
@@ -1924,4 +1926,4 @@
 		Chronicle · forked from the psyops-sv stack · deterministic engine — same seed, same history, every time ·
 		<span class="data2">{formatDate(world.tick)}</span>
 	</footer>
-</main>
+</div>

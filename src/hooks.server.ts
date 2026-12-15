@@ -171,17 +171,17 @@ const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][]
 	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`],
 	[/^\/broadcasts\/?$/, () => "/inbox#orders"],
 	[/^\/chat\/en\/?$/, () => "/chat/global"],
+	// The simulation's plural alias; the canonical route is /chronicle.
+	[/^\/chronicles\/?$/, () => "/chronicle"],
 	// Signing out is a POST from settings now; old bookmarks land there.
 	[/^\/auth\/logout\/?$/, () => "/settings"]
 ];
 
 const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
-	// Chronicle fork: the site opens on the simulation, not the psyops dashboard.
-	// Runs even during prerendering (reading only the pathname): the crawler
-	// turns this redirect into a stub that adapter-node serves as a real 308.
-	if (event.request.method === "GET" && event.url.pathname === "/") redirect(308, "/chronicle");
-	// Other prerender requests must not redirect: reading url.search or
-	// throwing a redirect there fails the prerender of the linked page.
+	// Chronicle fork: the site opens on the psyops dashboard again (the dock
+	// home at `/`), with the simulation living on top of it at /chronicle.
+	// Prerender requests must not redirect: reading url.search or throwing a
+	// redirect there fails the prerender of the linked page.
 	if (event.request.headers.get("x-sveltekit-prerender")) return resolve(event);
 	if (event.request.method === "GET") {
 		for (const [pattern, target] of LEGACY_ROUTES) {

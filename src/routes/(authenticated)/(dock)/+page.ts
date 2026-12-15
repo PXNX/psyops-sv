@@ -1,4 +1,3 @@
-// Not seeded into the prerender crawl: hooks.server.ts redirects `/` to
-// /chronicle, and the crawler records that as a redirect stub for the root
-// instead of a prerendered snapshot of this dashboard.
+// The psyops dashboard is the site's front door again; it is account-specific
+// data, so it is never seeded into the prerender crawl.
 export const prerender = false;

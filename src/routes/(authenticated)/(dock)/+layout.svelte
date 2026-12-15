@@ -21,6 +21,7 @@
 	import FluentBox from "~icons/fluent/box-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentGrid from "~icons/fluent/grid-24-regular";
+	import FluentBook from "~icons/fluent/book-24-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import { navigating, page } from "$app/state";
@@ -34,6 +35,7 @@
 	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean; more?: boolean };
 	const navItems: NavItem[] = $derived([
 		{ href: "/", icon: FluentChartMultiple, label: "Overview", mobile: true },
+		{ href: "/chronicle", icon: FluentBook, label: "Chronicle", mobile: true },
 		{ href: "/map", icon: FluentMap, label: "Map", mobile: true },
 		{ href: "/intel", icon: FluentEye, label: "Intel" },
 		{ href: "/ops", icon: FluentIncognito, label: "Ops" },
@@ -77,6 +79,7 @@
 		const seg = pathname.split("/")[1] || "";
 		const map: Record<string, string> = {
 			"": "overview",
+			chronicle: "chronicle",
 			map: "map",
 			intel: "intel",
 			ops: "ops",

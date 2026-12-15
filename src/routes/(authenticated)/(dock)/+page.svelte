@@ -25,6 +25,7 @@
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
+	import FluentBook20Filled from "~icons/fluent/book-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
@@ -722,6 +723,7 @@
 	<SectionCard>
 		<h2 class="section-title mb-4">Quick Actions</h2>
 		<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+			<Button href="/chronicle" variant="subtle" icon={FluentBook20Filled} class="justify-start">Chronicle</Button>
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
