@@ -86,3 +86,53 @@ jobs:
         run: bun run build
         env:
           DATABASE_URL: postgres://psyops:psyops@localhost:5432/psyops
+
+  rust:
+    name: rust (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Report every crate's result, not just the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: bot
+            crate: bot/psyops-bot-rs
+            # native-tls links OpenSSL, so the bot needs its headers on the runner.
+            openssl: true
+          - name: utils
+            crate: services/psyops-utils-rs
+            openssl: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install OpenSSL headers
+        if: matrix.openssl
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libssl-dev
+
+      - name: Cache Cargo and target
+        # Caches ~/.cargo (registry + git) and the crate's target/ keyed on the
+        # lockfile and toolchain, so PRs reuse main's compiled dependencies.
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Separate caches per crate: same lockfile, different target dirs.
+          key: ${{ matrix.name }}
+          workspaces: ${{ matrix.crate }} -> target
+
+      - name: Check formatting
+        run: cargo fmt --check
+        working-directory: ${{ matrix.crate }}
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: ${{ matrix.crate }}
+
+      - name: Run tests
+        run: cargo test --locked
+        working-directory: ${{ matrix.crate }}

@@ -55,6 +55,10 @@ installing, so dependencies only have to be downloaded once.
    on a fresh checkout), then `bun --bun x rstest run --shard <n>/2` in two
    shards (`fail-fast` off). Each shard keeps `pool.maxWorkers` at 2.
 2. `quality`: install, then the production build.
+3. `rust`: one matrix entry per crate (`bot/psyops-bot-rs`,
+   `services/psyops-utils-rs`) with `rust-cache` for Cargo and `target/`,
+   then `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+   `cargo test --locked`.
 
 Match CI locally by running the full suite and the build before you push.
 
