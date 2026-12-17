@@ -13,10 +13,21 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  BUN_VERSION: 1.4.4
+
 jobs:
   tests:
-    name: tests
+    name: tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # A failed shard should not cancel the other one - both results are useful.
+      fail-fast: false
+      matrix:
+        # Two shards halve the wall time of the ~100 s suite. Each shard still
+        # runs rstest with pool.maxWorkers 2 (see docs/agents/testing.md).
+        shard: ["1/2", "2/2"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,7 +35,17 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache Bun package cache
+        # Only the download cache is cached, not node_modules: bun still links
+        # the tree itself, but nothing has to be fetched from the registry.
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ env.BUN_VERSION }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -35,11 +56,12 @@ jobs:
         run: bun x svelte-kit sync
 
       - name: Run unit and integration tests
-        run: bun --bun x rstest run
+        run: bun --bun x rstest run --shard ${{ matrix.shard }}
 
   quality:
     name: typecheck and build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,7 +69,15 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache Bun package cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ env.BUN_VERSION }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
