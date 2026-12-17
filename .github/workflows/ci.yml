@@ -53,6 +53,53 @@ jobs:
       - name: Run unit and integration tests
         run: bun --bun x rstest run
 
+  rust:
+    name: rust (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The bot and the utility service are separate Cargo workspaces, so
+        # each gets its own job (and cache) instead of compiling one after the
+        # other in a single job.
+        crate:
+          - bot/psyops-bot-rs
+          - services/psyops-utils-rs
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        # Stable matches the rust:1-slim image the bot is deployed with. The
+        # runner already ships a stable toolchain, so this only adds clippy.
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Install OpenSSL build dependencies
+        # native-tls (via tokio-postgres and reqwest) links against the system
+        # OpenSSL, which needs headers and pkg-config.
+        if: matrix.crate == 'bot/psyops-bot-rs'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends pkg-config libssl-dev
+
+      - name: Cache Rust build artifacts
+        # Restores the crate registry and target/ so unchanged dependencies are
+        # not recompiled. Keyed on Cargo.lock and the toolchain; PRs restore the
+        # default branch's cache. Keeps the cache even when a test fails.
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.crate }}
+          cache-on-failure: true
+
+      - name: Clippy
+        run: cargo clippy --manifest-path ${{ matrix.crate }}/Cargo.toml --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        run: cargo test --manifest-path ${{ matrix.crate }}/Cargo.toml --locked
+
   quality:
     name: typecheck and build
     runs-on: ubuntu-latest
