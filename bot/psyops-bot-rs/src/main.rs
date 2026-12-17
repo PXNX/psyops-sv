@@ -161,6 +161,66 @@ fn parse_payload(payload: &str) -> Option<(String, String)> {
     Some((p.id.to_string(), parts[2].to_string()))
 }
 
+/// One Telegram Bot API call. Kept free-standing so tests can point it at a
+/// local mock server without a `Bot` (which needs a Postgres connection).
+async fn call_api(http: &reqwest::Client, api: &str, method: &str, body: &Value) -> Result<Value> {
+    let res = http
+        .post(format!("{api}/{method}"))
+        .json(body)
+        .send()
+        .await?;
+    let value: Value = res.json().await?;
+    if !value.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+        tracing::warn!(method, response = %value, "Telegram call failed");
+    }
+    Ok(value)
+}
+
+/// Splits `/command@Bot arg` into the bare command and its optional argument.
+fn parse_command(text: &str) -> Option<(&str, Option<&str>)> {
+    let cmd = text.strip_prefix('/')?;
+    let mut parts = cmd.splitn(2, ' ');
+    let command = parts.next().unwrap_or("").split('@').next().unwrap_or("");
+    let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+    Some((command, arg))
+}
+
+/// Truncates `text` to at most `max` bytes plus an ellipsis, never splitting a
+/// UTF-8 character.
+fn truncate_with_ellipsis(text: &mut String, max: usize) {
+    if text.len() <= max {
+        return;
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text.push('…');
+}
+
+fn login_markup(app_url: &str) -> Value {
+    json!({"inline_keyboard":[[{"text":"🎮 Log in to the game","login_url":{"url": format!("{app_url}/auth/callback/telegram")}}]]})
+}
+
+fn plans_markup(mock_stars_payments: bool, ton_wallet_address: &str) -> Value {
+    let mut rows = Vec::new();
+    for p in PLANS {
+        let stars_label = if mock_stars_payments {
+            format!("{} · free (mock)", p.label)
+        } else {
+            format!("{} · ⭐ {}", p.label, p.stars)
+        };
+        let mut buttons =
+            vec![json!({"text": stars_label, "callback_data": format!("prem_stars_{}", p.id)})];
+        if !ton_wallet_address.is_empty() {
+            buttons.push(json!({"text": format!("💎 {} TON", trim_f64(p.ton)), "callback_data": format!("prem_ton_{}", p.id)}));
+        }
+        rows.push(Value::Array(buttons));
+    }
+    json!({"inline_keyboard": rows})
+}
+
 #[derive(Clone, Debug)]
 struct PendingTon {
     plan_id: String,
@@ -179,7 +239,11 @@ struct Bot {
 }
 
 fn db_needs_ssl(url: &str) -> bool {
-    if env_bool("GAME_DB_SSL", false) {
+    db_needs_ssl_with(url, env_bool("GAME_DB_SSL", false))
+}
+
+fn db_needs_ssl_with(url: &str, force_ssl: bool) -> bool {
+    if force_ssl {
         return true;
     }
     let lower = url.to_lowercase();
@@ -229,17 +293,7 @@ impl Bot {
         }))
     }
     async fn call(&self, method: &str, body: &Value) -> Result<Value> {
-        let res = self
-            .http
-            .post(format!("{}/{}", self.api, method))
-            .json(body)
-            .send()
-            .await?;
-        let value: Value = res.json().await?;
-        if !value.get("ok").and_then(Value::as_bool).unwrap_or(false) {
-            tracing::warn!(method, response = %value, "Telegram call failed");
-        }
-        Ok(value)
+        call_api(&self.http, &self.api, method, body).await
     }
     async fn send_message(&self, chat_id: i64, text: &str, markup: Option<Value>) -> Result<()> {
         let mut body = json!({"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": true});
@@ -258,24 +312,10 @@ impl Bot {
         Ok(())
     }
     fn login_markup(&self) -> Value {
-        json!({"inline_keyboard":[[{"text":"🎮 Log in to the game","login_url":{"url": format!("{}/auth/callback/telegram", self.cfg.app_url)}}]]})
+        login_markup(&self.cfg.app_url)
     }
     fn plans_markup(&self) -> Value {
-        let mut rows = Vec::new();
-        for p in PLANS {
-            let stars_label = if self.cfg.mock_stars_payments {
-                format!("{} · free (mock)", p.label)
-            } else {
-                format!("{} · ⭐ {}", p.label, p.stars)
-            };
-            let mut buttons =
-                vec![json!({"text": stars_label, "callback_data": format!("prem_stars_{}", p.id)})];
-            if !self.cfg.ton_wallet_address.is_empty() {
-                buttons.push(json!({"text": format!("💎 {} TON", trim_f64(p.ton)), "callback_data": format!("prem_ton_{}", p.id)}));
-            }
-            rows.push(Value::Array(buttons));
-        }
-        json!({"inline_keyboard": rows})
+        plans_markup(self.cfg.mock_stars_payments, &self.cfg.ton_wallet_address)
     }
     fn emit(&self, event: &str, mut attrs: serde_json::Map<String, Value>) {
         attrs.insert("timestamp".into(), json!(Utc::now().to_rfc3339()));
@@ -892,10 +932,7 @@ impl Bot {
                 .and_then(Value::as_i64)
                 .unwrap_or_default();
             let text = msg.get("text").and_then(Value::as_str).unwrap_or_default();
-            if let Some(cmd) = text.strip_prefix('/') {
-                let mut parts = cmd.splitn(2, ' ');
-                let command = parts.next().unwrap_or("").split('@').next().unwrap_or("");
-                let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+            if let Some((command, arg)) = parse_command(text) {
                 match command {
                     "start" => self.handle_start(chat_id, user_id, arg).await?,
                     "login" => self.handle_login(chat_id, user_id).await?,
@@ -916,10 +953,7 @@ impl Bot {
             html_escape(context),
             html_escape(&err.to_string())
         );
-        if text.len() > 3900 {
-            text.truncate(3900);
-            text.push('…');
-        }
+        truncate_with_ellipsis(&mut text, 3900);
         let mut body =
             json!({"chat_id": self.cfg.log_group_id, "text": text, "parse_mode": "HTML"});
         if self.cfg.thread_id != 0 {
@@ -992,11 +1026,19 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+    use std::io::{BufRead, Read, Write};
+    use std::net::TcpListener;
+
+    // ---- unit: parsing and formatting helpers ----
 
     #[test]
     fn parses_admin_ids() {
         assert_eq!(parse_admin_ids("[1, 2,3]"), vec![1, 2, 3]);
+        assert_eq!(parse_admin_ids(" 42 "), vec![42]);
+        // Brackets, blanks, invalid entries and negatives are tolerated.
+        assert_eq!(parse_admin_ids("[10,,abc,-5]"), vec![10, -5]);
         assert_eq!(parse_admin_ids(""), Vec::<i64>::new());
+        assert_eq!(parse_admin_ids("[]"), Vec::<i64>::new());
     }
 
     #[test]
@@ -1007,6 +1049,11 @@ mod tests {
         );
         assert_eq!(parse_payload("premium:nope:abc"), None);
         assert_eq!(parse_payload("not-a-payload"), None);
+        assert_eq!(parse_payload("premium:starter:a:b"), None);
+        assert_eq!(
+            parse_payload("premium:starter:"),
+            Some(("starter".into(), "".into()))
+        );
     }
 
     #[test]
@@ -1021,6 +1068,36 @@ mod tests {
     }
 
     #[test]
+    fn parses_commands_with_mentions_and_args() {
+        assert_eq!(parse_command("/premium"), Some(("premium", None)));
+        assert_eq!(
+            parse_command("/start@PsyOpsBot login"),
+            Some(("start", Some("login")))
+        );
+        assert_eq!(parse_command("/start   "), Some(("start", None)));
+        assert_eq!(parse_command("hello"), None);
+        assert_eq!(parse_command(""), None);
+    }
+
+    #[test]
+    fn db_ssl_follows_the_url_and_the_override() {
+        assert!(!db_needs_ssl_with("postgres://u:p@h/db", false));
+        assert!(db_needs_ssl_with(
+            "postgres://u:p@h/db?sslmode=require",
+            false
+        ));
+        assert!(db_needs_ssl_with(
+            "postgres://u:p@h/db?SSLMODE=VERIFY-FULL",
+            false
+        ));
+        assert!(db_needs_ssl_with(
+            "postgres://u:p@h/db?sslmode=prefer",
+            false
+        ));
+        assert!(db_needs_ssl_with("postgres://u:p@h/db", true));
+    }
+
+    #[test]
     fn starter_bundle_is_cheapest() {
         let starter = plan("starter").unwrap();
         assert_eq!(starter.days, 7);
@@ -1029,12 +1106,15 @@ mod tests {
                 .iter()
                 .all(|p| p.id == "starter" || starter.stars < p.stars)
         );
+        assert!(plan("nope").is_none());
     }
 
     #[test]
     fn formats_dtg() {
         let dt = Utc.with_ymd_and_hms(2026, 11, 12, 13, 44, 0).unwrap();
         assert_eq!(dtg_clean(dt), "12 NOV 2026, 13:44");
+        let dt = Utc.with_ymd_and_hms(2025, 1, 2, 3, 4, 0).unwrap();
+        assert_eq!(dtg_clean(dt), "02 JAN 2025, 03:04");
     }
 
     #[test]
@@ -1042,5 +1122,146 @@ mod tests {
         assert_eq!(trim_f64(1.5), "1.5");
         assert_eq!(trim_f64(7.0), "7");
         assert_eq!(trim_f64(0.5), "0.5");
+        assert_eq!(trim_f64(0.0), "0");
+        assert_eq!(trim_f64(-1.25), "-1.25");
+        assert_eq!(trim_f64(10.0), "10");
+    }
+
+    #[test]
+    fn html_escape_escapes_markup_characters() {
+        assert_eq!(html_escape("<b>&</b>"), "&lt;b&gt;&amp;&lt;/b&gt;");
+        assert_eq!(html_escape("plain"), "plain");
+    }
+
+    #[test]
+    fn truncates_long_text_on_a_char_boundary() {
+        let mut text = "a".repeat(10);
+        truncate_with_ellipsis(&mut text, 4);
+        assert_eq!(text, "aaaa…");
+
+        // Byte 5 falls inside the 4-byte emoji; truncation must back off to 4.
+        let mut text = "aaaa😀".to_string();
+        truncate_with_ellipsis(&mut text, 5);
+        assert_eq!(text, "aaaa…");
+
+        // Short text and exactly-max text are untouched.
+        let mut short = "short".to_string();
+        truncate_with_ellipsis(&mut short, 3900);
+        assert_eq!(short, "short");
+        let mut exact = "abcd".to_string();
+        truncate_with_ellipsis(&mut exact, 4);
+        assert_eq!(exact, "abcd");
+    }
+
+    // ---- unit: keyboard markup ----
+
+    #[test]
+    fn login_markup_points_at_the_callback() {
+        let markup = login_markup("https://game.example");
+        assert_eq!(
+            markup["inline_keyboard"][0][0]["login_url"]["url"],
+            "https://game.example/auth/callback/telegram"
+        );
+    }
+
+    #[test]
+    fn plans_markup_lists_every_plan() {
+        let markup = plans_markup(true, "");
+        let rows = markup["inline_keyboard"].as_array().unwrap();
+        assert_eq!(rows.len(), PLANS.len());
+        assert_eq!(rows[0][0]["callback_data"], "prem_stars_starter");
+        assert!(rows[0][0]["text"].as_str().unwrap().contains("free (mock)"));
+        // No TON wallet configured -> only the Stars button.
+        assert_eq!(rows[0].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn plans_markup_adds_ton_buttons_when_configured() {
+        let markup = plans_markup(false, "wallet");
+        let rows = markup["inline_keyboard"].as_array().unwrap();
+        assert_eq!(rows[0][0]["text"], "Starter Bundle · ⭐ 150");
+        assert_eq!(rows[0][1]["callback_data"], "prem_ton_starter");
+        assert_eq!(rows[0][1]["text"], "💎 0.5 TON");
+    }
+
+    // ---- e2e: Telegram API over HTTP against a local mock server ----
+
+    struct CapturedRequest {
+        request_line: String,
+        body: String,
+    }
+
+    /// Minimal one-shot HTTP server: accepts one request, records it and
+    /// answers with `response`. Keeps the tests dependency-free.
+    fn mock_telegram(response: &'static str) -> (String, std::thread::JoinHandle<CapturedRequest>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+            let mut request_line = String::new();
+            reader.read_line(&mut request_line).unwrap();
+            let mut content_length = 0;
+            loop {
+                let mut header = String::new();
+                reader.read_line(&mut header).unwrap();
+                if header.trim().is_empty() {
+                    break;
+                }
+                if let Some((name, value)) = header.split_once(':')
+                    && name.eq_ignore_ascii_case("content-length")
+                {
+                    content_length = value.trim().parse().unwrap();
+                }
+            }
+            let mut body = vec![0u8; content_length];
+            reader.read_exact(&mut body).unwrap();
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
+                response.len(),
+                response
+            )
+            .unwrap();
+            CapturedRequest {
+                request_line: request_line.trim_end().to_string(),
+                body: String::from_utf8(body).unwrap(),
+            }
+        });
+        (format!("http://{addr}/botTEST"), handle)
+    }
+
+    #[tokio::test]
+    async fn posts_to_the_telegram_api_and_parses_the_response() {
+        let (api, server) = mock_telegram(r#"{"ok":true,"result":{"message_id":7}}"#);
+        let http = reqwest::Client::new();
+        let value = call_api(
+            &http,
+            &api,
+            "sendMessage",
+            &json!({"chat_id": 1, "text": "hi"}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(value["result"]["message_id"], 7);
+
+        let request = server.join().unwrap();
+        assert_eq!(request.request_line, "POST /botTEST/sendMessage HTTP/1.1");
+        let body: Value = serde_json::from_str(&request.body).unwrap();
+        assert_eq!(body["chat_id"], 1);
+        assert_eq!(body["text"], "hi");
+    }
+
+    #[tokio::test]
+    async fn surfaces_api_level_failures_too() {
+        let (api, server) = mock_telegram(r#"{"ok":false,"description":"Unauthorized"}"#);
+        let http = reqwest::Client::new();
+        let value = call_api(&http, &api, "getMe", &json!({})).await.unwrap();
+        assert_eq!(value["ok"], false);
+        assert_eq!(value["description"], "Unauthorized");
+        server.join().unwrap();
     }
 }
