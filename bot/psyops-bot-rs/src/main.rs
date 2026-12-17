@@ -63,12 +63,53 @@ fn parse_payload(payload: &str) -> Option<(String, String)> {
     let p = plan(parts[1])?; Some((p.id.to_string(), parts[2].to_string()))
 }
 
+/// Splits "/command@bot arg" into the command and its optional argument.
+fn parse_command(text: &str) -> Option<(&str, Option<&str>)> {
+    let cmd = text.strip_prefix('/')?;
+    let mut parts = cmd.splitn(2, ' ');
+    let command = parts.next().unwrap_or("").split('@').next().unwrap_or("");
+    let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+    Some((command, arg))
+}
+
+/// What a callback button press asks for, decoded from its data string.
+#[derive(Debug, PartialEq, Eq)]
+enum CallbackAction<'a> {
+    BuyStars(&'a str),
+    BuyTon(&'a str),
+    CheckTon(&'a str),
+    Ignore,
+}
+
+fn callback_action(data: &str) -> CallbackAction<'_> {
+    if let Some(plan_id) = data.strip_prefix("prem_stars_") { return CallbackAction::BuyStars(plan_id); }
+    if let Some(rest) = data.strip_prefix("prem_ton_") {
+        if let Some(code) = rest.strip_prefix("check_") { return CallbackAction::CheckTon(code); }
+        return CallbackAction::BuyTon(rest);
+    }
+    if let Some(code) = data.strip_prefix("prem_toncheck_") { return CallbackAction::CheckTon(code); }
+    CallbackAction::Ignore
+}
+
+/// Maps an incoming TON comment to the largest value received for it.
+fn parse_ton_transactions(data: &Value) -> HashMap<String, i64> {
+    let mut out = HashMap::new();
+    if let Some(txs) = data.get("transactions").and_then(Value::as_array) {
+        for tx in txs {
+            let comment = tx.pointer("/in_msg/message_content/decoded/comment").and_then(Value::as_str);
+            let value = tx.pointer("/in_msg/value").and_then(|v| v.as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| v.as_i64())).unwrap_or(0);
+            if let Some(c) = comment { out.entry(c.to_string()).and_modify(|v: &mut i64| *v = (*v).max(value)).or_insert(value); }
+        }
+    }
+    out
+}
+
 #[derive(Clone, Debug)]
 struct PendingTon { plan_id: String, account_id: String, chat_id: i64, user_id: i64, nano: i64, created: u64 }
 struct Bot { cfg: Config, api: String, http: reqwest::Client, db: tokio_postgres::Client, ton_pending: Mutex<HashMap<String, PendingTon>> }
 
-fn db_needs_ssl(url: &str) -> bool {
-    if env_bool("GAME_DB_SSL", false) { return true; }
+fn db_needs_ssl(url: &str, force_ssl: bool) -> bool {
+    if force_ssl { return true; }
     let lower = url.to_lowercase();
     lower.contains("sslmode=require") || lower.contains("sslmode=verify-ca") || lower.contains("sslmode=verify-full") || lower.contains("sslmode=prefer")
 }
@@ -76,7 +117,7 @@ fn db_needs_ssl(url: &str) -> bool {
 impl Bot {
     async fn new(cfg: Config) -> Result<Arc<Self>> {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(40)).connect_timeout(Duration::from_secs(10)).build()?;
-        let db = if db_needs_ssl(&cfg.game_database_url) {
+        let db = if db_needs_ssl(&cfg.game_database_url, env_bool("GAME_DB_SSL", false)) {
             let connector = native_tls::TlsConnector::builder().build().context("build tls connector")?;
             let tls = MakeTlsConnector::new(connector);
             let (db, connection) = tokio_postgres::connect(&cfg.game_database_url, tls).await.context("connect GAME_DATABASE_URL")?;
@@ -193,10 +234,12 @@ impl Bot {
         let from_id = q.pointer("/from/id").and_then(Value::as_i64).unwrap_or_default();
         let chat_id = q.pointer("/message/chat/id").and_then(Value::as_i64).unwrap_or_default();
         let data = q.get("data").and_then(Value::as_str).unwrap_or_default();
-        if let Some(plan_id) = data.strip_prefix("prem_stars_") { return self.buy_with_stars(id, from_id, chat_id, plan_id).await; }
-        if let Some(rest) = data.strip_prefix("prem_ton_") { if let Some(code) = rest.strip_prefix("check_") { return self.check_ton_now(id, chat_id, from_id, code).await; } return self.buy_with_ton(id, from_id, chat_id, rest).await; }
-        if let Some(code) = data.strip_prefix("prem_toncheck_") { return self.check_ton_now(id, chat_id, from_id, code).await; }
-        self.answer_callback(id, None, false).await
+        match callback_action(data) {
+            CallbackAction::BuyStars(plan_id) => self.buy_with_stars(id, from_id, chat_id, plan_id).await,
+            CallbackAction::BuyTon(plan_id) => self.buy_with_ton(id, from_id, chat_id, plan_id).await,
+            CallbackAction::CheckTon(reference) => self.check_ton_now(id, chat_id, from_id, reference).await,
+            CallbackAction::Ignore => self.answer_callback(id, None, false).await,
+        }
     }
     async fn buy_with_stars(&self, cb_id: &str, user_id: i64, chat_id: i64, plan_id: &str) -> Result<()> {
         let Some(plan) = plan(plan_id) else { self.answer_callback(cb_id, Some("Unknown plan."), true).await?; return Ok(()); };
@@ -277,15 +320,7 @@ impl Bot {
         let mut req = self.http.get(format!("{}/transactions", self.cfg.toncenter_api_url)).query(&[("account", self.cfg.ton_wallet_address.as_str()), ("limit", "100"), ("sort", "desc")]);
         if !self.cfg.ton_api_key.is_empty() { req = req.header("X-API-Key", &self.cfg.ton_api_key); }
         let data: Value = req.send().await?.json().await?;
-        let mut out = HashMap::new();
-        if let Some(txs) = data.get("transactions").and_then(Value::as_array) {
-            for tx in txs {
-                let comment = tx.pointer("/in_msg/message_content/decoded/comment").and_then(Value::as_str);
-                let value = tx.pointer("/in_msg/value").and_then(|v| v.as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| v.as_i64())).unwrap_or(0);
-                if let Some(c) = comment { out.entry(c.to_string()).and_modify(|v: &mut i64| *v = (*v).max(value)).or_insert(value); }
-            }
-        }
-        Ok(out)
+        Ok(parse_ton_transactions(&data))
     }
     async fn settle_ton_payments(&self) -> Result<()> {
         if self.cfg.ton_wallet_address.is_empty() { return Ok(()); }
@@ -333,10 +368,7 @@ impl Bot {
             let chat_id = msg.pointer("/chat/id").and_then(Value::as_i64).unwrap_or_default();
             let user_id = msg.pointer("/from/id").and_then(Value::as_i64).unwrap_or_default();
             let text = msg.get("text").and_then(Value::as_str).unwrap_or_default();
-            if let Some(cmd) = text.strip_prefix('/') {
-                let mut parts = cmd.splitn(2, ' ');
-                let command = parts.next().unwrap_or("").split('@').next().unwrap_or("");
-                let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+            if let Some((command, arg)) = parse_command(text) {
                 match command {
                     "start" => self.handle_start(chat_id, user_id, arg).await?,
                     "login" => self.handle_login(chat_id, user_id).await?,
@@ -416,15 +448,19 @@ mod tests {
 
     #[test]
     fn parses_admin_ids() {
-        assert_eq!(parse_admin_ids("[1, 2,3]"), vec![1,2,3]);
+        assert_eq!(parse_admin_ids("[1, 2,3]"), vec![1, 2, 3]);
+        assert_eq!(parse_admin_ids("[ 4 ]"), vec![4]);
+        assert_eq!(parse_admin_ids("1,,2"), vec![1, 2]);
+        assert_eq!(parse_admin_ids("abc,3"), vec![3]);
         assert_eq!(parse_admin_ids(""), Vec::<i64>::new());
     }
 
     #[test]
     fn parses_payloads() {
-        assert_eq!(parse_payload("premium:monthly:abc"), Some(("monthly".into(),"abc".into())));
+        assert_eq!(parse_payload("premium:monthly:abc"), Some(("monthly".into(), "abc".into())));
         assert_eq!(parse_payload("premium:nope:abc"), None);
         assert_eq!(parse_payload("not-a-payload"), None);
+        assert_eq!(parse_payload("premium:monthly"), None);
     }
 
     #[test]
@@ -433,6 +469,12 @@ mod tests {
             let built = payload(p.id, "acc_123");
             assert_eq!(parse_payload(&built), Some((p.id.to_string(), "acc_123".to_string())));
         }
+    }
+
+    #[test]
+    fn looks_up_plans() {
+        assert_eq!(plan("monthly").unwrap().days, 30);
+        assert!(plan("unknown").is_none());
     }
 
     #[test]
@@ -446,6 +488,8 @@ mod tests {
     fn formats_dtg() {
         let dt = Utc.with_ymd_and_hms(2026, 11, 12, 13, 44, 0).unwrap();
         assert_eq!(dtg_clean(dt), "12 NOV 2026, 13:44");
+        let dt = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 0).unwrap();
+        assert_eq!(dtg_clean(dt), "02 JAN 2026, 03:04");
     }
 
     #[test]
@@ -453,5 +497,71 @@ mod tests {
         assert_eq!(trim_f64(1.5), "1.5");
         assert_eq!(trim_f64(7.0), "7");
         assert_eq!(trim_f64(0.5), "0.5");
+        assert_eq!(trim_f64(0.0), "0");
+        assert_eq!(trim_f64(1.25), "1.25");
+        assert_eq!(trim_f64(-2.5), "-2.5");
+    }
+
+    #[test]
+    fn escapes_html() {
+        assert_eq!(html_escape("a & b <c>"), "a &amp; b &lt;c&gt;");
+        assert_eq!(html_escape("plain"), "plain");
+    }
+
+    #[test]
+    fn detects_ssl_from_url_or_override() {
+        for url in [
+            "postgres://u:p@h/db?sslmode=require",
+            "postgres://u:p@h/db?sslmode=verify-ca",
+            "postgres://u:p@h/db?sslmode=verify-full",
+            "postgres://u:p@h/db?sslmode=prefer",
+            "postgres://u:p@h/db?SSLMODE=REQUIRE",
+        ] {
+            assert!(db_needs_ssl(url, false), "{url}");
+        }
+        assert!(!db_needs_ssl("postgres://u:p@h/db", false));
+        assert!(!db_needs_ssl("postgres://u:p@h/db?sslmode=disable", false));
+        // GAME_DB_SSL forces TLS regardless of the URL.
+        assert!(db_needs_ssl("postgres://u:p@h/db", true));
+    }
+
+    #[test]
+    fn parses_commands() {
+        assert_eq!(parse_command("/start"), Some(("start", None)));
+        assert_eq!(parse_command("/start login"), Some(("start", Some("login"))));
+        assert_eq!(parse_command("/start   premium  "), Some(("start", Some("premium"))));
+        assert_eq!(parse_command("/premium@psyops_bot"), Some(("premium", None)));
+        assert_eq!(parse_command("/premium@psyops_bot monthly"), Some(("premium", Some("monthly"))));
+        assert_eq!(parse_command("hello"), None);
+        assert_eq!(parse_command(""), None);
+        assert_eq!(parse_command("/"), Some(("", None)));
+    }
+
+    #[test]
+    fn routes_callback_data() {
+        assert_eq!(callback_action("prem_stars_monthly"), CallbackAction::BuyStars("monthly"));
+        assert_eq!(callback_action("prem_ton_starter"), CallbackAction::BuyTon("starter"));
+        assert_eq!(callback_action("prem_ton_check_MNP-1"), CallbackAction::CheckTon("MNP-1"));
+        assert_eq!(callback_action("prem_toncheck_MNP-2"), CallbackAction::CheckTon("MNP-2"));
+        assert_eq!(callback_action("something-else"), CallbackAction::Ignore);
+        assert_eq!(callback_action(""), CallbackAction::Ignore);
+    }
+
+    #[test]
+    fn parses_ton_transactions() {
+        let data = json!({"transactions": [
+            {"in_msg": {"message_content": {"decoded": {"comment": "MNP-1"}}, "value": "500000000"}},
+            {"in_msg": {"message_content": {"decoded": {"comment": "MNP-1"}}, "value": "900000000"}},
+            {"in_msg": {"message_content": {"decoded": {"comment": "MNP-2"}}, "value": 150}},
+            {"in_msg": {"value": "1"}},
+            {"in_msg": {"message_content": {"decoded": {"comment": "MNP-3"}}}}
+        ]});
+        let parsed = parse_ton_transactions(&data);
+        assert_eq!(parsed.len(), 3);
+        // Keep the largest payment seen for a comment, not the last one.
+        assert_eq!(parsed["MNP-1"], 900_000_000);
+        assert_eq!(parsed["MNP-2"], 150);
+        assert_eq!(parsed["MNP-3"], 0);
+        assert!(parse_ton_transactions(&json!({})).is_empty());
     }
 }
