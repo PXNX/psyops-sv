@@ -101,7 +101,30 @@ async fn shutdown_signal() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::{Body, Bytes};
+    use axum::http::Request;
     use chrono::TimeZone;
+    use http_body_util::BodyExt;
+    use serde_json::Value;
+    use tower::ServiceExt;
+
+    /// Drives the real router in-process - same routing, extractors, handlers
+    /// and serialisation as a served request, without binding a port.
+    async fn send(method: &str, uri: &str) -> (StatusCode, Bytes) {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .body(Body::empty())
+            .unwrap();
+        let response = app().oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        (status, body)
+    }
+
+    fn json(body: &Bytes) -> Value {
+        serde_json::from_slice(body).expect("json response")
+    }
 
     #[test]
     fn formats_nato_dtg() {
@@ -113,5 +136,58 @@ mod tests {
     fn formats_single_digit_day() {
         let dt = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 0).unwrap();
         assert_eq!(format_dtg(dt), "02 JAN 2026, 03:04");
+    }
+
+    #[tokio::test]
+    async fn health_reports_the_service() {
+        let (status, body) = send("GET", "/health").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(json(&body)["ok"], true);
+        assert_eq!(json(&body)["service"], "psyops-utils-rs");
+    }
+
+    #[tokio::test]
+    async fn dtg_formats_an_rfc3339_query() {
+        let (status, body) = send("GET", "/dtg?value=2026-11-12T13:44:00Z").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(json(&body)["dtg"], "12 NOV 2026, 13:44");
+        assert_eq!(json(&body)["iso"], "2026-11-12T13:44:00+00:00");
+    }
+
+    #[tokio::test]
+    async fn dtg_normalises_offsets_to_utc() {
+        let (status, body) = send("GET", "/dtg?value=2026-11-12T14:44:00%2B01:00").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(json(&body)["dtg"], "12 NOV 2026, 13:44");
+    }
+
+    #[tokio::test]
+    async fn dtg_defaults_to_now() {
+        let before = Utc::now();
+        let (status, body) = send("GET", "/dtg").await;
+        assert_eq!(status, StatusCode::OK);
+        let iso = json(&body)["iso"].as_str().unwrap().to_string();
+        let parsed = DateTime::parse_from_rfc3339(&iso).unwrap();
+        assert!(parsed.with_timezone(&Utc) >= before);
+    }
+
+    #[tokio::test]
+    async fn dtg_rejects_invalid_values() {
+        let (status, body) = send("GET", "/dtg?value=not-a-date").await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(
+            json(&body)["error"]
+                .as_str()
+                .unwrap()
+                .starts_with("invalid datetime")
+        );
+    }
+
+    #[tokio::test]
+    async fn unknown_routes_and_methods_fail_cleanly() {
+        let (status, _) = send("GET", "/nope").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _) = send("POST", "/health").await;
+        assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
     }
 }
