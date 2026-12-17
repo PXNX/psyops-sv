@@ -351,7 +351,7 @@ impl Bot {
     async fn log_error(&self, context: &str, err: &anyhow::Error) {
         if self.cfg.log_group_id == 0 { return; }
         let mut text = format!("🚨 <b>Bot Error</b>\n\n<b>Context:</b> {}\n<b>Message:</b> <code>{}</code>", html_escape(context), html_escape(&err.to_string()));
-        if text.len() > 3900 { text.truncate(3900); text.push_str("…"); }
+        if text.len() > 3900 { text.truncate(3900); text.push('…'); }
         let mut body = json!({"chat_id": self.cfg.log_group_id, "text": text, "parse_mode": "HTML"});
         if self.cfg.thread_id != 0 { body["message_thread_id"] = json!(self.cfg.thread_id); }
         let _ = self.call("sendMessage", &body).await;
