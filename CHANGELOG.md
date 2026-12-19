@@ -6,6 +6,14 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-19]
+
+### Changed
+
+- perf(site): the service worker no longer precaches the whole art library (coats of arms, backgrounds, icons) - roughly 250 MB less background download after the first visit and each deploy
+- perf(game): region, state, bloc and population pages run far fewer database queries - civic opinion, regional supply and world-history reads are batched instead of one query per region
+- perf(map): hex ranges and marker positions are computed once instead of rescanning the whole grid on every lookup
+
 ## [2026-12-13]
 
 ### Added
