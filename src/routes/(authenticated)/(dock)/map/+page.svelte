@@ -1230,13 +1230,40 @@
 		return out;
 	});
 
+	/** Nearest EEZ hex for each marker that may sit under land, computed once per
+	 *  data change instead of re-sorting the whole EEZ on every marker lookup. */
+	const nearestEezByHex = $derived.by(() => {
+		const out = new Map<string, { q: number; r: number }>();
+		const eez = [...eezByHex.keys()].map(parseHexKey);
+		if (!eez.length) return out;
+		const targets = [
+			...(data.sea.ports ?? []),
+			...(data.sea.ships ?? []).filter((s) => s.status !== "sunk"),
+			...(data.sea.mines ?? [])
+		];
+		for (const t of targets) {
+			const key = hexKey(t);
+			if (eezByHex.has(key) || waterHexKeys.has(key) || out.has(key)) continue;
+			let nearest = { q: t.q, r: t.r };
+			let best = Infinity;
+			for (const c of eez) {
+				const d = hexDistance(c, t);
+				if (d < best) {
+					best = d;
+					nearest = c;
+				}
+			}
+			out.set(key, nearest);
+		}
+		return out;
+	});
+
 	/** Show a vessel on water even if its stored hex sits under a land path. */
 	function displayHex(h: { q: number; r: number }) {
 		const key = hexKey(h);
 		// Open-sea hexes are real water too: only land-stored positions snap.
 		if (eezByHex.has(key) || waterHexKeys.has(key)) return h;
-		const nearest = [...eezByHex.keys()].map(parseHexKey).sort((a, b) => hexDistance(a, h) - hexDistance(b, h))[0];
-		return nearest ?? h;
+		return nearestEezByHex.get(key) ?? h;
 	}
 	const dockByPort = $derived(new Map((data.sea.docks ?? []).map((d) => [d.portId, d])));
 	const portMarkers = $derived(

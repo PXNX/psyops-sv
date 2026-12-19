@@ -226,11 +226,16 @@ export function hexNeighbors(h: Hex): Hex[] {
 /** Every in-bounds hex within `radius` steps of `h` (including `h`). */
 export function hexesInRange(h: Hex, radius: number): Hex[] {
 	const out: Hex[] = [];
-	for (let q = HEX_BOUNDS.minQ; q <= HEX_BOUNDS.maxQ; q++) {
-		for (let r = HEX_BOUNDS.minR; r <= HEX_BOUNDS.maxR; r++) {
-			const candidate = { q, r };
-			if (hexDistance(h, candidate) <= radius) out.push(candidate);
-		}
+	// Walk only the hex disk around `h` (cube distance ≤ radius) clipped to the
+	// map, instead of scanning the whole grid for every call. Same order as a
+	// full q-major scan: q ascending, r ascending.
+	const qMin = Math.max(HEX_BOUNDS.minQ, h.q - radius);
+	const qMax = Math.min(HEX_BOUNDS.maxQ, h.q + radius);
+	for (let q = qMin; q <= qMax; q++) {
+		const dq = q - h.q;
+		const rMin = Math.max(HEX_BOUNDS.minR, h.r + Math.max(-radius, -dq - radius));
+		const rMax = Math.min(HEX_BOUNDS.maxR, h.r + Math.min(radius, -dq + radius));
+		for (let r = rMin; r <= rMax; r++) out.push({ q, r });
 	}
 	return out;
 }

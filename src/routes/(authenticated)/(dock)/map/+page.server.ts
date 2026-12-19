@@ -56,7 +56,7 @@ import {
 	regionCover,
 	type SensorId
 } from "#lib/config/index.js";
-import { listSnapshots } from "#lib/server/services/world-snapshots.js";
+import { listSnapshotSummaries } from "#lib/server/services/world-snapshots.js";
 
 type FriendlyForce = { total: number; mine: number; ally: boolean; byType: Record<string, number> };
 type PictureSummary = {
@@ -286,7 +286,7 @@ export const actions: Actions = {
 
 /** Pick an exact snapshot for a day, else the closest one saved. */
 function pickSnapshot(
-	snapshots: Awaited<ReturnType<typeof listSnapshots>>,
+	snapshots: Awaited<ReturnType<typeof listSnapshotSummaries>>,
 	requested: string
 ): { selected: (typeof snapshots)[number] | null; nearest: boolean } {
 	if (!requested || !snapshots.length) return { selected: snapshots[0] ?? null, nearest: false };
@@ -304,7 +304,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const requested = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("history") ?? "")
 		? url.searchParams.get("history")!.slice(0, 10)
 		: "";
-	const snapshots = await listSnapshots(db, 365).catch(() => []);
+	const snapshots = await listSnapshotSummaries(db, 365).catch(() => []);
 	const { selected, nearest } = pickSnapshot(snapshots, requested);
 	const dates = snapshots.map((s) => s.capturedAt.toISOString().slice(0, 10));
 	const history = {

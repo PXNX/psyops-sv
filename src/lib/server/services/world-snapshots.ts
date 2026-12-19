@@ -103,3 +103,13 @@ export async function listSnapshots(db: Database, limit = 180) {
 		.orderBy(sql`${mapSnapshots.capturedAt} desc`)
 		.limit(limit);
 }
+
+/** Just the ids and dates, for pickers: the full rows carry every region and
+ *  state of the world and would be tens of MB for a year of history. */
+export async function listSnapshotSummaries(db: Database, limit = 180) {
+	return db
+		.select({ id: mapSnapshots.id, capturedAt: mapSnapshots.capturedAt })
+		.from(mapSnapshots)
+		.orderBy(sql`${mapSnapshots.capturedAt} desc`)
+		.limit(limit);
+}
