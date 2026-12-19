@@ -24,18 +24,16 @@
 	let error = $state(false);
 	let img: HTMLImageElement | undefined = $state();
 
-	// Single effect for cache check - runs once when img is bound
-	$effect(() => {
-		if (img?.complete && img.naturalHeight > 0) {
-			loaded = true;
-		}
-	});
-
-	// Reset on src change
+	// One effect per instance: reset when src changes, and pick up images that
+	// are already complete from cache (the region gazetteer renders 1000+ of
+	// these, so every effect per instance counts).
 	$effect(() => {
 		void src;
 		loaded = false;
 		error = false;
+		if (img?.complete && img.naturalHeight > 0) {
+			loaded = true;
+		}
 	});
 
 	const shouldShow = $derived(!!src && !error && settings.loadImages);

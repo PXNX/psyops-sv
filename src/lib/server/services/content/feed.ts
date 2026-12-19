@@ -6,23 +6,16 @@ import {
 	accounts,
 	articles,
 	comments,
-	files,
 	newspaperSubscriptions,
 	newspapers,
 	upvotes,
 	userProfiles
 } from "#lib/server/schema.js";
-import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
+import { getLogoUrl } from "#lib/server/backblaze.js";
 import { coverImage, excerpt, readingMinutes } from "#lib/server/services/content/article-text.js";
 import { parsePostFlavour } from "#lib/config/index.js";
 
 export const FEED_PAGE_SIZE = 20;
-
-async function logoUrl(fileId: number | null): Promise<string | null> {
-	if (!fileId) return null;
-	const file = await db.query.files.findFirst({ where: eq(files.id, fileId) });
-	return file ? getSignedDownloadUrl(file.key) : null;
-}
 
 export async function fetchFeed(
 	accountId: string,
@@ -80,8 +73,8 @@ export async function fetchFeed(
 	const items = await Promise.all(
 		page.map(async (a) => {
 			const [newspaperLogo, authorLogo] = await Promise.all([
-				a.newspaperId ? logoUrl(a.newspaperLogoFileId) : null,
-				logoUrl(a.authorLogoFileId)
+				a.newspaperId ? getLogoUrl(a.newspaperLogoFileId) : null,
+				getLogoUrl(a.authorLogoFileId)
 			]);
 			const flavour = parsePostFlavour(a.content);
 			return {

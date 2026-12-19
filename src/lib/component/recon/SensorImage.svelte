@@ -69,7 +69,30 @@
 	}: Props = $props();
 
 	const uid = $props.id();
-	const scene = $derived(sceneProp ?? buildScene(input));
+
+	/** Structural equality for plain data: parents recreate `input` on a timer
+	 *  even when nothing in it changed, and rebuilding the scene is expensive. */
+	function deepEqual(a: unknown, b: unknown): boolean {
+		if (a === b) return true;
+		if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+		if (Array.isArray(a) !== Array.isArray(b)) return false;
+		const ka = Object.keys(a);
+		const kb = Object.keys(b);
+		if (ka.length !== kb.length) return false;
+		for (const k of ka) {
+			if (!(k in b) || !deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+		}
+		return true;
+	}
+	let lastInput: ImageryInput | undefined;
+	let lastScene: Scene | undefined;
+	const scene = $derived.by(() => {
+		if (sceneProp) return sceneProp;
+		if (lastScene && lastInput && deepEqual(lastInput, input)) return lastScene;
+		lastInput = input;
+		lastScene = buildScene(input);
+		return lastScene;
+	});
 	const full = $derived(variant === "full");
 	const motion = $derived(animate && !prefersReducedMotion.current);
 	const id = (name: string) => `${uid}-${name}`;
