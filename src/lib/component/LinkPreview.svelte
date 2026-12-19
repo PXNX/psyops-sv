@@ -38,7 +38,7 @@
 			<span class="block truncate text-sm font-semibold text-heading">{preview.title}</span>
 			{#if preview.description}<span class="mt-1 line-clamp-2 block text-xs text-fg-muted">{preview.description}</span
 				>{/if}
-			<span class="mt-1 block font-mono text-[10px] text-fg-faint">{preview.href}</span>
+			<span class="mt-1 block truncate font-mono text-[10px] text-fg-faint" title={preview.href}>{preview.href}</span>
 		</span>
 	</a>
 {/if}

@@ -96,7 +96,7 @@
 		{/if}
 
 		<!-- Resulting modifiers -->
-		<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs border-t border-line/15 pt-2">
+		<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-xs border-t border-line/15 pt-2">
 			<dt class="text-fg-muted">All units</dt>
 			<dd class="font-mono text-right {p.modifiers.general >= 1 ? 'text-positive-fg' : 'text-hostile-fg'}">
 				{mult(p.modifiers.general)}
@@ -134,7 +134,7 @@
 			</Button>
 		{/if}
 	</div>
-	<div class="grid gap-5 sm:grid-cols-2">
+	<div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 		{@render column("attacker", attacker, defender)}
 		{@render column("defender", defender, attacker)}
 	</div>

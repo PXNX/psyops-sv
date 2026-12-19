@@ -2,13 +2,14 @@
 <!-- The locals' road to independence: low support starts it, three residents
      join it, and one fight for freedom decides it. A draw is enough. -->
 <script lang="ts">
-	import { enhance } from "$app/forms";
+	import { enhance, type SubmitFunction } from "$app/forms";
 	import { REVOLUTION_CONFIG } from "#lib/config/index.js";
 	import { Button, Badge } from "#lib/component/ui/index.js";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import { formatDate } from "#lib/utils/formatting.js";
+	import { toastResult } from "#lib/ui/toast.svelte.js";
 
 	let {
 		regionId,
@@ -47,6 +48,23 @@
 			resolvedAt: Date | null;
 		}>;
 	} = $props();
+
+	let busy = $state<"start" | "join" | "fight" | null>(null);
+
+	// Busy flag while a form is in flight; failures surface as a toast.
+	const act =
+		(kind: "start" | "join" | "fight"): SubmitFunction =>
+		() => {
+			busy = kind;
+			return async ({ update, result }) => {
+				try {
+					await update();
+				} finally {
+					busy = null;
+				}
+				if (result.type !== "success") toastResult(result);
+			};
+		};
 
 	const outcomeLabel = (outcome: string | null) =>
 		outcome === "victory" ? "Victory" : outcome === "draw" ? "Draw" : outcome === "defeat" ? "Defeat" : "—";
@@ -98,8 +116,19 @@
 				You have {revolution.cost.riflesOwned.toLocaleString()} rifles · ${revolution.cost.moneyOwned.toLocaleString()}
 			</p>
 			{#if revolution.canStart}
-				<form method="POST" action="?/startRevolution" use:enhance>
-					<Button type="submit" size="sm" variant="soft-red" block icon={FluentFlag20Filled}>Start a revolution</Button>
+				<form method="POST" action="?/startRevolution" use:enhance={act("start")}>
+					<Button
+						type="submit"
+						size="sm"
+						variant="soft-red"
+						block
+						icon={FluentFlag20Filled}
+						loading={busy === "start"}
+						loadingText="Starting…"
+						disabled={busy !== null && busy !== "start"}
+					>
+						Start a revolution
+					</Button>
 				</form>
 			{:else if !revolution.livesHere}
 				<p class="text-xs text-fg-muted">Only residents can start a revolution here.</p>
@@ -138,15 +167,34 @@
 				</ul>
 				<div class="flex flex-wrap gap-2">
 					{#if revolution.canJoin}
-						<form method="POST" action="?/joinRevolution" use:enhance>
+						<form method="POST" action="?/joinRevolution" use:enhance={act("join")}>
 							<input type="hidden" name="revolutionId" value={rising.id} />
-							<Button type="submit" size="sm" variant="secondary">Join</Button>
+							<Button
+								type="submit"
+								size="sm"
+								variant="secondary"
+								loading={busy === "join"}
+								loadingText="Joining…"
+								disabled={busy !== null && busy !== "join"}
+							>
+								Join
+							</Button>
 						</form>
 					{/if}
 					{#if revolution.canFight}
-						<form method="POST" action="?/fightForFreedom" use:enhance>
+						<form method="POST" action="?/fightForFreedom" use:enhance={act("fight")}>
 							<input type="hidden" name="revolutionId" value={rising.id} />
-							<Button type="submit" size="sm" variant="soft-red" icon={FluentFlag20Filled}>Fight for freedom</Button>
+							<Button
+								type="submit"
+								size="sm"
+								variant="soft-red"
+								icon={FluentFlag20Filled}
+								loading={busy === "fight"}
+								loadingText="Fighting…"
+								disabled={busy !== null && busy !== "fight"}
+							>
+								Fight for freedom
+							</Button>
 						</form>
 					{:else}
 						<p class="text-xs text-fg-muted">

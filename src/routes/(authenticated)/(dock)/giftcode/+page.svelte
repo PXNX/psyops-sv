@@ -59,7 +59,7 @@
 				</div>
 				{#if form.rewards && (form.rewards.currency > 0 || form.rewards.premiumDays > 0 || form.rewards.resources.length > 0)}
 					<div class="space-y-2">
-						<h4 class="text-xs font-medium text-fg-muted uppercase tracking-wide">Rewards Received</h4>
+						<h3 class="text-xs font-medium text-fg-muted uppercase tracking-wide">Rewards Received</h3>
 						<div class="panel-muted rounded-sm p-2.5 space-y-1.5">
 							{#if form.rewards.currency > 0}
 								<div class="flex justify-between text-xs items-center">

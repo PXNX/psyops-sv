@@ -2497,6 +2497,7 @@
 		aria-label="Map layers"
 		style:display={strategicOpen ? "none" : undefined}
 	>
+		<h1 class="px-1 pb-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-fg-muted">Map</h1>
 		<div class="mb-1 flex flex-col gap-0.5 border-b border-line/20 pb-1" aria-label="Map mode">
 			<IconButton
 				icon={IconNavalMode}

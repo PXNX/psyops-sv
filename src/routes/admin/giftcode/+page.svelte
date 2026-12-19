@@ -40,6 +40,20 @@
 
 	let newResource = $state({ type: "iron", quantity: 0 });
 	let submitting = $state(false);
+	let createPanel = $state<HTMLElement | null>(null);
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (showCreateModal && e.key === "Escape" && !submitting) resetForm();
+	}
+
+	// While the create dialog is open: focus moves into it, and back to the
+	// opener when it closes.
+	$effect(() => {
+		if (!showCreateModal) return;
+		const opener = document.activeElement as HTMLElement | null;
+		queueMicrotask(() => createPanel?.focus({ preventScroll: true }));
+		return () => opener?.focus?.({ preventScroll: true });
+	});
 
 	const resourceTypes = [
 		"iron",
@@ -276,6 +290,7 @@
 </PageContainer>
 
 <!-- Create Modal -->
+<svelte:window onkeydown={handleKeydown} />
 {#if showCreateModal}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
@@ -284,7 +299,14 @@
 			if (e.target === e.currentTarget && !submitting) resetForm();
 		}}
 	>
-		<div class="panel bg-surface-6 rounded-sm max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+		<div
+			bind:this={createPanel}
+			tabindex="-1"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="create-gift-code-title"
+			class="panel bg-surface-6 rounded-sm max-w-2xl w-full max-h-[90vh] overflow-y-auto outline-none"
+		>
 			<form
 				method="POST"
 				action="?/create"
@@ -303,7 +325,7 @@
 						<div class="bg-politics-bg/15 border border-politics/30 p-2 rounded-sm shrink-0">
 							<FluentGift20Filled class="size-6 text-politics" />
 						</div>
-						<h2 class="text-xl sm:text-2xl font-bold text-fg">Create Gift Code</h2>
+						<h2 id="create-gift-code-title" class="text-xl sm:text-2xl font-bold text-fg">Create Gift Code</h2>
 					</div>
 					<IconButton
 						type="button"

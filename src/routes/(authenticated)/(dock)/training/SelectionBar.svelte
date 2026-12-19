@@ -132,3 +132,7 @@
 	</form>
 	<Button type="button" size="xs" variant="ghost" onclick={() => (selected = [])}>Clear</Button>
 </div>
+
+<!-- The bar is sticky, so keep its height reserved at the bottom of the flow:
+     otherwise the content that follows scrolls underneath it. -->
+<div class="h-16" aria-hidden="true"></div>

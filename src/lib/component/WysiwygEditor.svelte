@@ -314,7 +314,7 @@
 	<!-- Toolbar: a single swipeable row on mobile (sticky below the top bar),
 	     grouped as normal on larger screens. -->
 	<div
-		class="sticky top-14 z-5 mb-2 border-b border-line/15 bg-surface-0/95 pb-2 backdrop-blur-sm sm:static sm:bg-transparent sm:backdrop-blur-none"
+		class="sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-5 mb-2 border-b border-line/15 bg-surface-0/95 pb-2 backdrop-blur-sm sm:static sm:bg-transparent sm:backdrop-blur-none"
 	>
 		<div
 			class="flex flex-nowrap items-center gap-0.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-1 sm:overflow-visible sm:pb-0"

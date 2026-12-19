@@ -25,6 +25,7 @@
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { vanish } from "#lib/utils/motion.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import WarHistory from "#lib/component/WarHistory.svelte";
@@ -327,6 +328,13 @@
 			{/if}
 			{#each data.diplomats as diplomat (diplomat.id)}
 				<UserLink size="sm" id={diplomat.userId} name={diplomat.name} avatar={diplomat.logo} subtitle="Diplomat" />
+			{:else}
+				<EmptyState
+					icon={FluentPeople20Filled}
+					title="No diplomats yet"
+					subtitle="The bloc leader can appoint diplomats to represent the alliance."
+					class="w-full"
+				/>
 			{/each}
 		</div>
 

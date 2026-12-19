@@ -9,6 +9,8 @@
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentGlobe20Filled from "~icons/fluent/globe-20-filled";
 	import Logo from "#lib/component/Logo.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
+	import { Button } from "#lib/component/ui/index.js";
 	import { getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 
@@ -152,6 +154,16 @@
 						</div>
 					</button>
 				</form>
+			{:else}
+				<EmptyState
+					icon={FluentGlobe20Filled}
+					title="No regions to choose from"
+					subtitle="We couldn't find any regions near you. Try again in a moment."
+				>
+					{#snippet actions()}
+						<Button type="button" variant="secondary" onclick={() => location.reload()}>Try again</Button>
+					{/snippet}
+				</EmptyState>
 			{/each}
 		</div>
 	</div>

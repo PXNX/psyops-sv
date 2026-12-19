@@ -292,43 +292,6 @@
 				<p class="text-[10px] text-fg-muted">find a party</p>
 			{/if}
 		</div>
-
-		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
-			<div class="flex items-center gap-2 text-fg-muted">
-				<FluentWallet20Filled class="size-4 text-primary-fg" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Wallet</span>
-			</div>
-			<a
-				href="/transactions"
-				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors data"
-			>
-				<span use:countUp={{ value: data.personal.balance, format: (n) => Math.round(n).toLocaleString() }}>
-					{data.personal.balance.toLocaleString()}
-				</span>
-			</a>
-			<p class="text-[10px] text-fg-muted">currency on hand</p>
-		</div>
-
-		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
-			<div class="flex items-center gap-2 text-fg-muted">
-				<FluentPeople20Filled class="size-4 text-positive" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Party</span>
-			</div>
-			{#if data.personal.party}
-				<a
-					href="/party/{data.personal.party.id}"
-					class="mt-1 block truncate text-base font-bold text-fg hover:text-primary-hover transition-colors"
-				>
-					{data.personal.party.name}
-				</a>
-				<p class="text-[10px] text-fg-muted">your party</p>
-			{:else}
-				<a href="/party" class="mt-1 block text-base font-bold text-fg-muted hover:text-fg transition-colors">
-					Unaligned
-				</a>
-				<p class="text-[10px] text-fg-muted">find a party</p>
-			{/if}
-		</div>
 	</section>
 
 	<!-- Location & State snapshot -->

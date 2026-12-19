@@ -17,11 +17,37 @@
 	}
 
 	let { show = $bindable() }: Props = $props();
+
+	let panel = $state<HTMLElement | null>(null);
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (show && e.key === "Escape") show = false;
+	}
+
+	// While open: move focus into the dialog, and hand it back to the opener
+	// when it closes.
+	$effect(() => {
+		if (!show) return;
+		const opener = document.activeElement as HTMLElement | null;
+		queueMicrotask(() => panel?.focus({ preventScroll: true }));
+		return () => opener?.focus?.({ preventScroll: true });
+	});
 </script>
 
+<svelte:window onkeydown={handleKeydown} />
+
 {#if show}
-	<div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-		<div class="panel max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-sm p-6">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Chat rules"
+	>
+		<div
+			bind:this={panel}
+			tabindex="-1"
+			class="panel max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-sm p-6 outline-none"
+		>
 			<div class="flex items-center gap-3 mb-6">
 				<div class="size-12 bg-friendly-bg/18 border border-friendly/30 rounded-sm flex items-center justify-center">
 					<FluentShield20Filled class="size-6 text-friendly-fg" />

@@ -234,7 +234,7 @@
 		<div
 			class="flex items-center justify-between gap-3 border-b border-line/15 bg-surface-4/70 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
 		>
-			<span>Situation report</span>
+			<h1>Situation report</h1>
 			<span class="font-mono">War No. {data.war.id}</span>
 		</div>
 

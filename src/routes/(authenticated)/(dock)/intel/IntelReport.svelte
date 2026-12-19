@@ -152,57 +152,59 @@
 						).toLowerCase()}{f.conditions.night ? ", night" : ""}). Try SAR or a thermal pass.
 					</p>
 				{:else}
-					<table class="w-full text-sm">
-						<thead>
-							<tr class="text-left font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-								<th class="py-1 pr-3 font-medium">Hostile</th>
-								<th class="py-1 pr-3 text-right font-medium">Count</th>
-								<th class="py-1 text-right font-medium">Detection</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each UNIT_CATEGORIES as c (c)}
-								{@const seen = f.categories.find((x) => x.category === c)}
-								{@const coverage = f.coverage[c] ?? 0}
-								{@const uncertain = coverage > 0 && (coverage < 0.35 || !!seen?.estimated)}
-								{@const types = typesIn(c)}
-								<tr class="border-b border-dashed border-line/25 last:border-0">
-									<td class="py-1.5 pr-3">
-										<span class="inline-flex items-center gap-2">
-											<UnitBadge affiliation={coverage ? "hostile" : "unknown"} unitType={c} size={16} />
-											<span class="font-mono text-[11px] uppercase tracking-wide">{CATEGORY_LABEL[c]}</span>
-										</span>
-										{#if types.length && !(types.length === 1 && types[0].unitType === c)}
-											<div class="pl-8 font-mono text-[10px] text-fg-muted">
-												{types.map((t) => `${typeLabel(t.unitType)} ${t.estimated ? "~" : ""}${t.count}`).join(" · ")}
-											</div>
-										{/if}
-									</td>
-									<td class="data py-1.5 pr-3 text-right">
-										{#if !coverage}
-											<span
-												class="inline-block h-3 w-14 rounded-[1px] bg-[var(--color-ink)] align-middle opacity-80"
-												title="Not observed"
-												aria-label="Not observed"
-											></span>
-										{:else if seen}
-											<span
-												class={uncertain ? "uncertain font-bold" : "font-bold"}
-												title={uncertain ? "Low-confidence estimate" : undefined}
-											>
-												{seen.estimated ? "~" : ""}{seen.count}
-											</span>
-										{:else}
-											<span class="text-fg-muted">0</span>
-										{/if}
-									</td>
-									<td class="data py-1.5 text-right text-fg-soft">
-										{#if coverage}{pct(coverage)}{:else}<span class="text-fg-faint">blind</span>{/if}
-									</td>
+					<div class="overflow-x-auto">
+						<table class="w-full text-sm">
+							<thead>
+								<tr class="text-left font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
+									<th class="py-1 pr-3 font-medium">Hostile</th>
+									<th class="py-1 pr-3 text-right font-medium">Count</th>
+									<th class="py-1 text-right font-medium">Detection</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each UNIT_CATEGORIES as c (c)}
+									{@const seen = f.categories.find((x) => x.category === c)}
+									{@const coverage = f.coverage[c] ?? 0}
+									{@const uncertain = coverage > 0 && (coverage < 0.35 || !!seen?.estimated)}
+									{@const types = typesIn(c)}
+									<tr class="border-b border-dashed border-line/25 last:border-0">
+										<td class="py-1.5 pr-3">
+											<span class="inline-flex items-center gap-2">
+												<UnitBadge affiliation={coverage ? "hostile" : "unknown"} unitType={c} size={16} />
+												<span class="font-mono text-[11px] uppercase tracking-wide">{CATEGORY_LABEL[c]}</span>
+											</span>
+											{#if types.length && !(types.length === 1 && types[0].unitType === c)}
+												<div class="pl-8 font-mono text-[10px] text-fg-muted">
+													{types.map((t) => `${typeLabel(t.unitType)} ${t.estimated ? "~" : ""}${t.count}`).join(" · ")}
+												</div>
+											{/if}
+										</td>
+										<td class="data py-1.5 pr-3 text-right">
+											{#if !coverage}
+												<span
+													class="inline-block h-3 w-14 rounded-[1px] bg-[var(--color-ink)] align-middle opacity-80"
+													title="Not observed"
+													aria-label="Not observed"
+												></span>
+											{:else if seen}
+												<span
+													class={uncertain ? "uncertain font-bold" : "font-bold"}
+													title={uncertain ? "Low-confidence estimate" : undefined}
+												>
+													{seen.estimated ? "~" : ""}{seen.count}
+												</span>
+											{:else}
+												<span class="text-fg-muted">0</span>
+											{/if}
+										</td>
+										<td class="data py-1.5 text-right text-fg-soft">
+											{#if coverage}{pct(coverage)}{:else}<span class="text-fg-faint">blind</span>{/if}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 
 					{#if f.firingPositions}
 						<p class="font-mono text-[11px] text-fg-soft">
