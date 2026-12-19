@@ -220,15 +220,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const isIndependentRegion = !residence.stateId;
 	const isTraveling = !!activeTravel;
-	const availableManpower = await regionManpower(db, residence.regionId);
-	// The Kommandoeinheit is capped state-wide and needs a war; the recruitment
-	// office shows why, and the train action checks it again.
-	const commando = residence.stateId ? await commandoStatus(db, residence.stateId) : null;
-	// Every factory in the state's regions counts, whoever owns it. The office
-	// shows the bonus and the gates; the action enforces them again.
-	const militaryIndustry = residence.stateId
-		? await stateMilitaryIndustry(db, residence.stateId)
-		: EMPTY_MILITARY_INDUSTRY;
+	// These three only depend on the residence, so fetch them together
+	// instead of as three sequential round trips.
+	const [availableManpower, commando, militaryIndustry] = await Promise.all([
+		regionManpower(db, residence.regionId),
+		// The Kommandoeinheit is capped state-wide and needs a war; the
+		// recruitment office shows why, and the train action checks it again.
+		residence.stateId ? commandoStatus(db, residence.stateId) : null,
+		// Every factory in the state's regions counts, whoever owns it. The
+		// office shows the bonus and the gates; the action enforces them again.
+		residence.stateId ? stateMilitaryIndustry(db, residence.stateId) : EMPTY_MILITARY_INDUSTRY
+	]);
 
 	return {
 		// The fleet console used to be its own page; it is now the Navy tab.

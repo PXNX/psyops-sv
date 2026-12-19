@@ -539,6 +539,14 @@
 	--rise-delay: 360ms;
 }
 
+/* With sibling-index() the nine nth-child steps above collapse into one
+   rule; the nth-child ladder stays as the fallback for browsers without it. */
+@supports (width: calc(sibling-index() * 1px)) {
+	.rise-stagger > * {
+		--rise-delay: min(calc((sibling-index() - 1) * 45ms), 360ms);
+	}
+}
+
 /* Gentle idle float for quiet artwork (empty states). */
 @keyframes idle-float {
 	0%,
