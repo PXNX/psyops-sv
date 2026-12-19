@@ -113,3 +113,9 @@ export async function listSnapshotSummaries(db: Database, limit = 180) {
 		.orderBy(sql`${mapSnapshots.capturedAt} desc`)
 		.limit(limit);
 }
+
+/** One full snapshot row, for replaying a single picked day. */
+export async function getSnapshot(db: Database, id: number) {
+	const [row] = await db.select().from(mapSnapshots).where(eq(mapSnapshots.id, id)).limit(1);
+	return row ?? null;
+}

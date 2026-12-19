@@ -44,7 +44,7 @@
 	let fileInput: HTMLInputElement;
 	let form: HTMLFormElement;
 
-	const maxSizeMB = maxSizeBytes / (1024 * 1024);
+	const maxSizeMB = $derived(maxSizeBytes / (1024 * 1024));
 	const canUpload = $derived(!uploading && selectedFile !== null && cooldownRemaining === 0);
 
 	function handleFileSelect(event: Event) {
@@ -231,7 +231,7 @@
 >
 	<!-- File Drop Zone -->
 	<div>
-		<div class="relative" ondrop={handleDrop} ondragover={handleDragOver} ondragleave={handleDragLeave}>
+		<div class="relative">
 			<input
 				bind:this={fileInput}
 				id="file"
@@ -252,6 +252,9 @@
 				tabindex={disabled || uploading ? -1 : 0}
 				aria-disabled={disabled || uploading}
 				onclick={openPicker}
+				ondrop={handleDrop}
+				ondragover={handleDragOver}
+				ondragleave={handleDragLeave}
 				onkeydown={(event) => {
 					if (event.key === "Enter" || event.key === " ") {
 						event.preventDefault();

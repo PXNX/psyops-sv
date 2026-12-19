@@ -55,7 +55,7 @@
 	};
 
 	const colors = $derived(colorMap[color]);
-	const Tag = href ? "a" : "div";
+	const Tag = $derived(href ? "a" : "div");
 
 	// Entrance animation defers to the view transition when one is mid-swap
 	// (see lib/utils/motion.ts).

@@ -56,7 +56,7 @@ import {
 	regionCover,
 	type SensorId
 } from "#lib/config/index.js";
-import { listSnapshotSummaries } from "#lib/server/services/world-snapshots.js";
+import { getSnapshot, listSnapshotSummaries } from "#lib/server/services/world-snapshots.js";
 
 type FriendlyForce = { total: number; mine: number; ally: boolean; byType: Record<string, number> };
 type PictureSummary = {
@@ -786,10 +786,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// Terrain and coordinates are static, so keep the live geometry and
 		// swap in the snapshot's owners, people and allegiances. Tactical data
 		// is hidden because it has no meaning for a past day.
-		if (requested && selected) {
-			const owners = new Map(selected.regions.map((r) => [r.id, r.stateId]));
-			const residents = new Map(selected.regions.map((r) => [r.id, r.residents ?? 0]));
-			const snapshotStates = new Set(selected.states.map((s) => s.id));
+		// The picker only knows ids and dates; fetch the one full row we replay.
+		const snapshot = requested && selected ? await getSnapshot(db, selected.id).catch(() => null) : null;
+		if (snapshot) {
+			const owners = new Map(snapshot.regions.map((r) => [r.id, r.stateId]));
+			const residents = new Map(snapshot.regions.map((r) => [r.id, r.residents ?? 0]));
+			const snapshotStates = new Set(snapshot.states.map((s) => s.id));
 			for (const [id, r] of Object.entries(result.regionMap)) {
 				const rid = Number(id);
 				const owner = owners.has(rid) ? owners.get(rid)! : null;
@@ -808,11 +810,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					resources: { oil: 0, aluminium: 0, rubber: 0, tungsten: 0, steel: 0, chromium: 0 }
 				};
 			}
-			const blocById = new Map(selected.blocs.map((b) => [b.id, b]));
+			const blocById = new Map(snapshot.blocs.map((b) => [b.id, b]));
 			const historicColors: Record<number, string> = {};
 			const historicBlocColors: Record<number, string> = {};
 			const historicBlocNames: Record<number, string> = {};
-			for (const s of selected.states) {
+			for (const s of snapshot.states) {
 				const bloc = s.blocId ? blocById.get(s.blocId) : undefined;
 				if (bloc) {
 					historicBlocColors[s.id] = bloc.color;
@@ -823,7 +825,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			result.stateColorMap = historicColors;
 			result.blocColorMap = historicBlocColors;
 			result.blocNameMap = historicBlocNames;
-			result.states = selected.states.map((s) => ({
+			result.states = snapshot.states.map((s) => ({
 				id: s.id,
 				name: s.name,
 				description: null,
