@@ -191,7 +191,7 @@
 					</div>
 				</div>
 			{:else}
-				<div class="order-last col-span-full grid grid-cols-5 gap-3 md:order-none md:contents">
+				<div class="order-last col-span-full grid grid-cols-2 gap-3 sm:grid-cols-5 md:order-none md:contents">
 					<Meter label="EXP" title="Experience" value={unit.experience ?? 0} bar="bg-politics" warnLow={false} />
 					<Meter
 						label="ORG"

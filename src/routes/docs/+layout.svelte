@@ -123,16 +123,8 @@
 			</div>
 		</div>
 		{#if current}
-			<div
-				class="h-0.5 bg-surface-4/60"
-				role="progressbar"
-				aria-label="Guide position"
-				aria-valuemin="0"
-				aria-valuemax="100"
-				aria-valuenow={progress}
-			>
-				<div class="h-full bg-primary/70 transition-[width] duration-300" style:width={`${progress}%`}></div>
-			</div>
+			<progress class="progress progress-primary h-0.5" max={100} value={progress} aria-label="Guide position"
+			></progress>
 		{/if}
 	</div>
 

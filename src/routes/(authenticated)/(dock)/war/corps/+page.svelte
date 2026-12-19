@@ -108,6 +108,8 @@
 
 	// Readiness colour ramp shared by the formation cards and the posting list.
 	const readinessBar = (value: number) => (value >= 70 ? "bg-positive" : value >= 40 ? "bg-primary" : "bg-hostile");
+	const readinessTone = (value: number) =>
+		value >= 70 ? "progress-success" : value >= 40 ? "progress-primary" : "progress-error";
 	const readinessText = (value: number) =>
 		value >= 70 ? "text-positive-fg" : value >= 40 ? "text-primary-fg" : "text-hostile-fg";
 
@@ -267,19 +269,12 @@
 							</div>
 
 							<div class="flex items-center gap-2">
-								<div
-									class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
-									role="progressbar"
-									aria-valuenow={formation.readiness}
-									aria-valuemin={0}
-									aria-valuemax={100}
+								<progress
+									class="progress {readinessTone(formation.readiness)} h-1.5 flex-1"
+									max={100}
+									value={formation.readiness}
 									aria-label="Formation readiness"
-								>
-									<div
-										class="h-full rounded-full {readinessBar(formation.readiness)} transition-[width] duration-700"
-										style:width="{formation.readiness}%"
-									></div>
-								</div>
+								></progress>
 								<span class="shrink-0 text-[10px] text-fg-muted">
 									{formation.unitCount}
 									{formation.unitLabel}

@@ -201,16 +201,12 @@
 							</div>
 							<span class="data shrink-0 text-[11px] text-fg-faint">{dtgDate(work.end ?? work.completesAt)}</span>
 						</div>
-						<div
-							class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4"
-							role="progressbar"
+						<progress
+							class="progress progress-primary mt-2 h-1.5"
+							max={100}
+							value={work.progress ?? 0}
 							aria-label="Build progress"
-							aria-valuemin={0}
-							aria-valuemax={100}
-							aria-valuenow={work.progress ?? 0}
-						>
-							<div class="h-full rounded-full bg-primary" style:width="{work.progress ?? 0}%"></div>
-						</div>
+						></progress>
 						<div class="data mt-1 flex items-center justify-between text-[10px] text-fg-faint">
 							<span>{work.progress ?? 0}%</span>
 							<span>{work.expanding ? money(work.upgrade?.cost ?? 0) : money(work.invested)} committed</span>
