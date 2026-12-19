@@ -13,7 +13,7 @@
 
 	const TONE = { compliant: "green", concerns: "amber", violator: "orange", pariah: "red" } as const;
 	const SEVERITY = ["", "Minor", "Serious", "Grave"];
-	const next = $derived([...IHL_STANDINGS].reverse().find((s) => s.from > record.score) ?? null);
+	const next = $derived(IHL_STANDINGS.findLast((s) => s.from > record.score) ?? null);
 	const pct = (f: number) => Math.round(Math.abs(1 - f) * 100);
 </script>
 

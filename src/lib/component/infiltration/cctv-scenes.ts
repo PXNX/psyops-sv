@@ -451,7 +451,7 @@ export function composeScene(scene: CamScene, rng: Rng): Scene {
 					for (const x of [-20, -7, 6, 19]) seg(p.c, P(x, 0, 6), P(x, 0, 200), rgb(190, [1.1, 1, 0.6]), 0.8);
 					box(p, P, camH, -30, 30, 110, 140, 0, 16, 105, 0.15);
 					poly(p.c, [P(-12, 0, 110), P(12, 0, 110), P(12, 12, 110), P(-12, 12, 110)], rgb(40));
-					for (const [x, z] of [...spots].sort((a, b) => b[1] - a[1])) plane(p, P, x, z, 1.4, 150);
+					for (const [x, z] of spots.toSorted((a, b) => b[1] - a[1])) plane(p, P, x, z, 1.4, 150);
 					seg(p.c, P(26, 0, 100), P(26, 22, 100), rgb(120), 1.4);
 					box(p, P, camH, 24, 28, 98, 102, 22, 25, 120, 0.3);
 				},
@@ -539,7 +539,7 @@ export function composeScene(scene: CamScene, rng: Rng): Scene {
 						seg(p.c, P(20, 0, z), P(20, 18, z), rgb(130), 1);
 						seg(p.c, b, P(20, 18, z), rgb(130), 0.7);
 					}
-					for (const z of [...rows].reverse())
+					for (const z of rows.toReversed())
 						for (const x of [-10, 0, 10]) {
 							box(p, P, camH, x - 2, x + 2, z, z + 3, 0, 2.6, 100, 0.8);
 							for (const k of [-1, 0, 1]) seg(p.c, P(x + k * 1.2, 2.6, z + 1), P(x + k * 1.2, 4, z + 1), rgb(180), 0.8);

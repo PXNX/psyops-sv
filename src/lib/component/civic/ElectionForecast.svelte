@@ -9,7 +9,7 @@
 
 	let { outlook }: { outlook: CampaignOutlook } = $props();
 
-	const sorted = $derived([...outlook.parties].sort((a, b) => b.share - a.share));
+	const sorted = $derived(outlook.parties.toSorted((a, b) => b.share - a.share));
 	const maxShare = $derived(Math.max(1, ...sorted.map((p) => p.share)));
 	const leader = $derived(sorted[0]);
 	const moodLabel = (value: number) => (value >= 65 ? "strong" : value >= 45 ? "steady" : "faint");

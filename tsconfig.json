@@ -1,7 +1,7 @@
 {
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"target": "ES2022",
+		"target": "ES2025",
 		"sourceMap": true,
 		"strict": true,
 		"types": ["$app/types", "unplugin-icons/types/svelte"]

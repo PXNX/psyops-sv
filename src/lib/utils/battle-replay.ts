@@ -142,7 +142,7 @@ export function buildReplayScene(
 	battleId: number,
 	timing: ReplayTiming = REPLAY_TIMING
 ): ReplayScene {
-	const ordered = [...rounds].sort((a, b) => a.number - b.number);
+	const ordered = rounds.toSorted((a, b) => a.number - b.number);
 	const shots: ReplayShot[] = [];
 	const spans: ReplayRoundSpan[] = [];
 

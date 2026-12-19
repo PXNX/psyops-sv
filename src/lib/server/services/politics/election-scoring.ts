@@ -93,7 +93,7 @@ export async function electionSignals(db: Database, stateId: number, now = new D
 	const maxMembers = Math.max(1, ...memberCountByParty.values());
 
 	// The dominant political orientation of the electorate follows the largest party.
-	const largestParty = [...parties].sort(
+	const largestParty = parties.toSorted(
 		(a, b) => (memberCountByParty.get(b.id) ?? 0) - (memberCountByParty.get(a.id) ?? 0)
 	)[0];
 	const orientation: IdeologyLean = ideologyLean(largestParty?.ideology ?? "centrist");
@@ -208,7 +208,7 @@ export function apportion(shares: { id: number; share: number }[], seats: number
 	const exact = shares.map((x) => ({ id: x.id, value: (x.share / total) * seats }));
 	for (const x of exact) result.set(x.id, Math.floor(x.value));
 	let left = seats - [...result.values()].reduce((a, b) => a + b, 0);
-	for (const x of [...exact].sort((a, b) => (b.value % 1) - (a.value % 1))) {
+	for (const x of exact.toSorted((a, b) => (b.value % 1) - (a.value % 1))) {
 		if (left-- <= 0) break;
 		result.set(x.id, (result.get(x.id) ?? 0) + 1);
 	}

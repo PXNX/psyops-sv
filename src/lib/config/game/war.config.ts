@@ -108,7 +108,7 @@ export function orderWarsForSide<T extends WarSides & { declaredAt: Date | strin
 	side: WarSide | null
 ): T[] {
 	if (!side) return [...wars];
-	return [...wars].sort((a, b) => {
+	return wars.toSorted((a, b) => {
 		const mineA = warInvolvesSide(a, side) ? 1 : 0;
 		const mineB = warInvolvesSide(b, side) ? 1 : 0;
 		if (mineA !== mineB) return mineB - mineA;

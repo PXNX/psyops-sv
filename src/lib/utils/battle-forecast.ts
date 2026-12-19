@@ -42,7 +42,7 @@ export function forecastBattle(
 	defenderStrength: number
 ): BattleForecast {
 	// Server data is newest-first; sort defensively so callers can pass either order.
-	const ordered = [...rounds].sort((a, b) => b.number - a.number);
+	const ordered = rounds.toSorted((a, b) => b.number - a.number);
 	const sample = ordered.slice(0, SAMPLE_ROUNDS);
 	const avg = (key: "attackerDamage" | "defenderDamage") =>
 		sample.length ? sample.reduce((sum, r) => sum + (Number(r[key]) || 0), 0) / sample.length : 0;

@@ -20,7 +20,7 @@
 	const sensorShort = (s: string) => SENSORS[s as SensorId]?.short ?? s;
 	// Biggest known threat first, then the most certain picture.
 	const rows = $derived(
-		[...pictures].sort(
+		pictures.toSorted(
 			(a, b) => b.picture.knownUnits - a.picture.knownUnits || b.picture.confidence - a.picture.confidence
 		)
 	);

@@ -60,8 +60,8 @@
 	});
 	const maxDamage = $derived(Math.max(1, ...contributions.map((u) => u.damageDealt)));
 	const recentRounds = $derived(
-		[...rounds]
-			.sort((a, b) => b.number - a.number)
+		rounds
+			.toSorted((a, b) => b.number - a.number)
 			.slice(0, 12)
 			.reverse()
 	);

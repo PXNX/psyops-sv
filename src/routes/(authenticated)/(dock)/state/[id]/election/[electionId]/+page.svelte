@@ -59,7 +59,7 @@
 	// Ranked by votes once results are out; alphabetical before, so the order
 	// itself doesn't give the standings away.
 	const sortedParties = $derived(
-		[...data.parties].sort((a, b) =>
+		data.parties.toSorted((a, b) =>
 			data.resultsVisible ? votesFor(b.id) - votesFor(a.id) : a.name.localeCompare(b.name)
 		)
 	);

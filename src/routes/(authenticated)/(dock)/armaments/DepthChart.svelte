@@ -11,7 +11,7 @@
 	const PAD = { l: 4, r: 4, t: 14, b: 18 };
 	const uid = $props.id();
 
-	const sorted = $derived([...asks].sort((a, b) => a.price - b.price));
+	const sorted = $derived(asks.toSorted((a, b) => a.price - b.price));
 	const total = $derived(sorted.reduce((n, a) => n + a.quantity, 0));
 	const lo = $derived(Math.min(guide * 0.5, ...sorted.map((a) => a.price)));
 	const hi = $derived(Math.max(guide * 1.5, ...sorted.map((a) => a.price)) * 1.05);

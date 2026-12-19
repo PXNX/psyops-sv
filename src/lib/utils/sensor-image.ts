@@ -4030,10 +4030,10 @@ function buildImage(input: ImageryInput, mode: ImageMode): Scene {
 			const q = edgePts[(i + 1) % edgePts.length]!;
 			return s + p[0] * q[1] - q[0] * p[1];
 		}, 0);
-		const ring = area >= 0 ? edgePts : [...edgePts].reverse();
+		const ring = area >= 0 ? edgePts : edgePts.toReversed();
 		features.push({
 			k: "path",
-			d: pathOf(outer, true) + pathOf([...ring].reverse(), true),
+			d: pathOf(outer, true) + pathOf(ring.toReversed(), true),
 			fill: mode === "ir" ? "#1a1a1a" : mode === "sar" ? "#080808" : "#0b100c",
 			op: mode === "eo" ? 0.45 : 0.55
 		});

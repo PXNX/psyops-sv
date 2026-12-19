@@ -1162,7 +1162,7 @@ const SEA_ZONE_ANCHOR_NAMES: Map<string, string> = (() => {
 	const names = new Map<string, string>();
 	for (const id of seaZoneIds()) {
 		const ll = hexToLatLon(seaZoneCentre(id));
-		const nearest = [...SEA_ZONE_ANCHORS].sort((a, b) => angularDistance(a, ll) - angularDistance(b, ll))[0]!;
+		const nearest = SEA_ZONE_ANCHORS.toSorted((a, b) => angularDistance(a, ll) - angularDistance(b, ll))[0]!;
 		names.set(id, nearest.name);
 	}
 	return names;

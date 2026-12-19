@@ -79,7 +79,7 @@ export function conscriptionPressure(soldiers: number, civilians: number): numbe
 
 /** The regime a state with `perMille` soldiers per 1,000 people lives under. */
 export function conscriptionBand(perMille: number): ConscriptionBand {
-	return [...CONSCRIPTION_BANDS].reverse().find((b) => perMille >= b.from) ?? CONSCRIPTION_BANDS[0]!;
+	return CONSCRIPTION_BANDS.findLast((b) => perMille >= b.from) ?? CONSCRIPTION_BANDS[0]!;
 }
 
 /** Share of the nominal labour pool actually available after the draft. */

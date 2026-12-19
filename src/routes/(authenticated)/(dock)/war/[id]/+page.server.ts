@@ -79,7 +79,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	// Main belligerents first, then other coalition members.
 	const order = (list: typeof attackerStates, mainId: number) =>
-		[...list].sort((a, b) => (a.id === mainId ? -1 : b.id === mainId ? 1 : a.name.localeCompare(b.name)));
+		list.toSorted((a, b) => (a.id === mainId ? -1 : b.id === mainId ? 1 : a.name.localeCompare(b.name)));
 	const attackerIds = attackerStates.map((s) => s.id);
 	const defenderIds = defenderStates.map((s) => s.id);
 	const allIds = [...attackerIds, ...defenderIds];

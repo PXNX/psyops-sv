@@ -69,7 +69,7 @@ export function sourcingFactor(tier: SourcingTier, tradeFlow = 1): number {
 /** Combine several inputs' factors: the bottleneck dominates, others matter less. */
 export function combinedSourcingFactor(factors: number[]): number {
 	if (!factors.length) return 1;
-	const sorted = [...factors].sort((a, b) => a - b);
+	const sorted = factors.toSorted((a, b) => a - b);
 	let sum = 0;
 	let weight = 0;
 	for (const f of sorted) {

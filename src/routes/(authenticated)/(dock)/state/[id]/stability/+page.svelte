@@ -22,7 +22,7 @@
 	const toneStroke = { positive: "stroke-positive", warning: "stroke-warning", hostile: "stroke-hostile" } as const;
 
 	const breakdown = $derived(
-		[...(data.stability?.breakdown ?? [])].sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+		(data.stability?.breakdown ?? []).toSorted((a, b) => Math.abs(b.value) - Math.abs(a.value))
 	);
 	const maxAbs = $derived(Math.max(1, ...breakdown.map((item) => Math.abs(item.value))));
 	const gains = $derived(breakdown.filter((item) => item.value > 0).reduce((sum, item) => sum + item.value, 0));

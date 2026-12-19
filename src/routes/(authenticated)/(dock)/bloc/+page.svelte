@@ -37,11 +37,11 @@
 
 	// Your own alliance leads the directory; the server's order is kept for the rest
 	// (Array.sort is stable).
-	const orderedBlocs = $derived([...data.blocs].sort((a, b) => Number(b.isUserMember) - Number(a.isUserMember)));
+	const orderedBlocs = $derived(data.blocs.toSorted((a, b) => Number(b.isUserMember) - Number(a.isUserMember)));
 	const yourBloc = $derived(data.blocs.find((b) => b.isUserMember) ?? null);
 
 	const summary = $derived.by(() => {
-		const largest = [...data.blocs].sort((a, b) => b.memberCount - a.memberCount)[0] ?? null;
+		const largest = data.blocs.toSorted((a, b) => b.memberCount - a.memberCount)[0] ?? null;
 		return {
 			blocs: data.blocs.length,
 			memberStates: data.blocs.reduce((n, b) => n + b.memberCount, 0),

@@ -747,7 +747,7 @@ export async function launchStrike(db: Database, input: LaunchInput): Promise<La
 		});
 
 		// IHL: the most severe finding carries the casualty points.
-		const findings = [...seen.ihl].sort((a, b) => b.severity - a.severity || b.points - a.points);
+		const findings = seen.ihl.toSorted((a, b) => b.severity - a.severity || b.points - a.points);
 		const violations: { kind: string; points: number }[] = [];
 		let owed = 0;
 		for (const [i, f] of findings.entries()) {

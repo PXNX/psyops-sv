@@ -81,7 +81,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const lost = convoys.filter((c) => c.outcome === "lost").length;
 	const deliveredCargo = convoys.filter((c) => c.outcome === "delivered").reduce((s, c) => s + c.cargo, 0);
 	const successRate = convoys.length ? delivered / convoys.length : 0;
-	const suggestedTarget = [...rows].sort((a, b) => a.factor - b.factor)[0] ?? null;
+	const suggestedTarget = rows.toSorted((a, b) => a.factor - b.factor)[0] ?? null;
 	const suggestedOrigin =
 		[...rows]
 			.filter((r) => !suggestedTarget || r.id !== suggestedTarget.id)

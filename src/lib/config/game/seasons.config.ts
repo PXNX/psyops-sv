@@ -538,7 +538,7 @@ export function scenarioAiTurn(battle: ScenarioBattle, state: ScenarioRunState):
 			if (!unit) break;
 			const enemies = next.units.filter((u) => u.side !== aiSide);
 			if (!enemies.length) break;
-			const target = [...enemies].sort(
+			const target = enemies.toSorted(
 				(a, b) => hexDistance(unit, a) - hexDistance(unit, b) || a.id.localeCompare(b.id)
 			)[0]!;
 			if (hexDistance(unit, target) === 1) {
