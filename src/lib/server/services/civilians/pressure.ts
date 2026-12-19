@@ -22,6 +22,7 @@ import {
 	type ConscriptionBand
 } from "#lib/config/index.js";
 import { activeEffects } from "../military/state-effects";
+import { cached } from "../../request-cache";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -61,17 +62,26 @@ export async function statesPressure(
 	if (!ids.length) return out;
 
 	const since = new Date(now.getTime() - HOSPITALS.CASUALTY_WINDOW_DAYS * 86_400_000);
+	// Shared per-request cache keys: supply.ts asks for the same region rows,
+	// and several services recompute pressure for the same states in one load.
+	const keyIds = [...ids].sort((a, b) => a - b).join(",");
 	const [regionRows, unitRows, effectRows, strikeRows] = await Promise.all([
-		db.select(popColumns).from(regions).where(inArray(regions.stateId, ids)),
-		db
-			.select({ stateId: militaryUnits.stateId, unitType: militaryUnits.unitType, health: militaryUnits.health })
-			.from(militaryUnits)
-			.where(inArray(militaryUnits.stateId, ids)),
+		cached(`state-region-rows:${keyIds}`, () =>
+			db.select(popColumns).from(regions).where(inArray(regions.stateId, ids))
+		),
+		cached(`state-unit-rows:${keyIds}`, () =>
+			db
+				.select({ stateId: militaryUnits.stateId, unitType: militaryUnits.unitType, health: militaryUnits.health })
+				.from(militaryUnits)
+				.where(inArray(militaryUnits.stateId, ids))
+		),
 		activeEffects(db, ids, { now, kinds: ["grid_degraded", "supply_disrupted"] }),
-		db
-			.select({ stateId: strikes.targetStateId, casualties: strikes.civilianCasualties })
-			.from(strikes)
-			.where(and(inArray(strikes.targetStateId, ids), gte(strikes.createdAt, since)))
+		cached(`state-strikes:${keyIds}`, () =>
+			db
+				.select({ stateId: strikes.targetStateId, casualties: strikes.civilianCasualties })
+				.from(strikes)
+				.where(and(inArray(strikes.targetStateId, ids), gte(strikes.createdAt, since)))
+		)
 	]);
 
 	const byState = <T>(rows: T[], key: (r: T) => number | null | undefined, value: (r: T) => number) => {

@@ -8,6 +8,7 @@ import type { Database } from "../../db";
 import { regions, strikes, userProfiles } from "../../schema";
 import { civicProjects } from "../../schema-investments";
 import { debitWallet } from "../../money";
+import { cached } from "../../request-cache";
 import {
 	CIVIC_BUILDINGS,
 	CIVIC_DEDICATION,
@@ -161,22 +162,27 @@ export async function dedicateCivicProject(
 
 /** Finish every project and expansion whose ribbon-cutting date has arrived. */
 export async function completeCivicProjects(db: Database, now = new Date()) {
-	const [finished] = await Promise.all([
-		db
-			.update(civicProjects)
-			.set({ completed: true, completedAt: now })
-			.where(and(eq(civicProjects.completed, false), lte(civicProjects.completesAt, now)))
-			.returning({ id: civicProjects.id, userId: civicProjects.userId, regionId: civicProjects.regionId }),
-		db
-			.update(civicProjects)
-			.set({
-				tier: sql`least(${civicProjects.tier} + 1, ${CIVIC_MAX_TIER})`,
-				upgradedAt: sql`${civicProjects.upgradeCompletesAt}`,
-				upgradeCompletesAt: null
-			})
-			.where(and(isNotNull(civicProjects.upgradeCompletesAt), lte(civicProjects.upgradeCompletesAt, now)))
-	]);
-	return { completed: finished.length, projects: finished };
+	// Several services call this before their own work in one page load; one
+	// pass per request is enough (in tests there is no request, so every call
+	// still runs, exactly as before).
+	return cached("civic-complete", async () => {
+		const [finished] = await Promise.all([
+			db
+				.update(civicProjects)
+				.set({ completed: true, completedAt: now })
+				.where(and(eq(civicProjects.completed, false), lte(civicProjects.completesAt, now)))
+				.returning({ id: civicProjects.id, userId: civicProjects.userId, regionId: civicProjects.regionId }),
+			db
+				.update(civicProjects)
+				.set({
+					tier: sql`least(${civicProjects.tier} + 1, ${CIVIC_MAX_TIER})`,
+					upgradedAt: sql`${civicProjects.upgradeCompletesAt}`,
+					upgradeCompletesAt: null
+				})
+				.where(and(isNotNull(civicProjects.upgradeCompletesAt), lte(civicProjects.upgradeCompletesAt, now)))
+		]);
+		return { completed: finished.length, projects: finished };
+	});
 }
 
 export interface CivicAllocation {

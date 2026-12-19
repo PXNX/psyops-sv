@@ -9,6 +9,7 @@
 import { and, desc, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "../../db";
 import { covertOperations, stateEffects, type StateEffect } from "../../schema";
+import { cached } from "../../request-cache";
 import {
 	CYBER,
 	NEUTRAL_PSYOPS,
@@ -31,18 +32,25 @@ export async function activeEffects(
 ): Promise<StateEffect[]> {
 	if (!stateIds.length) return [];
 	const now = opts.now ?? new Date();
-	return db
-		.select()
-		.from(stateEffects)
-		.where(
-			and(
-				inArray(stateEffects.stateId, stateIds),
-				lte(stateEffects.startsAt, now),
-				gt(stateEffects.expiresAt, now),
-				opts.kinds?.length ? inArray(stateEffects.kind, opts.kinds) : undefined,
-				opts.regionId !== undefined ? eq(stateEffects.regionId, opts.regionId) : undefined
+	// Several services ask for the same effects during one page load; the
+	// per-request cache keeps that to one query. The window is hours wide, so
+	// the few milliseconds between callers never change the result.
+	const ids = [...stateIds].sort((a, b) => a - b);
+	const key = `state-effects:${ids.join(",")}|${opts.kinds?.join(",") ?? ""}|${opts.regionId ?? ""}`;
+	return cached(key, () =>
+		db
+			.select()
+			.from(stateEffects)
+			.where(
+				and(
+					inArray(stateEffects.stateId, stateIds),
+					lte(stateEffects.startsAt, now),
+					gt(stateEffects.expiresAt, now),
+					opts.kinds?.length ? inArray(stateEffects.kind, opts.kinds) : undefined,
+					opts.regionId !== undefined ? eq(stateEffects.regionId, opts.regionId) : undefined
+				)
 			)
-		);
+	);
 }
 
 const strongest = (effects: { magnitude: number }[]) => effects.reduce((m, e) => Math.max(m, e.magnitude), 0);

@@ -193,11 +193,13 @@ const flyableSatellite = (stateId: number, now: Date) =>
 
 /** Reconnaissance satellites a state can fly a pass with right now. */
 export async function reconSatelliteCount(db: Db, stateId: number, now = new Date()): Promise<number> {
-	const [row] = await db
-		.select({ n: sql<number>`count(*)::int` })
-		.from(satellites)
-		.where(flyableSatellite(stateId, now));
-	return row?.n ?? 0;
+	return cached(`recon-satellites:${stateId}`, async () => {
+		const [row] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(satellites)
+			.where(flyableSatellite(stateId, now));
+		return row?.n ?? 0;
+	});
 }
 
 /** Drones a state owns with one status. */

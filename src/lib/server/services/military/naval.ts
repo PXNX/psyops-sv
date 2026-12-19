@@ -10,6 +10,7 @@
 // No SvelteKit virtual modules at the top level (tests import this file).
 import { and, desc, eq, gt, inArray, lte, or, sql } from "drizzle-orm";
 import type { Database } from "../../db";
+import { cached } from "../../request-cache";
 import {
 	battleParticipants,
 	battles,
@@ -131,17 +132,21 @@ export async function airPowerOf(db: Db, stateId: number): Promise<number> {
 
 /** The strongest active blockade on `stateId` (0 when none). */
 export async function blockadeStrengthOn(db: Db, stateId: number, now = new Date()): Promise<number> {
-	const [row] = await db
-		.select({ strength: sql<number>`coalesce(max(${navalBlockades.strength}), 0)::int` })
-		.from(navalBlockades)
-		.where(
-			and(
-				eq(navalBlockades.targetStateId, stateId),
-				lte(navalBlockades.startsAt, now),
-				gt(navalBlockades.expiresAt, now)
-			)
-		);
-	return Math.min(1, Math.max(0, (row?.strength ?? 0) / 100));
+	// Called once per blockade consumer in a page load; one query per request.
+	const strength = await cached(`blockade-strength:${stateId}`, async () => {
+		const [row] = await db
+			.select({ strength: sql<number>`coalesce(max(${navalBlockades.strength}), 0)::int` })
+			.from(navalBlockades)
+			.where(
+				and(
+					eq(navalBlockades.targetStateId, stateId),
+					lte(navalBlockades.startsAt, now),
+					gt(navalBlockades.expiresAt, now)
+				)
+			);
+		return row?.strength ?? 0;
+	});
+	return Math.min(1, Math.max(0, strength / 100));
 }
 
 /** What a blockade does to the target state right now. */

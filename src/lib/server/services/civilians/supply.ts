@@ -23,6 +23,7 @@ import {
 	type RegionNeeds
 } from "#lib/config/index.js";
 import { gridDegradation } from "../military/state-effects";
+import { cached } from "../../request-cache";
 import { blockadeEffectsOn } from "../military/naval";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -71,19 +72,21 @@ export async function regionsCivilianNeeds(
 						.where(inArray(states.id, stateIds))
 				: Promise.resolve([]),
 			stateIds.length
-				? db
-						.select({
-							id: regions.id,
-							stateId: regions.stateId,
-							population: regions.population,
-							terrain: regions.terrain,
-							infrastructure: regions.infrastructure,
-							economy: regions.economy,
-							education: regions.education,
-							hospitals: regions.hospitals
-						})
-						.from(regions)
-						.where(inArray(regions.stateId, stateIds))
+				? cached(`state-region-rows:${[...stateIds].sort((a, b) => a - b).join(",")}`, () =>
+						db
+							.select({
+								id: regions.id,
+								stateId: regions.stateId,
+								population: regions.population,
+								terrain: regions.terrain,
+								infrastructure: regions.infrastructure,
+								economy: regions.economy,
+								education: regions.education,
+								hospitals: regions.hospitals
+							})
+							.from(regions)
+							.where(inArray(regions.stateId, stateIds))
+					)
 				: Promise.resolve([]),
 			stateIds.length
 				? db.select().from(stateEnergy).where(inArray(stateEnergy.stateId, stateIds))
