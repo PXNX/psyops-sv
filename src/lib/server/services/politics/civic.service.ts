@@ -26,8 +26,8 @@ import {
 } from "#lib/config/game/civic.config.js";
 import { opinionLossFromHardship, type RegionNeeds } from "#lib/config/game/civilian-supply.config.js";
 import { regionsCivilianNeeds } from "../civilians/supply.js";
-import { regionProgrammeOpinion } from "./regional-budget.js";
-import { regionCivilianEmployment } from "../economy/civilian-work.js";
+import { regionProgrammeOpinions } from "./regional-budget.js";
+import { regionCivilianEmployments, type RegionEmployment } from "../economy/civilian-work.js";
 import { MIGRATION_CONFIG } from "#lib/config/index.js";
 
 const DAY = 86_400_000;
@@ -260,30 +260,27 @@ export interface OpinionBreakdown {
 }
 
 /**
- * Civilian opinion 0-100 with the arithmetic behind it: a neutral baseline,
- * state services and private patronage lifting it, fortifications and civilian
- * casualties dragging it down. Every caller of `regionOpinion` shares this
- * computation, so a breakdown can never drift from the number on the profile.
+ * The opinion arithmetic itself, shared by the single-region and multi-region
+ * paths: a neutral baseline, state services and private patronage lifting it,
+ * fortifications and civilian casualties dragging it down. Pure, so both paths
+ * always score a region the same way.
  */
-export async function regionOpinionBreakdown(
-	db: Database,
-	regionId: number,
-	now = new Date(),
-	needs?: RegionNeeds
-): Promise<OpinionBreakdown | null> {
-	await completeCivicProjects(db, now);
-	const [region] = await db.select().from(regions).where(eq(regions.id, regionId)).limit(1);
+export function scoreRegionOpinion({
+	region,
+	allocations,
+	casualtyTotal,
+	programmes,
+	employment,
+	needs
+}: {
+	region: typeof regions.$inferSelect | undefined;
+	allocations: CivicAllocation[];
+	casualtyTotal: number;
+	programmes: number;
+	employment: RegionEmployment;
+	needs?: RegionNeeds;
+}): OpinionBreakdown | null {
 	if (!region) return null;
-	const [allocations, casualties, programmes, employment] = await Promise.all([
-		civicAllocations(db, [regionId]),
-		db
-			.select({ total: sql<number>`coalesce(sum(${strikes.civilianCasualties}), 0)`.mapWith(Number) })
-			.from(strikes)
-			.where(eq(strikes.regionId, regionId)),
-		// The governor's programmes, paid from the regional budget.
-		regionProgrammeOpinion(db, regionId, now),
-		regionCivilianEmployment(db, regionId, now)
-	]);
 
 	const levels = [
 		"infrastructure",
@@ -315,7 +312,7 @@ export async function regionOpinionBreakdown(
 	}
 	// Private patronage, saturated in opening order, summed per building type.
 	const civicByType = new Map<CivicBuildingType, { n: number; value: number; effective: number }>();
-	for (const a of allocations.get(regionId) ?? []) {
+	for (const a of allocations) {
 		const agg = civicByType.get(a.buildingType) ?? { n: 0, value: 0, effective: 0 };
 		agg.n += 1;
 		agg.value += a.value;
@@ -345,7 +342,7 @@ export async function regionOpinionBreakdown(
 		});
 	}
 
-	const casualtyCount = casualties[0]?.total ?? 0;
+	const casualtyCount = casualtyTotal;
 	const casualtyPenalty = Math.min(
 		OPINION_CONFIG.MAX_CASUALTY_PENALTY,
 		(casualtyCount / 1000) * OPINION_CONFIG.CASUALTY_PENALTY_PER_THOUSAND
@@ -389,6 +386,79 @@ export async function regionOpinionBreakdown(
 	return { score: clamp(raw), raw, components };
 }
 
+const NO_EMPLOYMENT: RegionEmployment = { labour: 0, employed: 0, available: 0, factories: 0 };
+
+/**
+ * Opinion breakdowns for several regions in one pass: mature civic projects
+ * once, then load regions, patronage, strike casualties, programmes and
+ * employment with batched queries instead of fanning out per region.
+ */
+async function regionOpinionBreakdowns(
+	db: Database,
+	regionIds: number[],
+	now: Date,
+	needs?: Map<number, RegionNeeds>
+): Promise<Map<number, OpinionBreakdown | null>> {
+	const ids = [...new Set(regionIds)];
+	const out = new Map<number, OpinionBreakdown | null>();
+	if (!ids.length) return out;
+	await completeCivicProjects(db, now);
+
+	const [regionRows, allocations, casualtyRows, programmes, employment] = await Promise.all([
+		db.select().from(regions).where(inArray(regions.id, ids)),
+		civicAllocations(db, ids),
+		db
+			.select({
+				regionId: strikes.regionId,
+				total: sql<number>`coalesce(sum(${strikes.civilianCasualties}), 0)`.mapWith(Number)
+			})
+			.from(strikes)
+			.where(inArray(strikes.regionId, ids))
+			.groupBy(strikes.regionId),
+		// The governor's programmes, paid from the regional budget.
+		regionProgrammeOpinions(db, ids, now),
+		regionCivilianEmployments(db, ids, now)
+	]);
+
+	const regionById = new Map(regionRows.map((r) => [r.id, r]));
+	const casualties = new Map(casualtyRows.map((r) => [r.regionId, r.total]));
+	for (const id of ids) {
+		out.set(
+			id,
+			scoreRegionOpinion({
+				region: regionById.get(id),
+				allocations: allocations.get(id) ?? [],
+				casualtyTotal: casualties.get(id) ?? 0,
+				programmes: programmes.get(id) ?? 0,
+				employment: employment.get(id) ?? NO_EMPLOYMENT,
+				needs: needs?.get(id)
+			})
+		);
+	}
+	return out;
+}
+
+/**
+ * Civilian opinion 0-100 with the arithmetic behind it: a neutral baseline,
+ * state services and private patronage lifting it, fortifications and civilian
+ * casualties dragging it down. Every caller of `regionOpinion` shares this
+ * computation, so a breakdown can never drift from the number on the profile.
+ */
+export async function regionOpinionBreakdown(
+	db: Database,
+	regionId: number,
+	now = new Date(),
+	needs?: RegionNeeds
+): Promise<OpinionBreakdown | null> {
+	const breakdowns = await regionOpinionBreakdowns(
+		db,
+		[regionId],
+		now,
+		needs === undefined ? undefined : new Map([[regionId, needs]])
+	);
+	return breakdowns.get(regionId) ?? null;
+}
+
 /**
  * Civilian opinion 0-100: a neutral baseline, state services and private
  * patronage lifting it, fortifications and civilian casualties dragging it down.
@@ -413,8 +483,9 @@ export async function regionOpinions(
 	// One batched pass supplies every region's basic needs for the penalty,
 	// unless a caller that also needs the hardship has already done it.
 	const needs = sharedNeeds ?? (await regionsCivilianNeeds(db, regionIds, now));
+	const breakdowns = await regionOpinionBreakdowns(db, regionIds, now, needs);
 	const out = new Map<number, number>();
-	for (const id of new Set(regionIds)) out.set(id, await regionOpinion(db, id, now, needs.get(id)));
+	for (const id of new Set(regionIds)) out.set(id, breakdowns.get(id)?.score ?? OPINION_CONFIG.BASE);
 	return out;
 }
 

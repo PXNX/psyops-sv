@@ -163,9 +163,29 @@ export async function runningProgrammes(db: Db, regionIds: number[], now = new D
 		.orderBy(regionProgrammes.endsAt);
 }
 
+/** Opinion points the running programmes add per region (capped), in one pass. */
+export async function regionProgrammeOpinions(
+	db: Db,
+	regionIds: number[],
+	now = new Date()
+): Promise<Map<number, number>> {
+	const ids = [...new Set(regionIds)];
+	const out = new Map<number, number>();
+	if (!ids.length) return out;
+	const running = await runningProgrammes(db, ids, now);
+	const byRegion = new Map<number, { opinion: number }[]>();
+	for (const programme of running) {
+		const list = byRegion.get(programme.regionId) ?? [];
+		list.push(programme);
+		byRegion.set(programme.regionId, list);
+	}
+	for (const id of ids) out.set(id, programmeOpinion(byRegion.get(id) ?? []));
+	return out;
+}
+
 /** Opinion points the running programmes add in one region (capped). */
 export async function regionProgrammeOpinion(db: Db, regionId: number, now = new Date()): Promise<number> {
-	return programmeOpinion(await runningProgrammes(db, [regionId], now));
+	return (await regionProgrammeOpinions(db, [regionId], now)).get(regionId) ?? 0;
 }
 
 /** The governor starts a programme, paid from the regional budget. */
