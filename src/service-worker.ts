@@ -15,9 +15,17 @@ const RUNTIME = `runtime-${version}`; // runtime assets (images, fonts, etc.)
 // Custom page served when a navigation fails and we have no cached copy.
 const OFFLINE_URL = "/offline.html";
 
+// Large or rarely-viewed `static/` trees are not precached: pulling every coat
+// of arms (~240 MB) into CacheStorage on first visit would burn bandwidth and
+// quota for assets most players never open. They are cached on demand by the
+// runtime cache (stale-while-revalidate) once actually viewed.
+const RUNTIME_ONLY_PREFIXES = ["/coats/", "/images/", "/icons/"];
+
 const ASSETS = [
 	...immutable.map((file) => file.path), // the app itself
-	...assets.map((file) => file.path) // everything in `static` (includes OFFLINE_URL)
+	...assets
+		.map((file) => file.path) // everything in `static` (includes OFFLINE_URL)
+		.filter((path) => !RUNTIME_ONLY_PREFIXES.some((prefix) => path.startsWith(prefix)))
 ];
 const ASSET_SET = new Set(ASSETS);
 
