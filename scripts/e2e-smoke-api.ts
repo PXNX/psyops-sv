@@ -4,15 +4,19 @@
 //
 //   bun run test:e2e
 //   E2E_URL=http://localhost:5173 bun run test:e2e
-import { spawn } from "node:child_process";
-
 const port = 5198;
 let base = process.env.E2E_URL;
 let server: ReturnType<typeof Bun.spawn> | undefined;
 
-async function waitFor(url: string, timeoutMs: number) {
+async function waitFor(url: string, timeoutMs: number, proc?: ReturnType<typeof Bun.spawn>) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
+		if (proc && proc.exitCode !== null) {
+			const stderr = await new Response(proc.stderr as ReadableStream).text();
+			throw new Error(
+				`Dev server exited with code ${proc.exitCode} before ${url} was reachable:\n${stderr.slice(-2000)}`
+			);
+		}
 		try {
 			await fetch(url, { redirect: "manual" });
 			return;
@@ -33,16 +37,16 @@ async function check(path: string, init?: RequestInit, expectStatus = (s: number
 
 if (!base) {
 	base = `http://localhost:${port}`;
-	server = Bun.spawn(["bun", "x", "vite", "dev", "--port", String(port), "--strictPort"], {
+	server = Bun.spawn(["bun", "--smol", "x", "vite", "dev", "--port", String(port), "--strictPort"], {
 		env: { ...process.env, USE_MOCK: "true" },
 		stdout: "ignore",
-		stderr: "ignore"
+		stderr: "pipe"
 	});
 }
 
 const checks: Array<{ ok: boolean; status: number; ms: number; path: string }> = [];
 try {
-	await waitFor(base, 120_000);
+	await waitFor(base, 120_000, server);
 	// Warm up and establish mock session cookie.
 	await fetch(base + "/", { redirect: "manual" });
 

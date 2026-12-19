@@ -39,9 +39,15 @@ function toUrl(file: string): string {
 	);
 }
 
-async function waitFor(url: string, timeoutMs: number) {
+async function waitFor(url: string, timeoutMs: number, proc?: ReturnType<typeof Bun.spawn>) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
+		if (proc && proc.exitCode !== null) {
+			const stderr = await new Response(proc.stderr as ReadableStream).text();
+			throw new Error(
+				`Dev server exited with code ${proc.exitCode} before ${url} was reachable:\n${stderr.slice(-2000)}`
+			);
+		}
 		try {
 			await fetch(url, { redirect: "manual" });
 			return;
@@ -58,16 +64,16 @@ let server: ReturnType<typeof Bun.spawn> | undefined;
 
 if (!base) {
 	base = `http://localhost:${port}`;
-	server = Bun.spawn(["bun", "x", "vite", "dev", "--port", String(port), "--strictPort"], {
+	server = Bun.spawn(["bun", "--smol", "x", "vite", "dev", "--port", String(port), "--strictPort"], {
 		env: { ...process.env, USE_MOCK: "true" },
 		stdout: "ignore",
-		stderr: "ignore"
+		stderr: "pipe"
 	});
 }
 
 let failed = 0;
 try {
-	await waitFor(base, 120_000);
+	await waitFor(base, 120_000, server);
 	const urls = [...new Set(findPages(ROUTES_DIR).map(toUrl))].filter((u) => !SKIP.has(u)).sort();
 	// The first request compiles a lot; warm up before timing anything.
 	await fetch(base + "/", { redirect: "manual" });
