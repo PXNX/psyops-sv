@@ -178,28 +178,23 @@
 						<span>In the drill yard</span>
 						<span class="data">{timeLeft(now, unit.trainingCompletesAt)}</span>
 					</div>
-					<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-0/80 ring-1 ring-line/10">
-						<div
-							class="h-full rounded-full bg-gradient-to-r from-primary to-friendly progress-shine"
-							style:width="{progressBetween(now, unit.trainingStartedAt, unit.trainingCompletesAt)}%"
-							role="progressbar"
-							aria-valuemin={0}
-							aria-valuemax={100}
-							aria-valuenow={Math.round(progressBetween(now, unit.trainingStartedAt, unit.trainingCompletesAt))}
-							aria-label="Training progress"
-						></div>
-					</div>
+					<progress
+						class="progress-fill progress-sheen progress-fill-calm mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0/80 ring-1 ring-line/10"
+						value={progressBetween(now, unit.trainingStartedAt, unit.trainingCompletesAt)}
+						max={100}
+						aria-label="Training progress"
+					></progress>
 				</div>
 			{:else}
 				<div class="order-last col-span-full grid grid-cols-2 gap-3 sm:grid-cols-5 md:order-none md:contents">
-					<Meter label="EXP" title="Experience" value={unit.experience ?? 0} bar="bg-politics" warnLow={false} />
+					<Meter label="EXP" title="Experience" value={unit.experience ?? 0} bar="text-politics" warnLow={false} />
 					<Meter
 						label="ORG"
 						title={unit.recovery
 							? `Organisation · resting recovers ${unit.recovery.organization} every ${SUSTAINMENT.TICK_HOURS}h`
 							: "Organisation"}
 						value={unit.organization}
-						bar="bg-friendly"
+						bar="text-friendly"
 					/>
 					<Meter
 						label="STR"
@@ -207,7 +202,7 @@
 							? `Strength · resting recovers ${unit.recovery.health} every ${SUSTAINMENT.TICK_HOURS}h`
 							: "Strength"}
 						value={unit.health}
-						bar="bg-positive"
+						bar="text-positive"
 					/>
 					<Meter
 						label="SUP"
@@ -215,9 +210,9 @@
 							? `Supply · resting recovers ${unit.recovery.supplyLevel} every ${SUSTAINMENT.TICK_HOURS}h`
 							: "Supply"}
 						value={unit.supplyLevel}
-						bar="bg-primary"
+						bar="text-primary"
 					/>
-					<Meter label="FUEL" title="Fuel" value={unit.fuel ?? 0} bar="bg-accent" />
+					<Meter label="FUEL" title="Fuel" value={unit.fuel ?? 0} bar="text-accent" />
 				</div>
 			{/if}
 

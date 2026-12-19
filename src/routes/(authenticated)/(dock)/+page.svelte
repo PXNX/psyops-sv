@@ -544,6 +544,7 @@
 			</div>
 			<div class="p-3 sm:p-4 space-y-2">
 				{#each data.activeWars as war (war.id)}
+					{@const exhaustionPct = Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100)}
 					<a
 						href="/war/{war.id}"
 						class="block panel-muted rounded-sm p-3 sm:p-4 hover:border-red-500/40 hover:bg-surface-9 transition-all group"
@@ -616,19 +617,15 @@
 									<span>Exhaustion</span>
 									<span class="font-mono">{war.exhaustion}/{war.exhaustionLimit}</span>
 								</div>
-								<div class="h-1.5 rounded-full bg-surface-0 overflow-hidden ring-1 ring-line/10">
-									<div
-										class="h-full rounded-full progress-shine {war.exhaustion / war.exhaustionLimit > 0.8
-											? 'bg-gradient-to-r from-red-600 to-red-400'
-											: 'bg-gradient-to-r from-primary to-friendly'}"
-										style="width: {Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100)}%"
-										role="progressbar"
-										aria-valuenow={Math.round(Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100))}
-										aria-valuemin={0}
-										aria-valuemax={100}
-										aria-label="War exhaustion"
-									></div>
-								</div>
+								<progress
+									class="progress-fill progress-sheen h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {exhaustionPct >
+									80
+										? 'progress-fill-danger'
+										: 'progress-fill-calm'}"
+									value={exhaustionPct}
+									max={100}
+									aria-label="War exhaustion"
+								></progress>
 							</div>
 						</div>
 					</a>

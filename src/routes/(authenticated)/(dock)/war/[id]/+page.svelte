@@ -296,17 +296,14 @@
 						<span class="font-mono text-fg-body">{data.war.exhaustion} / {data.war.exhaustionLimit}</span>
 					</div>
 					<div class="relative h-2.5 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
-						<div
-							class="h-full rounded-full transition-[width] duration-700 progress-shine {exhaustionPct > 80
-								? 'bg-hostile'
-								: 'bg-gradient-to-r from-primary to-friendly'}"
-							style:width="{exhaustionPct}%"
-							role="progressbar"
-							aria-valuenow={Math.round(exhaustionPct)}
-							aria-valuemin={0}
-							aria-valuemax={100}
+						<progress
+							class="progress-fill progress-glide progress-sheen block h-full w-full rounded-full {exhaustionPct > 80
+								? 'progress-fill-hostile'
+								: 'progress-fill-calm'}"
+							value={exhaustionPct}
+							max={100}
 							aria-label="War exhaustion"
-						></div>
+						></progress>
 						{#each [25, 50, 75] as tick (tick)}
 							<span class="absolute inset-y-0 w-px bg-surface-1/80" style:left="{tick}%"></span>
 						{/each}

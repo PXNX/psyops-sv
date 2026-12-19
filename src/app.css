@@ -296,6 +296,140 @@
 	}
 }
 
+/* Native <progress> as a console meter. The element itself is the track
+   (bg-surface-*, ring-*, rounded-full); the value pseudo-elements paint
+   --progress-fill (a colour) and --progress-fill-image (a gradient). */
+@utility progress-fill {
+	appearance: none;
+	border: 0;
+
+	&::-webkit-progress-bar {
+		background: transparent;
+		border-radius: inherit;
+	}
+	&::-webkit-progress-value {
+		background-color: var(--progress-fill, currentColor);
+		background-image: var(--progress-fill-image, none);
+		border-radius: inherit;
+	}
+	&::-moz-progress-bar {
+		background-color: var(--progress-fill, currentColor);
+		background-image: var(--progress-fill-image, none);
+		border-radius: inherit;
+	}
+}
+
+/* Fill presets: the calm blue ramp, its critical end, and the war-room red. */
+@utility progress-fill-calm {
+	--progress-fill-image: linear-gradient(90deg, var(--color-primary), var(--color-friendly));
+}
+@utility progress-fill-hostile {
+	--progress-fill: var(--color-hostile);
+}
+@utility progress-fill-danger {
+	--progress-fill-image: linear-gradient(90deg, var(--color-red-600), var(--color-red-400));
+}
+
+/* The fill glides to a new value instead of jumping. Per-bar timing via
+   --progress-duration / --progress-ease. */
+@utility progress-glide {
+	&::-webkit-progress-value {
+		transition: inline-size var(--progress-duration, 700ms) var(--progress-ease, ease);
+	}
+	&::-moz-progress-bar {
+		transition: inline-size var(--progress-duration, 700ms) var(--progress-ease, ease);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&::-webkit-progress-value,
+		&::-moz-progress-bar {
+			transition: none;
+		}
+	}
+}
+
+/* The sheen of progress-shine as a background layer on a native fill: the
+   band's centre is --progress-sheen, driven from -50% (off the left edge) to
+   150% (off the right) - the same geometry as translating the overlay by its
+   full width. Registered so the percentage interpolates. */
+@property --progress-sheen {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: -50%;
+}
+
+@utility progress-sheen {
+	&::-webkit-progress-value {
+		background-image:
+			linear-gradient(
+				90deg,
+				transparent calc(var(--progress-sheen) - 50%),
+				rgb(255 255 255 / 0.18) var(--progress-sheen),
+				transparent calc(var(--progress-sheen) + 50%)
+			),
+			var(--progress-fill-image, none);
+		animation: sheen-sweep 2.4s ease-in-out infinite;
+	}
+	&::-moz-progress-bar {
+		background-image:
+			linear-gradient(
+				90deg,
+				transparent calc(var(--progress-sheen) - 50%),
+				rgb(255 255 255 / 0.18) var(--progress-sheen),
+				transparent calc(var(--progress-sheen) + 50%)
+			),
+			var(--progress-fill-image, none);
+		animation: sheen-sweep 2.4s ease-in-out infinite;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&::-webkit-progress-value,
+		&::-moz-progress-bar {
+			animation: none;
+		}
+	}
+}
+@keyframes sheen-sweep {
+	60%,
+	100% {
+		--progress-sheen: 150%;
+	}
+}
+
+/* Marching hazard stripes for a native fill (construction in progress). */
+@utility progress-stripes {
+	appearance: none;
+	border: 0;
+
+	&::-webkit-progress-bar {
+		background: transparent;
+		border-radius: inherit;
+	}
+	&::-webkit-progress-value {
+		background-color: var(--color-primary);
+		background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 8px, transparent 8px 16px);
+		background-size: 22.6px 22.6px;
+		box-shadow: 0 0 10px rgb(47 129 247 / 0.45);
+		animation: progress-march 1s linear infinite;
+	}
+	&::-moz-progress-bar {
+		background-color: var(--color-primary);
+		background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 8px, transparent 8px 16px);
+		background-size: 22.6px 22.6px;
+		box-shadow: 0 0 10px rgb(47 129 247 / 0.45);
+		animation: progress-march 1s linear infinite;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&::-webkit-progress-value,
+		&::-moz-progress-bar {
+			animation: none;
+		}
+	}
+}
+@keyframes progress-march {
+	to {
+		background-position: 22.6px 0;
+	}
+}
+
 /* Gentle floating for celebration badges and highlights. */
 @keyframes soft-float {
 	0%,

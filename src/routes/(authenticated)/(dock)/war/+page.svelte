@@ -105,23 +105,18 @@
 {/snippet}
 
 {#snippet exhaustionBar(war: ActiveWar)}
+	{@const pct = exhaustionPct(war)}
 	<div class="flex items-center gap-2">
-		<div
-			class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
-			role="progressbar"
-			aria-valuenow={Math.round(exhaustionPct(war))}
-			aria-valuemin={0}
-			aria-valuemax={100}
+		<progress
+			class="progress-fill progress-glide h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {pct >
+			80
+				? 'progress-fill-hostile'
+				: 'progress-fill-calm'}"
+			value={pct}
+			max={100}
 			aria-label="War exhaustion"
-		>
-			<div
-				class="h-full rounded-full transition-[width] duration-700 {exhaustionPct(war) > 80
-					? 'bg-hostile'
-					: 'bg-gradient-to-r from-primary to-friendly'}"
-				style:width="{exhaustionPct(war)}%"
-			></div>
-		</div>
-		<span class="shrink-0 font-mono text-[10px] {exhaustionPct(war) > 80 ? 'text-hostile-fg' : 'text-fg-muted'}">
+		></progress>
+		<span class="shrink-0 font-mono text-[10px] {pct > 80 ? 'text-hostile-fg' : 'text-fg-muted'}">
 			{war.exhaustion}%
 		</span>
 	</div>

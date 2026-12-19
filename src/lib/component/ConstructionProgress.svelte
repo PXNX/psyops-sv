@@ -53,15 +53,14 @@
 		</span>
 		<span class="font-mono text-fg tabular-nums">{pct.toFixed(pct < 10 ? 1 : 0)}%</span>
 	</div>
-	<div
-		class="relative {compact ? 'h-2' : 'h-3'} bg-surface-4 rounded-full overflow-hidden border border-line/15"
-		role="progressbar"
-		aria-valuemin={0}
-		aria-valuemax={100}
-		aria-valuenow={Math.round(pct)}
-	>
-		<div class="stripes h-full rounded-full transition-[width] duration-1000 ease-linear" style="width: {pct}%"></div>
-	</div>
+	<progress
+		class="progress-stripes progress-glide {compact
+			? 'h-2'
+			: 'h-3'} block w-full overflow-hidden rounded-full border border-line/15 bg-surface-4 [--progress-duration:1000ms] [--progress-ease:linear]"
+		value={pct}
+		max={100}
+		aria-label="Construction progress"
+	></progress>
 	<div class="flex items-baseline justify-between gap-2 text-xs">
 		<span class="font-mono font-bold text-primary-fg tabular-nums">{countdown}</span>
 		{#if !compact && completesAt}
@@ -69,23 +68,3 @@
 		{/if}
 	</div>
 </div>
-
-<style>
-	.stripes {
-		background-color: var(--color-primary);
-		background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 8px, transparent 8px 16px);
-		background-size: 22.6px 22.6px;
-		box-shadow: 0 0 10px rgb(47 129 247 / 0.45);
-		animation: march 1s linear infinite;
-	}
-	@keyframes march {
-		to {
-			background-position: 22.6px 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.stripes {
-			animation: none;
-		}
-	}
-</style>
