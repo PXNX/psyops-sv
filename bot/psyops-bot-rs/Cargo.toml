@@ -17,3 +17,8 @@ native-tls = "0.2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 urlencoding = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
