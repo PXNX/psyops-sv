@@ -232,10 +232,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	]);
 
 	// Group workers by factory in memory (fast)
-	const workersByFactory: Record<number, (typeof allWorkers)[number][]> = {};
-	for (const worker of allWorkers) {
-		(workersByFactory[worker.factoryId] ??= []).push(worker);
-	}
+	const workersByFactory = Object.groupBy(allWorkers, (worker) => worker.factoryId);
 
 	// Calculate pending resources for each factory (all in memory, no DB calls)
 	const factoriesWithDetails = companyFactories.map((factory) => {
@@ -701,16 +698,7 @@ export const actions: Actions = {
 		}
 
 		// Group by factory and calculate total cost
-		const workersByFactory = allWorkers.reduce(
-			(acc, worker) => {
-				if (!acc[worker.factoryId]) {
-					acc[worker.factoryId] = [];
-				}
-				acc[worker.factoryId].push(worker);
-				return acc;
-			},
-			{} as Record<number, typeof allWorkers>
-		);
+		const workersByFactory = Object.groupBy(allWorkers, (worker) => worker.factoryId);
 
 		let totalWageCost = 0;
 		const factoryWages: { factoryId: number; workers: { userId: string }[]; wage: number }[] = [];
