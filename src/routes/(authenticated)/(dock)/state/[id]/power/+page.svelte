@@ -3,8 +3,10 @@
 <script lang="ts">
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
+	import FluentDataBarVertical20Filled from "~icons/fluent/data-bar-vertical-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import IntelValue from "#lib/component/intel/IntelValue.svelte";
 	import IntelNote from "#lib/component/intel/IntelNote.svelte";
 
@@ -98,6 +100,13 @@
 							</span>{:else}<IntelValue estimate={component.points} wrap class="justify-end" />{/if}
 					</span>
 				</div>
+			{:else}
+				<EmptyState
+					icon={FluentDataBarVertical20Filled}
+					title="No rating components yet"
+					subtitle="Territory, people, forces and industry will show up here once the state has them."
+					class="m-3"
+				/>
 			{/each}
 		</div>
 	</section>

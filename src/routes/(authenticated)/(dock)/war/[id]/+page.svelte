@@ -9,6 +9,7 @@
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { Badge, BackLink, Button } from "#lib/component/ui/index.js";
@@ -506,6 +507,14 @@
 								{#if s.isMain}<Badge size="xs">Main</Badge>{/if}
 								{#if s.capitulated}<Badge tone="red" size="xs">Capitulated</Badge>{/if}
 							</a>
+						</li>
+					{:else}
+						<li>
+							<EmptyState
+								icon={FluentShield20Filled}
+								title="No states on this side"
+								subtitle="States that join the war will be listed here."
+							/>
 						</li>
 					{/each}
 				</ul>

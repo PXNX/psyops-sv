@@ -154,7 +154,11 @@
 
 		{#if data.transactions.length === 0}
 			<div class="p-4">
-				<EmptyState icon={FluentReceiptMoney20Filled} title="No movements yet" />
+				<EmptyState
+					icon={FluentReceiptMoney20Filled}
+					title="No movements yet"
+					subtitle="Tax income and spending will appear here as they are booked."
+				/>
 			</div>
 		{:else}
 			<!-- Column heads (wide screens) -->

@@ -10,6 +10,7 @@
 	import FluentCart20Filled from "~icons/fluent/cart-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import Sparkline from "#lib/component/charts/Sparkline.svelte";
 
@@ -228,6 +229,14 @@
 							+ Battery · {formatCurrency(data.batteryPark.cost)}
 						</Button>
 					</form>
+				</li>
+			{:else}
+				<li class="px-5 py-4">
+					<EmptyState
+						icon={FluentBattery20Filled}
+						title="No regions to balance"
+						subtitle="This state holds no regions yet, so there is no grid to show."
+					/>
 				</li>
 			{/each}
 		</ul>
