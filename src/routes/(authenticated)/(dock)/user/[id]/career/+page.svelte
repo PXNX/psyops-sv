@@ -150,15 +150,17 @@
 	<!-- Record header -->
 	<header class="panel rounded-sm overflow-hidden">
 		<div class="p-4 sm:p-5 flex flex-wrap items-center gap-4">
-			<UserLink
-				id={data.user.id}
-				name={data.user.name || "Anonymous"}
-				avatar={data.user.logo}
-				party={{ abbreviation: data.user.partyAbbreviation, color: data.user.partyColor }}
-				subtitle="Enlisted {formatDate(data.user.createdAt)}"
-				size="md"
-				class="flex-1"
-			/>
+			<h1 class="contents">
+				<UserLink
+					id={data.user.id}
+					name={data.user.name || "Anonymous"}
+					avatar={data.user.logo}
+					party={{ abbreviation: data.user.partyAbbreviation, color: data.user.partyColor }}
+					subtitle="Enlisted {formatDate(data.user.createdAt)}"
+					size="md"
+					class="flex-1"
+				/>
+			</h1>
 			<dl class="flex gap-5 text-center">
 				<div>
 					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Newspapers</dt>

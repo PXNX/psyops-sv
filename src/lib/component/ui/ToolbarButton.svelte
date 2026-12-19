@@ -34,7 +34,7 @@
 	title={label}
 	aria-label={label}
 	aria-pressed={active}
-	class="flex {sizeClass} shrink-0 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 {active
+	class="tap-target flex {sizeClass} shrink-0 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 {active
 		? 'bg-primary/20 text-primary-fg'
 		: 'text-fg-muted hover:bg-primary/10 hover:text-fg'} {className}"
 >

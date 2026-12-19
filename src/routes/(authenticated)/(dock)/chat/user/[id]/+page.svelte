@@ -118,15 +118,17 @@
 		locked={data.isBlocked ? blockedBar : undefined}
 	>
 		{#snippet header()}
-			<UserLink
-				id={other.id}
-				name={other.name}
-				avatar={settings.loadImages ? other.logo : null}
-				party={{ abbreviation: other.partyAbbreviation, color: other.partyColor }}
-				subtitle={data.isBlocked ? "Blocked" : "Direct line"}
-				size="md"
-				class="min-w-0"
-			/>
+			<h1 class="contents">
+				<UserLink
+					id={other.id}
+					name={other.name}
+					avatar={settings.loadImages ? other.logo : null}
+					party={{ abbreviation: other.partyAbbreviation, color: other.partyColor }}
+					subtitle={data.isBlocked ? "Blocked" : "Direct line"}
+					size="md"
+					class="min-w-0"
+				/>
+			</h1>
 		{/snippet}
 
 		{#snippet headerActions()}

@@ -84,7 +84,9 @@
 	<header class="space-y-3">
 		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />
 		<div class="flex items-center justify-between gap-3 border-b border-line/15 pb-3">
-			<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="md" />
+			<h1 class="contents">
+				<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="md" />
+			</h1>
 			<div class="text-right">
 				<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Community karma</p>
 				<p class="font-mono text-3xl font-bold leading-none text-primary-fg">{data.karma.toLocaleString()}</p>
@@ -135,25 +137,25 @@
 
 		<div class="rounded-sm border border-line/20">
 			<div
-				class="grid grid-cols-[1fr_auto_auto] gap-x-3 border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
+				class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
 			>
 				<span>Source</span><span class="text-right">Votes</span><span class="text-right">Karma</span>
 			</div>
-			<div class="grid grid-cols-[1fr_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
 				<span class="flex items-center gap-2">
 					<FluentDocument20Filled class="size-4 text-fg-muted" /> Upvotes on articles
 				</span>
 				<span class="text-right font-mono text-fg-soft">{data.articleVotes.toLocaleString()}</span>
 				<span class="text-right font-mono text-fg">+{data.articleVotes.toLocaleString()}</span>
 			</div>
-			<div class="grid grid-cols-[1fr_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
 				<span class="flex items-center gap-2">
 					<FluentComment20Filled class="size-4 text-fg-muted" /> Votes on comments
 				</span>
 				<span class="text-right font-mono text-fg-soft">{data.votesOnComments.toLocaleString()}</span>
 				<span class="text-right font-mono text-fg">+{data.votesOnComments.toLocaleString()}</span>
 			</div>
-			<div class="grid grid-cols-[1fr_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/10 px-3 py-2 text-sm">
 				<span class="flex items-center gap-2">
 					<FluentMedal20Filled class="size-4 text-warning" /> Medals
 				</span>

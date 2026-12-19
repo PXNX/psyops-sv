@@ -308,7 +308,11 @@
 				<input type="hidden" name="assetId" value={asset.id} />
 				<input type="hidden" name="siteId" value={site.id} />
 				<input type="hidden" name="step" value="reset" />
-				<button type="submit" disabled={!!busy} class="text-[10px] text-[#5fd389]/70 hover:text-[#ff8a7a]">
+				<button
+					type="submit"
+					disabled={!!busy}
+					class="tap-target rounded-sm px-1.5 py-1 text-xs text-[#5fd389]/70 hover:text-[#ff8a7a]"
+				>
 					reset session
 				</button>
 			</form>

@@ -500,7 +500,7 @@
 						size={56}
 						label="Demand share"
 					/>
-					<div class="grid min-w-0 flex-1 grid-cols-3 gap-2 text-[11px]">
+					<div class="grid min-w-0 flex-1 grid-cols-2 gap-2 text-[11px] sm:grid-cols-3">
 						<div>
 							<p class="text-fg-faint">Guide</p>
 							<p class="data text-sm text-fg">{money(drawer.guide)}</p>
@@ -627,7 +627,7 @@
 												</button>
 											</div>
 										</div>
-										<dl class="grid grid-cols-3 gap-2 rounded-sm bg-surface-3 p-2 text-[11px]">
+										<dl class="grid grid-cols-2 gap-2 rounded-sm bg-surface-3 p-2 text-[11px] sm:grid-cols-3">
 											<div>
 												<dt class="text-fg-faint">Total</dt>
 												<dd class="data text-sm {buyTotal > data.wallet ? 'text-hostile-fg' : 'text-fg'}">
@@ -756,7 +756,7 @@
 									</div>
 								{/if}
 							</div>
-							<dl class="grid grid-cols-3 gap-2 rounded-sm bg-surface-3 p-2 text-[11px]">
+							<dl class="grid grid-cols-2 gap-2 rounded-sm bg-surface-3 p-2 text-[11px] sm:grid-cols-3">
 								<div>
 									<dt class="text-fg-faint">Route</dt>
 									<dd class="text-sm text-fg">{ROUTE[sellRoute].label}</dd>

@@ -2610,7 +2610,7 @@
 			data-testid="eez-panel"
 		>
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="font-semibold text-heading">EEZ · {selectedEez.name}</h3>
+				<h2 class="font-semibold text-heading">EEZ · {selectedEez.name}</h2>
 				<IconButton
 					icon={IconDismiss}
 					label="Close"
@@ -2673,7 +2673,7 @@
 	{#if selectedShip}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="font-semibold text-heading">{selectedShip.name ?? selectedShip.label}</h3>
+				<h2 class="font-semibold text-heading">{selectedShip.name ?? selectedShip.label}</h2>
 				<IconButton
 					icon={IconDismiss}
 					label="Close"
@@ -2749,7 +2749,7 @@
 		)}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="font-semibold text-heading">{selectedFleet.name}</h3>
+				<h2 class="font-semibold text-heading">{selectedFleet.name}</h2>
 				<IconButton
 					icon={IconDismiss}
 					label="Close"
@@ -2859,7 +2859,7 @@
 		{@const freeFleets = (data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id))}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="font-semibold text-heading">{selectedZone.name}</h3>
+				<h2 class="font-semibold text-heading">{selectedZone.name}</h2>
 				<IconButton
 					icon={IconDismiss}
 					label="Close"
@@ -3003,7 +3003,7 @@
 	{#if selectedHexInfo}
 		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="font-semibold text-heading">Sea hex {selectedHexInfo.q},{selectedHexInfo.r}</h3>
+				<h2 class="font-semibold text-heading">Sea hex {selectedHexInfo.q},{selectedHexInfo.r}</h2>
 				<IconButton
 					icon={IconDismiss}
 					label="Close"

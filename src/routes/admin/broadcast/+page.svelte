@@ -46,9 +46,9 @@
 				<div class="flex-1">
 					<div class="flex items-center gap-2 mb-2">
 						<FluentMegaphone20Filled class="size-5 text-primary-fg" />
-						<h3 class="font-semibold text-primary-fg">Active Broadcast</h3>
+						<h2 class="font-semibold text-primary-fg">Active Broadcast</h2>
 					</div>
-					<h4 class="text-fg font-bold text-lg mb-1">{data.activeBroadcast.title}</h4>
+					<h3 class="text-fg font-bold text-lg mb-1">{data.activeBroadcast.title}</h3>
 					<p class="text-fg-soft whitespace-pre-wrap text-sm">{data.activeBroadcast.content}</p>
 					<p class="text-xs text-fg-muted mt-2">
 						By {data.activeBroadcast.issuer?.profile?.name || "Admin"} · {formatDateTime(

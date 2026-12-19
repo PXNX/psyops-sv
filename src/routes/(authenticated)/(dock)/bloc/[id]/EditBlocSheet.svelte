@@ -278,7 +278,7 @@
 					<h2 class="text-sm font-semibold text-fg">Bloc Color</h2>
 				</div>
 
-				<div class="grid grid-cols-5 gap-2">
+				<div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
 					{#each colorPresets as color}
 						<button
 							type="button"
@@ -287,6 +287,8 @@
 							class:ring-4={$form.color === color.value}
 							class:ring-fg={$form.color === color.value}
 							title={color.name}
+							aria-label="Bloc colour: {color.name}"
+							aria-pressed={$form.color === color.value}
 							onclick={() => ($form.color = color.value)}
 							disabled={$submitting}
 						></button>

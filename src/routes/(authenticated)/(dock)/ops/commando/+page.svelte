@@ -408,7 +408,7 @@
 					<!-- Live odds: the same pure maths the server rolls against. -->
 					{#if odds}
 						<div class="rounded-sm border border-line/15 bg-surface-2 p-3">
-							<div class="grid grid-cols-4 gap-1">
+							<div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
 								<div class="flex flex-col items-center gap-1">
 									<OddsRing value={odds.success} size={54} textClass="text-xs" label="Success chance" />
 									<span class="section-title">Success</span>

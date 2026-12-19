@@ -134,12 +134,14 @@
 
 		<div class="rounded-sm border border-line/20">
 			<div
-				class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
+				class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
 			>
 				<span>What moves the population</span><span class="text-right">People / year</span>
 			</div>
 			{#each data.demographics.contributions as contribution (contribution.label)}
-				<div class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-line/10 px-3 py-1.5 text-sm last:border-0">
+				<div
+					class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-line/10 px-3 py-1.5 text-sm last:border-0"
+				>
 					<span class="text-fg-soft">{contribution.label}</span>
 					{#if contribution.value.kind === "exact"}
 						<span class="text-right font-mono {contribution.value.value >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}">
@@ -220,7 +222,7 @@
 		{#if filteredRegions.length}
 			<div class="rounded-sm border border-line/20">
 				<div
-					class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-3 sm:grid-cols-[1fr_auto_auto_auto] border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
+					class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
 				>
 					<span class="hidden sm:block">Region</span><span class="text-right">Civilians</span><span class="text-right">
 						/km²
@@ -228,7 +230,7 @@
 				</div>
 				{#each filteredRegions as region (region.id)}
 					<div
-						class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-3 sm:grid-cols-[1fr_auto_auto_auto] border-b border-line/10 px-3 py-2 text-sm last:border-0"
+						class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] border-b border-line/10 px-3 py-2 text-sm last:border-0"
 					>
 						<a
 							href="/region/{region.id}"
