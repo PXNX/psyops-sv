@@ -54,6 +54,7 @@ import {
 import { fuseIntel, scanRegion, sideModifiers, uavCoverage, type IntelPicture, type SideModifiers } from "./intel";
 import { c2Degradation, commsInterceptAgainst, deceptionFor, reconDelayFactor } from "./state-effects";
 import { stateMilitaryIndustry } from "./military-industry";
+import { cached } from "../../request-cache";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Db = Database | Tx;
@@ -75,10 +76,14 @@ export interface Side {
 
 /** The state and its bloc partners. */
 export async function sideOf(db: Db, stateId: number): Promise<Side> {
-	const [state] = await db.select({ blocId: states.blocId }).from(states).where(eq(states.id, stateId));
+	const [state] = await cached(`state-bloc:${stateId}`, () =>
+		db.select({ blocId: states.blocId }).from(states).where(eq(states.id, stateId))
+	);
 	const blocId = state?.blocId ?? null;
 	if (!blocId) return { stateId, blocId: null, stateIds: [stateId] };
-	const members = await db.select({ id: states.id }).from(states).where(eq(states.blocId, blocId));
+	const members = await cached(`bloc-members:${blocId}`, () =>
+		db.select({ id: states.id }).from(states).where(eq(states.blocId, blocId))
+	);
 	return { stateId, blocId, stateIds: [...new Set([stateId, ...members.map((m) => m.id)])] };
 }
 

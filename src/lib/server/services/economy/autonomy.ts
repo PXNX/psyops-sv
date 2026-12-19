@@ -7,6 +7,7 @@
 // No SvelteKit virtual modules at the top level (tests import this file).
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db";
+import { cached } from "../../request-cache";
 import { factories, stateProductInventory, stateResourceInventory, regions, states, tradeLanes } from "../../schema";
 import {
 	SOURCING,
@@ -71,9 +72,13 @@ export async function stateStockOf(db: Db, stateId: number, input: string): Prom
 
 /** States whose stockpiles count as bloc support. */
 export async function blocPartnersOf(db: Db, stateId: number): Promise<number[]> {
-	const [state] = await db.select({ blocId: states.blocId }).from(states).where(eq(states.id, stateId));
+	const [state] = await cached(`state-bloc:${stateId}`, () =>
+		db.select({ blocId: states.blocId }).from(states).where(eq(states.id, stateId))
+	);
 	if (!state?.blocId) return [];
-	const partners = await db.select({ id: states.id }).from(states).where(eq(states.blocId, state.blocId));
+	const partners = await cached(`bloc-members:${state.blocId}`, () =>
+		db.select({ id: states.id }).from(states).where(eq(states.blocId, state.blocId))
+	);
 	return partners.map((p) => p.id).filter((id) => id !== stateId);
 }
 

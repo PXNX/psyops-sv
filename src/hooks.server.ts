@@ -11,6 +11,7 @@ import { isMockMode } from "#lib/server/db.js";
 import { CRON_SECRET, NODE_ENV } from "$app/env/private";
 import { isAllowedCronRequest } from "#lib/server/cron-auth.js";
 import { incrementCounter, recordDuration, setSpanAttributes, trackEvent } from "#lib/server/telemetry.js";
+import { runWithRequestCache } from "#lib/server/request-cache.js";
 import "@valibot/i18n/de/schema";
 
 const bucket = new TokenBucket<string>(100, 1);
@@ -25,7 +26,9 @@ const telemetryHandle: Handle = async ({ event, resolve }) => {
 
 	let status = 500;
 	try {
-		const response = await resolve(event);
+		// One memo store per request: repeated lookups (state bloc, presidency)
+		// resolve once. See lib/server/request-cache.ts.
+		const response = await runWithRequestCache(() => resolve(event));
 		status = response.status;
 		response.headers.set("x-request-id", requestId);
 		return response;
