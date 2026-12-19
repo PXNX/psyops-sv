@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { goodLabel } from "#lib/config/index.js";
 	import { tick, untrack } from "svelte";
-	import { enhance } from "$app/forms";
+	import { enhance, type SubmitFunction } from "$app/forms";
 	import { vanish } from "#lib/utils/motion.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -110,18 +110,14 @@
 	}
 
 	/** Dismissals settle in place: toast failures, lock the button while running. */
-	const fireWorker = async ({
-		result,
-		update
-	}: {
-		result: { type: string; data?: unknown };
-		update: () => Promise<void>;
-	}) => {
-		isFiring = true;
-		await update();
-		toastResult(result);
-		isFiring = false;
-	};
+	const fireWorker: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			isFiring = true;
+			await update();
+			toastResult(result);
+			isFiring = false;
+		};
 
 	const money = (n: number) => n.toLocaleString();
 </script>

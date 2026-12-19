@@ -99,7 +99,7 @@
 					<div class="absolute bottom-0 left-4 translate-y-1/2">
 						<div class="rounded-sm">
 							<Logo
-								src={regionCoatUrl(region.id)}
+								src={regionCoatUrl(region.id, 128)}
 								alt={region.name}
 								class="size-16 rounded-sm"
 								placeholderIcon={FluentShield20Filled}

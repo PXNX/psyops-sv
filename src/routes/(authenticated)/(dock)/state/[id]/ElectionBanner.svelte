@@ -7,7 +7,7 @@
 	import { dtg } from "#lib/utils/dtg.js";
 
 	// Props passed from page data
-	let { election, stateId } = $props<{
+	interface Props {
 		election: {
 			id: number;
 			startDate: Date;
@@ -17,7 +17,9 @@
 			totalSeats: number;
 		} | null;
 		stateId: number;
-	}>();
+	}
+
+	let { election, stateId }: Props = $props();
 
 	function getTimeUntilStart(startDate: Date) {
 		const now = new Date();

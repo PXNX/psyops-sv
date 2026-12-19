@@ -188,7 +188,7 @@
 						<img
 							loading="lazy"
 							decoding="async"
-							src={regionCoatUrl(data.factory.regionId)}
+							src={regionCoatUrl(data.factory.regionId, 40)}
 							alt=""
 							class="size-5 object-contain shrink-0"
 						/>

@@ -754,7 +754,8 @@
 										await invalidate("app:chat");
 									} else {
 										sendError =
-											(result.data as { error?: string } | undefined)?.error ?? "Message not sent. Try again.";
+											("data" in result ? (result.data as { error?: string } | undefined)?.error : undefined) ??
+											"Message not sent. Try again.";
 										if (!draft) {
 											draft = content;
 											tick().then(resizeInput);

@@ -113,7 +113,7 @@
 
 	const construction = $derived(`/region/${data.region.id}/construction`);
 	const publicWorks = $derived(
-		[data.region.infrastructure, data.region.economy, data.region.fortifications, data.region.radar].reduce(
+		[data.region.infrastructure, data.region.economy, data.region.fortifications, data.region.radar].reduce<number>(
 			(sum, v) => sum + (v ?? 0),
 			0
 		)

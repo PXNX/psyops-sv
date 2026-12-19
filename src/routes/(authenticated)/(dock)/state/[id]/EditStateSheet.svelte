@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/EditStateSheet.svelte -->
 <script lang="ts">
 	import { untrack } from "svelte";
-	import { superForm, type SuperValidated } from "sveltekit-superforms";
+	import { superForm, type Infer, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { editStateSchema } from "./schema";
 	import { useImageUpload } from "#lib/utils/edit/useImageUpload.svelte.js";
@@ -28,7 +28,7 @@
 		cooldownEndsAt
 	}: {
 		open: boolean;
-		editForm: SuperValidated<any>;
+		editForm: SuperValidated<Infer<typeof editStateSchema>>;
 		stateName: string;
 		logoUrl: string | null;
 		onCooldown: boolean;

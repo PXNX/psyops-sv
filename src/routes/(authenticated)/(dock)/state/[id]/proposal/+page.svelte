@@ -246,7 +246,7 @@
 								class="inline-flex items-center gap-1 align-middle text-friendly-fg hover:text-friendly-hi"
 							>
 								<Logo
-									src={regionCoatUrl(proposal.region.id)}
+									src={regionCoatUrl(proposal.region.id, 32)}
 									alt=""
 									class="size-4 rounded-sm"
 									placeholderIcon={FluentShield20Filled}

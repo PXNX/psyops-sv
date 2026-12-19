@@ -42,7 +42,7 @@
 	<header class="panel rounded-sm p-4 sm:p-5 flex items-center gap-4">
 		<a href="/region/{data.region.id}" class="shrink-0">
 			<Logo
-				src={regionCoatUrl(data.region.id)}
+				src={regionCoatUrl(data.region.id, 128)}
 				alt={data.region.name}
 				class="size-14 sm:size-16 rounded-sm"
 				placeholderIcon={FluentShield20Filled}

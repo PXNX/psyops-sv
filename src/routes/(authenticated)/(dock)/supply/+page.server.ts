@@ -42,7 +42,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			return {
 				id: r.id,
 				name: getRegionName(r.id),
-				coat: regionCoatUrl(r.id),
+				coat: regionCoatUrl(r.id, 64),
 				terrain: r.terrain ?? "plains",
 				infrastructure: r.infrastructure ?? 0,
 				capacity: s.capacity,

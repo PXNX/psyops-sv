@@ -740,7 +740,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		regions: stateRegions.map((region) => ({
 			id: region.id,
 			name: getRegionName(region.id),
-			logo: regionCoatUrl(region.id),
+			logo: regionCoatUrl(region.id, 64),
 			rating: region.rating,
 			population: exact ? region.population || 0 : null
 		})),

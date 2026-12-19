@@ -108,7 +108,7 @@
 							<!-- Region Logo -->
 							<div class="size-16 shrink-0 rounded-sm overflow-hidden">
 								<Logo
-									src={regionCoatUrl(region.id)}
+									src={regionCoatUrl(region.id, 96)}
 									alt={getRegionName(region.id)}
 									class="size-full"
 									placeholderIcon={FluentGlobe20Filled}

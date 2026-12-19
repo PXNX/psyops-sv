@@ -14,8 +14,8 @@
 	let { data } = $props();
 	let joining = $state<string | null>(null);
 
-	function topPercent(rank: number, standings: number) {
-		if (standings <= 0) return 100;
+	function topPercent(rank: number | null, standings: number) {
+		if (rank === null || standings <= 0) return 100;
 		return Math.max(1, Math.ceil((rank / standings) * 100));
 	}
 </script>

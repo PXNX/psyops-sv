@@ -116,7 +116,7 @@
 							<img
 								loading="lazy"
 								decoding="async"
-								src={regionCoatUrl(region.id)}
+								src={regionCoatUrl(region.id, 80)}
 								alt=""
 								class="size-10 shrink-0 object-contain transition-transform group-hover:-translate-y-0.5"
 							/>

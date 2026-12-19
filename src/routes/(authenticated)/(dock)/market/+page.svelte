@@ -22,7 +22,13 @@
 	const stockEnhance = (kind: "buy" | "list", companyId: number) => {
 		if (kind === "buy") buyingStock = companyId;
 		else listingStock = companyId;
-		return async ({ update, result }: { update: () => Promise<void>; result: unknown }) => {
+		return async ({
+			update,
+			result
+		}: {
+			update: () => Promise<void>;
+			result: { type: string; data?: unknown; error?: unknown };
+		}) => {
 			await update();
 			buyingStock = null;
 			listingStock = null;

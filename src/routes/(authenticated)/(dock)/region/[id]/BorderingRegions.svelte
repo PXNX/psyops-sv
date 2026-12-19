@@ -51,7 +51,7 @@
 						: ''}"
 				>
 					<Logo
-						src={regionCoatUrl(borderRegion.id)}
+						src={regionCoatUrl(borderRegion.id, 96)}
 						alt=""
 						class="size-11 rounded-sm shrink-0"
 						placeholderIcon={FluentShield20Filled}

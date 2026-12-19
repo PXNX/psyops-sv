@@ -656,7 +656,7 @@
 						class="flex items-center gap-3 sm:gap-4 panel-muted rounded-sm p-3 sm:p-4 hover:border-primary/55 hover:bg-surface-9 transition-all group"
 					>
 						<Logo
-							src={regionCoatUrl(battle.regionId)}
+							src={regionCoatUrl(battle.regionId, 96)}
 							alt={getRegionName(battle.regionId)}
 							class="size-10 sm:size-12 rounded-sm border border-line/15"
 							placeholderIcon={FluentShield20Filled}

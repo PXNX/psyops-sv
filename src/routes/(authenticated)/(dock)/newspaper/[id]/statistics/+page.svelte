@@ -145,15 +145,17 @@
 							<Area class="fill-friendly/15" />
 							<Area line={{ class: "stroke-friendly stroke-2" }} />
 						</Svg>
-						<Tooltip.Root let:data>
-							<Tooltip.Header>{formatDate(data.date)}</Tooltip.Header>
-							<Tooltip.List>
-								<Tooltip.Item
-									label="Subscribers"
-									value={data.count.toLocaleString()}
-									valueClass="text-friendly font-bold"
-								/>
-							</Tooltip.List>
+						<Tooltip.Root>
+							{#snippet children({ data })}
+								<Tooltip.Header>{formatDate(data.date)}</Tooltip.Header>
+								<Tooltip.List>
+									<Tooltip.Item
+										label="Subscribers"
+										value={data.count.toLocaleString()}
+										classes={{ value: "text-friendly font-bold" }}
+									/>
+								</Tooltip.List>
+							{/snippet}
 						</Tooltip.Root>
 					</Chart>
 				</div>
@@ -190,11 +192,17 @@
 							<Axis placement="bottom" format={(d) => axisDate(d)} rule />
 							<Bars radius={1} class="fill-positive/80 hover:fill-positive transition-colors" />
 						</Svg>
-						<Tooltip.Root let:data>
-							<Tooltip.Header>{formatDate(data.date)}</Tooltip.Header>
-							<Tooltip.List>
-								<Tooltip.Item label="Views" value={data.count.toLocaleString()} valueClass="text-positive font-bold" />
-							</Tooltip.List>
+						<Tooltip.Root>
+							{#snippet children({ data })}
+								<Tooltip.Header>{formatDate(data.date)}</Tooltip.Header>
+								<Tooltip.List>
+									<Tooltip.Item
+										label="Views"
+										value={data.count.toLocaleString()}
+										classes={{ value: "text-positive font-bold" }}
+									/>
+								</Tooltip.List>
+							{/snippet}
 						</Tooltip.Root>
 					</Chart>
 				</div>

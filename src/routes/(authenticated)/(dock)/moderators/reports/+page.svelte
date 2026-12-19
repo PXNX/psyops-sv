@@ -27,16 +27,17 @@
 
 	type Tone = "red" | "amber" | "green" | "purple" | "neutral" | "blue" | "orange";
 
-	interface ReportTarget {
-		type?: string;
-		id?: string | number;
-		name?: string;
-		logoUrl?: string | null;
-		color?: string | null;
-		content?: string;
-		isDeleted?: boolean;
-		sender?: { id: string; name: string } | null;
-	}
+	// Mirrors the server load's ReportTarget union.
+	type ReportTarget =
+		| { kind: "account"; id: string; name: string; role: string; logoUrl: string | null }
+		| { kind: "party"; id: number; name: string; color: string | null; logoUrl: string | null }
+		| {
+				kind: "message";
+				id: number;
+				content: string;
+				isDeleted: boolean;
+				sender: { id: string; name: string } | null;
+		  };
 
 	interface ReportRow {
 		id: number;
@@ -138,9 +139,8 @@
 			const haystack = [
 				report.reason,
 				getViolationLabel(report.violationType),
-				report.target?.name,
-				report.target?.content,
-				report.target?.sender?.name,
+				report.target?.kind === "message" ? report.target.content : report.target?.name,
+				report.target?.kind === "message" ? report.target.sender?.name : undefined,
 				report.reviewer?.name,
 				report.actionTaken ? (REPORT_ACTION_LABELS[report.actionTaken] ?? report.actionTaken) : null
 			]
@@ -328,13 +328,13 @@
 											Reported {report.targetType}
 										</p>
 
-										{#if report.targetType === "account" && report.target?.id}
+										{#if report.target?.kind === "account"}
 											<UserLink
 												id={String(report.target.id)}
 												name={report.target.name}
 												avatar={report.target.logoUrl}
 											/>
-										{:else if report.targetType === "party" && report.target}
+										{:else if report.target?.kind === "party"}
 											<a href="/party/{report.target.id}" class="flex items-center gap-3 group">
 												<div class="size-9 rounded-sm overflow-hidden">
 													<Logo
@@ -352,7 +352,7 @@
 													<span class="text-xs text-fg-muted">Political party</span>
 												</div>
 											</a>
-										{:else if report.targetType === "message" && report.target}
+										{:else if report.target?.kind === "message"}
 											<div class="space-y-2">
 												{#if report.target.sender}
 													<div class="flex items-center gap-2">

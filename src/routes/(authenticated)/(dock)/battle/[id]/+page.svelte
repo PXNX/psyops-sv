@@ -341,7 +341,7 @@
 										</span>
 									{/if}
 									<span class="rounded-sm border border-line/20 px-1.5 py-0.5 font-mono text-fg-muted">
-										{#if f.readyCount}W {f.combatWidth}{:else}no units ready{/if}
+										{#if f.standingCount}W {f.combatWidth}{:else}no units ready{/if}
 									</span>
 								</div>
 								{#if !f.destroyed}

@@ -54,4 +54,5 @@ export const getRegionName = (regionId: number, locale?: "en" | "de"): string =>
 };
 
 /** URL of a region's coat of arms (SVG, from tools/map/fetch-coats.ts). */
-export const regionCoatUrl = (regionId: number | string): string => `/coats/${regionId}.svg`;
+export const regionCoatUrl = (regionId: number | string, width?: number): string =>
+	width ? `/coats/${regionId}.webp?w=${width}` : `/coats/${regionId}.svg`;

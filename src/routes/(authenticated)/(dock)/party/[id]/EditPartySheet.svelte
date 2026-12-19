@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/party/[id]/EditPartySheet.svelte -->
 <script lang="ts">
 	import { untrack } from "svelte";
-	import { superForm, type SuperValidated } from "sveltekit-superforms";
+	import { superForm, type Infer, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { createPartySchema } from "../create/schema";
 	import { useImageUpload } from "#lib/utils/edit/useImageUpload.svelte.js";
@@ -38,7 +38,7 @@
 		cooldownHours
 	}: {
 		open: boolean;
-		editForm: SuperValidated<any>;
+		editForm: SuperValidated<Infer<typeof createPartySchema>>;
 		currentLogo: string | null;
 		editCost: number;
 		userBalance: number;

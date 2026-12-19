@@ -98,7 +98,7 @@
 					<img
 						loading="lazy"
 						decoding="async"
-						src={regionCoatUrl(travel.fromRegionId)}
+						src={regionCoatUrl(travel.fromRegionId, 64)}
 						alt="From"
 						class="size-8 rounded-sm border-2 border-friendly bg-surface-4"
 					/>
@@ -125,7 +125,7 @@
 					<img
 						loading="lazy"
 						decoding="async"
-						src={regionCoatUrl(travel.toRegionId)}
+						src={regionCoatUrl(travel.toRegionId, 64)}
 						alt="To"
 						class="size-8 rounded-sm border-2 border-friendly bg-surface-4"
 					/>

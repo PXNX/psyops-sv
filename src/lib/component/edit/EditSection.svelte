@@ -1,10 +1,9 @@
 <script lang="ts">
-	import type { Snippet } from "svelte";
-	import type { ComponentType } from "svelte";
+	import type { Component, Snippet } from "svelte";
 
 	interface Props {
 		title: string;
-		icon?: ComponentType;
+		icon?: Component;
 		children: Snippet;
 	}
 

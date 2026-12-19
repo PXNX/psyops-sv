@@ -70,6 +70,26 @@
 	<title>{data.season?.name ?? "Scenario"} · PsyOps</title>
 </svelte:head>
 
+{#snippet difficultyPicker()}
+	<fieldset>
+		<legend class="text-[10px] uppercase tracking-wide text-fg-muted">Difficulty</legend>
+		<div class="mt-1 grid grid-cols-3 gap-1">
+			{#each SCENARIO_DIFFICULTIES as option (option.id)}
+				<label
+					class="cursor-pointer rounded-sm border px-2 py-1.5 text-center text-xs transition-colors {difficulty ===
+					option.id
+						? 'border-primary/60 bg-primary/10 text-fg'
+						: 'border-line/20 bg-surface-1 text-fg-muted hover:border-primary/40'}"
+				>
+					<input type="radio" name="difficulty" value={option.id} bind:group={difficulty} class="sr-only" />
+					{option.label}
+				</label>
+			{/each}
+		</div>
+		<p class="mt-1 text-[11px] text-fg-muted">{scenarioDifficulty(difficulty).blurb}</p>
+	</fieldset>
+{/snippet}
+
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		title={data.season?.name ?? "Scenario"}
@@ -84,26 +104,6 @@
 	{#if form?.error}
 		<div class="mb-4 rounded-sm border border-red-500/30 bg-red-600/10 p-3 text-sm text-red-300">{form.error}</div>
 	{/if}
-
-	{#snippet difficultyPicker()}
-		<fieldset>
-			<legend class="text-[10px] uppercase tracking-wide text-fg-muted">Difficulty</legend>
-			<div class="mt-1 grid grid-cols-3 gap-1">
-				{#each SCENARIO_DIFFICULTIES as option (option.id)}
-					<label
-						class="cursor-pointer rounded-sm border px-2 py-1.5 text-center text-xs transition-colors {difficulty ===
-						option.id
-							? 'border-primary/60 bg-primary/10 text-fg'
-							: 'border-line/20 bg-surface-1 text-fg-muted hover:border-primary/40'}"
-					>
-						<input type="radio" name="difficulty" value={option.id} bind:group={difficulty} class="sr-only" />
-						{option.label}
-					</label>
-				{/each}
-			</div>
-			<p class="mt-1 text-[11px] text-fg-muted">{scenarioDifficulty(difficulty).blurb}</p>
-		</fieldset>
-	{/snippet}
 
 	{#if !run}
 		<!-- ── Briefing and side picker ─────────────────────────────────── -->

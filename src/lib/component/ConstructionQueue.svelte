@@ -40,7 +40,7 @@
 								href="/region/{item.regionId}/construction"
 								class="inline-flex items-center gap-1 text-friendly-fg hover:text-fg"
 							>
-								<img src={regionCoatUrl(item.regionId)} alt="" class="size-3.5" loading="lazy" />
+								<img src={regionCoatUrl(item.regionId, 32)} alt="" class="size-3.5" loading="lazy" />
 								{item.regionName}
 							</a>
 						{/if}

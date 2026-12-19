@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { ComponentType } from "svelte";
+	import type { Component } from "svelte";
 
 	interface Props {
 		label: string;
 		value: string | number;
-		icon: ComponentType;
+		icon: Component;
 		color?: "green" | "purple" | "blue" | "red" | "amber";
 	}
 

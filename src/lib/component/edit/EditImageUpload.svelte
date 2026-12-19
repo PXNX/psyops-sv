@@ -7,7 +7,8 @@
 		dragActive: boolean;
 		fileInputElement: HTMLInputElement | undefined;
 		disabled: boolean;
-		error?: string;
+		/** A single message or a superforms field error list. */
+		error?: string | string[];
 		entityName?: string;
 		aspectRatio?: number;
 		onFileSelect: (event: Event) => void;
@@ -38,6 +39,8 @@
 		file
 	}: Props = $props();
 
+	const errorText = $derived(Array.isArray(error) ? error[0] : error);
+
 	// Cropping belongs to the sheet that owns the form: this component only
 	// hands the picked file over. A second, nested cropper used to open here
 	// and swallow the form's file value.
@@ -51,7 +54,7 @@
 					: "border-primary/30",
 			!disabled && !previewUrl ? "hover:border-primary/50 hover:bg-primary/10" : "",
 			disabled ? "opacity-50" : "",
-			error ? "border-red-500/50" : ""
+			errorText ? "border-red-500/50" : ""
 		]
 			.filter(Boolean)
 			.join(" ")
@@ -148,8 +151,8 @@
 	{/if}
 </div>
 
-{#if error}
-	<p class="text-xs text-red-400 mt-2">{error}</p>
+{#if errorText}
+	<p class="text-xs text-red-400 mt-2">{errorText}</p>
 {:else}
 	<p class="text-xs text-fg-muted mt-2">
 		Upload a new {entityName} to replace the current one • Will be converted to 96x96 WebP • Max 5MB

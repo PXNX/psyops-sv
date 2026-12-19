@@ -166,8 +166,8 @@
 	});
 	const shipIndustry = $derived(shipIndustryBonus(data.militaryIndustry));
 	const orderGate = $derived(shipIndustryGate(def(orderClass)?.category ?? "escort", data.militaryIndustry));
-	const repairCosts = $derived.by(() => {
-		if (!selectedShip) return {};
+	const repairCosts = $derived.by<Record<string, number>>(() => {
+		if (!selectedShip) return { currency: 0, hours: 0 };
 		const shipClass = selectedShip.shipClass as ShipClassId;
 		const missing = Math.max(0, (def(shipClass)?.hp ?? 0) - selectedShip.health);
 		return {

@@ -28,6 +28,12 @@
 
 	let replyingTo = $state<number | null>(null);
 	let sheetComment = $state<CommentNode | null>(null);
+	let sheetOpen = $state(false);
+
+	// Closing the sheet clears the comment it was showing.
+	$effect(() => {
+		if (!sheetOpen) sheetComment = null;
+	});
 	let violationType = $state("");
 	let description = $state("");
 	let copied = $state(false);
@@ -78,6 +84,7 @@
 					variant="ghost"
 					onclick={() => {
 						sheetComment = comment;
+						sheetOpen = true;
 						violationType = "";
 						description = "";
 					}}
@@ -143,7 +150,7 @@
 	</div>
 {/if}
 
-<BottomSheet bind:open={sheetComment} title="Comment options">
+<BottomSheet bind:open={sheetOpen} title="Comment options">
 	{#if sheetComment}
 		<div class="space-y-3">
 			<p class="text-xs text-fg-muted line-clamp-3">“{sheetComment.content}”</p>

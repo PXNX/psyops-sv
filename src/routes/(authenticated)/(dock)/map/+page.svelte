@@ -3720,7 +3720,7 @@
 		<div class="space-y-4">
 			<header class="flex items-start gap-3">
 				<Logo
-					src={regionCoatUrl(selectedId)}
+					src={regionCoatUrl(selectedId, 96)}
 					alt={getRegionName(selectedId)}
 					class="size-12 shrink-0 rounded-sm object-cover"
 				/>

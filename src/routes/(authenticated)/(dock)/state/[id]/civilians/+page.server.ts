@@ -76,7 +76,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			return {
 				id: r.id,
 				name: getRegionName(r.id),
-				logo: regionCoatUrl(r.id),
+				logo: regionCoatUrl(r.id, 64),
 				population,
 				density: Math.round(regionDensity(r)),
 				workforce: Math.round(civilianLabour(population, education)),

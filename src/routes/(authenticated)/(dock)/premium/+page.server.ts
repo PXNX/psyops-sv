@@ -3,7 +3,7 @@ import { db } from "#lib/server/db.js";
 import { userProfiles } from "#lib/server/schema.js";
 import { eq } from "drizzle-orm";
 import { PUBLIC_TELEGRAM_BOT_USERNAME } from "$app/env/public";
-import { PREMIUM_PLANS } from "#lib/config/index.js";
+import { PREMIUM_PLANS, type PremiumPlan } from "#lib/config/index.js";
 import { getPremiumStatus, setPremiumAutomation } from "#lib/server/service/premium.js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		status,
-		plans: Object.values(PREMIUM_PLANS),
+		plans: Object.values(PREMIUM_PLANS) as PremiumPlan[],
 		telegramLinked: !!profile?.telegramUsername,
 		botUsername: PUBLIC_TELEGRAM_BOT_USERNAME || null
 	};

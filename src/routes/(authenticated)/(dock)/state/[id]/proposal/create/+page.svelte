@@ -710,7 +710,7 @@
 										<img
 											loading="lazy"
 											decoding="async"
-											src={regionCoatUrl(region.id)}
+											src={regionCoatUrl(region.id, 64)}
 											alt=""
 											class="size-8 rounded-sm shrink-0"
 										/>

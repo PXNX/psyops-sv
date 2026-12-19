@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ComponentType } from "svelte";
+	import type { Component } from "svelte";
 
 	interface ColorPreset {
 		name: string;
@@ -11,8 +11,9 @@
 		/** Form field name — states post this as `background`. */
 		name?: string;
 		disabled?: boolean;
-		error?: string;
-		previewIcon?: ComponentType;
+		/** A single message or a superforms field error list. */
+		error?: string | string[];
+		previewIcon?: Component;
 		previewTitle?: string;
 		previewSubtitle?: string;
 		previewImageUrl?: string | null;
@@ -41,6 +42,8 @@
 			{ name: "Amber", value: "#f59e0b" }
 		]
 	}: Props = $props();
+
+	const errorText = $derived(Array.isArray(error) ? error[0] : error);
 </script>
 
 <div class="space-y-4">
@@ -75,8 +78,8 @@
 		<span class="text-sm text-fg-muted">{color}</span>
 	</div>
 
-	{#if error}
-		<p class="text-xs text-red-400">{error}</p>
+	{#if errorText}
+		<p class="text-xs text-red-400">{errorText}</p>
 	{/if}
 
 	<!-- Preview -->

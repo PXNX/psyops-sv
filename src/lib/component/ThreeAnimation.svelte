@@ -33,7 +33,7 @@
 		return arr[Math.floor(Math.random() * arr.length)];
 	}
 
-	onMount(async () => {
+	async function start() {
 		// Loaded lazily: three.js is only needed while the effect plays.
 		const THREE = await import("three");
 
@@ -693,6 +693,16 @@
 		}
 
 		return dispose;
+	}
+
+	// onMount cannot take the cleanup from an async callback, so start the
+	// effect in the background and hand its dispose function to Svelte.
+	onMount(() => {
+		let stop: (() => void) | undefined;
+		void start().then((dispose) => {
+			stop = dispose;
+		});
+		return () => stop?.();
 	});
 </script>
 

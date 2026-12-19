@@ -188,7 +188,7 @@
 	{@const destroyed = destroyedLevels(b)}
 	<li>
 		<a href="/battle/{b.id}" class="panel-interactive flex items-start gap-3 rounded-sm p-3">
-			<img src={regionCoatUrl(b.regionId)} alt="" class="size-10 shrink-0 object-contain" />
+			<img src={regionCoatUrl(b.regionId, 96)} alt="" class="size-10 shrink-0 object-contain" />
 			<div class="min-w-0 flex-1 space-y-0.5">
 				<div class="flex flex-wrap items-center gap-1.5">
 					<p class="truncate font-semibold text-fg">Battle of {getRegionName(b.regionId)}</p>
@@ -384,7 +384,7 @@
 								? 'border-hostile/40 bg-hostile/5'
 								: ''}"
 						>
-							<img src={regionCoatUrl(r.regionId)} alt="" class="size-9 shrink-0 object-contain" />
+							<img src={regionCoatUrl(r.regionId, 80)} alt="" class="size-9 shrink-0 object-contain" />
 							<div class="min-w-0">
 								<p class="truncate text-sm font-semibold text-fg">{getRegionName(r.regionId)}</p>
 								{#if r.battleId}

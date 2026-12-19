@@ -522,7 +522,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					region: {
 						id: residence.regionId,
 						name: getRegionName(residence.regionId),
-						logo: regionCoatUrl(residence.regionId),
+						logo: regionCoatUrl(residence.regionId, 64),
 						state: {
 							id: residence.stateId,
 							name: residence.stateName,
@@ -535,7 +535,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			? {
 					id: homeRegionData.regionId,
 					name: getRegionName(homeRegionData.regionId),
-					logo: regionCoatUrl(homeRegionData.regionId),
+					logo: regionCoatUrl(homeRegionData.regionId, 64),
 					changedAt: homeRegionData.homeRegionChangedAt,
 					state: {
 						id: homeRegionData.stateId,

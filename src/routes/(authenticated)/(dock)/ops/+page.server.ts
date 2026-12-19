@@ -68,7 +68,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					regions: ownRegions.map((r) => ({
 						id: r.id,
 						name: getRegionName(r.id),
-						logo: regionCoatUrl(r.id),
+						logo: regionCoatUrl(r.id, 64),
 						hint: r.stateId === stateId ? null : nameOf(r.stateId)
 					})),
 					cooldowns: Object.fromEntries(cooldowns) as Record<CovertOpKind, string | null>,
