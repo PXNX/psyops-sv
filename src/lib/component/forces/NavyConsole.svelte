@@ -789,7 +789,7 @@
 								{#if data.canCommand}
 									<form method="POST" action="?/setFlagship" use:enhance={enhanceForm} class="ml-auto shrink-0">
 										<input type="hidden" name="fleetId" value={fleet.id} />
-										<button type="submit" class="text-[10px] text-fg-muted hover:text-fg">Lower</button>
+										<Button type="submit" size="xs" variant="ghost">Lower</Button>
 									</form>
 								{/if}
 							{:else}

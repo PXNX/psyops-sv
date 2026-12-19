@@ -356,7 +356,7 @@
 
 		{#if chartSeries.length}
 			<PriceChart points={chartSeries} start={data.stockChart.start} end={data.stockChart.end} height={200} />
-			<dl class="grid grid-cols-3 gap-2 border-t border-line/10 pt-3 text-xs">
+			<dl class="grid grid-cols-2 gap-2 border-t border-line/10 pt-3 text-xs sm:grid-cols-3">
 				<div>
 					<dt class="text-fg-muted">30d high</dt>
 					<dd class="font-mono text-fg">${money(chartHigh ?? 0)}</dd>

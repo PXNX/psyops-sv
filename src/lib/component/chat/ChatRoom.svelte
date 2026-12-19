@@ -182,12 +182,6 @@
 		return now - new Date(iso).getTime() < 6 * 3_600_000 ? relativeTime(iso, now) : clockTime(iso);
 	}
 
-	function resizeInput() {
-		if (!textarea) return;
-		textarea.style.height = "auto";
-		textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
-	}
-
 	function onKeydown(e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
 		if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
 			e.preventDefault();
@@ -743,7 +737,6 @@
 								];
 								draft = "";
 								sending = true;
-								tick().then(resizeInput);
 
 								return async ({ result }) => {
 									sending = false;
@@ -756,10 +749,7 @@
 										sendError =
 											("data" in result ? (result.data as { error?: string } | undefined)?.error : undefined) ??
 											"Message not sent. Try again.";
-										if (!draft) {
-											draft = content;
-											tick().then(resizeInput);
-										}
+										if (!draft) draft = content;
 									}
 									pending = pending.filter((p) => p.key !== key);
 									toastResult(result);
@@ -778,10 +768,7 @@
 								aria-label="Message"
 								autocomplete="off"
 								enterkeyhint="send"
-								oninput={() => {
-									resizeInput();
-									sendError = null;
-								}}
+								oninput={() => (sendError = null)}
 								onkeydown={onKeydown}
 								class="composer-input"></textarea>
 							<span
@@ -963,7 +950,7 @@
 		@apply border-[var(--color-primary-hi)]/70;
 	}
 	.composer-input {
-		@apply max-h-40 min-h-10 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-base leading-6 text-fg shadow-none placeholder:text-fg-muted/70 focus:ring-0 focus:outline-none;
+		@apply max-h-40 min-h-10 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-base leading-6 text-fg shadow-none placeholder:text-fg-muted/70 focus:ring-0 focus:outline-none [field-sizing:content];
 	}
 	.composer-count {
 		@apply self-center font-mono text-[11px] tabular-nums text-fg-faint select-none;
