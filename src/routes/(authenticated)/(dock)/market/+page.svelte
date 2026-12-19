@@ -3,8 +3,10 @@
      with its last price, 24h move and a week sparkline. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
+	import FluentArrowTrending20Filled from "~icons/fluent/arrow-trending-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -218,6 +220,14 @@
 									{/if}
 								</span>
 							</a>
+						</li>
+					{:else}
+						<li>
+							<EmptyState
+								icon={FluentArrowTrending20Filled}
+								title="Nothing trading in this group yet"
+								subtitle="Quotes show up here once something in it is on the market."
+							/>
 						</li>
 					{/each}
 				</ul>
