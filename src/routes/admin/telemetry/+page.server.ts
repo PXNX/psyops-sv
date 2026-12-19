@@ -1,6 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "#lib/server/db.js";
 import { accounts, userPageActivity, userProfiles } from "#lib/server/schema.js";
+import { getTelemetrySnapshot } from "#lib/server/telemetry.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_LABELS: Record<string, string> = {
@@ -26,6 +27,9 @@ const PAGE_LABELS: Record<string, string> = {
 };
 
 export const load: PageServerLoad = async () => {
+	// Runtime health comes from the in-process registry, so it is read before the
+	// database work and still returned when the player-activity queries fail.
+	const runtime = getTelemetrySnapshot();
 	try {
 		const today = new Date().toISOString().slice(0, 10);
 		const since7 = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
@@ -127,6 +131,7 @@ export const load: PageServerLoad = async () => {
 
 		return {
 			today,
+			runtime,
 			summary: {
 				totalSeconds,
 				totalHits,
@@ -167,6 +172,7 @@ export const load: PageServerLoad = async () => {
 		console.error("[admin/telemetry] load error", e);
 		return {
 			today: new Date().toISOString().slice(0, 10),
+			runtime,
 			summary: { totalSeconds: 0, totalHits: 0, activeToday: 0, secondsToday: 0, hitsToday: 0 },
 			totals: [],
 			last7: [],
