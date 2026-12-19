@@ -102,5 +102,12 @@ export default defineConfig({
 	}*/
 	// Fixed dev port so several projects can run side by side without Vite
 	// silently moving to the next free port.
-	server: { allowedHosts: true, port: 5180, strictPort: true }
+	server: {
+		allowedHosts: true,
+		port: 5180,
+		strictPort: true,
+		// adapter-vercel writes build output here; watching it makes the dev
+		// server reload in a loop right after every build.
+		watch: { ignored: ["**/.vercel/**"] }
+	}
 });
