@@ -6,19 +6,10 @@
 
 ## Performance pass follow-ups
 
-- [ ] Batch the remaining N+1 queries on state pages (`state/[id]/*`). The earlier measurement baseline per route was: region 288, state 206, training 160, population 144, civilians/domains 138, bloc 124, map 114, user 104, supply/stability 82 queries. Do it once the other sessions' uncommitted changes in `state/**` have landed (or in an isolated worktree), then re-run `scripts/smoke-routes.ts` with the temporary query-count instrumentation on a fresh server process and compare.
-- [ ] Same for user/company pages (`user/**`, `company/**`) - blocked on uncommitted changes from other sessions in those files.
-- [ ] Re-run the final query-count A/B for the whole app after those batches (counts are only comparable between fresh server processes; HMR module duplication skews them by exactly 2x).
+Query counts are only comparable between fresh server processes (HMR module duplication skews them by exactly 2x). Measure with temporary PGlite query logging plus `scripts/smoke-routes.ts` against a freshly started dev server.
 
-## Modern web features
+- [x] Request-scoped memo cache (`src/lib/server/request-cache.ts`, AsyncLocalStorage in `hooks.server.ts`) applied to the repeated bloc, effects, blockade, satellite, pressure and civic-completion lookups. Measured: crawl total 2951 -> 2907 queries (9 routes improved), region page warm request 184 -> 160.
+- [ ] Further batching on state pages (`state/[id]/*`): the remaining repeats are the full region row (4x), state policy/production rows (3x) and direct civic updates outside `completeCivicProjects` (3x). Only worth it where the shared rows are read-only.
+- [ ] Same on user/company pages (`user/**`, `company/**`).
 
-- [ ] Coat-SVG thumbnail pipeline: 135 MB of the 143 MB client output is `static/coats`. Generate smaller thumbnails for list views. Deferred: huge binary diff.
-- [ ] Migrate the remaining custom progress bars to native `<progress>` when they lose their animated stripe / gradient / tick-mark styling: `ConstructionProgress`, `training/Meter`, `training/Roster` (training bar), `war/+page.svelte`, `war/[id]/+page.svelte`, `(dock)/+page.svelte`. Done so far: `ShipRankMeter`, `armaments/ShipmentProgress`, `civic`, `war/corps`, `docs/+layout`.
-- [ ] `form-fields-automatically-fit-contents` finding in `chat/ChatRoom.svelte:188` - blocked on another session's uncommitted changes.
-
-## UX leftovers (small)
-
-- [ ] `tap-target` on the tiny submits in `forces/NavyConsole.svelte` and `press/ChatRoom.svelte` overlays - blocked on another session's uncommitted changes.
-- [ ] Responsive collapse of the 3-col stat footer in `company/[id]/+page.svelte` - blocked on another session's uncommitted changes.
-- [ ] Empty states in files another session holds: `market/+page.svelte`, `moderators/**`, `newspaper/**`, `party/**`, `region/[id]/+page.svelte`, `seasons/**`.
-- [ ] `known noise`: the 67 remaining svelte-check warnings are all Tailwind v4 `@apply`/`@reference` inside `<style>` blocks, which svelte-check's CSS parser does not understand - not real problems.
+Note: the 67 remaining svelte-check warnings are all Tailwind v4 `@apply`/`@reference` inside `<style>` blocks, which svelte-check's CSS parser does not understand - not real problems.
