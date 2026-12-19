@@ -266,7 +266,7 @@
 				<div class="min-w-0">
 					<dt class="section-title">Stores</dt>
 					<dd class="data truncate text-lg text-fg">{money(stores.treasury)}</dd>
-					<dd class="truncate text-[11px] text-fg-faint">
+					<dd class="text-[11px] text-fg-faint">
 						{stores.explosives} explosives · {stores.ammunition} ammo
 					</dd>
 				</div>

@@ -527,7 +527,9 @@
 				{#each offices as office (office.href)}
 					<a href={office.href} class="group panel-interactive rounded-sm p-3 flex items-center gap-2 min-w-0">
 						<office.icon class="size-5 shrink-0 {office.tone}" />
-						<span class="text-sm font-semibold text-fg-body group-hover:text-primary-hover transition-colors truncate">
+						<span
+							class="text-sm font-semibold leading-tight text-fg-body group-hover:text-primary-hover transition-colors"
+						>
 							{office.label}
 						</span>
 					</a>
