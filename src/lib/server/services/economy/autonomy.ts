@@ -76,8 +76,9 @@ export async function blocPartnersOf(db: Db, stateId: number): Promise<number[]>
 		db.select({ blocId: states.blocId }).from(states).where(eq(states.id, stateId))
 	);
 	if (!state?.blocId) return [];
-	const partners = await cached(`bloc-members:${state.blocId}`, () =>
-		db.select({ id: states.id }).from(states).where(eq(states.blocId, state.blocId))
+	const blocId = state.blocId;
+	const partners = await cached(`bloc-members:${blocId}`, () =>
+		db.select({ id: states.id }).from(states).where(eq(states.blocId, blocId))
 	);
 	return partners.map((p) => p.id).filter((id) => id !== stateId);
 }
