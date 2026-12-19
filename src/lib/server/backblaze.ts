@@ -1,7 +1,6 @@
 // src/lib/server/backblaze.ts
 import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import sharp from "sharp";
 import { randomUUID } from "crypto";
 import { files } from "./schema";
 import { db, isMockMode } from "./db";
@@ -69,28 +68,26 @@ export interface UploadResult {
 	error?: string;
 }
 
-// Fixed image dimensions - all images converted to 96x96 WebP
+// Fixed image dimensions - all images converted to 96x96 WebP (max side; the
+// aspect ratio is kept, so a wide logo stays wide instead of being cropped).
 const IMAGE_SIZE = 96;
 const WEBP_QUALITY = 85;
 
 /**
- * Convert image to 96x96 WebP format
+ * Convert image to a WebP no larger than 96x96. Uses Bun's built-in image
+ * pipeline (Bun.Image) instead of a native sharp install.
  * @param buffer - Original image buffer
  * @returns Processed WebP image buffer
  */
 async function processImageToWebP(buffer: Buffer): Promise<Buffer> {
-	return await sharp(buffer)
-		.resize(IMAGE_SIZE, IMAGE_SIZE, {
-			fit: "cover",
-			position: "center",
-			withoutEnlargement: false
-		})
+	return await new Bun.Image(buffer)
+		.resize(IMAGE_SIZE, IMAGE_SIZE, { fit: "inside", withoutEnlargement: false })
 		.webp({ quality: WEBP_QUALITY })
-		.toBuffer();
+		.buffer();
 }
 
 /**
- * Upload a file buffer to Backblaze B2 (converted to 96x96 WebP)
+ * Upload a file buffer to Backblaze B2 (converted to 96x96 WebP, max side)
  * In mock mode, saves to local filesystem instead.
  * @param buffer - File buffer to upload
  * @param fileName - Original filename (for reference)
@@ -121,7 +118,7 @@ export async function uploadFile(buffer: Buffer, fileName: string): Promise<Uplo
 			Metadata: {
 				originalName: fileName,
 				uploadedAt: new Date().toISOString(),
-				resized: `${IMAGE_SIZE}x${IMAGE_SIZE}`
+				resized: `${IMAGE_SIZE}x${IMAGE_SIZE} max`
 			}
 		});
 
