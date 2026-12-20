@@ -96,6 +96,7 @@
 	import IconLandMode from "~icons/fluent/map-24-regular";
 	import IconAerialMode from "~icons/fluent/airplane-24-regular";
 	import IconGlobe from "~icons/fluent/globe-20-regular";
+	import IconLayers from "~icons/fluent/layer-20-regular";
 	import { StrategicMap } from "#lib/component/map/index.js";
 	import SensorImage from "#lib/component/recon/SensorImage.svelte";
 	import { buildSeaScene, seaFrameInput, type SeaImageryInput } from "#lib/utils/sea-image.js";
@@ -168,7 +169,7 @@
 	// ── Layers ───────────────────────────────────────────────────────────────
 	type Base = "political" | "blocs" | "wars" | "weather" | "terrain" | "residents" | "powerplants" | string;
 	type MapMode = "naval" | "land" | "aerial";
-	let mode = $state<MapMode>("naval");
+	let mode = $state<MapMode>("land");
 	let base = $state<Base>("political");
 	/** Optional second rendering of the same data: the MapLibre strategic view. */
 	let strategicOpen = $state(false);
@@ -203,6 +204,19 @@
 		{ key: "strikes", label: "Airstrikes (24 h)", icon: IconFire },
 		{ key: "sea", label: "Hex sea, EEZ & ports", icon: IconSea }
 	] as const;
+	const MODES = [
+		{ value: "land", label: "Land", icon: IconLandMode },
+		{ value: "naval", label: "Naval", icon: IconNavalMode },
+		{ value: "aerial", label: "Aerial", icon: IconAerialMode }
+	] as const;
+	function setMode(next: MapMode) {
+		mode = next;
+		if (next !== "land") {
+			window.dispatchEvent(
+				new CustomEvent("psyops:tutorial", { detail: next === "naval" ? "mode-naval" : "mode-aerial" })
+			);
+		}
+	}
 	const isHeat = $derived(HEAT_LAYERS.some((l) => l.value === base));
 
 	// ── Map state ────────────────────────────────────────────────────────────
@@ -261,6 +275,7 @@
 	let now = $state(new Date());
 	let isDesktop = $state(false);
 	let sheetOpen = $state(false);
+	let layersOpen = $state(false);
 
 	// The 692 KB world SVG is loaded as its own chunk after hydration instead of
 	// being inlined into this route's JS: the page script drops from ~850 KB to
@@ -751,6 +766,15 @@
 		const p = mapPoint(e);
 		return airspaceSectorOf(mapToHex(p.x, p.y));
 	}
+	/** The region under the pointer: the world SVG gives every region path its id. */
+	function regionAt(e: PointerEvent): number | null {
+		let el = e.target as Element | null;
+		for (let d = 0; el && d < 5; d++, el = el.parentElement) {
+			const id = parseInt(el.id, 10);
+			if (!isNaN(id) && id > 0 && data.regionMap[id]) return id;
+		}
+		return null;
+	}
 	function onPointerUp(e: PointerEvent) {
 		if (!e.isPrimary || Math.hypot(e.clientX - downX, e.clientY - downY) > DRAG_THRESHOLD) return;
 		if (mode === "aerial") {
@@ -762,6 +786,16 @@
 			return;
 		}
 		const multi = e.ctrlKey || e.metaKey || multiSelect;
+		// On land a region tap always wins: the sea grid is drawn on top of the
+		// coastline, so hex-first would swallow taps on coastal regions.
+		if (mode !== "naval") {
+			const region = regionAt(e);
+			if (region != null) {
+				selectedEezId = null;
+				openRegion(region);
+				return;
+			}
+		}
 		// Naval mode: a plain click on an EEZ band picks the whole zone.
 		const eez = mode === "naval" && !multi ? eezAt(e) : null;
 		if (eez != null) {
@@ -790,16 +824,12 @@
 			window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "hex-selected" }));
 			return;
 		}
-		let el = e.target as Element | null;
-		for (let d = 0; el && d < 5; d++, el = el.parentElement) {
-			const id = parseInt(el.id, 10);
-			if (!isNaN(id) && id > 0 && data.regionMap[id]) {
-				// Naval mode only deals with the coast.
-				if (mode === "naval" && !shoreIds.has(id)) return;
-				selectedEezId = null;
-				openRegion(id);
-				return;
-			}
+		const region = regionAt(e);
+		if (region != null) {
+			// Naval mode only deals with the coast.
+			if (mode === "naval" && !shoreIds.has(region)) return;
+			selectedEezId = null;
+			openRegion(region);
 		}
 	}
 	function onPointerMove(e: PointerEvent) {
@@ -2494,7 +2524,7 @@
 
 	<!-- Left rail: base layers, heatmaps, overlays -->
 	<nav
-		class="panel absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-sm p-1"
+		class="panel absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-sm p-1 max-md:hidden"
 		aria-label="Map layers"
 		style:display={strategicOpen ? "none" : undefined}
 	>
@@ -3178,7 +3208,7 @@
 
 	<!-- Search, top right -->
 	<form
-		class="map-search panel absolute top-2 right-2 left-16 z-20 rounded-sm md:left-auto md:w-80"
+		class="map-search panel absolute top-2 right-2 left-2 z-20 rounded-sm md:left-auto md:w-80"
 		onsubmit={(e) => {
 			e.preventDefault();
 			if (results[0]) pick(results[0]);
@@ -3218,45 +3248,39 @@
 		{/if}
 	</form>
 
-	<!-- Right tool column -->
-	<div class="panel absolute right-2 top-14 z-10 flex flex-col gap-0.5 rounded-sm p-1">
-		<Button
-			size="xs"
-			variant={strategicOpen ? "primary" : "ghost"}
+	<!-- Right rail: view tools and zoom, mirroring the left layer rail on desktop -->
+	<div class="panel absolute right-2 top-14 z-10 hidden flex-col gap-0.5 rounded-sm p-1 md:flex">
+		<IconButton
 			icon={IconGlobe}
-			title="Strategic view · the same regions as a MapLibre vector map"
-			class="mb-0.5 whitespace-nowrap"
-			data-testid="strategic-toggle"
+			label={strategicOpen ? "Command map" : "Strategic view · the same regions as a MapLibre vector map"}
+			size="sm"
+			shape="square"
+			variant={strategicOpen ? "soft-blue" : "ghost"}
 			aria-pressed={strategicOpen}
+			data-testid="strategic-toggle"
 			onclick={() => (strategicOpen = !strategicOpen)}
-		>
-			{strategicOpen ? "Command map" : "Strategic view"}
-		</Button>
-		<Button
-			size="xs"
-			variant={data.history?.requested || historyOpen ? "primary" : "ghost"}
+		/>
+		<IconButton
 			icon={IconHistory}
-			title="Map history · replay a saved day"
-			class="mb-0.5 whitespace-nowrap"
+			label="Map history · replay a saved day"
+			size="sm"
+			shape="square"
+			variant={data.history?.requested || historyOpen ? "soft-blue" : "ghost"}
 			data-tutorial="map-history"
 			onclick={() => (historyOpen = !historyOpen)}
-		>
-			History
-		</Button>
+		/>
 		{#if mode !== "land"}
-			<Button
-				size="xs"
-				variant={eventsOpen ? "primary" : "ghost"}
+			<IconButton
 				icon={IconFlash}
-				title="Fleet log · recent naval events"
-				class="mb-0.5 whitespace-nowrap"
+				label="Fleet log · recent naval events"
+				size="sm"
+				shape="square"
+				variant={eventsOpen ? "soft-blue" : "ghost"}
 				onclick={() => (eventsOpen = !eventsOpen)}
-			>
-				Fleet log
-			</Button>
+			/>
 		{/if}
 		{#if !strategicOpen}
-			<div class="mx-1 h-px bg-line/20"></div>
+			<div class="mx-1 my-0.5 h-px bg-line/20"></div>
 			<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
 			<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
 			{#if data.currentUserRegionId}
@@ -3270,6 +3294,29 @@
 			{/if}
 			<IconButton icon={IconReset} label="Reset view" size="sm" shape="square" onclick={resetView} />
 		{/if}
+	</div>
+
+	<!-- Phone: one compact cluster; the full set lives in the layers sheet -->
+	<div class="panel absolute right-2 bottom-9 z-10 flex flex-col gap-0.5 rounded-sm p-1 md:hidden">
+		<IconButton
+			icon={IconLayers}
+			label="Layers and view tools"
+			size="sm"
+			shape="square"
+			onclick={() => (layersOpen = true)}
+		/>
+		<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
+		<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
+		{#if data.currentUserRegionId}
+			<IconButton
+				icon={IconMyLocation}
+				label="Locate me"
+				size="sm"
+				shape="square"
+				onclick={() => data.currentUserRegionId && focusRegion(data.currentUserRegionId, false)}
+			/>
+		{/if}
+		<IconButton icon={IconReset} label="Reset view" size="sm" shape="square" onclick={resetView} />
 	</div>
 
 	{#if data.history?.requested}
@@ -3489,6 +3536,122 @@
 		<div bind:this={panelEl}>
 			{#if sel && selectedId != null}{@render regionPanel()}
 			{:else if selSector}{@render sectorPanel(selSector)}{/if}
+		</div>
+	</BottomSheet>
+
+	<!-- Phone: every layer and view control in one sheet, opened from the map cluster -->
+	<BottomSheet bind:open={layersOpen} title="Layers & view">
+		<div class="space-y-5 pb-2">
+			<section>
+				<h3 class="section-title mb-2">Mode</h3>
+				<div class="grid grid-cols-3 gap-1.5">
+					{#each MODES as m (m.value)}
+						<button
+							type="button"
+							class="flex flex-col items-center gap-1 rounded-sm border px-2 py-2.5 text-xs font-medium transition-colors {mode ===
+							m.value
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+							aria-pressed={mode === m.value}
+							onclick={() => setMode(m.value)}
+						>
+							<m.icon class="size-4" />
+							{m.label}
+						</button>
+					{/each}
+				</div>
+			</section>
+
+			<section>
+				<h3 class="section-title mb-2">Base layer</h3>
+				<div class="flex flex-wrap gap-1.5">
+					{#each BASE_LAYERS as l (l.value)}
+						<button
+							type="button"
+							class="rounded-full border px-3 py-1.5 text-xs transition-colors {base === l.value
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+							aria-pressed={base === l.value}
+							onclick={() => (base = l.value)}
+						>
+							{l.label}
+						</button>
+					{/each}
+				</div>
+			</section>
+
+			<section>
+				<h3 class="section-title mb-2">Heatmaps</h3>
+				<div class="flex flex-wrap gap-1.5">
+					{#each HEAT_LAYERS as h (h.value)}
+						<button
+							type="button"
+							class="rounded-full border px-3 py-1.5 text-xs transition-colors {base === h.value
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+							aria-pressed={base === h.value}
+							onclick={() => (base = h.value)}
+						>
+							{h.label}
+						</button>
+					{/each}
+				</div>
+			</section>
+
+			<section>
+				<h3 class="section-title mb-2">Overlays</h3>
+				<div class="flex flex-wrap gap-1.5">
+					{#each OVERLAYS as o (o.key)}
+						<button
+							type="button"
+							class="rounded-full border px-3 py-1.5 text-xs transition-colors {overlays[o.key]
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+							aria-pressed={overlays[o.key]}
+							onclick={() => (overlays[o.key] = !overlays[o.key])}
+						>
+							{o.label}
+						</button>
+					{/each}
+				</div>
+			</section>
+
+			<section>
+				<h3 class="section-title mb-2">View</h3>
+				<div class="divide-y divide-line/10 overflow-hidden rounded-sm border border-line/15">
+					<button
+						type="button"
+						class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
+						aria-pressed={strategicOpen}
+						onclick={() => (strategicOpen = !strategicOpen)}
+					>
+						Strategic view
+						<span class="text-xs text-fg-muted">{strategicOpen ? "On" : "Off"}</span>
+					</button>
+					<button
+						type="button"
+						class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
+						onclick={() => {
+							layersOpen = false;
+							historyOpen = !historyOpen;
+						}}
+					>
+						Map history
+						<span class="text-xs text-fg-muted">{data.history?.requested ? "Replaying" : "Live"}</span>
+					</button>
+					{#if mode !== "land"}
+						<button
+							type="button"
+							class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
+							aria-pressed={eventsOpen}
+							onclick={() => (eventsOpen = !eventsOpen)}
+						>
+							Fleet log
+							<span class="text-xs text-fg-muted">{eventsOpen ? "Open" : "Closed"}</span>
+						</button>
+					{/if}
+				</div>
+			</section>
 		</div>
 	</BottomSheet>
 {/if}
