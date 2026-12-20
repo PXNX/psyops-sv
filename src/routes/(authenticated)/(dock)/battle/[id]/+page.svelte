@@ -425,7 +425,7 @@
 					{:else}
 						<Badge tone={status.tone} size="md">{status.label}</Badge>
 					{/if}
-					<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
 						<span class="flex items-center gap-1">
 							<FluentLocation20Filled class="size-3.5" /> <span class="capitalize">{data.battle.terrain}</span>
 						</span>
@@ -434,7 +434,7 @@
 						{#if data.battle.endedAt}<span>
 								Ended <span class="font-mono">{formatDateTime(data.battle.endedAt)}</span>
 							</span>{/if}
-					</p>
+					</div>
 				</div>
 			</div>
 
