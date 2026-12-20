@@ -970,7 +970,7 @@ export function glossaryAreaCounts(entries: readonly GlossaryEntry[], query = ""
 export function groupGlossaryAlphabetically(
 	entries: readonly GlossaryEntry[]
 ): { letter: string; entries: GlossaryEntry[] }[] {
-	const sorted = [...entries].sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
+	const sorted = entries.toSorted((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
 	const groups: { letter: string; entries: GlossaryEntry[] }[] = [];
 	for (const entry of sorted) {
 		const first = entry.term[0] ?? "";

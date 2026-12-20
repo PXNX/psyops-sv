@@ -75,8 +75,7 @@
 				total: data.members.filter((m) => m.role === group.role).length,
 				members: data.members
 					.filter((m) => m.role === group.role && matchesQuery(m.user.name) && matchesFilter(m.role))
-					.slice()
-					.sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime())
+					.toSorted((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime())
 			}))
 			.filter((group) => group.members.length > 0)
 	);

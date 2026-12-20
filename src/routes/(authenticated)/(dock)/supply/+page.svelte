@@ -75,7 +75,7 @@
 		return m ? `${h}h ${m}m` : `${h}h`;
 	}
 	function pickWorstTarget() {
-		const worst = [...data.regions].sort((a: any, b: any) => a.factor - b.factor)[0];
+		const worst = data.regions.toSorted((a: any, b: any) => a.factor - b.factor)[0];
 		if (worst) targetRegionId = worst.id;
 	}
 </script>
@@ -530,7 +530,7 @@
 				<section class="panel animate-rise-in rounded-sm p-4">
 					<h2 class="mb-3 text-sm font-semibold uppercase tracking-widest text-fg-soft">Most strained</h2>
 					<div class="space-y-1 text-sm">
-						{#each [...data.regions].sort((a: any, b: any) => a.factor - b.factor).slice(0, 3) as r (r.id)}
+						{#each data.regions.toSorted((a: any, b: any) => a.factor - b.factor).slice(0, 3) as r (r.id)}
 							<div class="flex items-center justify-between border-b border-line/10 py-1 last:border-0">
 								<span class="text-fg-soft">{r.name}</span>
 								<span class={factorTone(r.factor)}>{Math.round(r.factor * 100)}%</span>

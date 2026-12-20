@@ -35,7 +35,7 @@ export async function activeEffects(
 	// Several services ask for the same effects during one page load; the
 	// per-request cache keeps that to one query. The window is hours wide, so
 	// the few milliseconds between callers never change the result.
-	const ids = [...stateIds].sort((a, b) => a - b);
+	const ids = stateIds.toSorted((a, b) => a - b);
 	const key = `state-effects:${ids.join(",")}|${opts.kinds?.join(",") ?? ""}|${opts.regionId ?? ""}`;
 	return cached(key, () =>
 		db

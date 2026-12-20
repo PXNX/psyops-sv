@@ -64,7 +64,7 @@ export async function statesPressure(
 	const since = new Date(now.getTime() - HOSPITALS.CASUALTY_WINDOW_DAYS * 86_400_000);
 	// Shared per-request cache keys: supply.ts asks for the same region rows,
 	// and several services recompute pressure for the same states in one load.
-	const keyIds = [...ids].sort((a, b) => a - b).join(",");
+	const keyIds = ids.toSorted((a, b) => a - b).join(",");
 	const [regionRows, unitRows, effectRows, strikeRows] = await Promise.all([
 		cached(`state-region-rows:${keyIds}`, () =>
 			db.select(popColumns).from(regions).where(inArray(regions.stateId, ids))

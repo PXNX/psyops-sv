@@ -38,8 +38,8 @@
 		role === "leader" ? "Party leader" : role === "deputy" ? "Deputy leader" : "Member";
 	// The six most senior members, for the preview under the manifesto.
 	const rosterPreview = $derived(
-		[...data.members]
-			.sort((a, b) => roleRank(a.role) - roleRank(b.role) || a.joinedAt.localeCompare(b.joinedAt))
+		data.members
+			.toSorted((a, b) => roleRank(a.role) - roleRank(b.role) || a.joinedAt.localeCompare(b.joinedAt))
 			.slice(0, 6)
 	);
 </script>

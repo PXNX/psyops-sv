@@ -40,13 +40,13 @@
 		attacker: {
 			label: "Attackers",
 			text: "text-red-300",
-			bar: "bg-gradient-to-r from-red-600 to-red-400",
+			bar: "text-red-400",
 			soft: "bg-red-600/10 border-red-500/30"
 		},
 		defender: {
 			label: "Defenders",
 			text: "text-friendly-fg",
-			bar: "bg-gradient-to-r from-friendly-deep to-friendly",
+			bar: "text-friendly",
 			soft: "bg-friendly-bg/18 border-friendly/30"
 		}
 	} as const;
@@ -163,7 +163,7 @@
 	}
 
 	// ── Rounds chart ─────────────────────────────────────────────────────────
-	const chartRounds = $derived([...data.rounds].reverse().slice(-24));
+	const chartRounds = $derived(data.rounds.toReversed().slice(-24));
 	const chartMax = $derived(Math.max(1, ...chartRounds.flatMap((r) => [r.attackerDamage, r.defenderDamage])));
 
 	let fighting = $state(false);
@@ -181,17 +181,11 @@
 </svelte:head>
 
 {#snippet bar(value: number, max: number, tone: string)}
-	{const pct = $derived(max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0)}
-	<div class="h-2 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
-		<div
-			class="h-full rounded-full transition-[width] duration-700 ease-out progress-shine {tone}"
-			style:width="{pct}%"
-			role="progressbar"
-			aria-valuenow={Math.round(pct)}
-			aria-valuemin={0}
-			aria-valuemax={100}
-		></div>
-	</div>
+	<progress
+		class="progress-fill progress-sheen progress-glide h-2 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {tone}"
+		{value}
+		{max}
+	></progress>
 {/snippet}
 
 {#snippet unitIcon(type: string, size = "size-9")}
@@ -347,7 +341,7 @@
 								{#if !f.destroyed}
 									<div class="grid grid-cols-2 gap-2">
 										{@render bar(f.strength, f.maxStrength, SIDE[side].bar)}
-										{@render bar(f.organization, 100, "bg-positive")}
+										{@render bar(f.organization, 100, "text-positive")}
 									</div>
 								{/if}
 							</div>
@@ -683,8 +677,8 @@
 										</div>
 										{#if f.readyCount}
 											<div class="grid grid-cols-2 gap-2">
-												{@render bar(f.stats.averageStrength, 100, "bg-friendly")}
-												{@render bar(f.stats.averageOrganization, 100, "bg-positive")}
+												{@render bar(f.stats.averageStrength, 100, "text-friendly")}
+												{@render bar(f.stats.averageOrganization, 100, "text-positive")}
 											</div>
 										{/if}
 									</div>
@@ -733,7 +727,7 @@
 										{engagedWidth} / {data.me.maxWidth}
 									</span>
 								</div>
-								{@render bar(engagedWidth, data.me.maxWidth, overWidth ? "bg-error" : "bg-primary")}
+								{@render bar(engagedWidth, data.me.maxWidth, overWidth ? "text-error" : "text-primary")}
 								<p class="mt-1.5 flex items-start gap-1 text-[11px] {overWidth ? 'text-error-fg' : 'text-fg-muted'}">
 									{#if overWidth}
 										<FluentWarning20Filled class="mt-0.5 size-3 shrink-0" />

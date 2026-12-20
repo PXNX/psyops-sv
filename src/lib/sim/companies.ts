@@ -173,19 +173,19 @@ export function foundCompanies(
 		const localSettlements = settlements.filter((s) => s.polityId === polity.id);
 		const oligarchs = people.filter((p) => p.isOligarch && localSettlements.some((s) => s.id === p.settlementId));
 		if (oligarchs.length === 0 || localSettlements.length === 0) continue;
-		const byWealth = [...oligarchs].sort((a, b) => b.wealth - a.wealth);
+		const byWealth = oligarchs.toSorted((a, b) => b.wealth - a.wealth);
 		const bankOwner = byWealth[0] as Person;
 		const newsOwner =
-			[...oligarchs]
-				.sort((a, b) => b.traits.ambition + b.skills.admin - (a.traits.ambition + a.skills.admin))
+			oligarchs
+				.toSorted((a, b) => b.traits.ambition + b.skills.admin - (a.traits.ambition + a.skills.admin))
 				.find((p) => p.id !== bankOwner.id) ?? bankOwner;
 		const manufOwner =
-			[...oligarchs]
-				.sort((a, b) => b.skills.craft + b.skills.trade - (a.skills.craft + a.skills.trade))
+			oligarchs
+				.toSorted((a, b) => b.skills.craft + b.skills.trade - (a.skills.craft + a.skills.trade))
 				.find((p) => p.id !== bankOwner.id && p.id !== newsOwner.id) ??
 			byWealth[1] ??
 			bankOwner;
-		const biggest = [...localSettlements].sort((a, b) => b.population - a.population)[0] as Settlement;
+		const biggest = localSettlements.toSorted((a, b) => b.population - a.population)[0] as Settlement;
 		const home = (owner: Person) => settlements.find((s) => s.id === owner.settlementId) ?? biggest;
 
 		// Bank: the richest oligarch stakes coin to found a lending house.
@@ -334,7 +334,7 @@ function runBanks(world: World, rng: SeededRng): void {
 		const avgMonths =
 			popTotal > 0 ? settlements.reduce((sum, s) => sum + s.monthsOfFood * s.population, 0) / popTotal : 0;
 		const atWar = isAtWar(world, bank.polityId);
-		const biggest = [...settlements].sort((a, b) => b.population - a.population)[0];
+		const biggest = settlements.toSorted((a, b) => b.population - a.population)[0];
 		interface Candidate {
 			borrowerKind: Loan["borrowerKind"];
 			borrowerId: string;
@@ -727,7 +727,7 @@ function runNews(world: World, rng: SeededRng): void {
 				// then the deepest purse. Deterministic - no extra RNG draws.
 				const local = candidates.filter((c) => c.polityId === locality.polityId);
 				const pool = local.length > 0 ? local : candidates;
-				const advertiser = [...pool].sort((a, b) => b.cash - a.cash || a.id.localeCompare(b.id))[0];
+				const advertiser = pool.toSorted((a, b) => b.cash - a.cash || a.id.localeCompare(b.id))[0];
 				const adOwner = advertiser ? personById(world, advertiser.ownerId) : undefined;
 				if (advertiser && adOwner && fee > 0) {
 					advertiser.cash -= fee;

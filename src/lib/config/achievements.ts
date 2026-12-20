@@ -286,8 +286,7 @@ export interface RankedAchievement extends AchievementProgress {
 export function closestToUnlock(achievements: readonly AchievementProgress[], limit = 3): RankedAchievement[] {
 	const ranked = achievements
 		.filter((entry) => !entry.unlocked)
-		.slice()
-		.sort((a, b) => achievementRatio(b) - achievementRatio(a) || a.id.localeCompare(b.id))
+		.toSorted((a, b) => achievementRatio(b) - achievementRatio(a) || a.id.localeCompare(b.id))
 		.slice(0, limit);
 
 	return ranked.flatMap((entry) => {

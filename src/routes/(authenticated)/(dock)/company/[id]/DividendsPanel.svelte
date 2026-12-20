@@ -71,7 +71,7 @@
 	}
 
 	// ---- Payout record bars (oldest left) ----
-	const bars = $derived([...dividends.overview.history].reverse());
+	const bars = $derived(dividends.overview.history.toReversed());
 	const barMax = $derived(Math.max(1, ...bars.map((b) => b.perShare)));
 
 	const coins = Array.from({ length: 9 }, (_, i) => ({

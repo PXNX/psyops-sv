@@ -221,7 +221,7 @@ export function runWarMonthly(world: World, rng: SeededRng): void {
 		// The stronger side initiates.
 		const attacker = militaryPower(world, rel.a) >= militaryPower(world, rel.b) ? atk : def;
 		const defender = attacker === atk ? def : atk;
-		const sorted = [...factors].sort((x, y) => y.value - x.value);
+		const sorted = factors.toSorted((x, y) => y.value - x.value);
 		const cause = sorted[0].label;
 		const target = closestSettlementPair(world, attacker.id, defender.id);
 		if (!target) continue;

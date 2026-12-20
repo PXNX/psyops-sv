@@ -72,7 +72,7 @@ export async function regionsCivilianNeeds(
 						.where(inArray(states.id, stateIds))
 				: Promise.resolve([]),
 			stateIds.length
-				? cached(`state-region-rows:${[...stateIds].sort((a, b) => a - b).join(",")}`, () =>
+				? cached(`state-region-rows:${stateIds.toSorted((a, b) => a - b).join(",")}`, () =>
 						db
 							.select({
 								id: regions.id,

@@ -37,7 +37,7 @@
 	const losses = $derived(data.components.filter((c) => c.points < 0).reduce((sum, c) => sum + c.points, 0));
 
 	const recentProjects = $derived(
-		[...data.ownProjects].sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+		data.ownProjects.toSorted((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
 	);
 
 	const isClamped = $derived(

@@ -26,8 +26,7 @@
 	const inProgress = $derived(
 		data.achievements
 			.filter((entry) => !entry.unlocked && entry.progress > 0)
-			.slice()
-			.sort((a, b) => achievementRatio(b) - achievementRatio(a))
+			.toSorted((a, b) => achievementRatio(b) - achievementRatio(a))
 	);
 
 	const locked = $derived(data.achievements.filter((entry) => !entry.unlocked && entry.progress === 0));

@@ -643,8 +643,8 @@
 		return EVENT_CATEGORIES.filter((c) => present.has(c.id));
 	});
 	const historyFiltered = $derived(
-		[...world.history]
-			.reverse()
+		world.history
+			.toReversed()
 			.filter((e) => historyFilter === "all" || e.category === historyFilter)
 			.filter(
 				(e) =>
@@ -658,7 +658,7 @@
 			.flatMap((a, i) =>
 				world.polities.slice(i + 1).map((b) => {
 					const { total, factors } = explainWarTension(world, a.id, b.id);
-					return { a, b, total, factors: [...factors].sort((x, y) => y.value - x.value) };
+					return { a, b, total, factors: factors.toSorted((x, y) => y.value - x.value) };
 				})
 			)
 			.sort((x, y) => y.total - x.total)

@@ -84,7 +84,7 @@ export function killNotable(world: World, person: Person, cause: string, home?: 
 		);
 		const kin = townsfolk.filter((p) => (p.name.split(" ").at(-1) ?? "") === surname);
 		const pool = kin.length > 0 ? kin : townsfolk;
-		const heir = [...pool].sort(
+		const heir = pool.toSorted(
 			(a, b) => b.influence + b.skills.admin * 2 + b.education - (a.influence + a.skills.admin * 2 + a.education)
 		)[0];
 		if (heir) {

@@ -478,7 +478,7 @@ function yearlyTurnover(world: World, rng: SeededRng): void {
 	const aliveCount = world.people.filter((p) => p.alive).length;
 	if (aliveCount < 72) {
 		const additions = Math.min(4, 72 - aliveCount);
-		const byPopulation = [...world.settlements].sort((a, b) => b.population - a.population);
+		const byPopulation = world.settlements.toSorted((a, b) => b.population - a.population);
 		for (let i = 0; i < additions; i++) {
 			const settlement = byPopulation[i % byPopulation.length];
 			const person = makeYoungAdult(world, rng, settlement);
