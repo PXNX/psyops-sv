@@ -163,7 +163,7 @@
 	<progress class="progress progress-primary fixed inset-x-0 top-0 z-50 h-0.5 w-full" aria-hidden="true"></progress>
 {/if}
 
-<div class="flex h-dvh flex-col">
+<div class="flex h-dvh flex-col overflow-hidden">
 	<header
 		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-line/15 bg-surface-2 px-3 [padding-top:env(safe-area-inset-top)] md:px-4"
 	>
@@ -220,7 +220,7 @@
 		     the ones currently on screen so a tap only waits for data. "viewport"
 		     (not "eager") skips the links hidden in the phone More menu. -->
 		<nav
-			class="z-40 flex min-w-0 items-stretch justify-around border-t border-line/15 bg-surface-2 pb-[env(safe-area-inset-bottom)] md:min-h-0 md:w-[4.5rem] md:flex-col md:justify-start md:gap-0.5 md:overflow-y-auto md:border-t-0 md:border-r md:py-2 md:pb-2 [scrollbar-width:none]"
+			class="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line/15 bg-surface-2 pb-[env(safe-area-inset-bottom)] md:static md:inset-auto md:min-h-0 md:w-[4.5rem] md:flex-col md:justify-start md:gap-0.5 md:overflow-y-auto md:border-t-0 md:border-r md:py-2 md:pb-2 [scrollbar-width:none]"
 			data-sveltekit-preload-code="viewport"
 			aria-label="Main"
 		>
@@ -246,7 +246,10 @@
 			{/each}
 		</nav>
 
-		<main bind:this={mainEl} class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+		<main
+			bind:this={mainEl}
+			class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
+		>
 			{@render children()}
 		</main>
 	</div>
