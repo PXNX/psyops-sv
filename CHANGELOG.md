@@ -11,6 +11,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Added
 
 - feat(chronicle): you can now take a seat inside a Chronicle world as one of its oligarchs - found a new house or adopt a living magnate, act once a month from the same menu the bots use, and hold the council seal to set edicts, laws, taxes, wars and peace while bots keep every other office
+- feat(chronicle): every oligarch now holds a seat - bot houses are listed as bots in the Court, a human can take over any of them (the seat is handed over, not duplicated) and hand it back on leaving, and only human seats make a world shared
 - feat(chronicle): shared worlds - seats and orders live on the server under a revision lock, so several players can play the same world at once and the background tick keeps it moving between visits
 - feat(party): the party page shows a member preview and a party-at-a-glance card, and the roster gains role filters, inline officer actions and a "You" marker
 - feat(site): settings is a two-column page with a sticky section index, and the notification switches are grouped by area with proper icons instead of one long emoji list
