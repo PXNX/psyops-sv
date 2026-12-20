@@ -173,10 +173,10 @@
 	// The former /about pages: each is its own page, linked from here.
 	const ABOUT_LINKS = [
 		{ href: "/changelog", label: "Changelog" },
-		{ href: "/settings/licenses", label: "Licenses" },
-		{ href: "/settings/support", label: "Support" },
-		{ href: "/settings/terms", label: "Terms of Service" },
-		{ href: "/settings/privacy", label: "Privacy Policy" }
+		{ href: "/licenses", label: "Licenses" },
+		{ href: "/support", label: "Support" },
+		{ href: "/terms", label: "Terms of Service" },
+		{ href: "/privacy", label: "Privacy Policy" }
 	];
 
 	onMount(() => {

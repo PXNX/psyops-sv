@@ -5,10 +5,10 @@
 	const items = [
 		{ href: "/settings", label: "Settings" },
 		{ href: "/changelog", label: "Changelog" },
-		{ href: "/settings/licenses", label: "Licenses" },
-		{ href: "/settings/support", label: "Support" },
-		{ href: "/settings/terms", label: "Terms" },
-		{ href: "/settings/privacy", label: "Privacy" }
+		{ href: "/licenses", label: "Licenses" },
+		{ href: "/support", label: "Support" },
+		{ href: "/terms", label: "Terms" },
+		{ href: "/privacy", label: "Privacy" }
 	];
 
 	const path = $derived(page.url.pathname);

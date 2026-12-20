@@ -131,7 +131,7 @@
 		</section>
 
 		<p class="text-xs text-fg-muted">
-			Missing a credit? <a href="/settings/support" class="text-primary-fg hover:underline">Tell us</a>.
+			Missing a credit? <a href="/support" class="text-primary-fg hover:underline">Tell us</a>.
 		</p>
 	</div>
 </PageContainer>

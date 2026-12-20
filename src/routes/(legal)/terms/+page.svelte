@@ -73,7 +73,7 @@
 				you accept them.
 			</p>
 
-			<p class="mt-10 text-fg-muted">Questions? <a href="/settings/support">Contact support</a>.</p>
+			<p class="mt-10 text-fg-muted">Questions? <a href="/support">Contact support</a>.</p>
 		</Prose>
 	</div>
 </PageContainer>

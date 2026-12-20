@@ -41,7 +41,7 @@
 				<li>Say what you expected and what happened instead, including any error message.</li>
 				<li>A screenshot helps.</li>
 			</ul>
-			<p>For data requests (copy, correction, deletion) see the <a href="/settings/privacy#rights">Privacy Policy</a>.</p>
+			<p>For data requests (copy, correction, deletion) see the <a href="/privacy#rights">Privacy Policy</a>.</p>
 		</Prose>
 	</div>
 </PageContainer>

@@ -103,11 +103,11 @@
 
 			<p class="text-xs text-center leading-relaxed text-fg-muted">
 				By signing up you agree to our
-				<a class="font-semibold text-primary-fg hover:text-primary-hover hover:underline" href="/settings/terms">
+				<a class="font-semibold text-primary-fg hover:text-primary-hover hover:underline" href="/terms">
 					{m.termsOfService()}
 				</a>
 				and
-				<a class="font-semibold text-primary-fg hover:text-primary-hover hover:underline" href="/settings/privacy">
+				<a class="font-semibold text-primary-fg hover:text-primary-hover hover:underline" href="/privacy">
 					{m.privacyPolicy()}
 				</a>.
 			</p>
