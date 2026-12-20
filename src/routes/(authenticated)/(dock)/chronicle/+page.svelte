@@ -25,7 +25,9 @@
 	import NewsIcon from "~icons/fluent/news-24-regular";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import ExplainNumber from "#lib/component/ExplainNumber.svelte";
+	import DismissIcon from "~icons/fluent/dismiss-24-regular";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
+	import { toast } from "#lib/ui/toast.svelte.js";
 	import {
 		brokerPeace,
 		companiesOwnedBy,
@@ -38,6 +40,7 @@
 		patronizeResearch,
 		sendRelief,
 		holdFestival,
+		commissionMonument,
 		explainPersonDecision,
 		explainWarTension,
 		formatDate,
@@ -118,6 +121,29 @@
 	let personSearch = $state("");
 	let historyFilter = $state<"all" | EventCategory>("all");
 	let historySearch = $state("");
+	/** Canonical order and labels for the chronicle's event categories. */
+	const EVENT_CATEGORIES: { id: EventCategory; label: string }[] = [
+		{ id: "environment", label: "Environment" },
+		{ id: "economy", label: "Economy" },
+		{ id: "politics", label: "Politics" },
+		{ id: "war", label: "War" },
+		{ id: "migration", label: "Migration" },
+		{ id: "population", label: "Population" },
+		{ id: "oligarch", label: "Oligarchs" },
+		{ id: "science", label: "Science" },
+		{ id: "media", label: "Press" }
+	];
+	/** Every keyboard shortcut the watcher can use, for the help dialog. */
+	const SHORTCUTS: { keys: string; label: string }[] = [
+		{ keys: "space", label: "Play / pause the world" },
+		{ keys: "→", label: "Advance one day" },
+		{ keys: "m", label: "Advance one month" },
+		{ keys: "y", label: "Advance one year" },
+		{ keys: "+ / -", label: "Faster / slower" },
+		{ keys: "1 - 6", label: "Jump to a section" },
+		{ keys: "?", label: "Open this help" },
+		{ keys: "esc", label: "Close this help" }
+	];
 	/** null = viewing live (world.tick); otherwise the replay date. */
 	let scrubTick = $state<number | null>(null);
 	let replaying = $state(false);
@@ -125,6 +151,11 @@
 	let error = $state<string | null>(null);
 	/** True for a moment after the seed link lands on the clipboard. */
 	let copied = $state(false);
+	/** The keyboard-shortcut help dialog, and the element focus moves into. */
+	let shortcutsOpen = $state(false);
+	let shortcutBox = $state<HTMLElement | null>(null);
+	/** The tab is in the background: the autoplay ticker waits until it returns. */
+	let tabHidden = $state(false);
 	let serverState = $state<"checking" | "server" | "local">("checking");
 	let lastLocalSave = 0;
 	let lastServerSave = 0;
@@ -282,6 +313,7 @@
 			return;
 		}
 		copied = true;
+		toast.success("Seed link copied to the clipboard.");
 		setTimeout(() => (copied = false), 1600);
 	}
 
@@ -328,13 +360,26 @@
 
 	/**
 	 * Keyboard control for the watcher: space plays/pauses, the arrows and
-	 * m/y step, +/- change speed. Typing in a field always wins.
+	 * m/y step, +/- change speed, ? shows the shortcut help. Typing in a
+	 * field always wins.
 	 */
 	function onKeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+		// While the help dialog is open it owns the keyboard: only Escape acts,
+		// even if focus is still on a field behind it.
+		if (shortcutsOpen) {
+			if (event.key === "Escape") {
+				event.preventDefault();
+				shortcutsOpen = false;
+			}
+			return;
+		}
 		const target = event.target;
 		if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
-		if (event.key === " ") {
+		if (event.key === "?") {
+			event.preventDefault();
+			shortcutsOpen = true;
+		} else if (event.key === " ") {
 			event.preventDefault();
 			togglePlaying();
 		} else if (event.key === "ArrowRight") {
@@ -440,9 +485,15 @@
 	function festivalNow() {
 		intervene(() => holdFestival(world, selectedSettlement.id));
 	}
+	function monumentNow() {
+		intervene(() => commissionMonument(world, selectedSettlement.id));
+	}
 
 	onMount(() => {
 		window.addEventListener("keydown", onKeydown);
+		const onVisibilityChange = () => (tabHidden = document.hidden);
+		onVisibilityChange();
+		document.addEventListener("visibilitychange", onVisibilityChange);
 		void (async () => {
 			const urlSeed = page.url.searchParams.get("seed");
 			const savedSeed = localStorage.getItem(SEED_KEY);
@@ -471,7 +522,10 @@
 			restoreWatchPrefs();
 			ready = true;
 		})();
-		return () => window.removeEventListener("keydown", onKeydown);
+		return () => {
+			window.removeEventListener("keydown", onKeydown);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
+		};
 	});
 
 	$effect(() => {
@@ -492,10 +546,26 @@
 	});
 
 	$effect(() => {
-		// Only the loaded world plays; the seed world in memory waits.
-		if (!ready || !playing) return;
+		// Only the loaded world plays; the seed world in memory waits, and a
+		// hidden tab stops the ticker (the playing preference itself is kept,
+		// so the world resumes by itself when the tab comes back).
+		if (!ready || !playing || tabHidden) return;
 		const id = setInterval(() => advance(speed), 140);
 		return () => clearInterval(id);
+	});
+
+	$effect(() => {
+		// The shortcut help takes focus and locks the page behind it, like a
+		// modal; closing hands focus back to whatever opened it.
+		if (!shortcutsOpen) return;
+		const opener = document.activeElement as HTMLElement | null;
+		const { overflow } = document.body.style;
+		document.body.style.overflow = "hidden";
+		queueMicrotask(() => shortcutBox?.focus({ preventScroll: true }));
+		return () => {
+			document.body.style.overflow = overflow;
+			opener?.focus?.({ preventScroll: true });
+		};
 	});
 
 	$effect(() => {
@@ -524,7 +594,8 @@
 		"cut_taxes",
 		"levy_militia",
 		"fortify",
-		"invest"
+		"invest",
+		"amnesty"
 	];
 	const selectedSettlement = $derived(
 		world.settlements.find((s) => s.id === selectedSettlementId) ?? world.settlements[0]
@@ -566,6 +637,11 @@
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.slice(0, 40)
 	);
+	/** Categories that actually appear in the recorded history, in canonical order. */
+	const categoriesPresent = $derived.by(() => {
+		const present = new Set(world.history.map((e) => e.category));
+		return EVENT_CATEGORIES.filter((c) => present.has(c.id));
+	});
 	const historyFiltered = $derived(
 		[...world.history]
 			.reverse()
@@ -879,6 +955,15 @@
 						<option value={90}>1 season / step</option>
 					</select>
 				</label>
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm min-h-10 px-2"
+					aria-label="Keyboard shortcuts"
+					title="Keyboard shortcuts (?)"
+					onclick={() => (shortcutsOpen = true)}
+				>
+					<kbd class="kbd kbd-sm" aria-hidden="true">?</kbd>
+				</button>
 				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(1, true)}>+1 day</button>
 				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(30, true)}>+1 month</button
 				>
@@ -973,10 +1058,12 @@
 						summary="The chronicler's hold on the world: one point is earned per season of simulated time, and each intervention spends one."
 					/></span
 				>
-				{#if influenceNext !== null}
-					<span class="text-xs text-fg-faint">next point in {influenceNext} days</span>
-				{:else}
+				{#if influenceNext === null}
 					<span class="text-xs text-fg-faint">full hand</span>
+				{:else if influenceNext === 0}
+					<span class="text-xs text-positive-fg">next influence ready</span>
+				{:else}
+					<span class="text-xs text-fg-faint">next in {influenceNext} days</span>
 				{/if}
 			</div>
 		</div>
@@ -1059,6 +1146,14 @@
 					onclick={festivalNow}
 				>
 					Hold a festival in {selectedSettlement.name}
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline btn-sm mt-2 min-h-10"
+					disabled={world.influence <= 0}
+					onclick={monumentNow}
+				>
+					Commission a monument in {selectedSettlement.name}
 				</button>
 				<h4 class="section-title mt-3"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars</h4>
 				{#if activeWars.length === 0}
@@ -2329,36 +2424,49 @@
 				<h2 class="section-title">
 					<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The chronicle — recorded history
 				</h2>
-				<input
-					id="history-search"
-					class="field-control min-h-10 min-w-44 px-2 py-1 text-sm"
-					type="search"
-					placeholder="Search the chronicle…"
-					bind:value={historySearch}
-					aria-label="Search recorded history by text"
-				/>
-				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportHistoryCsv}>
-					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Events CSV
+				<div class="flex flex-wrap items-center gap-2">
+					<input
+						id="history-search"
+						class="field-control min-h-10 min-w-44 px-2 py-1 text-sm"
+						type="search"
+						placeholder="Search the chronicle…"
+						bind:value={historySearch}
+						aria-label="Search recorded history by text"
+					/>
+					<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportHistoryCsv}>
+						<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Events CSV
+					</button>
+				</div>
+			</div>
+			<div class="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter events by category">
+				<button
+					type="button"
+					class="rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter === 'all'
+						? 'border-primary/60 bg-primary/15 text-fg'
+						: 'border-line/20 bg-surface-3 text-fg-muted hover:border-primary/40 hover:text-fg'}"
+					aria-pressed={historyFilter === "all"}
+					onclick={() => (historyFilter = "all")}
+				>
+					All events
 				</button>
-				<label class="field-label !mb-0" for="history-filter"
-					>Show
-					<select
-						id="history-filter"
-						class="field-control ml-1 inline-block min-h-10 px-2 py-1 text-sm"
-						bind:value={historyFilter}
+				{#each categoriesPresent as category}
+					<button
+						type="button"
+						class="flex items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter ===
+						category.id
+							? 'border-primary/60 bg-primary/15 text-fg'
+							: 'border-line/20 bg-surface-3 text-fg-muted hover:border-primary/40 hover:text-fg'}"
+						aria-pressed={historyFilter === category.id}
+						onclick={() => (historyFilter = category.id)}
 					>
-						<option value="all">All events</option>
-						<option value="environment">Environment</option>
-						<option value="economy">Economy</option>
-						<option value="politics">Politics</option>
-						<option value="war">Warfare</option>
-						<option value="migration">Migration</option>
-						<option value="population">Population</option>
-						<option value="oligarch">Oligarchs</option>
-						<option value="science">Science</option>
-						<option value="media">Press</option>
-					</select>
-				</label>
+						<span
+							class="inline-block h-2 w-2 rounded-full"
+							style="background: {categoryHex[category.id]}"
+							aria-hidden="true"
+						></span>
+						{category.label}
+					</button>
+				{/each}
 			</div>
 			<ol class="mt-3 divide-y divide-line/10">
 				{#each historyFiltered as event}
@@ -2388,7 +2496,9 @@
 					</li>
 				{:else}
 					<li class="py-3 text-sm text-fg-faint">
-						Nothing recorded in this category yet — run the world and history will oblige.
+						{historySearch.trim() !== "" || historyFilter !== "all"
+							? "Nothing matches. Loosen the search or pick another category."
+							: "Nothing recorded yet — run the world and history will oblige."}
 					</li>
 				{/each}
 			</ol>
@@ -2397,6 +2507,46 @@
 				person to jump to them — and to set the replay map above to its date.
 			</p>
 		</section>
+	{/if}
+
+	{#if shortcutsOpen}
+		<div class="modal modal-open z-5003">
+			<div class="modal-backdrop" onclick={() => (shortcutsOpen = false)} role="presentation"></div>
+			<div
+				bind:this={shortcutBox}
+				class="modal-box panel rounded-sm outline-none"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="shortcut-help-title"
+				tabindex="-1"
+			>
+				<div class="flex items-start justify-between gap-3">
+					<h2 id="shortcut-help-title" class="section-title">
+						<BookIcon class="h-4 w-4" aria-hidden="true" /> Keyboard shortcuts
+					</h2>
+					<button
+						type="button"
+						class="btn btn-ghost btn-sm min-h-10 px-2"
+						aria-label="Close shortcut help"
+						onclick={() => (shortcutsOpen = false)}
+					>
+						<DismissIcon class="h-4 w-4" aria-hidden="true" />
+					</button>
+				</div>
+				<dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+					{#each SHORTCUTS as row}
+						<div class="flex items-baseline justify-between gap-3 border-b border-line/10 pb-1.5">
+							<dt class="text-fg-muted">{row.label}</dt>
+							<dd class="shrink-0"><kbd class="kbd kbd-sm">{row.keys}</kbd></dd>
+						</div>
+					{/each}
+				</dl>
+				<p class="mt-4 text-xs text-fg-faint">
+					Sections in order: 1 World · 2 Powers · 3 Economy · 4 People · 5 History · 6 Chronicle. Shortcuts stay out of
+					the way while you type in a field.
+				</p>
+			</div>
+		</div>
 	{/if}
 
 	<footer class="mt-4 pb-2 text-center text-xs text-fg-faint">
