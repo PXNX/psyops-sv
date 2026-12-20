@@ -6,6 +6,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-20]
+
+### Added
+
+- feat(sim): locust swarms join the disasters - most likely in the plains, steppe and river valleys of Highsun and Harvest, they strip the granary and the soil and leave the fields thinner for the next season
+
 ## [2026-12-19]
 
 ### Changed

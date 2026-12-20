@@ -59,7 +59,8 @@ export function disasterFactor(s: Settlement): number {
 		epidemic: 0.92,
 		"harsh winter": 0.5,
 		wildfire: 0.35,
-		earthquake: 0.55
+		earthquake: 0.55,
+		locusts: 0.4
 	};
 	const f = base[s.disaster.kind] ?? 0.7;
 	return 1 - s.disaster.severity * (1 - f);

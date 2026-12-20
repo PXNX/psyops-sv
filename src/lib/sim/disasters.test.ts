@@ -26,6 +26,10 @@ describe("natural disasters", () => {
 		// Earthquake at 50% severity: 1 - 0.5 * (1 - 0.55) = 1 - 0.5 * 0.45 = 0.775
 		settlement.disaster = { kind: "earthquake", severity: 0.5, startedTick: 0, endsTick: 100 };
 		expect(disasterFactor(settlement)).toBeCloseTo(0.775, 2);
+
+		// Locusts at 50% severity: 1 - 0.5 * (1 - 0.4) = 0.7
+		settlement.disaster = { kind: "locusts", severity: 0.5, startedTick: 0, endsTick: 100 };
+		expect(disasterFactor(settlement)).toBeCloseTo(0.7, 2);
 	});
 
 	test("disasters cause real consequences: deaths, damage, losses", () => {

@@ -43,12 +43,12 @@ const FIRST_NAMES = [
 const LAST_NAMES = ["Ashby", "Fenner", "Gorse", "Hale", "Iversen", "Krait", "Lowen", "Moss", "Noll", "Osser"];
 
 const DISASTERS_BY_BIOME: Record<Settlement["biome"], DisasterKind[]> = {
-	plains: ["drought", "blight", "harsh winter", "wildfire"],
-	river: ["flood", "blight", "epidemic"],
+	plains: ["drought", "blight", "harsh winter", "wildfire", "locusts"],
+	river: ["flood", "blight", "epidemic", "locusts"],
 	forest: ["blight", "epidemic", "drought", "wildfire"],
 	hills: ["harsh winter", "drought", "flood"],
 	coast: ["flood", "epidemic", "blight"],
-	steppe: ["drought", "harsh winter", "blight", "wildfire"]
+	steppe: ["drought", "harsh winter", "blight", "wildfire", "locusts"]
 };
 
 /** Base weights per kind (before season affinity). Earthquakes are rare everywhere. */
@@ -59,7 +59,8 @@ const DISASTER_BASE_WEIGHTS: Record<DisasterKind, number> = {
 	epidemic: 0.7,
 	"harsh winter": 0.9,
 	wildfire: 0.8,
-	earthquake: 0.04
+	earthquake: 0.04,
+	locusts: 0.7
 };
 
 /** Seasonal affinity: some disasters are likelier in certain seasons. */
@@ -70,6 +71,7 @@ const DISASTER_SEASON_WEIGHTS: Record<DisasterKind, Partial<Record<string, numbe
 	epidemic: { Harvest: 1.4, Deepfrost: 1.2 },
 	"harsh winter": { Deepfrost: 2.5 },
 	wildfire: { Highsun: 3.0, Harvest: 1.8 },
+	locusts: { Highsun: 2.6, Harvest: 1.9, Thaw: 0.6 },
 	earthquake: {} // earthquakes don't care about seasons
 };
 
@@ -124,6 +126,19 @@ function applyDisasterImpact(
 			s.goods = Math.max(0, s.goods - goodsLoss);
 			losses.push(`${Math.round(goodsLoss)} goods destroyed`);
 		}
+	}
+
+	if (kind === "locusts") {
+		// Swarms strip the fields and the granary: stored grain goes first,
+		// and the stripped soil carries fewer nutrients into next season.
+		const foodLoss = s.food * severity * 0.5;
+		if (foodLoss > 1) {
+			s.food = Math.max(0, s.food - foodLoss);
+			s.waste.organic = Math.min(s.population * 12, s.waste.organic + foodLoss * 0.2);
+			s.flow.wasteGenerated += foodLoss * 0.2;
+			losses.push(`${Math.round(foodLoss)} grain devoured`);
+		}
+		s.fertility = clamp(s.fertility - severity * 0.1, 0.2, 1.6);
 	}
 
 	// --- Buildings and infrastructure ---
