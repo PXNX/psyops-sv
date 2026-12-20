@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { goto } from "$app/navigation";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import CalendarIcon from "~icons/fluent/calendar-24-regular";
 	import PlayIcon from "~icons/fluent/play-24-regular";
 	import PauseIcon from "~icons/fluent/pause-24-regular";
@@ -24,6 +24,7 @@
 	import BeakerIcon from "~icons/fluent/beaker-24-regular";
 	import NewsIcon from "~icons/fluent/news-24-regular";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
+	import PlayerCourt from "#lib/component/chronicle/PlayerCourt.svelte";
 	import ExplainNumber from "#lib/component/ExplainNumber.svelte";
 	import DismissIcon from "~icons/fluent/dismiss-24-regular";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
@@ -60,7 +61,11 @@
 		seasonYield,
 		seniorLeaders,
 		serializeWorld,
+		seatByAccount,
 		settlementById,
+		applyPlayerAction,
+		joinWorld,
+		leaveWorld,
 		settlementPeople,
 		stateHash,
 		stepDays,
@@ -71,8 +76,11 @@
 		warsInvolving,
 		type Edict,
 		type EventCategory,
+		type JoinOptions,
 		type Loan,
 		type Person,
+		type PlayerAction,
+		type ActionResult,
 		type TechId,
 		type SeniorLeader,
 		type World
@@ -93,6 +101,7 @@
 		{ id: "powers", label: "Powers" },
 		{ id: "economy", label: "Economy" },
 		{ id: "people", label: "People" },
+		{ id: "court", label: "Court" },
 		{ id: "history", label: "History" },
 		{ id: "chronicle", label: "Chronicle" }
 	] as const;
@@ -140,7 +149,7 @@
 		{ keys: "m", label: "Advance one month" },
 		{ keys: "y", label: "Advance one year" },
 		{ keys: "+ / -", label: "Faster / slower" },
-		{ keys: "1 - 6", label: "Jump to a section" },
+		{ keys: "1 - 7", label: "Jump to a section" },
 		{ keys: "?", label: "Open this help" },
 		{ keys: "esc", label: "Close this help" }
 	];
@@ -160,6 +169,17 @@
 	let lastLocalSave = 0;
 	let lastServerSave = 0;
 	let saveInFlight = false;
+	/** The signed-in account, for the court's seat and shared-world calls. */
+	const accountId = $derived(page.data.account?.id ?? null);
+	/**
+	 * True once the world has player seats: the server owns it, the browser
+	 * only mirrors it, and every action goes through the player API.
+	 */
+	let shared = $state(false);
+	/** Play state for a shared world: advancing happens on the server. */
+	let sharedRunning = $state(false);
+	let sharedAdvancing = false;
+	const isRunning = $derived(shared ? sharedRunning : playing);
 
 	/**
 	 * Local saves every 2 s (cheap, survives a tab crash); the server mirror
@@ -178,6 +198,7 @@
 		} catch {
 			// Storage full or unavailable: the world lives in memory.
 		}
+		if (shared) return; // shared worlds are written by the server, never overwritten from here
 		if (saveInFlight || (!force && now - lastServerSave < 15_000)) return;
 		lastServerSave = now;
 		// Mirror to the server database (best effort; localStorage is the fallback).
@@ -198,8 +219,10 @@
 
 	function adoptWorld(next: World) {
 		playing = false;
+		sharedRunning = false;
 		error = null;
 		world = next;
+		shared = next.players.length > 0;
 		selectedSettlementId = next.settlements[0]?.id ?? selectedSettlementId;
 		selectedPersonId = null;
 		historyFilter = "all";
@@ -238,14 +261,71 @@
 	}
 
 	function advance(days: number, forceHash = false) {
+		if (shared) {
+			// The server owns a shared world; the browser only mirrors it.
+			void advanceShared(days);
+			return;
+		}
 		stepDays(world, days);
 		if (forceHash || world.tick % 30 === 0) hash = stateHash(world);
 		publish();
 		saveThrottled();
 	}
 
+	/**
+	 * Pull the authoritative copy of a shared world (the server owns it).
+	 * `force` is for right after one of our own mutations: the local mirror
+	 * may be a few ticks ahead of the row, and the server still wins.
+	 */
+	async function refreshFromServer(seed = world.seed, force = false) {
+		try {
+			const res = await fetch(`/api/worlds/${encodeURIComponent(seed)}`);
+			if (!res.ok) return;
+			const data = (await res.json()) as { state?: string };
+			if (typeof data.state !== "string") return;
+			const next = deserializeWorld(data.state);
+			if (!force && next.tick < world.tick) return; // never roll the mirror back while polling
+			world = next;
+			hash = stateHash(next);
+			shared = next.players.length > 0;
+			if (!next.settlements.some((s) => s.id === selectedSettlementId)) {
+				selectedSettlementId = next.settlements[0]?.id ?? selectedSettlementId;
+			}
+			if (!next.people.some((p) => p.id === selectedPersonId)) selectedPersonId = null;
+		} catch {
+			// Offline: the local copy stays.
+		}
+	}
+
+	/** Advance a shared world on the server, then mirror the new state. */
+	async function advanceShared(days: number) {
+		if (sharedAdvancing) return;
+		sharedAdvancing = true;
+		const seed = world.seed;
+		try {
+			const res = await fetch(`/api/worlds/${encodeURIComponent(seed)}/tick`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ days })
+			});
+			if (!res.ok) {
+				const data = (await res.json().catch(() => ({}))) as { error?: string };
+				error = data.error ?? "Could not advance the shared world.";
+				sharedRunning = false;
+				return;
+			}
+			await refreshFromServer(seed);
+		} finally {
+			sharedAdvancing = false;
+		}
+	}
+
 	/** Play/pause; pausing is a checkpoint, so it mirrors to the server at once. */
 	function togglePlaying() {
+		if (shared) {
+			sharedRunning = !sharedRunning;
+			return;
+		}
 		playing = !playing;
 		if (!playing) saveThrottled(true);
 	}
@@ -270,6 +350,7 @@
 			stats: [...world.stats],
 			settlementStats: [...world.settlementStats],
 			lastTrades: [...world.lastTrades],
+			players: world.players.map((seat) => ({ ...seat })),
 			counters: { ...world.counters }
 		};
 	}
@@ -393,7 +474,7 @@
 			stepSpeed(1);
 		} else if (event.key === "-") {
 			stepSpeed(-1);
-		} else if (/^[1-6]$/.test(event.key)) {
+		} else if (/^[1-7]$/.test(event.key)) {
 			// Digits jump between the six sections, matching their order.
 			const target = TABS[Number(event.key) - 1];
 			if (target) void goto(`${page.url.pathname}?tab=${target.id}`);
@@ -458,8 +539,46 @@
 		playing = localStorage.getItem(PLAY_KEY) !== "paused";
 	}
 
-	/** Apply one intervention and fold its effects into the tracked state. */
-	function intervene(apply: () => boolean) {
+	/** An influence intervention as the shared-world API takes it. */
+	type SharedIntervention =
+		| { kind: "edict"; polityId: string; edict: Edict }
+		| { kind: "patronize"; polityId: string; tech: TechId }
+		| { kind: "peace"; warId: string }
+		| { kind: "relief"; settlementId: string }
+		| { kind: "festival"; settlementId: string }
+		| { kind: "monument"; settlementId: string };
+
+	/** Spend the chronicler's hand in a shared world (pooled influence). */
+	async function postInfluence(intervention: SharedIntervention) {
+		const seed = world.seed;
+		try {
+			const res = await fetch(`/api/worlds/${encodeURIComponent(seed)}/influence`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ intervention })
+			});
+			const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+			if (!res.ok) {
+				error = data.error ?? "That intervention could not be made.";
+				return;
+			}
+			toast.success(data.message ?? "The hand of the chronicler moves.");
+			await refreshFromServer(seed, true);
+		} catch {
+			error = "Network error: the intervention did not land.";
+		}
+	}
+
+	/**
+	 * Apply one intervention and fold its effects into the tracked state.
+	 * In a shared world the hand belongs to the server, so the same gesture
+	 * travels through the player API instead of mutating the local mirror.
+	 */
+	function intervene(apply: () => boolean, sharedAction?: SharedIntervention) {
+		if (shared) {
+			if (sharedAction) void postInfluence(sharedAction);
+			return;
+		}
 		if (!apply()) return;
 		publish();
 		hash = stateHash(world);
@@ -467,26 +586,150 @@
 	}
 
 	function decreeNow() {
-		intervene(() => decreeEdict(world, interventionPolity.id, interventionEdict));
+		intervene(() => decreeEdict(world, interventionPolity.id, interventionEdict), {
+			kind: "edict",
+			polityId: interventionPolity.id,
+			edict: interventionEdict
+		});
 	}
 
 	function endowNow() {
-		intervene(() => patronizeResearch(world, interventionPolity.id, interventionTech));
+		intervene(() => patronizeResearch(world, interventionPolity.id, interventionTech), {
+			kind: "patronize",
+			polityId: interventionPolity.id,
+			tech: interventionTech
+		});
 	}
 
 	function peaceNow(warId: string) {
-		intervene(() => brokerPeace(world, warId));
+		intervene(() => brokerPeace(world, warId), { kind: "peace", warId });
 	}
 
 	function reliefNow() {
-		intervene(() => sendRelief(world, selectedSettlement.id));
+		intervene(() => sendRelief(world, selectedSettlement.id), {
+			kind: "relief",
+			settlementId: selectedSettlement.id
+		});
 	}
 
 	function festivalNow() {
-		intervene(() => holdFestival(world, selectedSettlement.id));
+		intervene(() => holdFestival(world, selectedSettlement.id), {
+			kind: "festival",
+			settlementId: selectedSettlement.id
+		});
 	}
 	function monumentNow() {
-		intervene(() => commissionMonument(world, selectedSettlement.id));
+		intervene(() => commissionMonument(world, selectedSettlement.id), {
+			kind: "monument",
+			settlementId: selectedSettlement.id
+		});
+	}
+
+	// --- The court: a human seat inside the world ----------------------
+	// In a database-backed world the seat, the orders and the ticking all go
+	// through the server so several players share one state; when the server
+	// is unavailable, the same functions run on the local copy instead.
+
+	/** Take a seat. Returns an error message, or null on success. */
+	async function courtJoin(opts: JoinOptions): Promise<string | null> {
+		const seed = world.seed;
+		const post = (): Promise<Response> =>
+			fetch(`/api/worlds/${encodeURIComponent(seed)}/join`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify(opts)
+			});
+		try {
+			let res = await post();
+			// First visit to a seed: the server has no row yet. Mirror the local
+			// world once (it has no seats, so the save is allowed), then join.
+			if (res.status === 404) {
+				const saved = await fetch("/api/worlds", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ seed: world.seed, tick: world.tick, state: serializeWorld(world) })
+				});
+				if (!saved.ok) return localJoin(opts);
+				res = await post();
+			}
+			const data = (await res.json().catch(() => ({}))) as { error?: string };
+			if (!res.ok) {
+				if (res.status === 503) return localJoin(opts);
+				return data.error ?? "Could not take a seat.";
+			}
+			await refreshFromServer(seed, true);
+			shared = true;
+			playing = false;
+			toast.success("Seat taken. The bots keep every other office.");
+			return null;
+		} catch {
+			return localJoin(opts);
+		}
+	}
+
+	/** Offline fallback: the same join, on the browser's copy. */
+	function localJoin(opts: JoinOptions): string | null {
+		const result = joinWorld(world, opts);
+		if (!result.ok) return result.error;
+		publish();
+		hash = stateHash(world);
+		saveThrottled();
+		toast.success("Seat taken in the local world.");
+		return null;
+	}
+
+	/** One player action; returns the outcome for the court's feedback line. */
+	async function courtAction(action: PlayerAction): Promise<ActionResult | null> {
+		const seed = world.seed;
+		try {
+			const res = await fetch(`/api/worlds/${encodeURIComponent(seed)}/orders`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ action })
+			});
+			const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+			if (!res.ok) {
+				if (res.status === 503) return localAction(action);
+				return { ok: false, message: data.error ?? "That order failed." };
+			}
+			await refreshFromServer(seed, true);
+			return { ok: true, message: data.message ?? "Done." };
+		} catch {
+			return localAction(action);
+		}
+	}
+
+	function localAction(action: PlayerAction): ActionResult {
+		const result = applyPlayerAction(world, accountId ?? "", action);
+		if (result.ok) {
+			publish();
+			hash = stateHash(world);
+			saveThrottled();
+		}
+		return result;
+	}
+
+	async function courtLeave(): Promise<void> {
+		const seed = world.seed;
+		try {
+			const res = await fetch(`/api/worlds/${encodeURIComponent(seed)}/leave`, { method: "POST" });
+			if (!res.ok && res.status !== 503) {
+				const data = (await res.json().catch(() => ({}))) as { error?: string };
+				toast.error(data.error ?? "Could not leave the seat.");
+				return;
+			}
+			if (res.status === 503) {
+				leaveWorld(world, accountId ?? "");
+				publish();
+				saveThrottled();
+			} else {
+				await refreshFromServer(seed, true);
+			}
+			toast.success("Seat given up. The bots resume your house.");
+		} catch {
+			leaveWorld(world, accountId ?? "");
+			publish();
+		}
 	}
 
 	onMount(() => {
@@ -508,7 +751,12 @@
 			} catch {
 				// Corrupt save: fall back to the server copy or the seed world.
 			}
-			if (fromServer && (!saved || saved.seed !== targetSeed || fromServer.tick >= saved.tick)) {
+			// A world with player seats is owned by the server: its copy wins
+			// even when the browser's local mirror has run a few ticks ahead.
+			const serverOwns =
+				!!fromServer &&
+				(fromServer.players.length > 0 || !saved || saved.seed !== targetSeed || fromServer.tick >= saved.tick);
+			if (fromServer && serverOwns) {
 				adoptWorld(fromServer);
 			} else if (saved && saved.seed === targetSeed) {
 				world = saved;
@@ -519,6 +767,7 @@
 				newWorld(urlSeed);
 			}
 			if (!fromServer && serverState === "checking") serverState = "local";
+			shared = world.players.length > 0;
 			restoreWatchPrefs();
 			ready = true;
 		})();
@@ -549,8 +798,27 @@
 		// Only the loaded world plays; the seed world in memory waits, and a
 		// hidden tab stops the ticker (the playing preference itself is kept,
 		// so the world resumes by itself when the tab comes back).
-		if (!ready || !playing || tabHidden) return;
+		if (!ready || !playing || tabHidden || shared) return;
 		const id = setInterval(() => advance(speed), 140);
+		return () => clearInterval(id);
+	});
+
+	$effect(() => {
+		// A shared world is advanced on the server: the browser asks it to
+		// step and mirrors the answer. Slower than the local ticker because
+		// every step is a write to one row other players also write.
+		if (!ready || !shared || !sharedRunning || tabHidden) return;
+		const id = setInterval(() => void advanceShared(speed), 1800);
+		return () => clearInterval(id);
+	});
+
+	$effect(() => {
+		// While seated in a shared world, poll for other players' orders and
+		// the background tick. The seed is read untracked so a world update
+		// does not restart the interval.
+		if (!ready || !shared) return;
+		const seed = untrack(() => world.seed);
+		const id = setInterval(() => void refreshFromServer(seed), 6000);
 		return () => clearInterval(id);
 	});
 
@@ -880,7 +1148,7 @@
 				<h1 class="text-3xl text-heading sm:text-4xl">Chronicle</h1>
 				<p class="mt-1 hidden max-w-2xl text-sm text-fg-muted sm:block">
 					A deterministic civilization of oligarchs, granaries and grudges. No storyteller, no player required: needs,
-					prices, beliefs and spears carry the world forward on their own.
+					prices, beliefs and spears carry the world forward on their own - and you can take a seat inside it.
 				</p>
 			</div>
 			<div class="text-right">
@@ -936,10 +1204,10 @@
 				<button
 					type="button"
 					class="btn btn-primary btn-sm min-h-10"
-					aria-label={playing ? "Pause the simulation" : "Play the simulation"}
+					aria-label={isRunning ? "Pause the simulation" : "Play the simulation"}
 					onclick={togglePlaying}
 				>
-					{#if playing}<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause{:else}<PlayIcon
+					{#if isRunning}<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause{:else}<PlayIcon
 							class="h-4 w-4"
 							aria-hidden="true"
 						/> Run{/if}
@@ -2215,6 +2483,8 @@
 				{/if}
 			</div>
 		</section>
+	{:else if tab === "court"}
+		<PlayerCourt {world} {accountId} {shared} onJoin={courtJoin} onAction={courtAction} onLeave={courtLeave} />
 	{:else if tab === "history"}
 		<section class="panel mt-4 p-4">
 			<div class="flex flex-wrap items-center justify-between gap-3">
@@ -2542,8 +2812,8 @@
 					{/each}
 				</dl>
 				<p class="mt-4 text-xs text-fg-faint">
-					Sections in order: 1 World · 2 Powers · 3 Economy · 4 People · 5 History · 6 Chronicle. Shortcuts stay out of
-					the way while you type in a field.
+					Sections in order: 1 World · 2 Powers · 3 Economy · 4 People · 5 Court · 6 History · 7 Chronicle. Shortcuts
+					stay out of the way while you type in a field.
 				</p>
 			</div>
 		</div>
