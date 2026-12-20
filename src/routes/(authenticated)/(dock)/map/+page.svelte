@@ -1886,6 +1886,24 @@
 		vehicle: "Vehicles",
 		air: "Aircraft"
 	};
+	function onMapKeydown(e: KeyboardEvent) {
+		if (e.key !== "Escape") return;
+		if (searchFocused) {
+			searchFocused = false;
+			return;
+		}
+		// The sheets close themselves on Escape; don't also clear the selection under them.
+		if (!isDesktop && (layersOpen || sheetOpen)) return;
+		historyOpen = false;
+		selectedId = null;
+		selectedSectorId = null;
+		selectedEezId = null;
+		selectedHexKey = null;
+		selectedHexKeys = new Set();
+		selectedShipId = null;
+		selectedFleetId = null;
+		selectedZoneId = null;
+	}
 </script>
 
 <svelte:head>
@@ -1899,7 +1917,10 @@
 </svelte:head>
 
 <h1 class="sr-only">Situation map</h1>
-<svelte:window onclick={(e) => !(e.target as Element).closest?.(".map-search") && (searchFocused = false)} />
+<svelte:window
+	onclick={(e) => !(e.target as Element).closest?.(".map-search") && (searchFocused = false)}
+	onkeydown={onMapKeydown}
+/>
 
 <!-- The control panels are siblings of the pan surface, not children of it.
      Panzoom listens on the pan target's parent and calls preventDefault on
@@ -2637,7 +2658,7 @@
 	<!-- Selected EEZ band (naval mode) -->
 	{#if selectedEez}
 		<div
-			class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in"
+			class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in"
 			data-testid="eez-panel"
 		>
 			<div class="flex items-center justify-between gap-2">
@@ -2702,7 +2723,7 @@
 
 	<!-- Selected hull -->
 	{#if selectedShip}
-		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedShip.name ?? selectedShip.label}</h2>
 				<IconButton
@@ -2778,7 +2799,7 @@
 		{@const crew = aggregateShipRank(
 			selectedFleet.ships.map((s) => s.experience).filter((xp): xp is number => xp != null)
 		)}
-		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedFleet.name}</h2>
 				<IconButton
@@ -2888,7 +2909,7 @@
 		{@const enemy = forceHullStrength(selectedZone.enemy)}
 		{@const zoneFleetList = zoneFleets.get(selectedZone.id) ?? []}
 		{@const freeFleets = (data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id))}
-		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedZone.name}</h2>
 				<IconButton
@@ -3032,7 +3053,7 @@
 
 	<!-- Selected sea hex -->
 	{#if selectedHexInfo}
-		<div class="panel absolute right-2 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">Sea hex {selectedHexInfo.q},{selectedHexInfo.r}</h2>
 				<IconButton
