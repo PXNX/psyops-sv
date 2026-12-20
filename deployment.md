@@ -22,10 +22,12 @@ Vercel builds this repository with `bun install` / `bun run build` (declared in
 (`adapter({ runtime: "bun1.x" })`). Pushing to `origin/main` deploys; nothing
 else is needed.
 
-`vercel.json` pins `bunVersion` to `1.4.x` - the newest Bun Vercel offers
-(`1.x` selects an older release that aborts this app's build, and `1.5.x` is
-not available on Vercel yet). Drop the pin once Vercel supports the same Bun
-version as `package.json`.
+`vercel.json` pins the Bun used for the build inside `buildCommand` (Bun 1.5
+from the official installer, because Vercel's build image still runs an older
+Bun that aborts this app's build) and sets `bunVersion` to `1.4.x` for the
+Functions - the newest Bun Vercel offers at runtime (`1.5.x` is not available
+there yet). Drop either pin once Vercel supports the same Bun version as
+`package.json`.
 
 `vercel.json` also declares the background ticks as Vercel Schedules: every
 `/api/cron/*` route listed there is called hourly (the Chronicle tick hourly as
