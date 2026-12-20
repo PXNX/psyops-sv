@@ -69,6 +69,9 @@
 		leaveWorld,
 		settlementPeople,
 		stateHash,
+		temperamentOf,
+		TEMPERAMENT_BLURB,
+		TEMPERAMENT_LABEL,
 		stepDays,
 		TECH_DEFS,
 		TECH_ORDER,
@@ -2332,6 +2335,7 @@
 				{#if selectedPerson}
 					{const person = $derived(selectedPerson)}
 					{const home = $derived(settlementById(world, person.settlementId))}
+					{const mood = $derived(temperamentOf(person))}
 					<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
 						<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
 							<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
@@ -2371,6 +2375,15 @@
 						</div>
 						<div class="space-y-2.5">
 							<h4 class="section-title">Traits</h4>
+							<p class="text-xs text-fg-muted">
+								<span
+									class={[
+										"font-medium",
+										mood === "kind" ? "text-positive-fg" : mood === "bold" ? "text-primary" : "text-fg-body"
+									]}>{TEMPERAMENT_LABEL[mood]}</span
+								>
+								- {TEMPERAMENT_BLURB[mood]}
+							</p>
 							{@render meter("Ambition", person.traits.ambition, person.traits.ambition.toFixed(2))}
 							{@render meter("Greed", person.traits.greed, person.traits.greed.toFixed(2))}
 							{@render meter("Compassion", person.traits.compassion, person.traits.compassion.toFixed(2))}

@@ -23,6 +23,8 @@
 		seatOffice,
 		seatPerson,
 		settlementById,
+		temperamentOf,
+		TEMPERAMENT_LABEL,
 		portraitSeed,
 		type ActionResult,
 		type Edict,
@@ -657,6 +659,7 @@
 				{const otherPerson = $derived(personById(world, other.personId))}
 				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
 				{const otherOffice = $derived(seatOffice(world, other))}
+				{const otherMood = $derived(otherPerson ? temperamentOf(otherPerson) : "neutral")}
 				<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
 					<span class="h-6 w-1 shrink-0 rounded-full" style="background: {other.color}" aria-hidden="true"></span>
 					<span class="min-w-0 flex-1">
@@ -665,10 +668,19 @@
 							{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
 						</span>
 					</span>
-					<span
-						class="shrink-0 rounded-sm border border-line/20 bg-surface-3 px-1 py-0.5 text-[9px] tracking-[0.1em] text-fg-faint uppercase"
-						>Bot</span
-					>
+					<span class="flex shrink-0 flex-col items-end gap-0.5">
+						<span
+							class="rounded-sm border border-line/20 bg-surface-3 px-1 py-0.5 text-[9px] tracking-[0.1em] text-fg-faint uppercase"
+							>Bot</span
+						>
+						{#if otherMood !== "neutral"}
+							<span
+								class="text-[9px] tracking-[0.1em] uppercase {otherMood === 'kind'
+									? 'text-positive-fg'
+									: 'text-primary'}">{TEMPERAMENT_LABEL[otherMood]}</span
+							>
+						{/if}
+					</span>
 				</li>
 			{:else}
 				<li class="text-sm text-fg-faint">No bot houses - every oligarch is spoken for.</li>
