@@ -29,6 +29,9 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Fixed
 
 - fix(chronicle): the Chronicle toolbar wraps on phones instead of clipping its buttons
+- fix(chronicle): the section tabs scroll in a single row on phones instead of wrapping out under the dock
+- fix(site): the dock labels no longer run together on narrow phones, and the header drops the section name instead of truncating it to "OVER..."
+- fix(achievements): the completion summary stacks cleanly on phones instead of squeezing its text into a one-word column
 
 ## [2026-12-19]
 
