@@ -36,6 +36,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Changed
 
+- style(site): scrollbars match the console now - a steel thumb on a recessed track in both themes, with a stronger variant for high-contrast preferences
 - feat(chronicle): a Court tab brings your persona, purse, estate, office and the bot's own advice together, with a roster of everyone seated in the world - digits 1-7 now jump between sections
 - feat(sim): oligarch actions live in one shared routine, so a human's house and a bot's house resolve through exactly the same code, and councils stand back from a seated ruler's edicts and laws for a season
 - feat(sim): worlds save as version 6 - older saves migrate automatically with an empty player roster

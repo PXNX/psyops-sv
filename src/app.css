@@ -889,6 +889,42 @@
 	@apply font-mono tabular-nums;
 }
 
+/* Scrollbars: steel thumb on a recessed track, in both themes.
+   scrollbar-color inherits, so one rule styles every scroller. The thumb is a
+   balanced mix so it clears 3:1 against the track in dark and light;
+   high-contrast modes get the theme's full foreground/background pair.
+   Deliberately unlayered: daisyUI's base layer ships an overlay-style default
+   (currentColor 35% / transparent) that must lose to this. */
+:root {
+	--scrollbar-thumb: color-mix(in oklab, var(--color-base-content) 50%, var(--color-base-300));
+	--scrollbar-track: var(--color-base-200);
+	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-contrast: more) {
+	:root {
+		--scrollbar-thumb: var(--color-base-content);
+		--scrollbar-track: var(--color-base-100);
+	}
+}
+
+/* Legacy WebKit fallback, only where the standard properties are missing
+   (Chrome < 121, Safari < 18.2). The colour variables cascade in as-is. */
+@supports not (scrollbar-color: auto) {
+	::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+	::-webkit-scrollbar-thumb {
+		background: var(--scrollbar-thumb);
+		border: 3px solid var(--scrollbar-track);
+		border-radius: 999px;
+	}
+	::-webkit-scrollbar-track {
+		background: var(--scrollbar-track);
+	}
+}
+
 @layer base {
 	body {
 		color: var(--color-fg);
