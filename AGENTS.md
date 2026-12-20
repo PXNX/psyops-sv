@@ -36,7 +36,7 @@ Other agent sessions may be working in this same checkout at the same time and m
 - No `Math.random()`, no `Date.now()`, no locale- or time-dependent formatting inside `src/lib/sim/`. All randomness comes from the world's `SeededRng` state, consumed in a fixed phase order (daily environment → production/population → monthly systems → war → yearly turnover).
 - Iterating `Object.values(world.relations)` etc. is fine only because insertion order is fixed at world creation; never iterate a `Map`/`Set` whose insertion order depends on runtime events without sorting.
 - Every behaviour change must keep the test suite green, including the same-seed-hash and save→resume hash tests. If you change tuning constants, re-run a long probe (several seeds × 3,600 days) and make sure wars/migrations still emerge in some seeds and no seed collapses to NaN, negative food, or an unbounded population spiral.
-- State is plain JSON (`World.version = 3`; v1 saves migrate in place in `deserializeWorld`). Changing the shape means bumping the version and updating `deserializeWorld` validation and migration.
+- State is plain JSON (`World.version = 5`; older saves migrate in place in `deserializeWorld`). Changing the shape means bumping the version and updating `deserializeWorld` validation and migration.
 - Nothing under `src/lib/sim` may import Svelte or browser APIs.
 
 # UI conventions
