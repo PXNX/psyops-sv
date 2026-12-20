@@ -74,7 +74,7 @@
 >
 	<span>Something unclear?</span>
 	<a
-		href="/about/support"
+		href="/settings/support"
 		class="inline-flex items-center gap-1 text-primary-fg hover:text-primary-hover hover:underline"
 	>
 		<FluentChat20Filled class="size-3" /> Ask support

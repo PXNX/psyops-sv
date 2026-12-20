@@ -170,6 +170,15 @@
 		{ id: "danger", label: "Danger zone" }
 	];
 
+	// The former /about pages: each is its own page, linked from here.
+	const ABOUT_LINKS = [
+		{ href: "/changelog", label: "Changelog" },
+		{ href: "/settings/licenses", label: "Licenses" },
+		{ href: "/settings/support", label: "Support" },
+		{ href: "/settings/terms", label: "Terms of Service" },
+		{ href: "/settings/privacy", label: "Privacy Policy" }
+	];
+
 	onMount(() => {
 		const observer = new IntersectionObserver(
 			(entries) => {
@@ -557,27 +566,34 @@
 					/>
 				</a>
 
-				<a
-					href="/about"
-					class="group press-spring flex items-center justify-between gap-4 rounded-sm border border-transparent p-4 hover:border-line/20 hover:bg-surface-3 sm:p-5"
-				>
-					<span class="flex items-center gap-3">
+				<div class="p-4 sm:p-5">
+					<div class="flex items-center gap-3">
 						<span
 							class="grid size-9 shrink-0 place-items-center rounded-sm border border-friendly/30 bg-friendly-bg/18"
 						>
 							<FluentInfo20Filled class="size-5 text-friendly" />
 						</span>
 						<span>
-							<span class="block text-sm font-medium text-fg transition-colors group-hover:text-primary-hover">
-								About This Application
-							</span>
-							<span class="block text-xs text-fg-muted">Learn more about features, version, and terms</span>
+							<span class="block text-sm font-medium text-fg">About & legal</span>
+							<span class="block text-xs text-fg-muted">Version notes, credits, help and the fine print</span>
 						</span>
-					</span>
-					<FluentChevronRight20Filled
-						class="size-5 shrink-0 text-fg-muted transition-colors group-hover:text-primary-hover"
-					/>
-				</a>
+					</div>
+					<ul class="mt-3 grid gap-1 sm:grid-cols-2">
+						{#each ABOUT_LINKS as link (link.href)}
+							<li>
+								<a
+									href={link.href}
+									class="group flex items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
+								>
+									{link.label}
+									<FluentChevronRight20Filled
+										class="size-4 shrink-0 text-fg-faint transition-colors group-hover:text-primary-hover"
+									/>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
 			</section>
 
 			<!-- Danger zone -->

@@ -3,12 +3,12 @@
 	import { page } from "$app/state";
 
 	const items = [
-		{ href: "/about", label: "About" },
+		{ href: "/settings", label: "Settings" },
 		{ href: "/changelog", label: "Changelog" },
-		{ href: "/about/licenses", label: "Licenses" },
-		{ href: "/about/support", label: "Support" },
-		{ href: "/about/terms", label: "Terms" },
-		{ href: "/about/privacy", label: "Privacy" }
+		{ href: "/settings/licenses", label: "Licenses" },
+		{ href: "/settings/support", label: "Support" },
+		{ href: "/settings/terms", label: "Terms" },
+		{ href: "/settings/privacy", label: "Privacy" }
 	];
 
 	const path = $derived(page.url.pathname);

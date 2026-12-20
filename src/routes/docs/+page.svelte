@@ -243,6 +243,6 @@
 		<a href="/changelog" class="text-primary-fg hover:text-primary-hover hover:underline">Changelog</a>
 		<span aria-hidden="true" class="text-fg-faint">·</span>
 		<span>Need a human?</span>
-		<a href="/about/support" class="text-primary-fg hover:text-primary-hover hover:underline">Support</a>
+		<a href="/settings/support" class="text-primary-fg hover:text-primary-hover hover:underline">Support</a>
 	</footer>
 </div>
