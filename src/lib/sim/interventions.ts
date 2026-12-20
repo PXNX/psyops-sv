@@ -54,7 +54,8 @@ const EDICT_LABELS: Record<Edict, string> = {
 	cut_taxes: "cutting taxes",
 	levy_militia: "levying the militia",
 	fortify: "fortifying the towns",
-	invest: "investing in roads and markets"
+	invest: "investing in roads and markets",
+	amnesty: "proclaiming an amnesty"
 };
 
 /** Override a polity's monthly edict; the council may change it again later. */
@@ -145,6 +146,28 @@ export function holdFestival(world: World, settlementId: string): boolean {
 		"politics",
 		`A festival fills ${s.name}`,
 		`On the chronicler's coin, ${s.name} keeps a week of feasts and games. Unrest cools, the town steadies and ${polity?.name ?? "the council"} basks in it.`,
+		{ settlementId: s.id, polityId: s.polityId }
+	);
+	return true;
+}
+
+/**
+ * A monument: stone that outlives the mood. It rides the same public-works
+ * infrastructure the town already leans on, so the bonus persists through
+ * every later reckoning instead of fading like a festival.
+ */
+export function commissionMonument(world: World, settlementId: string): boolean {
+	const s = settlementById(world, settlementId);
+	if (!s || !spendInfluence(world)) return false;
+	const polity = polityById(world, s.polityId);
+	s.infrastructure = clamp(s.infrastructure + 0.05, 0, 1);
+	s.stability = clamp(s.stability + 0.04, 0, 1);
+	if (polity) polity.legitimacy = clamp(polity.legitimacy + 0.05, 0, 1);
+	addEvent(
+		world,
+		"politics",
+		`A monument rises in ${s.name}`,
+		`Masons and carvers raise a lasting work in ${s.name} on the chronicler's coin. ${polity?.name ?? "The council"} gains standing with the town, and the town gains a thing that outlives the mood.`,
 		{ settlementId: s.id, polityId: s.polityId }
 	);
 	return true;

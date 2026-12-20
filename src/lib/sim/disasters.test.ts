@@ -32,6 +32,21 @@ describe("natural disasters", () => {
 		expect(disasterFactor(settlement)).toBeCloseTo(0.7, 2);
 	});
 
+	test("a fire brigade blunts a wildfire's toll on production", () => {
+		const withBrigade = createWorld("fire-brigade");
+		const without = createWorld("fire-brigade");
+		for (const world of [withBrigade, without]) {
+			for (const s of world.settlements) {
+				s.disaster = { kind: "wildfire", severity: 0.8, startedTick: 0, endsTick: 9999 };
+			}
+		}
+		for (const polity of withBrigade.polities) polity.laws.push("fire_brigade");
+		stepDays(withBrigade, 1);
+		stepDays(without, 1);
+		const produced = (world: typeof withBrigade) => world.settlements.reduce((sum, s) => sum + s.flow.foodProduced, 0);
+		expect(produced(withBrigade)).toBeGreaterThan(produced(without));
+	});
+
 	test("disasters cause real consequences: deaths, damage, losses", () => {
 		const world = stepDays(createWorld("disaster-impact"), 360 * 2);
 		// Over 2 years, some settlements should have experienced disasters

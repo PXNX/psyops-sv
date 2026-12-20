@@ -282,6 +282,11 @@ function dailyProductionAndPopulation(world: World, rng: SeededRng): void {
 		) {
 			disaster = 1 - (1 - disaster) * (1 - irrigation * 0.5);
 		}
+		// A fire brigade keeps a wildfire from burning through the fields:
+		// the crews hold the line, so the harvest loses half as much.
+		if (s.disaster?.kind === "wildfire" && hasLaw(polity, "fire_brigade")) {
+			disaster = 1 - (1 - disaster) * 0.5;
+		}
 		const atWar = isAtWar(world, s.polityId);
 		const labour = atWar ? 0.94 : 1;
 		const agronomy = techLevel(polity, "agronomy");

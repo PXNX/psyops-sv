@@ -188,6 +188,28 @@ describe("emergent feedback", () => {
 	});
 });
 
+describe("edicts", () => {
+	test("amnesty is chosen under heavy unrest and cools the towns", () => {
+		const world = createWorld("amnesty");
+		const polity = world.polities[0];
+		const ruler = world.people.find((p) => p.id === polity.rulerId);
+		expect(ruler).toBeDefined();
+		ruler!.traits.compassion = 0.9;
+		ruler!.traits.greed = 0.1;
+		polity.treasury = 5000;
+		polity.edict = "balanced";
+		const towns = world.settlements.filter((s) => s.polityId === polity.id);
+		for (const s of towns) {
+			s.unrest = 0.85;
+			s.food = s.population * 0.85 * 90; // three months: hunger is not the driver
+		}
+		stepDays(world, 30);
+		expect(polity.edict).toBe("amnesty");
+		expect(world.history.some((e) => e.category === "politics" && /amnesty/i.test(e.title))).toBe(true);
+		for (const s of towns) expect(s.unrest).toBeLessThan(0.85);
+	});
+});
+
 describe("science", () => {
 	test("research accumulates into the council focus within a year", () => {
 		const world = stepDays(createWorld("science"), 360);

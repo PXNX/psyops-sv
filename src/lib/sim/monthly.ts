@@ -821,6 +821,14 @@ function councilLaws(world: World): void {
 			),
 			rivalStronger: world.polities.some((p) => p.id !== polity.id && militaryPower(world, p.id) > ownPower * 1.3),
 			epidemicActive: settlements.some((s) => s.disaster?.kind === "epidemic"),
+			wildfires: world.history.filter(
+				(e) =>
+					e.category === "environment" &&
+					e.tick > world.tick - 360 &&
+					/wildfire/i.test(e.title) &&
+					e.settlementId !== undefined &&
+					settlements.some((s) => s.id === e.settlementId)
+			).length,
 			deathShare: settlements.reduce((sum, s) => sum + s.flow.deaths, 0) / popTotal,
 			hasNews: world.companies.some((c) => c.kind === "news" && c.polityId === polity.id && !c.dissolved),
 			tradedRecently: world.lastTrades.some((t) => settlementById(world, t.fromId)?.polityId === polity.id),
@@ -953,6 +961,15 @@ function applyEdicts(world: World): void {
 			invest: {
 				score: (polity.treasury > 6000 ? 0.55 : 0) + (avgMonths > 2 ? 0.3 : 0) + ambition * 0.2,
 				reason: `Surplus coin: ${fmt(polity.treasury)}.`
+			},
+			amnesty: {
+				score:
+					(avgUnrest > 0.5 ? 0.8 : avgUnrest > 0.3 ? 0.3 : 0) +
+					(atWar ? 0.15 : 0) +
+					(polity.treasury > 1000 ? 0.1 : -0.15) +
+					compassion * 0.3 -
+					greed * 0.1,
+				reason: `Unrest is ${Math.round(avgUnrest * 100)}% across ${polity.name}; a month of amnesty cools the towns.`
 			}
 		};
 
@@ -1017,6 +1034,19 @@ function applyEdicts(world: World): void {
 				}
 				break;
 			}
+			case "amnesty": {
+				// Forgiveness has a price: the fines and gaol fees the council
+				// forgoes, paid out to open doors and quiet the towns.
+				if (polity.treasury > 120) {
+					polity.treasury -= 120;
+					for (const s of settlements) {
+						s.unrest = clamp(s.unrest - 0.1, 0, 1);
+						s.stability = clamp(s.stability + 0.02, 0, 1);
+					}
+					if (ruler) ruler.popularity = clamp(ruler.popularity + 0.03, 0, 1);
+				}
+				break;
+			}
 			case "balanced":
 				polity.legitimacy = clamp(polity.legitimacy + (0.6 - polity.legitimacy) * 0.02, 0, 1);
 				break;
@@ -1030,7 +1060,8 @@ function applyEdicts(world: World): void {
 				cut_taxes: `${polity.name} cuts taxes`,
 				levy_militia: `${polity.name} levies the militia`,
 				fortify: `${polity.name} fortifies its towns`,
-				invest: `${polity.name} invests in roads and markets`
+				invest: `${polity.name} invests in roads and markets`,
+				amnesty: `${polity.name} proclaims an amnesty`
 			};
 			addEvent(
 				world,

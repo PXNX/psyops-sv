@@ -43,6 +43,7 @@ export {
 export { deserializeWorld, serializeWorld, stepDay, stepDays } from "./engine";
 export {
 	brokerPeace,
+	commissionMonument,
 	daysToInfluence,
 	decreeEdict,
 	grantInfluence,

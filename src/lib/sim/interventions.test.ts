@@ -4,6 +4,7 @@ import { deserializeWorld, serializeWorld, stepDays } from "./engine";
 import { getRelation } from "./derived";
 import {
 	brokerPeace,
+	commissionMonument,
 	daysToInfluence,
 	decreeEdict,
 	PATRONAGE_POINTS,
@@ -149,6 +150,28 @@ describe("interventions", () => {
 		expect(polity.legitimacy).toBeGreaterThan(legitimacy);
 		expect(world.influence).toBe(before - 1);
 		expect(world.history.at(-1)?.title).toContain("festival");
+	});
+
+	test("a commissioned monument raises the town and the council for good", () => {
+		const world = createWorld("monument-seed");
+		const settlement = world.settlements[0];
+		const polity = world.polities.find((p) => p.id === settlement.polityId)!;
+		settlement.infrastructure = 0.3;
+		settlement.stability = 0.4;
+		const legitimacy = polity.legitimacy;
+		const before = world.influence;
+		expect(commissionMonument(world, settlement.id)).toBe(true);
+		expect(settlement.infrastructure).toBeGreaterThan(0.3);
+		expect(settlement.stability).toBeGreaterThan(0.4);
+		expect(polity.legitimacy).toBeGreaterThan(legitimacy);
+		expect(world.influence).toBe(before - 1);
+		expect(world.history.at(-1)?.title).toContain("monument");
+	});
+
+	test("a monument is refused without influence", () => {
+		const world = createWorld("monument-empty");
+		world.influence = 0;
+		expect(commissionMonument(world, world.settlements[0].id)).toBe(false);
 	});
 
 	test("interventions refuse without influence", () => {

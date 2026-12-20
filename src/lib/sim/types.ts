@@ -117,7 +117,8 @@ export interface Settlement {
 	lastFlow: MonthlyFlow;
 }
 
-export type Edict = "balanced" | "release_grain" | "raise_taxes" | "cut_taxes" | "levy_militia" | "fortify" | "invest";
+export type Edict =
+	"balanced" | "release_grain" | "raise_taxes" | "cut_taxes" | "levy_militia" | "fortify" | "invest" | "amnesty";
 
 /**
  * Standing laws of a polity: durable legislation, as opposed to edicts
@@ -150,7 +151,8 @@ export type LawId =
 	| "central_bank"
 	| "public_works"
 	| "poor_relief"
-	| "road_tolls";
+	| "road_tolls"
+	| "fire_brigade";
 
 export type TechId =
 	| "agronomy"

@@ -81,6 +81,8 @@ export interface LawContext {
 	threatened: boolean;
 	rivalStronger: boolean;
 	epidemicActive: boolean;
+	/** Wildfires recorded across the polity's settlements in the last year. */
+	wildfires: number;
 	deathShare: number;
 	hasNews: boolean;
 	tradedRecently: boolean;
@@ -133,7 +135,8 @@ export const LAW_ORDER: readonly LawId[] = [
 	"central_bank",
 	"public_works",
 	"poor_relief",
-	"road_tolls"
+	"road_tolls",
+	"fire_brigade"
 ];
 
 export const LAW_DEFS: Record<LawId, LawDef> = {
@@ -377,5 +380,19 @@ export const LAW_DEFS: Record<LawId, LawDef> = {
 		score: (c) =>
 			0.15 + (c.treasury < 3000 ? 0.3 : 0) + c.greed * 0.3 + (c.avgInfra > 0.4 ? 0.15 : 0) - c.compassion * 0.15,
 		reason: (c) => `The roads want upkeep and the treasury holds ${Math.round(c.treasury)} coin; let the traffic pay`
+	},
+	fire_brigade: {
+		id: "fire_brigade",
+		name: "Fire Brigade",
+		blurb:
+			"Paid crews, water carts and firebreaks stand ready in every town. Wildfires burn shallower and the fields recover while they still smoulder.",
+		via: "infrastructure",
+		channel: "ministry",
+		ministry: "infrastructure",
+		score: (c) => 0.15 + Math.min(0.75, c.wildfires * 0.3) + (c.avgUnrest > 0.3 ? 0.25 : 0) + c.caution * 0.15,
+		reason: (c) =>
+			c.wildfires > 0
+				? `Wildfires struck ${c.wildfires} times this year; a standing brigade would answer them`
+				: `Unrest stands at ${Math.round(c.avgUnrest * 100)}%; watchmen and water carts would steady the towns`
 	}
 };
