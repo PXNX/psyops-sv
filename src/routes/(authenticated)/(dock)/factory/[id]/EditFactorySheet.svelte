@@ -130,8 +130,7 @@
 						bind:value={$form.name}
 						placeholder="e.g., Northern Steel Mill"
 						maxlength="100"
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-red-500={$errors.name}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
 						disabled={$submitting || !canEdit}
 					/>
 					{#if $errors.name}
@@ -155,8 +154,7 @@
 							min="100"
 							max="1000000"
 							step="100"
-							class="field-control w-full rounded-sm pl-8 pr-3 py-2.5"
-							class:border-red-500={$errors.workerWage}
+							class={["field-control w-full rounded-sm pl-8 pr-3 py-2.5", { "border-red-500": $errors.workerWage }]}
 							disabled={$submitting || !canEdit}
 						/>
 					</div>

@@ -212,8 +212,7 @@
 						bind:value={$form.name}
 						placeholder="e.g., Progressive Alliance Party"
 						maxlength="100"
-						class="field-control rounded-sm px-3 py-2.5 w-full"
-						class:border-red-500={$errors.name}
+						class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.name }]}
 						disabled={$submitting || !canCreate}
 					/>
 					{#if $errors.name}
@@ -232,8 +231,7 @@
 						bind:value={$form.abbreviation}
 						placeholder="e.g., PROG"
 						maxlength="4"
-						class="field-control rounded-sm px-3 py-2.5 w-full"
-						class:border-red-500={$errors.abbreviation}
+						class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.abbreviation }]}
 						disabled={$submitting || !canCreate}
 					/>
 					{#if $errors.abbreviation}
@@ -285,10 +283,9 @@
 							: $form.logo
 								? "border-positive/50 bg-positive-bg/10"
 								: "border-line/20",
-						!$submitting && !$form.logo && canCreate && "hover:border-primary/55 hover:bg-primary/10"
+						!$submitting && !$form.logo && canCreate && "hover:border-primary/55 hover:bg-primary/10",
+						{ "opacity-50": $submitting || !canCreate, "border-red-500": $errors.logo }
 					]}
-					class:opacity-50={$submitting || !canCreate}
-					class:border-red-500={$errors.logo}
 				>
 					{#if !$form.logo}
 						<div class="flex min-h-[120px] flex-col items-center justify-center gap-3 p-6">
@@ -378,10 +375,10 @@
 						type="button"
 						class={[
 							"size-12 rounded-sm border border-line/15 transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-							$form.color === color.value && "ring-2 ring-fg ring-offset-2 ring-offset-surface-6"
+							$form.color === color.value && "ring-2 ring-fg ring-offset-2 ring-offset-surface-6",
+							{ "opacity-50": !canCreate }
 						]}
 						style="background-color: {color.value}"
-						class:opacity-50={!canCreate}
 						title={color.name}
 						onclick={() => ($form.color = color.value)}
 						disabled={$submitting || !canCreate}
@@ -445,8 +442,7 @@
 					id="ideology"
 					name="ideology"
 					bind:value={$form.ideology}
-					class="field-control rounded-sm px-3 py-2.5 w-full"
-					class:border-red-500={$errors.ideology}
+					class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.ideology }]}
 					disabled={$submitting || !canCreate}
 				>
 					<option value="">Select an ideology...</option>

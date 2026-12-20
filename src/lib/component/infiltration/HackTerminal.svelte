@@ -716,7 +716,7 @@
 	aria-label="Operator terminal for {site.code}"
 >
 	<div class="crt-frame absolute inset-0 sm:inset-3">
-		<div class="crt-screen relative flex h-full flex-col overflow-hidden" class:flicker={!reduced}>
+		<div class={["crt-screen relative flex h-full flex-col overflow-hidden", { flicker: !reduced }]}>
 			{#if rain && !reduced}
 				<canvas
 					bind:this={canvas}
@@ -772,8 +772,7 @@
 					<span class="shrink-0 tabular-nums">{deep.trace}% · {level}</span>
 					{#if clockLeft != null}
 						<span
-							class="shrink-0 tabular-nums"
-							class:clock-low={clockLeft < 15_000 && !reduced}
+							class={["shrink-0 tabular-nums", { "clock-low": clockLeft < 15_000 && !reduced }]}
 							style="color: {clockTone}"
 							role="timer"
 							aria-label="Time left before you are traced"

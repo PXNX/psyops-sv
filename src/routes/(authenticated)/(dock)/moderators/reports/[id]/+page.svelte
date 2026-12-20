@@ -387,7 +387,7 @@
 							</div>
 						{/if}
 						<blockquote class="bg-surface-0 rounded-sm p-4 border border-line/10 border-l-2 border-l-friendly/50">
-							<p class="text-fg-soft whitespace-pre-wrap" class:italic={report.target.isDeleted}>
+							<p class={["text-fg-soft whitespace-pre-wrap", { italic: report.target.isDeleted }]}>
 								{report.target.content}
 							</p>
 							{#if report.target.isDeleted}

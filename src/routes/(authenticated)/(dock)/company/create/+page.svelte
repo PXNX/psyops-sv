@@ -256,8 +256,10 @@
 						bind:value={$form.name}
 						placeholder="e.g. Acme Corporation"
 						maxlength={nameMax}
-						class="field-control rounded-sm px-3 py-2.5 w-full font-serif text-lg"
-						class:border-hostile={$errors.name}
+						class={[
+							"field-control rounded-sm px-3 py-2.5 w-full font-serif text-lg",
+							{ "border-hostile": $errors.name }
+						]}
 						disabled={$submitting || !canCreate}
 					/>
 					{#if $errors.name}
@@ -351,8 +353,7 @@
 					rows="4"
 					maxlength={descriptionMax}
 					placeholder="What the company does (optional)"
-					class="field-control rounded-sm px-3 py-2.5 w-full"
-					class:border-hostile={$errors.description}
+					class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-hostile": $errors.description }]}
 					disabled={$submitting || !canCreate}></textarea>
 				{#if $errors.description}
 					<p class="field-error">{$errors.description}</p>

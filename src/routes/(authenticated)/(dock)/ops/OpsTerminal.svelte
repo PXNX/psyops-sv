@@ -198,7 +198,7 @@
 	{#if !cyber && !instant}
 		<div class="ripple" aria-hidden="true"><span></span><span></span><span></span></div>
 	{/if}
-	<div class="terminal panel relative overflow-hidden bg-surface-0 font-mono text-xs" class:scan={!instant}>
+	<div class={["terminal panel relative overflow-hidden bg-surface-0 font-mono text-xs", { scan: !instant }]}>
 		<div class="flex items-center justify-between border-b border-line/15 px-3 py-1.5">
 			<span class="tracking-[0.18em] text-fg-muted uppercase">
 				{cyber ? "CYBER" : "PSYOPS"} · OP {String(outcome.id).padStart(5, "0")}

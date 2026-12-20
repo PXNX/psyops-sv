@@ -148,8 +148,7 @@
 						bind:value={$form.name}
 						placeholder="e.g., The Daily Chronicle"
 						maxlength={nameMax}
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-hostile={$errors.name}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-hostile": $errors.name }]}
 						aria-invalid={$errors.name ? "true" : undefined}
 						disabled={$submitting}
 					/>
@@ -214,9 +213,9 @@
 							? 'border-friendly/70 bg-friendly/10'
 							: previewUrl
 								? 'border-positive/40'
-								: 'border-line/20'} {!$submitting && !previewUrl ? 'hover:border-friendly/55' : ''}"
-						class:opacity-50={$submitting}
-						class:border-hostile={$errors.logo}
+								: 'border-line/20'} {!$submitting && !previewUrl ? 'hover:border-friendly/55' : ''} {$submitting
+							? 'opacity-50'
+							: ''} {$errors.logo ? 'border-hostile' : ''}"
 					>
 						{#if !previewUrl}
 							<div class="flex min-h-[120px] flex-col items-center justify-center gap-3 p-6">

@@ -335,7 +335,7 @@
 					{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
 						{const Icon = $derived(HISTORY_ICON[event.kind])}
 						{const future = $derived(new Date(event.at).getTime() > data.now)}
-						<li class="relative flex items-start gap-3" class:opacity-70={future}>
+						<li class={["relative flex items-start gap-3", { "opacity-70": future }]}>
 							<span class="grid size-7 shrink-0 place-items-center rounded-full {HISTORY_TINT[event.kind]}">
 								<Icon class="size-4" />
 							</span>

@@ -299,8 +299,7 @@
 <svg
 	viewBox="0 0 {FRAME_W} {FRAME_H}"
 	preserveAspectRatio={fit === "cover" ? "xMidYMid slice" : undefined}
-	class="sensor-image block h-auto w-full select-none {className}"
-	class:developing={motion}
+	class="sensor-image block h-auto w-full select-none {className} {motion ? 'developing' : ''}"
 	role="img"
 	aria-label="{sensor?.label ?? input.sensor} imagery, {scene.detections.length} annotated objects"
 	font-family="ui-monospace, SFMono-Regular, Menlo, monospace"

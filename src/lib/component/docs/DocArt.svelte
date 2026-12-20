@@ -96,7 +96,7 @@
 	<line {x1} {y1} {x2} {y2} stroke={tone ?? "var(--color-line)"} stroke-width="1.8" marker-end={arrow} />
 {/snippet}
 
-<figure class="doc-art" class:compact>
+<figure class={["doc-art", { compact: true }]}>
 	<div class="doc-art-head">
 		<span class="doc-art-mark"><FluentDiagram20Filled class="size-4" /></span>
 		<span class="section-title text-xs uppercase tracking-[0.18em]">Visual</span>

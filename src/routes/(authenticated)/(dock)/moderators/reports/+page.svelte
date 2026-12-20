@@ -361,7 +361,7 @@
 													</div>
 												{/if}
 												<div class="bg-surface-0 rounded-sm p-3 border border-line/10">
-													<p class="text-sm text-fg-soft" class:italic={report.target.isDeleted}>
+													<p class={["text-sm text-fg-soft", { italic: report.target.isDeleted }]}>
 														{report.target.content}
 													</p>
 													{#if report.target.isDeleted}

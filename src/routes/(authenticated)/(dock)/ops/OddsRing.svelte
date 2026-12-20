@@ -42,8 +42,7 @@
 </script>
 
 <span
-	class="relative inline-grid shrink-0 place-items-center transition-opacity"
-	class:opacity-50={dim}
+	class={["relative inline-grid shrink-0 place-items-center transition-opacity", { "opacity-50": dim }]}
 	style:width="{size}px"
 	style:height="{size}px"
 	role="img"

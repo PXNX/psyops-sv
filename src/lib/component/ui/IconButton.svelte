@@ -39,8 +39,7 @@
 	<a
 		{...rest}
 		{href}
-		class={classes}
-		class:btn-disabled={disabled || loading}
+		class={[classes, { "btn-disabled": disabled || loading }]}
 		aria-label={label}
 		title={label}
 		aria-disabled={disabled || loading ? "true" : undefined}

@@ -290,8 +290,7 @@
 					bind:value={$form.name}
 					placeholder="Enter your username"
 					maxlength="50"
-					class="field-control w-full rounded-sm px-3 py-2.5"
-					class:border-red-500={$errors.name}
+					class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
 					disabled={$submitting}
 				/>
 				{#if $errors.name}
@@ -343,8 +342,7 @@
 					rows="4"
 					placeholder="Tell others about yourself, your goals, and what you hope to achieve in PsyOps..."
 					maxlength="500"
-					class="field-control w-full rounded-sm px-3 py-2.5"
-					class:border-red-500={$errors.bio}
+					class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.bio }]}
 					disabled={$submitting}></textarea>
 				{#if $errors.bio}
 					<p class="field-error">{$errors.bio}</p>

@@ -52,11 +52,11 @@
 		{#each colorPresets as colorOption}
 			<button
 				type="button"
-				class="size-12 rounded-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+				class={[
+					"size-12 rounded-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+					{ "ring-4": color === colorOption.value, "ring-fg": color === colorOption.value, "opacity-50": disabled }
+				]}
 				style="background-color: {colorOption.value}"
-				class:ring-4={color === colorOption.value}
-				class:ring-fg={color === colorOption.value}
-				class:opacity-50={disabled}
 				title={colorOption.name}
 				onclick={() => (color = colorOption.value)}
 				{disabled}

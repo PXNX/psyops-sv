@@ -1004,8 +1004,10 @@
 							{const Icon = $derived(ASSET_ICON[kind])}
 							<label
 								title={spec.blurb}
-								class="group flex cursor-pointer flex-col items-center gap-1 rounded-sm border border-line/15 bg-surface-2 px-1 py-2.5 text-center transition-colors hover:border-line/40 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60"
-								class:opacity-60={treasury < spec.cost}
+								class={[
+									"group flex cursor-pointer flex-col items-center gap-1 rounded-sm border border-line/15 bg-surface-2 px-1 py-2.5 text-center transition-colors hover:border-line/40 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60",
+									{ "opacity-60": treasury < spec.cost }
+								]}
 							>
 								<input type="radio" name="kind" value={kind} bind:group={plantKind} class="sr-only" />
 								<Icon class="size-5 text-fg-muted group-has-[:checked]:text-primary-fg" />

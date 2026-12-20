@@ -64,12 +64,16 @@
 </script>
 
 <div
-	class="flavour-frame {className}"
-	class:flavoured={!!flavourInfo}
-	class:press_release={flavour === "press_release"}
-	class:leaked_dossier={flavour === "leaked_dossier"}
-	class:field_report={flavour === "field_report"}
-	class:satire={flavour === "satire"}
+	class={[
+		`flavour-frame ${className}`,
+		{
+			flavoured: !!flavourInfo,
+			press_release: flavour === "press_release",
+			leaked_dossier: flavour === "leaked_dossier",
+			field_report: flavour === "field_report",
+			satire: flavour === "satire"
+		}
+	]}
 	use:externalLinks
 >
 	{#if flavourInfo}

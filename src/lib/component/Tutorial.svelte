@@ -222,8 +222,7 @@
 							? 'w-4 bg-primary'
 							: i < index
 								? 'w-1.5 bg-primary/50'
-								: 'w-1.5 bg-line'}"
-						class:active={i === index}
+								: 'w-1.5 bg-line'} {i === index ? 'active' : ''}"
 						aria-label="Go to step {i + 1}: {s.title}"
 						aria-current={i === index ? "step" : undefined}
 						onclick={() => {

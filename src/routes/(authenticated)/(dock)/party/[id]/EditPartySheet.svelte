@@ -149,8 +149,7 @@
 							bind:value={$form.name}
 							placeholder="e.g., Progressive Alliance Party"
 							maxlength="100"
-							class="field-control rounded-sm px-3 py-2.5 w-full"
-							class:border-red-500={$errors.name}
+							class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.name }]}
 							disabled={$submitting || !canEdit}
 						/>
 						{#if $errors.name}
@@ -169,8 +168,7 @@
 							bind:value={$form.abbreviation}
 							placeholder="e.g., PROG"
 							maxlength="4"
-							class="field-control rounded-sm px-3 py-2.5 w-full"
-							class:border-red-500={$errors.abbreviation}
+							class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.abbreviation }]}
 							disabled={$submitting || !canEdit}
 						/>
 						{#if $errors.abbreviation}
@@ -230,8 +228,7 @@
 						id="ideology"
 						name="ideology"
 						bind:value={$form.ideology}
-						class="field-control rounded-sm px-3 py-2.5 w-full"
-						class:border-red-500={$errors.ideology}
+						class={["field-control rounded-sm px-3 py-2.5 w-full", { "border-red-500": $errors.ideology }]}
 						disabled={$submitting || !canEdit}
 					>
 						<option value="">Select an ideology...</option>

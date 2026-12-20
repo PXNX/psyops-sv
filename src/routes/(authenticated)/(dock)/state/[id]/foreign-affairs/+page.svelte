@@ -150,7 +150,7 @@
 
 		<!-- Pending Residence Applications -->
 		{#if data.pendingApplications.length > 0}
-			<div class="collapse collapse-arrow panel rounded-sm" class:collapse-open={pendingResidenceExpanded}>
+			<div class={["collapse collapse-arrow panel rounded-sm", { "collapse-open": pendingResidenceExpanded }]}>
 				<input type="checkbox" bind:checked={pendingResidenceExpanded} />
 				<div class="collapse-title font-semibold text-fg flex items-center gap-2">
 					<FluentPeople20Filled class="size-5 text-friendly" />
@@ -280,7 +280,7 @@
 
 			<!-- Pending Visa Applications -->
 			{#if data.pendingVisaApplications.length > 0}
-				<div class="collapse collapse-arrow panel rounded-sm" class:collapse-open={pendingVisasExpanded}>
+				<div class={["collapse collapse-arrow panel rounded-sm", { "collapse-open": pendingVisasExpanded }]}>
 					<input type="checkbox" bind:checked={pendingVisasExpanded} />
 					<div class="collapse-title font-semibold text-fg flex items-center gap-2">
 						<FluentClock20Filled class="size-5 text-primary-fg" />
@@ -335,7 +335,7 @@
 
 			<!-- Active Visas -->
 			{#if data.activeVisas.length > 0}
-				<div class="collapse collapse-arrow panel rounded-sm" class:collapse-open={activeVisasExpanded}>
+				<div class={["collapse collapse-arrow panel rounded-sm", { "collapse-open": activeVisasExpanded }]}>
 					<input type="checkbox" bind:checked={activeVisasExpanded} />
 					<div class="collapse-title font-semibold text-fg flex items-center gap-2">
 						<FluentPeople20Filled class="size-5 text-positive" />

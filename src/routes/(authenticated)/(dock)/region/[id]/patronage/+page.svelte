@@ -209,10 +209,7 @@
 				{#each data.buildings as item (item.type)}
 					{const tooDear = $derived(item.cost > data.walletBalance)}
 					<li class="min-w-0">
-						<label
-							class="group flex h-full cursor-pointer flex-col gap-2 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60"
-							class:opacity-60={tooDear}
-						>
+						<label class={["group flex h-full cursor-pointer flex-col gap-2 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60", { "opacity-60": tooDear }]}>
 							<input type="radio" name="civic-type" value={item.type} bind:group={type} class="sr-only" />
 							<span class="flex items-start justify-between gap-2">
 								<span class="grid size-14 shrink-0 place-items-center rounded-sm bg-surface-1/60">
@@ -230,7 +227,7 @@
 								</span>
 							{/if}
 							<span class="data mt-auto flex items-center gap-3 pt-1 text-[11px] text-fg-muted">
-								<span class:text-error={tooDear}>{money(item.cost)}</span>
+								<span class={{ "text-error": tooDear }}>{money(item.cost)}</span>
 								<span class="flex items-center gap-0.5"><IconClock class="size-3" />{item.days}d</span>
 							</span>
 						</label>
@@ -476,7 +473,7 @@
 					{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
 						{const Icon = $derived(HISTORY_ICON[event.kind])}
 						{const future = $derived(new Date(event.at).getTime() > data.now)}
-						<li class="relative flex items-start gap-3" class:opacity-70={future}>
+						<li class={["relative flex items-start gap-3", { "opacity-70": future }]}>
 							<span class="grid size-7 shrink-0 place-items-center rounded-full {HISTORY_TINT[event.kind]}">
 								<Icon class="size-4" />
 							</span>

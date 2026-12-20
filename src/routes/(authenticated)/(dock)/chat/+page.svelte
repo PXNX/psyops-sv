@@ -55,8 +55,10 @@
 })}
 	<a
 		href={opts.href}
-		class="group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]"
-		class:opacity-60={opts.muted}
+		class={[
+			"group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]",
+			{ "opacity-60": opts.muted }
+		]}
 		aria-label={opts.name}
 	>
 		{@render opts.avatar()}

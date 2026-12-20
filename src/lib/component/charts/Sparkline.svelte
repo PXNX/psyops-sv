@@ -40,7 +40,7 @@
 		<span class="font-mono text-xs" style:color>
 			{last.toLocaleString()}{unit}
 			{#if values.length > 1}
-				<span class:text-error={change < 0} class:text-positive-fg={change >= 0}>
+				<span class={{ "text-error": change < 0, "text-positive-fg": change >= 0 }}>
 					({change >= 0 ? "+" : ""}{change.toFixed(1)}%)
 				</span>
 			{/if}

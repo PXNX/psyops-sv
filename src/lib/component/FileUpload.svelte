@@ -270,9 +270,7 @@
 				!croppedDataUrl &&
 				!selectedFile
 					? 'hover:bg-primary/10'
-					: ''}"
-				class:opacity-50={uploading || disabled}
-				class:cursor-not-allowed={uploading || disabled}
+					: ''} {uploading || disabled ? 'opacity-50 cursor-not-allowed' : ''}"
 			>
 				{#if !croppedDataUrl && !selectedFile}
 					<div class="flex min-h-[140px] flex-col items-center justify-center gap-2 p-4">

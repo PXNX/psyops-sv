@@ -173,8 +173,7 @@
 						bind:value={$form.name}
 						placeholder="e.g., The Daily Chronicle"
 						maxlength="40"
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-red-500={$errors.name}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
 						disabled={$submitting || !canEdit}
 					/>
 					{#if $errors.name}

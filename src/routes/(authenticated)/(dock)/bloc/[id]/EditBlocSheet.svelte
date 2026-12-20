@@ -162,8 +162,7 @@
 						bind:value={$form.name}
 						placeholder="e.g., Eastern Defense Alliance"
 						maxlength="100"
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-red-500={$errors.name}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
 						disabled={$submitting}
 					/>
 					{#if $errors.name}
@@ -282,10 +281,11 @@
 					{#each colorPresets as color}
 						<button
 							type="button"
-							class="size-10 rounded-sm transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+							class={[
+								"size-10 rounded-sm transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+								{ "ring-4": $form.color === color.value, "ring-fg": $form.color === color.value }
+							]}
 							style="background-color: {color.value}"
-							class:ring-4={$form.color === color.value}
-							class:ring-fg={$form.color === color.value}
 							title={color.name}
 							aria-label="Bloc colour: {color.name}"
 							aria-pressed={$form.color === color.value}

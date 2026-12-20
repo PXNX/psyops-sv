@@ -268,8 +268,7 @@
 					bind:value={$form.name}
 					placeholder="e.g., Eastern Defense Alliance"
 					maxlength={SCHEMA_LIMITS.BLOC_NAME_MAX}
-					class="field-control w-full rounded-sm px-3 py-2.5"
-					class:input-error={$errors.name}
+					class={["field-control w-full rounded-sm px-3 py-2.5", { "input-error": $errors.name }]}
 					disabled={$submitting || data.onCooldown}
 				/>
 				{#if $errors.name}
@@ -399,10 +398,11 @@
 				{#each colorPresets as color}
 					<button
 						type="button"
-						class="size-12 rounded-sm transition-all hover:brightness-110"
+						class={[
+							"size-12 rounded-sm transition-all hover:brightness-110",
+							{ "ring-4": $form.color === color.value, "ring-fg": $form.color === color.value }
+						]}
 						style="background-color: {color.value}"
-						class:ring-4={$form.color === color.value}
-						class:ring-fg={$form.color === color.value}
 						aria-label={color.name}
 						title={color.name}
 						onclick={() => ($form.color = color.value)}
@@ -439,8 +439,7 @@
 				rows="6"
 				maxlength={SCHEMA_LIMITS.BLOC_DESCRIPTION_MAX}
 				placeholder="We, the undersigned states…"
-				class="field-control w-full rounded-sm px-3 py-2.5"
-				class:input-error={$errors.description}
+				class={["field-control w-full rounded-sm px-3 py-2.5", { "input-error": $errors.description }]}
 				disabled={$submitting || data.onCooldown}></textarea>
 			{#if $errors.description}
 				<p class="field-error">{$errors.description}</p>

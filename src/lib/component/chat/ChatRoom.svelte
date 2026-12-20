@@ -635,10 +635,9 @@
 														openSheet(msg);
 													}
 												}}
-												class="bubble {emoji ? 'emoji' : row.mine ? 'mine' : 'theirs'}"
-												class:first={row.first}
-												class:last={row.last}
-												class:sending={row.optimistic}
+												class="bubble {emoji ? 'emoji' : row.mine ? 'mine' : 'theirs'} {row.first
+													? 'first'
+													: ''} {row.last ? 'last' : ''} {row.optimistic ? 'sending' : ''}"
 											>
 												{#if emoji}
 													<span class="text-3xl leading-tight">{msg.content}</span>
@@ -772,9 +771,13 @@
 								onkeydown={onKeydown}
 								class="composer-input"></textarea>
 							<span
-								class="composer-count"
-								class:warn={draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH}
-								class:over={draft.length >= MAX_LENGTH}
+								class={[
+									"composer-count",
+									{
+										warn: draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH,
+										over: draft.length >= MAX_LENGTH
+									}
+								]}
 								aria-hidden="true"
 							>
 								{draft.length}/{MAX_LENGTH}

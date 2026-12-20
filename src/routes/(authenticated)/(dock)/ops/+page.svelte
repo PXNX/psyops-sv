@@ -423,11 +423,7 @@
 									{const warLocked = $derived(!s.self && s.needsWar && target && !target.atWar && !target.casusBelli)}
 									{const short = $derived(s.cost > treasury)}
 									<li class="min-w-0">
-										<label
-											title={s.blurb}
-											class="group relative flex h-full cursor-pointer flex-col gap-2.5 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60"
-											class:opacity-60={cd || warLocked || short}
-										>
+										<label title={s.blurb} class={["group relative flex h-full cursor-pointer flex-col gap-2.5 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60", { "opacity-60": cd || warLocked || short }]}>
 											<input type="radio" name="op-kind" value={k} bind:group={kind} class="sr-only" />
 											<span class="flex items-start justify-between gap-2">
 												<span
@@ -461,7 +457,7 @@
 											</span>
 											<span class="text-sm leading-tight font-medium text-fg">{s.label}</span>
 											<span class="data mt-auto flex items-center gap-2.5 text-[11px] text-fg-muted">
-												<span class:text-error={short}>{money(s.cost)}</span>
+												<span class={{ "text-error": short }}>{money(s.cost)}</span>
 												{#if s.durationHours}
 													<span class="flex items-center gap-0.5"><IconClock class="size-3" />{s.durationHours}h</span>
 												{/if}

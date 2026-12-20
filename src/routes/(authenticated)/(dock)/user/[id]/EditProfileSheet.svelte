@@ -299,8 +299,7 @@
 						bind:value={$form.name}
 						placeholder="Your display name"
 						maxlength="50"
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-red-500={$errors.name}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
 						disabled={$submitting || !canEdit}
 					/>
 					{#if $errors.name}
@@ -319,8 +318,7 @@
 						rows="3"
 						placeholder="Tell others about yourself..."
 						maxlength="500"
-						class="field-control w-full rounded-sm px-3 py-2.5"
-						class:border-red-500={$errors.bio}
+						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.bio }]}
 						disabled={$submitting || !canEdit}></textarea>
 					{#if $errors.bio}
 						<p class="field-error">{$errors.bio}</p>

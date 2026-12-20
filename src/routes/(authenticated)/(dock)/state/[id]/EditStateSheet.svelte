@@ -133,8 +133,7 @@
 					placeholder="e.g., Republic of Liberty"
 					aria-label="State name"
 					maxlength="100"
-					class="field-control w-full rounded-sm px-3 py-2"
-					class:input-error={$errors.name}
+					class={["field-control w-full rounded-sm px-3 py-2", { "input-error": $errors.name }]}
 					disabled={$submitting === true || onCooldown}
 				/>
 				{#if $errors.name}
