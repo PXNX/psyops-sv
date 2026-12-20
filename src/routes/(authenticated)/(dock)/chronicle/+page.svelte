@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/state";
+	import { goto } from "$app/navigation";
 	import { onMount } from "svelte";
 	import CalendarIcon from "~icons/fluent/calendar-24-regular";
 	import PlayIcon from "~icons/fluent/play-24-regular";
@@ -346,6 +347,10 @@
 			stepSpeed(1);
 		} else if (event.key === "-") {
 			stepSpeed(-1);
+		} else if (/^[1-6]$/.test(event.key)) {
+			// Digits jump between the six sections, matching their order.
+			const target = TABS[Number(event.key) - 1];
+			if (target) void goto(`${page.url.pathname}?tab=${target.id}`);
 		}
 	}
 
