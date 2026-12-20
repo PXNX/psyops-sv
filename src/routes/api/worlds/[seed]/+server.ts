@@ -13,6 +13,8 @@ export const GET: RequestHandler = async ({ params }) => {
 			seed: row.seed,
 			tick: row.tick,
 			state: typeof row.state === "string" ? row.state : JSON.stringify(row.state),
+			revision: row.revision,
+			shared: row.shared,
 			updatedAt: row.updatedAt
 		});
 	} catch (err) {

@@ -6,14 +6,18 @@
 // offline fallback; when the database is unreachable the API answers
 // 503 and the simulation simply carries on locally.
 //
+// Shared worlds (any player seat) are written only through `mutateWorld`:
+// every writer updates the revision it read, so two players acting at once
+// cannot overwrite each other - the loser retries on the fresh row.
+//
 // Every function takes the db handle explicitly (routes pass the
 // singleton from ./db) so this module stays loadable outside SvelteKit —
 // ./db imports $app/env/private, which test runners cannot resolve.
 //
 // Server-only module: never import this from client code.
 
-import { desc, eq } from "drizzle-orm";
-import { deserializeWorld, serializeWorld, stepDays } from "#lib/sim";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { deserializeWorld, serializeWorld, stepDays, type World } from "#lib/sim";
 import type { Database } from "./db";
 import { chronicleWorlds } from "./schema-chronicle";
 
@@ -21,6 +25,8 @@ export interface StoredWorld {
 	seed: string;
 	tick: number;
 	state: string;
+	revision: number;
+	shared: boolean;
 	updatedAt: string;
 }
 
@@ -32,16 +38,27 @@ export async function getWorld(dbh: Database, seed: string): Promise<StoredWorld
 	const rows = await dbh.select().from(chronicleWorlds).where(eq(chronicleWorlds.seed, seed)).limit(1);
 	const row = rows[0];
 	if (!row) return null;
-	return { seed: row.seed, tick: row.tick, state: row.state, updatedAt: row.updatedAt.toISOString() };
+	return {
+		seed: row.seed,
+		tick: row.tick,
+		state: row.state,
+		revision: row.revision,
+		shared: row.shared,
+		updatedAt: row.updatedAt.toISOString()
+	};
 }
 
+/**
+ * Whole-world save for unshared worlds (the browser's autosave and the old
+ * API). Bumps the revision so a concurrent mutation still detects the write.
+ */
 export async function putWorld(dbh: Database, seed: string, tick: number, state: string): Promise<void> {
 	await dbh
 		.insert(chronicleWorlds)
 		.values({ seed, tick, state })
 		.onConflictDoUpdate({
 			target: chronicleWorlds.seed,
-			set: { tick, state, updatedAt: new Date() }
+			set: { tick, state, updatedAt: new Date(), revision: sql`${chronicleWorlds.revision} + 1` }
 		});
 }
 
@@ -62,11 +79,59 @@ export async function deleteWorld(dbh: Database, seed: string): Promise<boolean>
 
 export async function listWorlds(dbh: Database): Promise<Omit<StoredWorld, "state">[]> {
 	const rows = await dbh
-		.select({ seed: chronicleWorlds.seed, tick: chronicleWorlds.tick, updatedAt: chronicleWorlds.updatedAt })
+		.select({
+			seed: chronicleWorlds.seed,
+			tick: chronicleWorlds.tick,
+			revision: chronicleWorlds.revision,
+			shared: chronicleWorlds.shared,
+			updatedAt: chronicleWorlds.updatedAt
+		})
 		.from(chronicleWorlds)
 		.orderBy(desc(chronicleWorlds.updatedAt))
 		.limit(50);
-	return rows.map((r) => ({ seed: r.seed, tick: r.tick, updatedAt: r.updatedAt.toISOString() }));
+	return rows.map((r) => ({
+		seed: r.seed,
+		tick: r.tick,
+		revision: r.revision,
+		shared: r.shared,
+		updatedAt: r.updatedAt.toISOString()
+	}));
+}
+
+export type MutateOutcome<T> = { ok: true; result: T; world: World } | { ok: false; reason: "missing" | "conflict" };
+
+/**
+ * Read-modify-write a stored world under optimistic locking. The mutator runs
+ * on a fresh deserialized copy; the write lands only if nobody else bumped
+ * the revision in between, otherwise the whole thing retries on the new row.
+ * Player actions, joins and background ticks all go through here.
+ */
+export async function mutateWorld<T>(
+	dbh: Database,
+	seed: string,
+	mutate: (world: World) => T,
+	attempts = 5
+): Promise<MutateOutcome<T>> {
+	for (let attempt = 0; attempt < attempts; attempt++) {
+		const rows = await dbh.select().from(chronicleWorlds).where(eq(chronicleWorlds.seed, seed)).limit(1);
+		const row = rows[0];
+		if (!row) return { ok: false, reason: "missing" };
+		const world = deserializeWorld(row.state);
+		const result = mutate(world);
+		const updated = await dbh
+			.update(chronicleWorlds)
+			.set({
+				tick: world.tick,
+				state: serializeWorld(world),
+				revision: row.revision + 1,
+				shared: world.players.length > 0,
+				updatedAt: new Date()
+			})
+			.where(and(eq(chronicleWorlds.seed, seed), eq(chronicleWorlds.revision, row.revision)))
+			.returning({ seed: chronicleWorlds.seed });
+		if (updated.length > 0) return { ok: true, result, world };
+	}
+	return { ok: false, reason: "conflict" };
 }
 
 /**
@@ -102,17 +167,10 @@ export async function tickAllWorldsOnce(
 			continue;
 		}
 		try {
-			const world = deserializeWorld(row.state);
-			stepDays(world, 1);
-			const state = serializeWorld(world);
-			await dbh
-				.insert(chronicleWorlds)
-				.values({ seed: row.seed, tick: world.tick, state })
-				.onConflictDoUpdate({
-					target: chronicleWorlds.seed,
-					set: { tick: world.tick, state, updatedAt: new Date() }
-				});
-			ticked++;
+			const outcome = await mutateWorld(dbh, row.seed, (world) => stepDays(world, 1));
+			if (outcome.ok) ticked++;
+			else if (outcome.reason === "conflict") alreadyTicked++;
+			else failures++;
 		} catch (err) {
 			failures++;
 			console.error(`chronicle: background tick failed for world ${row.seed}`, err);

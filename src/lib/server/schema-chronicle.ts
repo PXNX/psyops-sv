@@ -6,16 +6,26 @@
 // an offline fallback; when the database is unreachable the API answers
 // 503 and the simulation simply carries on locally.
 //
+// `revision` makes concurrent writers safe: an order, a background tick and
+// a browser save all update only the revision they read, and a lost race
+// retries on the fresh row instead of clobbering another player's action.
+// `shared` marks a world with player seats, whose state belongs to the
+// server - whole-world browser saves are refused for it.
+//
 // This is Chronicle's own database table on top of the psyops schema —
 // the fork runs a single Postgres (DATABASE_URL) for both its game
 // tables and its worlds.
 
-import { integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const chronicleWorlds = pgTable("chronicle_worlds", {
 	seed: text("seed").primaryKey(),
 	tick: integer("tick").notNull(),
 	/** The serialized world JSON, stored verbatim. */
 	state: text("state").notNull(),
+	/** Bumped on every write; optimistic locking for concurrent players. */
+	revision: integer("revision").default(0).notNull(),
+	/** True once a player holds a seat: the server owns the world. */
+	shared: boolean("shared").default(false).notNull(),
 	updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
