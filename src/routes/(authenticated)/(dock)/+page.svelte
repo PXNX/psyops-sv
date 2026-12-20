@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
+	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import { invalidateAll } from "$app/navigation";
 	import { enhance } from "$app/forms";
 	import { feedback } from "#lib/utils/feedback.js";
@@ -11,6 +12,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
+	import IconButton from "#lib/component/ui/IconButton.svelte";
 	import StatTile from "#lib/component/ui/StatTile.svelte";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
@@ -25,6 +27,7 @@
 	import FluentShieldLock20Filled from "~icons/fluent/shield-lock-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
+	import FluentDelete20Filled from "~icons/fluent/delete-20-filled";
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
 	import FluentBook20Filled from "~icons/fluent/book-20-filled";
 	import FluentGrid20Filled from "~icons/fluent/grid-20-filled";
@@ -716,18 +719,49 @@
 			</div>
 			<ul class="divide-y divide-line/10">
 				{#each data.chronicleWorlds as world (world.seed)}
-					<li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
+					<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 						<a
 							href="/chronicle?seed={encodeURIComponent(world.seed)}"
 							class="font-mono text-sm text-fg-soft hover:text-primary-hover"
 						>
 							{world.seed}
 						</a>
-						<span class="text-xs text-fg-muted">
-							Year {Math.floor(world.tick / 360) + 1} · tick {world.tick.toLocaleString()} · saved {timeAgo(
-								world.updatedAt
-							)}
-						</span>
+						<div class="flex items-center gap-2">
+							<span class="text-xs text-fg-muted">
+								Year {Math.floor(world.tick / 360) + 1} · tick {world.tick.toLocaleString()} · saved {timeAgo(
+									world.updatedAt
+								)}
+							</span>
+							<form
+								method="POST"
+								action="?/deleteWorld"
+								use:confirmSubmit={{
+									title: "Delete this world?",
+									body: `"${world.seed}" will be removed from the server. A copy saved in this browser is not affected.`,
+									confirmLabel: "Delete world",
+									danger: true
+								}}
+								use:enhance={() => {
+									return async ({ result, update }) => {
+										await update();
+										toastResult(result);
+										if (result.type === "success" && typeof result.data?.message === "string") {
+											toast.success(result.data.message);
+										}
+									};
+								}}
+							>
+								<input type="hidden" name="seed" value={world.seed} />
+								<IconButton
+									type="submit"
+									icon={FluentDelete20Filled}
+									label="Delete world {world.seed}"
+									variant="soft-red"
+									size="xs"
+									shape="square"
+								/>
+							</form>
+						</div>
 					</li>
 				{/each}
 			</ul>

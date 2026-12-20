@@ -45,6 +45,21 @@ export async function putWorld(dbh: Database, seed: string, tick: number, state:
 		});
 }
 
+/** Longest seed accepted from clients; mirrors the worlds API. */
+export const MAX_SEED_LENGTH = 200;
+
+/**
+ * Remove one stored world. Returns false when no row had that seed, so a
+ * repeated delete is a harmless no-op rather than an error.
+ */
+export async function deleteWorld(dbh: Database, seed: string): Promise<boolean> {
+	const deleted = await dbh
+		.delete(chronicleWorlds)
+		.where(eq(chronicleWorlds.seed, seed))
+		.returning({ seed: chronicleWorlds.seed });
+	return deleted.length > 0;
+}
+
 export async function listWorlds(dbh: Database): Promise<Omit<StoredWorld, "state">[]> {
 	const rows = await dbh
 		.select({ seed: chronicleWorlds.seed, tick: chronicleWorlds.tick, updatedAt: chronicleWorlds.updatedAt })

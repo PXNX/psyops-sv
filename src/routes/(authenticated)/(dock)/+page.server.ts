@@ -19,6 +19,7 @@ import { getBirthdayInfo, collectBirthdayRewards } from "#lib/server/service/bir
 import { fetchFeed } from "#lib/server/services/content/feed.js";
 import { fail } from "@sveltejs/kit";
 import { WAR_CONFIG } from "#lib/config/index.js";
+import { deleteWorld, MAX_SEED_LENGTH } from "#lib/server/worlds.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, parent }) => {
@@ -349,6 +350,26 @@ export const actions: Actions = {
 		} catch (err) {
 			console.error("Error collecting birthday reward:", err);
 			return fail(500, { error: "Failed to collect birthday reward" });
+		}
+	},
+
+	// Remove one of the Chronicle's stored worlds. The dock layout already
+	// guarantees a signed-in account; the seed is the row's only key.
+	deleteWorld: async ({ request }) => {
+		const form = await request.formData();
+		const seed = form.get("seed");
+		if (typeof seed !== "string" || seed.trim() === "" || seed.length > MAX_SEED_LENGTH) {
+			return fail(400, { error: "A valid world seed is required" });
+		}
+		try {
+			const deleted = await deleteWorld(db, seed);
+			return {
+				success: true,
+				message: deleted ? `World "${seed}" deleted` : `World "${seed}" was already gone`
+			};
+		} catch (err) {
+			console.error("chronicle: delete world failed", err);
+			return fail(500, { error: "Failed to delete the world. Try again." });
 		}
 	}
 };
