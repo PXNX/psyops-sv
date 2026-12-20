@@ -39,6 +39,7 @@ import {
 	refreshDerived
 } from "./helpers";
 import { applyOligarchAction, MONTHLY_NEED, scoreOligarchActions } from "./estate";
+import { factionStanding } from "./factions";
 import { isPlayerPerson, playerHoldsReins, RULER_GRACE_DAYS } from "./players";
 import { companyInfluence, runCompaniesMonthly, runNewsMonthly } from "./companies";
 import {
@@ -579,6 +580,9 @@ function oligarchActions(world: World, rng: SeededRng): void {
 		const polity = world.polities.find((p) => p.id === home?.polityId);
 		if (!home || !polity) continue;
 		refreshDerived(home);
+
+		// The council's line lifts or costs each house standing.
+		person.influence += factionStanding(person, polity.edict);
 
 		// Harvest share into the personal granary.
 		person.estate.granary += person.estate.land * home.population * 0.06 * seasonYield(world.tick) * home.fertility;

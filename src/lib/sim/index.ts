@@ -96,6 +96,15 @@ export {
 } from "./players";
 export { OLIGARCH_ACTIONS, type OligarchAction, type ScoredAction } from "./estate";
 export {
+	factionOf,
+	factionStanding,
+	FACTION_BLURB,
+	FACTION_LABEL,
+	FACTION_STANDING_BONUS,
+	FACTION_STANDING_PENALTY,
+	type Faction
+} from "./factions";
+export {
 	addEvent,
 	computeInfluence,
 	computeNeeds,
