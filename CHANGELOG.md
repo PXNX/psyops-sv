@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(site): settings is a two-column page with a sticky section index, and the notification switches are grouped by area with proper icons instead of one long emoji list
 - feat(map): the map opens on the world in land mode, the desktop view tools are now a slim icon rail matching the layer rail, and on phones both rails collapse into one compact button cluster plus a layers sheet
 - feat(site): 22 achievements track your progress as a player - a Milestones card and a Next steps list on the dashboard point to what to do next, and a dedicated achievements page shows everything earned and still open
 - feat(site): the inbox is a full notification center - filter by category or unread, mark everything read at once, and read messages grouped by day
@@ -29,6 +30,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(site): a settings change that fails to save now rolls back and says so, instead of silently diverging from the server
 - fix(map): a tap on a land region opens it even where the sea grid is drawn on top
 - fix(chronicle): the Chronicle toolbar wraps on phones instead of clipping its buttons
 - fix(chronicle): the section tabs scroll in a single row on phones instead of wrapping out under the dock
