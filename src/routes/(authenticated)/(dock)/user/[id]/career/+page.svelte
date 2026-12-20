@@ -19,6 +19,7 @@
 	import type { HistoryEntry } from "#lib/server/services/military/history.js";
 	import Button from "#lib/component/ui/Button.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
+	import AchievementBoard from "#lib/component/achievements/AchievementBoard.svelte";
 	import { formatDate as dtgDate } from "#lib/utils/formatting.js";
 	const { data } = $props();
 
@@ -418,6 +419,15 @@
 				{/each}
 			{/if}
 		</div>
+	</section>
+
+	<!-- Achievements: the progression board, moved here from its own page. -->
+	<section id="achievements" class="scroll-mt-4 space-y-3">
+		<h2 class="section-title">
+			<FluentTrophy20Filled class="size-5 text-primary-fg" />
+			Achievements
+		</h2>
+		<AchievementBoard achievements={data.achievements} />
 	</section>
 
 	<RelatedLinks

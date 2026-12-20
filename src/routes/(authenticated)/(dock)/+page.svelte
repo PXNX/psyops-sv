@@ -317,7 +317,7 @@
 	<SectionCard>
 		<div class="mb-3 flex items-center justify-between gap-3">
 			<h2 class="section-title"><FluentTrophy20Filled class="size-4" /> Milestones</h2>
-			<Button href="/achievements" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
+			<Button href="/user/{data.account.id}/career#achievements" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
 				All achievements
 			</Button>
 		</div>
@@ -336,9 +336,9 @@
 				{#each milestones as milestone (milestone.id)}
 					<li>
 						<a
-							href="/achievements"
+							href="/user/{data.account.id}/career#achievements"
 							class="group block"
-							aria-label="View {milestone.achievement.name} on the achievements page"
+							aria-label="View {milestone.achievement.name} on the career record"
 						>
 							<div class="flex items-center gap-2 text-xs">
 								<AchievementIcon name={milestone.achievement.icon} class="size-4 shrink-0 text-primary-fg" />
@@ -768,7 +768,7 @@
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
-			<Button href="/achievements" variant="subtle" icon={FluentTrophy20Filled} class="justify-start">
+			<Button href="/user/{data.account.id}/career#achievements" variant="subtle" icon={FluentTrophy20Filled} class="justify-start">
 				Achievements
 			</Button>
 			<Button href="/my-moderation" variant="subtle" icon={FluentHistory20Filled} class="justify-start">
