@@ -46,6 +46,7 @@
 		explainWarTension,
 		formatDate,
 		formatDateShort,
+		hasHumanSeats,
 		isAtWar,
 		LAW_DEFS,
 		leadersByPolity,
@@ -222,7 +223,7 @@
 		sharedRunning = false;
 		error = null;
 		world = next;
-		shared = next.players.length > 0;
+		shared = hasHumanSeats(next);
 		selectedSettlementId = next.settlements[0]?.id ?? selectedSettlementId;
 		selectedPersonId = null;
 		historyFilter = "all";
@@ -287,7 +288,7 @@
 			if (!force && next.tick < world.tick) return; // never roll the mirror back while polling
 			world = next;
 			hash = stateHash(next);
-			shared = next.players.length > 0;
+			shared = hasHumanSeats(next);
 			if (!next.settlements.some((s) => s.id === selectedSettlementId)) {
 				selectedSettlementId = next.settlements[0]?.id ?? selectedSettlementId;
 			}
@@ -755,7 +756,7 @@
 			// even when the browser's local mirror has run a few ticks ahead.
 			const serverOwns =
 				!!fromServer &&
-				(fromServer.players.length > 0 || !saved || saved.seed !== targetSeed || fromServer.tick >= saved.tick);
+				(hasHumanSeats(fromServer) || !saved || saved.seed !== targetSeed || fromServer.tick >= saved.tick);
 			if (fromServer && serverOwns) {
 				adoptWorld(fromServer);
 			} else if (saved && saved.seed === targetSeed) {
@@ -767,7 +768,7 @@
 				newWorld(urlSeed);
 			}
 			if (!fromServer && serverState === "checking") serverState = "local";
-			shared = world.players.length > 0;
+			shared = hasHumanSeats(world);
 			restoreWatchPrefs();
 			ready = true;
 		})();

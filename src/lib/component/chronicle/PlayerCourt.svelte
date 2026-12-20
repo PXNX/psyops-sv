@@ -77,9 +77,19 @@
 
 	const adoptable = $derived(
 		world.people
-			.filter((p) => p.alive && p.isOligarch && !world.players.some((s) => s.alive && s.personId === p.id))
+			.filter(
+				(p) => p.alive && p.isOligarch && !world.players.some((s) => s.alive && s.kind !== "bot" && s.personId === p.id)
+			)
 			.sort((a, b) => b.influence - a.influence)
 			.slice(0, 40)
+	);
+	/** Seats driven by people (you and anyone else sharing the world). */
+	const seatedHumans = $derived(world.players.filter((s) => s.alive && s.kind !== "bot"));
+	/** Seats the simulation drives - every other oligarch house. */
+	const seatedBots = $derived(
+		world.players
+			.filter((s) => s.alive && s.kind === "bot")
+			.sort((a, b) => (personById(world, b.personId)?.influence ?? 0) - (personById(world, a.personId)?.influence ?? 0))
 	);
 	const defaultSettlement = $derived(world.settlements[0]?.id ?? "");
 
@@ -612,12 +622,14 @@
 		{/if}
 	</div>
 
-	<!-- ============ Roster of every human seat ============ -->
+	<!-- ============ Roster: every oligarch seat, human or bot ============ -->
 	<aside class="panel min-w-0 p-4 lg:col-span-4">
 		<h2 class="section-title"><PeopleIcon class="h-4 w-4" aria-hidden="true" /> The seated</h2>
-		<p class="mt-1 text-xs text-fg-faint">People sharing this world. Every other office is a bot's.</p>
+		<p class="mt-1 text-xs text-fg-faint">
+			Every oligarch holds a seat. Yours is an account; the rest are bots the world plays for itself.
+		</p>
 		<ul class="mt-2 space-y-2">
-			{#each world.players.filter((s) => s.alive) as other (other.id)}
+			{#each seatedHumans as other (other.id)}
 				{const otherPerson = $derived(personById(world, other.personId))}
 				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
 				{const otherOffice = $derived(seatOffice(world, other))}
@@ -633,7 +645,33 @@
 					</span>
 				</li>
 			{:else}
-				<li class="text-sm text-fg-faint">No human seats yet - the world is all bots.</li>
+				<li class="text-sm text-fg-faint">No human seats yet - take one below and this world becomes shared.</li>
+			{/each}
+		</ul>
+		<div class="mt-3 flex items-center justify-between gap-2">
+			<span class="text-[10px] tracking-[0.12em] text-fg-faint uppercase">Bot houses</span>
+			<span class="data2 text-xs text-fg-faint">{seatedBots.length}</span>
+		</div>
+		<ul class="mt-1 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+			{#each seatedBots as other (other.id)}
+				{const otherPerson = $derived(personById(world, other.personId))}
+				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
+				{const otherOffice = $derived(seatOffice(world, other))}
+				<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
+					<span class="h-6 w-1 shrink-0 rounded-full" style="background: {other.color}" aria-hidden="true"></span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-xs font-medium text-fg">{other.name}</span>
+						<span class="block truncate text-[11px] text-fg-muted">
+							{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
+						</span>
+					</span>
+					<span
+						class="shrink-0 rounded-sm border border-line/20 bg-surface-3 px-1 py-0.5 text-[9px] tracking-[0.1em] text-fg-faint uppercase"
+						>Bot</span
+					>
+				</li>
+			{:else}
+				<li class="text-sm text-fg-faint">No bot houses - every oligarch is spoken for.</li>
 			{/each}
 		</ul>
 		{#if seat}
@@ -657,6 +695,7 @@
 			</div>
 			<ul class="mt-1 list-disc space-y-1 pl-4">
 				<li>You are an oligarch: estate, purse, militia, popularity, influence.</li>
+				<li>Bots hold every house you do not - take one over, or hand it back by leaving.</li>
 				<li>One house action a month, the same menu bots choose from.</li>
 				<li>Hold the council seal and you set edicts, laws, taxes and wars.</li>
 				<li>Lose the seal by influence, die of age or war, and the world carries on.</li>
