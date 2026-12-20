@@ -234,7 +234,8 @@ These were measured, not guessed — long-run probes over several seeds:
 - Stability saturated at 92–96% until land concentration fed unrest;
   now fat years sit near 75–85% and hungry ones break.
 - Total conquest is possible and handled (war ends, polity has no
-  territory, councils go rulerless until the monthly succession).
+  territory, and the monthly reckoning clears its council seal so no
+  president outlives the state).
 
 Probe harness: `bun` script importing `src/lib/sim`, stepping seeds
 3,600 days and reporting wars/events/population — keep it in `/tmp`, it

@@ -601,6 +601,13 @@ function oligarchActions(world: World, rng: SeededRng): void {
 	// Council succession with hysteresis: a challenger must clearly beat the
 	// incumbent, so power changes are events, not noise.
 	for (const polity of world.polities) {
+		// A polity stripped of every town has no council left. Clear the stale
+		// seal so the record never shows a president with no state (and one
+		// person presiding over two councils after a conquest).
+		if (politySettlements(world, polity.id).length === 0) {
+			polity.rulerId = null;
+			continue;
+		}
 		const candidates = polityPeople(world, polity.id).filter((p) => p.isOligarch);
 		if (candidates.length === 0) continue;
 		candidates.sort((a, b) => b.influence - a.influence);

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "@rstest/core";
 import { createWorld } from "./world";
 import { killNotable } from "./helpers";
+import { seniorLeaders } from "./derived";
+import { stepDays } from "./engine";
 
 describe("oligarch succession", () => {
 	test("an heir takes up the estate instead of scattering it", () => {
@@ -29,5 +31,18 @@ describe("oligarch succession", () => {
 		killNotable(a, oligarchA, "test");
 		killNotable(b, oligarchB, "test");
 		expect(a.history.at(-1)?.personId).toBe(b.history.at(-1)?.personId);
+	});
+
+	test("a polity stripped of its towns loses its president", () => {
+		const world = createWorld("stateless");
+		const polity = world.polities[0];
+		const other = world.polities[1];
+		for (const settlement of world.settlements.filter((s) => s.polityId === polity.id)) {
+			settlement.polityId = other.id;
+		}
+		stepDays(world, 30);
+		expect(polity.rulerId).toBeNull();
+		const presidents = seniorLeaders(world).filter((l) => l.office === "president");
+		expect(presidents.some((l) => l.polity.id === polity.id)).toBe(false);
 	});
 });
