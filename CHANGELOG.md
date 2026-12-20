@@ -10,6 +10,9 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(site): 22 achievements track your progress as a player - a Milestones card and a Next steps list on the dashboard point to what to do next, and a dedicated achievements page shows everything earned and still open
+- feat(site): the inbox is a full notification center - filter by category or unread, mark everything read at once, and read messages grouped by day
+- feat(site): a searchable glossary explains 99 game terms across 6 areas, reachable from the dock
 - feat(sim): the council can declare a month of amnesty - it cools unrest and steadies the towns at a cost to the treasury
 - feat(sim): a fire brigade law - where wildfires have burned, the crews hold the line and the harvest loses half as much to the flames
 - feat(sim): chroniclers can commission a monument - lasting infrastructure, a steadier town and a more legitimate council for one point of influence
@@ -22,6 +25,10 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(chronicle): digits 1-6 jump between the Chronicle's sections, matching their order in the tab strip
 - feat(site): the dashboard lists the Chronicle worlds stored on the server (seed, year, last save) with a link that reopens each one
 - feat(sim): a fifth chronicler's intervention - hold a festival to cool a town's unrest, steady it and lift the council's legitimacy
+
+### Fixed
+
+- fix(chronicle): the Chronicle toolbar wraps on phones instead of clipping its buttons
 
 ## [2026-12-19]
 
