@@ -7,6 +7,7 @@
 	import FluentMap from "~icons/fluent/map-24-regular";
 	import FluentNews from "~icons/fluent/news-24-regular";
 	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
+	import FluentShield from "~icons/fluent/shield-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
@@ -31,7 +32,8 @@
 		"/": FluentChartMultiple,
 		"/map": FluentMap,
 		"/posts": FluentNews,
-		"/production": FluentBuildingFactory
+		"/production": FluentBuildingFactory,
+		"/training": FluentShield
 	};
 	type NavItem = { href: string; icon: typeof FluentMap; label: string };
 	// No account (shouldn't happen behind the authenticated layout) falls

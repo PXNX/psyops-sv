@@ -32,7 +32,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Changed
 
 - feat(profile): achievements live on the career record now - the board with your overall completion and the unlocked, in-progress and locked groups sits right under your service record
-- feat(nav): the dock keeps only the core entry points - Overview, Map, Posts and Production plus Profile; Chronicle stays linked from the Overview, and Comms, Market and the glossary are reached from their own pages, the command palette and the docs
+- feat(nav): the dock keeps only the core entry points - Overview, Map, Posts, Forces and Production plus Profile; Chronicle stays linked from the Overview, and Comms, Market and the glossary are reached from their own pages, the command palette and the docs
 - feat(settings): the about pages moved out of /about - Changelog, Licenses, Support, Terms and Privacy are linked from an "About & legal" block in settings and live at their own short URLs (/licenses, /support, /terms, /privacy)
 - chore(site): the app runs on the latest SvelteKit, Svelte, Vite and Bun releases, and the Svelte code uses the current syntax throughout - derived declarations instead of `{@const}` tags and class expressions instead of `class:` directives - with no visible behaviour change
 
