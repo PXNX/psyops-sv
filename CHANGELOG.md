@@ -43,6 +43,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(changelog): the changelog page actually shows the changelog - the markdown is bundled into the build instead of read from disk at runtime, which failed on serverless deployments and left the page claiming none was available
 - fix(battle): the conditions row is valid markup again instead of nesting a block inside a paragraph
 - fix(site): a settings change that fails to save now rolls back and says so, instead of silently diverging from the server
 - fix(map): a tap on a land region opens it even where the sea grid is drawn on top

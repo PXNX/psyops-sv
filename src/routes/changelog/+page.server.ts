@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// The changelog is bundled at build time (?raw), not read from disk at
+// runtime: serverless deployments only ship traced files, and CHANGELOG.md
+// was never traced into the function - which is why the page used to claim
+// no changelog was available. A bundled import cannot go missing.
+import raw from "../../../CHANGELOG.md?raw";
+import { parseChangelog } from "#lib/changelog.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => {
-	let raw = "";
-	try {
-		raw = readFileSync(resolve("CHANGELOG.md"), "utf-8");
-	} catch {
-		raw = "# Changelog\n\nNo changelog available.";
-	}
-	return { releases: (await import("#lib/changelog.js")).parseChangelog(raw) };
+	return { releases: parseChangelog(raw) };
 };
