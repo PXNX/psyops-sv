@@ -73,23 +73,64 @@ export function killNotable(world: World, person: Person, cause: string, home?: 
 	person.health = 0;
 	const settlement = home ?? world.settlements.find((s) => s.id === person.settlementId);
 	if (person.isOligarch && person.estate && settlement) {
-		settlement.food += person.estate.granary * 0.6;
-		settlement.militia += Math.round(person.estate.loyalMilitia * 0.5);
-		refreshDerived(settlement);
-		const heirs = world.people.filter(
-			(p) => p.alive && p.isOligarch && p.estate && p.settlementId === settlement.id && p.id !== person.id
+		const estate = person.estate;
+		// An heir keeps the estate together: kin first (same family name),
+		// otherwise the town's ablest notable, measured by what a house needs -
+		// standing, schooling and a head for administration. No die is cast,
+		// so succession itself never perturbs the RNG stream.
+		const surname = person.name.split(" ").at(-1) ?? "";
+		const townsfolk = world.people.filter(
+			(p) => p.alive && !p.isOligarch && p.settlementId === settlement.id && p.id !== person.id
 		);
-		const landShare = person.estate.land / Math.max(1, heirs.length);
-		for (const heir of heirs) {
-			if (heir.estate) heir.estate.land = clamp(heir.estate.land + landShare, 0, 0.6);
+		const kin = townsfolk.filter((p) => (p.name.split(" ").at(-1) ?? "") === surname);
+		const pool = kin.length > 0 ? kin : townsfolk;
+		const heir = [...pool].sort(
+			(a, b) => b.influence + b.skills.admin * 2 + b.education - (a.influence + a.skills.admin * 2 + a.education)
+		)[0];
+		if (heir) {
+			// Most of the estate passes intact; the rest pays the funeral,
+			// the debts and the town militia.
+			heir.isOligarch = true;
+			heir.role = "oligarch";
+			heir.estate = {
+				land: clamp(estate.land * 0.6, 0.05, 0.6),
+				granary: estate.granary * 0.7,
+				guildShares: estate.guildShares * 0.7,
+				loyalMilitia: Math.round(estate.loyalMilitia * 0.6)
+			};
+			heir.wealth += person.wealth * 0.4;
+			heir.popularity = clamp(heir.popularity + 0.1, 0, 1);
+			settlement.food += estate.granary * 0.3;
+			settlement.militia += Math.round(estate.loyalMilitia * 0.4);
+			refreshDerived(settlement);
+			addEvent(
+				world,
+				"oligarch",
+				`${heir.name} inherits the estate of ${person.name}`,
+				`${person.name} of ${settlement.name ?? "the marches"} died (${cause}) at ${person.age}. ${
+					kin.length > 0 ? "Kin" : "The ablest townsman"
+				} ${heir.name} takes up the land, the granary and the loyal spears; the rest pays the funeral and the militia.`,
+				{ personId: heir.id, settlementId: settlement.id, polityId: settlement.polityId }
+			);
+		} else {
+			settlement.food += estate.granary * 0.6;
+			settlement.militia += Math.round(estate.loyalMilitia * 0.5);
+			refreshDerived(settlement);
+			const peers = world.people.filter(
+				(p) => p.alive && p.isOligarch && p.estate && p.settlementId === settlement.id && p.id !== person.id
+			);
+			const landShare = estate.land / Math.max(1, peers.length);
+			for (const peer of peers) {
+				if (peer.estate) peer.estate.land = clamp(peer.estate.land + landShare, 0, 0.6);
+			}
+			addEvent(
+				world,
+				"oligarch",
+				`${person.name} dies; the estate is broken up`,
+				`${person.name} of ${settlement.name ?? "the marches"} died (${cause}) at ${person.age} with no heir to take it up. Grain, land and loyal spears scatter to rivals and the town militia.`,
+				{ personId: person.id, settlementId: settlement.id, polityId: settlement.polityId }
+			);
 		}
-		addEvent(
-			world,
-			"oligarch",
-			`${person.name} dies; the estate is broken up`,
-			`${person.name} of ${settlement.name ?? "the marches"} died (${cause}) at ${person.age}. Grain, land and loyal spears scatter to heirs, rivals and the town militia.`,
-			{ personId: person.id, settlementId: settlement.id, polityId: settlement.polityId }
-		);
 	} else {
 		addEvent(
 			world,
