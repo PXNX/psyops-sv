@@ -14,12 +14,14 @@
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
+	import FluentHome20Filled from "~icons/fluent/home-20-filled";
 
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { vanish } from "#lib/utils/motion.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
@@ -71,7 +73,7 @@
 		].filter((t) => !!t)
 	);
 
-	const unreadCount = $derived(data.messages.filter((m) => !m.isRead).length);
+	const unreadCount = $derived(data.counts.unread);
 
 	const typeLabel: Record<string, string> = {
 		state_broadcast: "State broadcast",
@@ -81,13 +83,54 @@
 		moderation: "Moderation"
 	};
 
+	const kindFilters = [
+		{ id: "medal_award", label: "Medals" },
+		{ id: "system", label: "System" },
+		{ id: "state_broadcast", label: "State" },
+		{ id: "party_broadcast", label: "Party" },
+		{ id: "moderation", label: "Moderation" }
+	] as const;
+
+	// A kind gets a chip when it has messages, or when it is selected so a
+	// shared URL keeps showing the chip it filtered by.
+	const filterChips = $derived(
+		kindFilters.filter((kind) => data.counts.byKind[kind.id] > 0 || data.filter === kind.id)
+	);
+
+	// Every filter lives in the URL, so the view is shareable and survives a reload.
+	function inboxQuery(filter: string, unreadOnly: boolean) {
+		const params = new URLSearchParams();
+		if (filter !== "all") params.set("filter", filter);
+		if (unreadOnly) params.set("unread", "1");
+		return params.toString();
+	}
+
+	function inboxHref(filter: string, unreadOnly: boolean) {
+		const query = inboxQuery(filter, unreadOnly);
+		return query ? `/inbox?${query}` : "/inbox";
+	}
+
+	// Keep the filters in the action URL so a no-JS POST lands back on the same view.
+	const markAllAction = $derived.by(() => {
+		const query = inboxQuery(data.filter, data.unreadOnly);
+		return query ? `?${query}&/markAllRead` : "?/markAllRead";
+	});
+
+	const chipClass = (active: boolean) =>
+		[
+			"press-spring inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium",
+			active
+				? "border-primary/50 bg-primary/15 text-primary-fg"
+				: "border-line/15 bg-surface-4 text-fg-muted hover:border-line/30 hover:text-fg-soft"
+		].join(" ");
+
 	// Opening an unread message marks it read and refreshes the unread badge.
 	async function onOpen(event: Event, id: number, isRead: boolean) {
 		if (isRead || !(event.currentTarget as HTMLDetailsElement).open) return;
 		const body = new FormData();
 		body.append("id", String(id));
-		await fetch("?/markRead", { method: "POST", body, headers: { "x-sveltekit-action": "true" } });
-		await invalidateAll();
+		const response = await fetch("?/markRead", { method: "POST", body, headers: { "x-sveltekit-action": "true" } });
+		if (response.ok) await invalidateAll();
 	}
 
 	const kindIcon = { state: FluentBuildingGovernment20Filled, party: FluentPeople20Filled, bloc: FluentFlag20Filled };
@@ -108,58 +151,137 @@
 <PageContainer maxWidth="3xl">
 	<PageHeader title="Inbox" icon={FluentMail20Filled} />
 
-	<section class="space-y-2 animate-rise-in" aria-labelledby="inbox-messages">
+	<section class="space-y-3 animate-rise-in" aria-labelledby="inbox-messages">
 		<div class="flex items-center gap-3">
 			<h2 id="inbox-messages" class="section-title">Messages</h2>
+			<span class="text-xs text-fg-muted">{unreadCount} unread</span>
 			{#if unreadCount > 0}
-				<span class="text-xs text-fg-muted">{unreadCount} unread</span>
-				<form method="POST" action="?/markRead" use:enhance class="ml-auto">
+				<form method="POST" action={markAllAction} use:enhance class="ml-auto">
 					<Button type="submit" variant="subtle" size="xs" icon={FluentCheckmark20Filled}>Mark all read</Button>
 				</form>
 			{/if}
 		</div>
 
+		<!-- Filter chips are links: the state sits in ?filter= and ?unread=1. -->
+		<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter messages">
+			<a
+				href={inboxHref("all", data.unreadOnly)}
+				class={chipClass(data.filter === "all")}
+				aria-current={data.filter === "all" ? "page" : undefined}
+			>
+				All <span class="data text-[10px] opacity-70">{data.counts.all}</span>
+			</a>
+			<a
+				href={inboxHref(data.filter, !data.unreadOnly)}
+				class={chipClass(data.unreadOnly)}
+				aria-current={data.unreadOnly ? "true" : undefined}
+				title={data.unreadOnly ? "Show read messages too" : "Only show unread messages"}
+			>
+				Unread <span class="data text-[10px] opacity-70">{data.counts.unread}</span>
+			</a>
+			{#each filterChips as kind (kind.id)}
+				<a
+					href={inboxHref(kind.id, data.unreadOnly)}
+					class={chipClass(data.filter === kind.id)}
+					aria-current={data.filter === kind.id ? "page" : undefined}
+				>
+					{kind.label}
+					<span class="data text-[10px] opacity-70">
+						{data.unreadOnly ? data.counts.unreadByKind[kind.id] : data.counts.byKind[kind.id]}
+					</span>
+				</a>
+			{/each}
+		</div>
+
 		{#if data.messages.length === 0}
-			<div class="panel-muted rounded-sm p-10 text-center">
-				<FluentMail20Filled class="size-9 text-fg-muted mx-auto mb-2 animate-idle-float" />
-				<p class="text-sm text-fg-muted">No messages yet. Medals, dividends and official notices arrive here.</p>
-			</div>
+			<EmptyState
+				icon={data.unreadOnly ? FluentCheckmark20Filled : FluentMail20Filled}
+				title={data.unreadOnly ? "No unread notices" : "Nothing here yet"}
+				subtitle={data.unreadOnly
+					? "You're all caught up."
+					: data.filter !== "all"
+						? "Messages of this kind will show up here."
+						: "Medals, dividends and official notices arrive here."}
+			>
+				{#snippet actions()}
+					<Button href="/" variant="secondary" size="sm" icon={FluentHome20Filled}>Dashboard</Button>
+					{#if data.filter !== "all" || data.unreadOnly}
+						<Button href="/inbox" variant="subtle" size="sm">Show all messages</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
 		{:else}
-			<ul class="panel rounded-sm divide-y divide-line/10 overflow-hidden">
-				{#each data.messages as message (message.id)}
-					<li>
-						<details class="group" ontoggle={(e) => onOpen(e, message.id, message.isRead)}>
-							<summary
-								class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-7 transition-colors"
-							>
+			<div class="space-y-4">
+				{#each data.groups as group (group.key)}
+					<section class="space-y-1.5" aria-labelledby={"day-{group.key}"}>
+						<h3
+							id={"day-{group.key}"}
+							class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-muted"
+						>
+							{group.label}
+							{#if group.unread > 0}
 								<span
-									class={[
-										"size-2 shrink-0 rounded-full",
-										message.isRead ? "bg-transparent" : "bg-primary shadow-[0_0_6px_var(--color-primary)]"
-									]}
-									aria-hidden="true"
-								></span>
-								<span class="min-w-0 flex-1">
-									<span class={["block truncate text-sm", message.isRead ? "text-fg-soft" : "font-semibold text-fg"]}>
-										{message.subject}
-									</span>
-									<span class="block truncate text-xs text-fg-muted">
-										{typeLabel[message.messageType] ?? "Notice"}{#if message.sender?.profile?.name}
-											· {message.sender.profile.name}{/if}
-									</span>
+									class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold tracking-normal text-primary-fg"
+								>
+									{group.unread} unread
 								</span>
-								<time class="shrink-0 text-[11px] text-fg-muted data" datetime={new Date(message.sentAt).toISOString()}>
-									{formatDateTime(message.sentAt)}
-								</time>
-								{#if !message.isRead}<span class="sr-only">Unread</span>{/if}
-							</summary>
-							<div class="px-4 pb-4 pl-9 text-sm leading-relaxed text-fg-soft whitespace-pre-wrap break-words">
-								{message.content}
-							</div>
-						</details>
-					</li>
+							{/if}
+						</h3>
+						<ul class="panel rounded-sm divide-y divide-line/10 overflow-hidden">
+							{#each group.messages as message (message.id)}
+								<li>
+									<details class="group" ontoggle={(e) => onOpen(e, message.id, message.isRead)}>
+										<summary
+											class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-7 transition-colors"
+										>
+											<span
+												class={[
+													"size-2 shrink-0 rounded-full",
+													message.isRead ? "bg-transparent" : "bg-primary shadow-[0_0_6px_var(--color-primary)]"
+												]}
+												aria-hidden="true"
+											></span>
+											<span class="min-w-0 flex-1">
+												<span
+													class={["block truncate text-sm", message.isRead ? "text-fg-soft" : "font-semibold text-fg"]}
+												>
+													{message.subject}
+												</span>
+												<span class="block truncate text-xs text-fg-muted">
+													{typeLabel[message.messageType] ?? "Notice"}{#if message.sender?.profile?.name}
+														· {message.sender.profile.name}{/if}
+												</span>
+											</span>
+											<time
+												class="shrink-0 text-[11px] text-fg-muted data"
+												datetime={new Date(message.sentAt).toISOString()}
+											>
+												{formatDateTime(message.sentAt)}
+											</time>
+											{#if !message.isRead}<span class="sr-only">Unread</span>{/if}
+										</summary>
+										<div class="px-4 pb-4 pl-9 text-sm leading-relaxed text-fg-soft whitespace-pre-wrap break-words">
+											{message.content}
+											{#if message.href}
+												<div class="mt-3 whitespace-normal">
+													<Button href={message.href} variant="subtle" size="xs">
+														{message.messageType === "state_broadcast" ? "Open state page" : "Open party page"}
+													</Button>
+												</div>
+											{/if}
+										</div>
+									</details>
+								</li>
+							{/each}
+						</ul>
+					</section>
 				{/each}
-			</ul>
+			</div>
+			{#if data.truncated}
+				<p class="text-xs text-fg-muted">
+					Showing the newest {data.messages.length} messages. Narrow the filter to see older ones.
+				</p>
+			{/if}
 		{/if}
 	</section>
 

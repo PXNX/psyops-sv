@@ -1,16 +1,17 @@
 import { db } from "#lib/server/db.js";
-import {
-	broadcasts,
-	partyMembers,
-	presidents,
-	blocLeaders,
-	inboxMessages,
-	residences,
-	regions,
-	states
-} from "#lib/server/schema.js";
-import { eq, and, or, desc, inArray, notInArray } from "drizzle-orm";
+import { broadcasts, partyMembers, presidents, blocLeaders, residences, regions, states } from "#lib/server/schema.js";
+import { eq, and, or, desc, notInArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
+import {
+	buildInboxCounts,
+	groupInboxByDay,
+	inboxTarget,
+	loadInboxMessages,
+	markAllInboxRead,
+	markInboxRead,
+	parseInboxFilter,
+	parseUnreadOnly
+} from "#lib/server/services/messaging/inbox-center.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 /**
@@ -59,11 +60,18 @@ async function ordersFor(userId: string, onWire: number[] = []) {
 	}));
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const account = locals.account;
+	const filter = parseInboxFilter(url.searchParams.get("filter"));
+	const unreadOnly = parseUnreadOnly(url.searchParams.get("unread"));
 	if (!account) {
 		return {
+			filter,
+			unreadOnly,
 			messages: [],
+			groups: [],
+			counts: buildInboxCounts([]),
+			truncated: false,
 			orders: Promise.resolve([] as Awaited<ReturnType<typeof ordersFor>>),
 			canBroadcastState: false,
 			canBroadcastParty: false,
@@ -71,13 +79,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		};
 	}
 
-	const messagesPromise = db.query.inboxMessages.findMany({
-		where: eq(inboxMessages.recipientId, account.id),
-		orderBy: [desc(inboxMessages.sentAt)],
-		limit: 50,
-		columns: { id: true, messageType: true, subject: true, content: true, isRead: true, sentAt: true, senderId: true },
-		with: { sender: { columns: { id: true }, with: { profile: { columns: { name: true } } } } }
-	});
+	const inboxPromise = loadInboxMessages(db, account.id, filter, unreadOnly);
 
 	// State (presidency → broadcast), party (leadership → broadcast) and bloc
 	// (leadership → broadcast) chains are independent
@@ -136,14 +138,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})()
 	]);
 
-	const messages = await messagesPromise;
+	const inbox = await inboxPromise;
+	// Deep links only exist where the message carries a page reference.
+	const messages = inbox.messages.map((message) => ({ ...message, href: inboxTarget(message) }));
 	// Broadcasts rendered as telegrams on the wire; the orders log is the archive for the rest.
 	const onWire = [activeStateBroadcast?.id, activePartyBroadcast?.id, activeBlocBroadcast?.id].filter(
 		(id): id is number => id != null
 	);
 
 	return {
+		filter,
+		unreadOnly,
 		messages,
+		// Day buckets are computed here (UTC) so server and client render the same labels.
+		groups: groupInboxByDay(messages, new Date()),
+		counts: inbox.counts,
+		truncated: inbox.truncated,
 		// Streamed: the orders log sits below the fold.
 		orders: ordersFor(account.id, onWire),
 		canBroadcastState: !!presidency,
@@ -159,7 +169,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	// Opening a message (or "mark all read") clears it from the unread badge.
+	// Opening a message clears it from the unread badge.
 	markRead: async ({ request, locals }) => {
 		const account = locals.account;
 		if (!account) return fail(401, { error: "Not authenticated" });
@@ -168,12 +178,17 @@ export const actions: Actions = {
 			.getAll("id")
 			.map(Number)
 			.filter((id) => Number.isSafeInteger(id) && id > 0);
-		const where =
-			ids.length > 0
-				? and(eq(inboxMessages.recipientId, account.id), inArray(inboxMessages.id, ids))
-				: and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false));
-		await db.update(inboxMessages).set({ isRead: true }).where(where);
-		return { success: true };
+		if (ids.length === 0) return fail(400, { error: "No message selected" });
+		const marked = await markInboxRead(db, account.id, ids);
+		return { success: true, marked };
+	},
+
+	// "Mark all read": every unread message of the caller, nobody else's.
+	markAllRead: async ({ locals }) => {
+		const account = locals.account;
+		if (!account) return fail(401, { error: "Not authenticated" });
+		const marked = await markAllInboxRead(db, account.id);
+		return { success: true, marked };
 	},
 
 	broadcastState: async ({ request, locals }) => {
