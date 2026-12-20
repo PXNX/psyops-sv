@@ -1020,14 +1020,14 @@
 		</p>
 	</header>
 	<nav
-		class="mt-4 flex flex-wrap self-start divide-x divide-line/10 overflow-hidden rounded-sm border border-line/15"
+		class="mt-4 flex self-start divide-x divide-line/10 overflow-x-auto rounded-sm border border-line/15 [scrollbar-width:none] sm:flex-wrap sm:overflow-hidden"
 		aria-label="Chronicle sections"
 	>
 		{#each TABS as t (t.id)}
 			<a
 				href="?tab={t.id}"
 				aria-current={tab === t.id ? "page" : undefined}
-				class="tap-target px-3 py-2 text-xs font-semibold tracking-wide uppercase transition-colors sm:px-4 {tab ===
+				class="tap-target shrink-0 px-3 py-2 text-xs font-semibold tracking-wide whitespace-nowrap uppercase transition-colors sm:px-4 {tab ===
 				t.id
 					? 'bg-friendly-bg/20 text-friendly-fg'
 					: 'text-fg-muted hover:bg-fg/5 hover:text-fg'}"

@@ -174,8 +174,8 @@
 		<a href="/" class="flex min-w-0 items-center gap-2">
 			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
 			<span class="text-sm font-semibold tracking-[0.3em] text-fg">PSYOPS</span>
-			<span class="text-fg-faint">/</span>
-			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
+			<span class="hidden text-fg-faint sm:inline">/</span>
+			<span class="hidden truncate text-xs uppercase tracking-[0.2em] text-fg-muted sm:inline">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
 			<!-- Wide screens get a visible entry point for the palette. -->
@@ -245,7 +245,7 @@
 						></span>
 					{/if}
 					<item.icon class="size-5" />
-					<span class="max-w-full truncate text-[10px] font-medium tracking-wide">{item.label}</span>
+					<span class="max-w-full truncate text-[10px] font-medium tracking-tight">{item.label}</span>
 				</a>
 			{/each}
 		</nav>

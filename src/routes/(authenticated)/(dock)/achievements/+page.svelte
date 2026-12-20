@@ -85,9 +85,11 @@
 
 	<!-- Overall completion: one figure, then the meter behind it. -->
 	<SectionCard class="border-primary/20">
-		<div class="flex flex-wrap items-center gap-4 sm:gap-6">
-			<div class="grid size-20 shrink-0 place-items-center rounded-sm border border-primary/30 bg-primary/10">
-				<span class="data text-2xl font-bold text-primary-fg">{completion.percent}%</span>
+		<div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 sm:flex sm:flex-wrap sm:gap-6">
+			<div
+				class="grid size-16 shrink-0 place-items-center rounded-sm border border-primary/30 bg-primary/10 sm:size-20"
+			>
+				<span class="data text-xl font-bold text-primary-fg sm:text-2xl">{completion.percent}%</span>
 			</div>
 			<div class="min-w-0 flex-1 space-y-2">
 				<p class="text-sm text-fg-soft">
@@ -106,7 +108,9 @@
 					Every milestone is earned by playing: posts, parties, units, offices, bonds and battles all count.
 				</p>
 			</div>
-			<Button href="/" variant="secondary" size="sm">Back to dashboard</Button>
+			<Button href="/" variant="secondary" size="sm" class="col-span-2 justify-self-start sm:col-span-1"
+				>Back to dashboard</Button
+			>
 		</div>
 	</SectionCard>
 
