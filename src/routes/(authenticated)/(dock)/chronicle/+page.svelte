@@ -908,7 +908,8 @@
 					<ResetIcon class="h-4 w-4" aria-hidden="true" /> Found
 				</button>
 				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={copySeedLink}>
-					<LinkIcon class="h-4 w-4" aria-hidden="true" /> {copied ? "Copied!" : "Copy link"}
+					<LinkIcon class="h-4 w-4" aria-hidden="true" />
+					{copied ? "Copied!" : "Copy link"}
 				</button>
 			</form>
 			<div class="ml-auto flex flex-wrap gap-2">

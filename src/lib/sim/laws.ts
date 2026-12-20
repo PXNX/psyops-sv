@@ -369,11 +369,13 @@ export const LAW_DEFS: Record<LawId, LawDef> = {
 	road_tolls: {
 		id: "road_tolls",
 		name: "Road Tolls",
-		blurb: "Bridges and highway gates charge a fee, and the toll takes maintain the roads. Caravans pay, and some go around.",
+		blurb:
+			"Bridges and highway gates charge a fee, and the toll takes maintain the roads. Caravans pay, and some go around.",
 		via: "infrastructure",
 		channel: "ministry",
 		ministry: "infrastructure",
-		score: (c) => 0.15 + (c.treasury < 3000 ? 0.3 : 0) + c.greed * 0.3 + (c.avgInfra > 0.4 ? 0.15 : 0) - c.compassion * 0.15,
+		score: (c) =>
+			0.15 + (c.treasury < 3000 ? 0.3 : 0) + c.greed * 0.3 + (c.avgInfra > 0.4 ? 0.15 : 0) - c.compassion * 0.15,
 		reason: (c) => `The roads want upkeep and the treasury holds ${Math.round(c.treasury)} coin; let the traffic pay`
 	}
 };

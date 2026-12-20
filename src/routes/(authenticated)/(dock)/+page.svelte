@@ -724,7 +724,9 @@
 							{world.seed}
 						</a>
 						<span class="text-xs text-fg-muted">
-							Year {Math.floor(world.tick / 360) + 1} · tick {world.tick.toLocaleString()} · saved {timeAgo(world.updatedAt)}
+							Year {Math.floor(world.tick / 360) + 1} · tick {world.tick.toLocaleString()} · saved {timeAgo(
+								world.updatedAt
+							)}
 						</span>
 					</li>
 				{/each}
