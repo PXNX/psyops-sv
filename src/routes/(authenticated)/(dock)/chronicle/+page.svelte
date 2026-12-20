@@ -7,6 +7,7 @@
 	import ResetIcon from "~icons/fluent/arrow-reset-24-regular";
 	import DownloadIcon from "~icons/fluent/arrow-download-24-regular";
 	import UploadIcon from "~icons/fluent/arrow-upload-24-regular";
+	import LinkIcon from "~icons/fluent/link-24-regular";
 	import BankIcon from "~icons/fluent/building-bank-24-regular";
 	import PeopleIcon from "~icons/fluent/people-24-regular";
 	import ShieldIcon from "~icons/fluent/shield-24-regular";
@@ -120,6 +121,8 @@
 	let replaying = $state(false);
 	let replayTimer: ReturnType<typeof setInterval> | undefined;
 	let error = $state<string | null>(null);
+	/** True for a moment after the seed link lands on the clipboard. */
+	let copied = $state(false);
 	let serverState = $state<"checking" | "server" | "local">("checking");
 	let lastLocalSave = 0;
 	let lastServerSave = 0;
@@ -252,6 +255,105 @@
 		URL.revokeObjectURL(url);
 	}
 
+	/** Copy a link that reopens this exact world (the seed is in the URL). */
+	async function copySeedLink() {
+		const link = `${location.origin}/chronicle?seed=${encodeURIComponent(world.seed)}`;
+		let ok = false;
+		try {
+			await navigator.clipboard.writeText(link);
+			ok = true;
+		} catch {
+			// The async clipboard needs a secure context; the plain HTTP test
+			// deployment falls back to a hidden selection and execCommand.
+			const field = document.createElement("textarea");
+			field.value = link;
+			field.setAttribute("readonly", "");
+			field.style.position = "fixed";
+			field.style.opacity = "0";
+			document.body.appendChild(field);
+			field.select();
+			ok = document.execCommand("copy");
+			field.remove();
+		}
+		if (!ok) {
+			error = "Could not copy the link - copy it from the address bar instead.";
+			return;
+		}
+		copied = true;
+		setTimeout(() => (copied = false), 1600);
+	}
+
+	/** One CSV download for the audit tables the page shows. */
+	function downloadCsv(name: string, header: string[], rows: (string | number)[][]) {
+		const cell = (value: string | number) => {
+			const text = String(value);
+			return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+		};
+		const csv = [header, ...rows].map((row) => row.map(cell).join(",")).join("\n");
+		const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = name;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function exportLedgerCsv() {
+		downloadCsv(
+			`chronicle-${world.seed.replace(/[^a-z0-9-_]+/gi, "-")}-settlements.csv`,
+			["settlement", "polity", "population", "food", "goods", "stability", "unrest", "education", "fertility"],
+			world.settlements.map((s) => [
+				s.name,
+				polityById(world, s.polityId)?.name ?? s.polityId,
+				Math.round(s.population),
+				Math.round(s.food),
+				Math.round(s.goods),
+				s.stability.toFixed(3),
+				s.unrest.toFixed(3),
+				s.education.toFixed(3),
+				s.fertility.toFixed(3)
+			])
+		);
+	}
+
+	function exportHistoryCsv() {
+		downloadCsv(
+			`chronicle-${world.seed.replace(/[^a-z0-9-_]+/gi, "-")}-history.csv`,
+			["tick", "date", "category", "title", "summary"],
+			world.history.map((e) => [e.tick, e.date, e.category, e.title, e.summary])
+		);
+	}
+
+	/**
+	 * Keyboard control for the watcher: space plays/pauses, the arrows and
+	 * m/y step, +/- change speed. Typing in a field always wins.
+	 */
+	function onKeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+		const target = event.target;
+		if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+		if (event.key === " ") {
+			event.preventDefault();
+			togglePlaying();
+		} else if (event.key === "ArrowRight") {
+			event.preventDefault();
+			advance(1, true);
+		} else if (event.key === "m") {
+			advance(30, true);
+		} else if (event.key === "y") {
+			advance(360, true);
+		} else if (event.key === "+" || event.key === "=") {
+			stepSpeed(1);
+		} else if (event.key === "-") {
+			stepSpeed(-1);
+		}
+	}
+
+	function stepSpeed(direction: 1 | -1) {
+		const index = SPEED_OPTIONS.indexOf(speed);
+		speed = SPEED_OPTIONS[Math.min(SPEED_OPTIONS.length - 1, Math.max(0, index + direction))];
+	}
+
 	async function importWorld(event: Event) {
 		const file = (event.target as HTMLInputElement).files?.[0];
 		if (!file) return;
@@ -330,6 +432,7 @@
 	}
 
 	onMount(() => {
+		window.addEventListener("keydown", onKeydown);
 		void (async () => {
 			const urlSeed = page.url.searchParams.get("seed");
 			const savedSeed = localStorage.getItem(SEED_KEY);
@@ -358,6 +461,7 @@
 			restoreWatchPrefs();
 			ready = true;
 		})();
+		return () => window.removeEventListener("keydown", onKeydown);
 	});
 
 	$effect(() => {
@@ -793,10 +897,16 @@
 				<button type="submit" class="btn btn-secondary btn-sm min-h-10">
 					<ResetIcon class="h-4 w-4" aria-hidden="true" /> Found
 				</button>
+				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={copySeedLink}>
+					<LinkIcon class="h-4 w-4" aria-hidden="true" /> {copied ? "Copied!" : "Copy link"}
+				</button>
 			</form>
 			<div class="ml-auto flex flex-wrap gap-2">
 				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportWorld}>
 					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Export save
+				</button>
+				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportLedgerCsv}>
+					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Ledger CSV
 				</button>
 				<label class="btn btn-ghost btn-sm min-h-10 cursor-pointer">
 					<UploadIcon class="h-4 w-4" aria-hidden="true" /> Import save
@@ -2208,6 +2318,9 @@
 					bind:value={historySearch}
 					aria-label="Search recorded history by text"
 				/>
+				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportHistoryCsv}>
+					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Events CSV
+				</button>
 				<label class="field-label !mb-0" for="history-filter"
 					>Show
 					<select
@@ -2268,7 +2381,7 @@
 	{/if}
 
 	<footer class="mt-4 pb-2 text-center text-xs text-fg-faint">
-		Chronicle · forked from the psyops-sv stack · deterministic engine — same seed, same history, every time ·
+		Chronicle · deterministic engine — same seed, same history, every time ·
 		<span class="data2">{formatDate(world.tick)}</span>
 	</footer>
 </div>
