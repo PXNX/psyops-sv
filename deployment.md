@@ -22,6 +22,11 @@ Vercel builds this repository with `bun install` / `bun run build` (declared in
 (`adapter({ runtime: "bun1.x" })`). Pushing to `origin/main` deploys; nothing
 else is needed.
 
+`vercel.json` pins `bunVersion` to `1.4.x` - the newest Bun Vercel offers
+(`1.x` selects an older release that aborts this app's build, and `1.5.x` is
+not available on Vercel yet). Drop the pin once Vercel supports the same Bun
+version as `package.json`.
+
 `vercel.json` also declares the background ticks as Vercel Schedules: every
 `/api/cron/*` route listed there is called hourly (the Chronicle tick hourly as
 well, since worlds advance at most one game day per real hour). Each route is
