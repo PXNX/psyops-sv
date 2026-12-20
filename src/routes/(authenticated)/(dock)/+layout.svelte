@@ -6,10 +6,9 @@
 	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
 	import FluentMap from "~icons/fluent/map-24-regular";
 	import FluentNews from "~icons/fluent/news-24-regular";
-	import FluentDataTrending from "~icons/fluent/data-trending-24-regular";
+	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
-	import FluentBook from "~icons/fluent/book-24-regular";
 	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
 	import FluentSearch from "~icons/fluent/search-20-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
@@ -30,10 +29,9 @@
 	// carries a directory, and Cmd/Ctrl+K searches every section.
 	const DOCK_ICONS: Record<string, typeof FluentMap> = {
 		"/": FluentChartMultiple,
-		"/chronicle": FluentBook,
 		"/map": FluentMap,
 		"/posts": FluentNews,
-		"/market": FluentDataTrending
+		"/production": FluentBuildingFactory
 	};
 	type NavItem = { href: string; icon: typeof FluentMap; label: string };
 	// No account (shouldn't happen behind the authenticated layout) falls

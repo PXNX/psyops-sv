@@ -11,11 +11,11 @@ export interface AppSection {
 
 export const APP_SECTIONS: AppSection[] = [
 	{ href: "/", label: "Overview", dock: true },
-	{ href: "/chronicle", label: "Chronicle", dock: true },
+	{ href: "/chronicle", label: "Chronicle" },
 	{ href: "/map", label: "Map", dock: true },
 	{ href: "/posts", label: "Posts", dock: true },
 	{ href: "/chat", label: "Comms" },
-	{ href: "/market", label: "Market", dock: true },
+	{ href: "/market", label: "Market" },
 	{ href: "/training", label: "Forces" },
 	{ href: "/intel", label: "Intel" },
 	{ href: "/ops", label: "Ops" },
@@ -23,7 +23,7 @@ export const APP_SECTIONS: AppSection[] = [
 	{ href: "/armaments", label: "Armaments" },
 	{ href: "/civic", label: "Patronage" },
 	{ href: "/domains", label: "Domains" },
-	{ href: "/production", label: "Production" },
+	{ href: "/production", label: "Production", dock: true },
 	{ href: "/bonds", label: "Bonds" },
 	{ href: "/seasons", label: "Seasons" },
 	{ href: "/inbox", label: "Inbox" },
