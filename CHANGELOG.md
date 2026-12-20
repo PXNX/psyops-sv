@@ -31,6 +31,9 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Changed
 
+- feat(profile): achievements live on the career record now - the board with your overall completion and the unlocked, in-progress and locked groups sits right under your service record
+- feat(nav): the dock is down to the core entry points - Comms left it, and the glossary is reached from the docs' navigation instead
+- feat(settings): the about pages moved under settings - Changelog, Licenses, Support, Terms and Privacy are linked from an "About & legal" block, and /about is gone
 - chore(site): the app runs on the latest SvelteKit, Svelte, Vite and Bun releases, and the Svelte code uses the current syntax throughout - derived declarations instead of `{@const}` tags and class expressions instead of `class:` directives - with no visible behaviour change
 
 ### Fixed
