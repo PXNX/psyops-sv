@@ -1886,14 +1886,8 @@
 		vehicle: "Vehicles",
 		air: "Aircraft"
 	};
-	function onMapKeydown(e: KeyboardEvent) {
-		if (e.key !== "Escape") return;
-		if (searchFocused) {
-			searchFocused = false;
-			return;
-		}
-		// The sheets close themselves on Escape; don't also clear the selection under them.
-		if (!isDesktop && (layersOpen || sheetOpen)) return;
+	/** Close every command-map selection card. */
+	function closeSelections() {
 		historyOpen = false;
 		selectedId = null;
 		selectedSectorId = null;
@@ -1903,6 +1897,16 @@
 		selectedShipId = null;
 		selectedFleetId = null;
 		selectedZoneId = null;
+	}
+	function onMapKeydown(e: KeyboardEvent) {
+		if (e.key !== "Escape") return;
+		if (searchFocused) {
+			searchFocused = false;
+			return;
+		}
+		// The sheets close themselves on Escape; don't also clear the selection under them.
+		if (!isDesktop && (layersOpen || sheetOpen)) return;
+		closeSelections();
 	}
 </script>
 
@@ -3279,7 +3283,10 @@
 			variant={strategicOpen ? "soft-blue" : "ghost"}
 			aria-pressed={strategicOpen}
 			data-testid="strategic-toggle"
-			onclick={() => (strategicOpen = !strategicOpen)}
+			onclick={() => {
+				strategicOpen = !strategicOpen;
+				if (strategicOpen) closeSelections();
+			}}
 		/>
 		<IconButton
 			icon={IconHistory}
@@ -3644,7 +3651,10 @@
 						type="button"
 						class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
 						aria-pressed={strategicOpen}
-						onclick={() => (strategicOpen = !strategicOpen)}
+						onclick={() => {
+							strategicOpen = !strategicOpen;
+							if (strategicOpen) closeSelections();
+						}}
 					>
 						Strategic view
 						<span class="text-xs text-fg-muted">{strategicOpen ? "On" : "Off"}</span>
