@@ -125,6 +125,18 @@ function finance(world: World): void {
 				for (const s of settlements) s.infrastructure = clamp(s.infrastructure + 0.004, 0, 1);
 			}
 		}
+		// Poor relief feeds the destitute out of the treasury; toll gates
+		// turn the traffic into upkeep coin for the same roads.
+		if (hasLaw(polity, "poor_relief")) {
+			const reliefCost = popTotal * 0.012;
+			if (polity.treasury > reliefCost) {
+				polity.treasury -= reliefCost;
+			}
+		}
+		if (hasLaw(polity, "road_tolls")) {
+			polity.treasury += popTotal * 0.008;
+			for (const s of settlements) s.infrastructure = clamp(s.infrastructure + 0.002, 0, 1);
+		}
 
 		for (const person of polityPeople(world, polity.id)) {
 			const home = settlementById(world, person.settlementId) as Settlement;
@@ -210,6 +222,10 @@ function trade(world: World, rng: SeededRng): void {
 			if (crossPolity && (hasLaw(sellerPolityForLaw, "border_permits") || hasLaw(buyerPolityForLaw, "border_permits")))
 				lawVolume *= 0.6;
 			if (!crossPolity && hasLaw(sellerPolityForLaw, "free_market")) lawVolume *= 1.15;
+			// Toll gates raise the cost of moving grain: a little less
+			// volume, and the treasury keeps the difference.
+			if (crossPolity && (hasLaw(sellerPolityForLaw, "road_tolls") || hasLaw(buyerPolityForLaw, "road_tolls")))
+				lawVolume *= 0.95;
 			const qty = Math.min(surplus, deficit) * 0.3 * logistics * lawVolume;
 			if (qty < 1) continue;
 
@@ -1140,7 +1156,9 @@ function stability(world: World): void {
 			(hasLaw(polity, "grain_requisition") ? 0.05 : 0) +
 			(hasLaw(polity, "conscription") && atWar ? 0.04 : 0) +
 			(hasLaw(polity, "press_licensing") && techLevel(polity, "printing") > 0.3 ? 0.03 : 0) +
-			(hasLaw(polity, "public_works") ? 0.02 : 0);
+			(hasLaw(polity, "public_works") ? 0.02 : 0) +
+			(hasLaw(polity, "poor_relief") ? -0.05 : 0) +
+			(hasLaw(polity, "road_tolls") ? 0.01 : 0);
 		const unrestTarget = clamp(
 			(1 - s.foodSecurity) * 0.75 +
 				landConcentration * (hasLaw(polity, "land_reform") ? 0.22 : 0.45) +

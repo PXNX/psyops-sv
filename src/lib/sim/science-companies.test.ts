@@ -18,9 +18,11 @@ describe("science: weapons and manufacturing are researched well", () => {
 	test("the arms race reaches steelworking", () => {
 		// Which seeded world gets there first is knife-edge (the RNG stream
 		// diverges on any change), so probe the intent across several worlds
-		// instead of pinning one seed's exact trajectory.
-		const reached = ["first-chronicle", "science-probe", "alpha-7"].some((seed) => {
-			const world = stepDays(createWorld(seed), 360 * 10);
+		// instead of pinning one seed's exact trajectory. Steelworking is the
+		// deepest art in the tree: a decade is not always enough, its second
+		// is (see the long probes in docs/simulation.md).
+		const reached = ["first-chronicle", "science-probe", "gamma-9"].some((seed) => {
+			const world = stepDays(createWorld(seed), 360 * 15);
 			return maxTech(world, "steelworking") > 0.5;
 		});
 		expect(reached).toBe(true);

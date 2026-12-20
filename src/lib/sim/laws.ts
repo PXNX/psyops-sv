@@ -131,7 +131,9 @@ export const LAW_ORDER: readonly LawId[] = [
 	"clergy_establishment",
 	"university_charter",
 	"central_bank",
-	"public_works"
+	"public_works",
+	"poor_relief",
+	"road_tolls"
 ];
 
 export const LAW_DEFS: Record<LawId, LawDef> = {
@@ -354,5 +356,24 @@ export const LAW_DEFS: Record<LawId, LawDef> = {
 		ministry: "infrastructure",
 		score: (c) => 0.15 + (c.avgInfra < 0.45 ? 0.45 : 0) + c.ambition * 0.2 - c.compassion * 0.15,
 		reason: (c) => `Roads crawl at ${c.avgInfra.toFixed(2)}; put the season's labour on them`
+	},
+	poor_relief: {
+		id: "poor_relief",
+		name: "Poor Relief",
+		blurb: "The treasury feeds the destitute and pays for almshouses. The desperate riot less; the books groan.",
+		via: "budget",
+		channel: "parliament",
+		score: (c) => 0.1 + (c.avgUnrest > 0.4 ? 0.45 : 0) + c.compassion * 0.4 + (c.treasury > 3000 ? 0.2 : 0),
+		reason: (c) => `Unrest stands at ${Math.round(c.avgUnrest * 100)}%; relief cools it before it becomes revolt`
+	},
+	road_tolls: {
+		id: "road_tolls",
+		name: "Road Tolls",
+		blurb: "Bridges and highway gates charge a fee, and the toll takes maintain the roads. Caravans pay, and some go around.",
+		via: "infrastructure",
+		channel: "ministry",
+		ministry: "infrastructure",
+		score: (c) => 0.15 + (c.treasury < 3000 ? 0.3 : 0) + c.greed * 0.3 + (c.avgInfra > 0.4 ? 0.15 : 0) - c.compassion * 0.15,
+		reason: (c) => `The roads want upkeep and the treasury holds ${Math.round(c.treasury)} coin; let the traffic pay`
 	}
 };

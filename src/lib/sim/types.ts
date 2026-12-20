@@ -155,7 +155,9 @@ export type LawId =
 	| "clergy_establishment"
 	| "university_charter"
 	| "central_bank"
-	| "public_works";
+	| "public_works"
+	| "poor_relief"
+	| "road_tolls";
 
 export type TechId =
 	| "agronomy"
