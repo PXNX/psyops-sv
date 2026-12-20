@@ -142,11 +142,47 @@ export function killNotable(world: World, person: Person, cause: string, home?: 
 	}
 }
 
+/** The flavour of a notable's brain, read from the traits themselves. */
+export type Temperament = "kind" | "neutral" | "bold";
+
+/**
+ * Kind houses put compassion before greed, bold ones ambition before
+ * caution, everyone else sits in the middle. World generation deliberately
+ * draws all three flavours for oligarchs, but the label always follows the
+ * stronger margin, so a magnate with both streaks reads as what dominates.
+ */
+export function temperamentOf(person: Person): Temperament {
+	const { ambition, greed, compassion, caution } = person.traits;
+	const kindness = compassion - greed;
+	const daring = ambition - caution;
+	if (Math.max(kindness, daring) < 0.3) return "neutral";
+	return kindness >= daring ? "kind" : "bold";
+}
+
+export const TEMPERAMENT_LABEL: Record<Temperament, string> = {
+	kind: "Kind",
+	neutral: "Neutral",
+	bold: "Bold"
+};
+
+export const TEMPERAMENT_BLURB: Record<Temperament, string> = {
+	kind: "generous, warm, and slow to hold a grudge",
+	neutral: "steady, neither soft nor reckless",
+	bold: "ambitious, impatient with caution, quick to risk"
+};
+
+/**
+ * Move two people's opinion of each other. A kind person feels the same
+ * events differently: slights are half as bitter, kindness a little warmer -
+ * that forgiving temperament is exactly what a low-greed, high-compassion
+ * house should show in the world.
+ */
 export function adjustRelationship(world: World, aId: string, bId: string, delta: number): void {
 	const a = personById(world, aId);
 	const b = personById(world, bId);
 	if (!a || !b || aId === bId) return;
-	const next = clamp((a.relationships[bId] ?? 0) + delta, -1, 1);
+	const felt = temperamentOf(a) === "kind" ? (delta < 0 ? delta * 0.5 : delta * 1.25) : delta;
+	const next = clamp((a.relationships[bId] ?? 0) + felt, -1, 1);
 	a.relationships[bId] = next;
 	b.relationships[a.id] = next;
 }

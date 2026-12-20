@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@rstest/core";
 import { formatDate, seasonAt } from "./calendar";
 import { deserializeWorld, serializeWorld, stepDay, stepDays } from "./engine";
-import { explainWarTension } from "./helpers";
+import { adjustRelationship, explainWarTension, temperamentOf } from "./helpers";
 import { SeededRng } from "./rng";
 import { createWorld } from "./world";
 import { stateHash, totalPopulation } from "./derived";
@@ -57,6 +57,39 @@ describe("determinism", () => {
 		const resumed = deserializeWorld(serializeWorld(split));
 		stepDays(resumed, 200);
 		expect(stateHash(resumed)).toBe(stateHash(continuous));
+	});
+});
+
+describe("temperaments", () => {
+	test("the three flavours of oligarch appear", () => {
+		const seen = new Set<string>();
+		for (const seed of ["temper-one", "temper-two", "temper-three", "temper-four"]) {
+			for (const person of createWorld(seed).people) {
+				if (person.isOligarch) seen.add(temperamentOf(person));
+			}
+		}
+		expect(seen.has("kind")).toBe(true);
+		expect(seen.has("bold")).toBe(true);
+		expect(seen.has("neutral")).toBe(true);
+	});
+
+	test("a kind house forgives half of what a neutral one carries", () => {
+		const world = createWorld("forgive");
+		const [kind, neutral, other] = world.people;
+		kind.traits = { ambition: 0.3, greed: 0.1, compassion: 0.9, caution: 0.5 };
+		neutral.traits = { ambition: 0.4, greed: 0.4, compassion: 0.4, caution: 0.4 };
+		expect(temperamentOf(kind)).toBe("kind");
+		expect(temperamentOf(neutral)).toBe("neutral");
+
+		kind.relationships[neutral.id] = 0;
+		neutral.relationships[kind.id] = 0;
+		adjustRelationship(world, kind.id, neutral.id, -0.2);
+		expect(kind.relationships[neutral.id]).toBeCloseTo(-0.1, 5);
+
+		neutral.relationships[other.id] = 0;
+		other.relationships[neutral.id] = 0;
+		adjustRelationship(world, neutral.id, other.id, -0.2);
+		expect(neutral.relationships[other.id]).toBeCloseTo(-0.2, 5);
 	});
 });
 

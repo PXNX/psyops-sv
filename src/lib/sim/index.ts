@@ -102,7 +102,11 @@ export {
 	explainPersonDecision,
 	explainWarTension,
 	goalFor,
+	temperamentOf,
+	TEMPERAMENT_BLURB,
+	TEMPERAMENT_LABEL,
 	type OptionScore,
+	type Temperament,
 	type TensionFactor
 } from "./helpers";
 export { SeededRng, hashSeed } from "./rng";

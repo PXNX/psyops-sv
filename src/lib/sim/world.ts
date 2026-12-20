@@ -275,6 +275,10 @@ export function createWorld(seed: string): World {
 		personCounter++;
 		const isOligarch = role === "oligarch";
 		const age = isOligarch ? Math.round(rng.range(35, 66)) : Math.round(rng.range(18, 58));
+		// Oligarch houses come in three flavours: kind and forgiving, neutral,
+		// or bold and risk-daring. This biases their traits (and so every
+		// decision they score); other notables keep the plain distribution.
+		const temperament = isOligarch ? rng.pick(["kind", "neutral", "bold"] as const) : "neutral";
 		const person: Person = {
 			id: `p${personCounter}`,
 			name: `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)}`,
@@ -310,10 +314,10 @@ export function createWorld(seed: string): World {
 				: null,
 			skills: skillsFor(rng, role),
 			traits: {
-				ambition: rng.range(0.1, 0.95),
-				greed: rng.range(0.1, 0.95),
-				compassion: rng.range(0.1, 0.95),
-				caution: rng.range(0.1, 0.95)
+				ambition: temperament === "bold" ? rng.range(0.7, 0.95) : rng.range(0.1, 0.95),
+				greed: temperament === "kind" ? rng.range(0.02, 0.3) : rng.range(0.1, 0.95),
+				compassion: temperament === "kind" ? rng.range(0.7, 0.95) : rng.range(0.1, 0.95),
+				caution: temperament === "bold" ? rng.range(0.02, 0.3) : rng.range(0.1, 0.95)
 			},
 			needs: { food: 0.8, safety: 0.8, status: 0.6, income: 0.7 },
 			beliefs: {},
