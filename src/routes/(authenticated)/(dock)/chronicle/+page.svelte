@@ -44,6 +44,9 @@
 		commissionMonument,
 		explainPersonDecision,
 		explainWarTension,
+		factionOf,
+		FACTION_BLURB,
+		FACTION_LABEL,
 		formatDate,
 		formatDateShort,
 		hasHumanSeats,
@@ -2336,6 +2339,7 @@
 					{const person = $derived(selectedPerson)}
 					{const home = $derived(settlementById(world, person.settlementId))}
 					{const mood = $derived(temperamentOf(person))}
+					{const faction = $derived(factionOf(person))}
 					<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
 						<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
 							<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
@@ -2383,6 +2387,16 @@
 									]}>{TEMPERAMENT_LABEL[mood]}</span
 								>
 								- {TEMPERAMENT_BLURB[mood]}
+							</p>
+							<p class="text-xs text-fg-muted">
+								<span
+									class={faction === "hearth"
+										? "font-medium text-positive-fg"
+										: faction === "banner"
+											? "font-medium text-primary"
+											: "font-medium text-politics-fg"}>{FACTION_LABEL[faction]}</span
+								>
+								- {FACTION_BLURB[faction]}
 							</p>
 							{@render meter("Ambition", person.traits.ambition, person.traits.ambition.toFixed(2))}
 							{@render meter("Greed", person.traits.greed, person.traits.greed.toFixed(2))}

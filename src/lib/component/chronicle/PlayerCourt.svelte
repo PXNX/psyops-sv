@@ -13,6 +13,8 @@
 		daysUntilCouncilOrder,
 		daysUntilHouseAction,
 		ESTATE_LABELS,
+		factionOf,
+		FACTION_LABEL,
 		houseAdvice,
 		LAW_DEFS,
 		LAW_ORDER,
@@ -63,6 +65,8 @@
 	const canRule = $derived(office === "ruler");
 
 	const OFFICE_LABEL = { ruler: "Ruler", minister: "Minister", magnate: "Magnate", citizen: "Citizen" } as const;
+	const factionClass = (faction: ReturnType<typeof factionOf>) =>
+		faction === "hearth" ? "text-positive-fg" : faction === "banner" ? "text-primary" : "text-politics-fg";
 
 	const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
@@ -635,14 +639,27 @@
 				{const otherPerson = $derived(personById(world, other.personId))}
 				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
 				{const otherOffice = $derived(seatOffice(world, other))}
+				{const otherFaction = $derived(otherPerson ? factionOf(otherPerson) : "ledger")}
+				{const otherCompany = $derived(
+					world.companies
+						.filter((c) => !c.dissolved && c.ownerId === other.personId)
+						.map((c) => c.name)
+						.join(", ")
+				)}
 				<li class="flex items-center gap-2.5 rounded-sm border border-line/10 bg-surface-2/40 p-2">
-					<span class="h-8 w-1.5 shrink-0 rounded-full" style="background: {other.color}" aria-hidden="true"></span>
+					<span class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+						<CommanderPortrait seed={portraitSeed(other.personId)} size={36} />
+					</span>
 					<span class="min-w-0 flex-1">
 						<span class="block truncate text-sm font-medium text-fg">
 							{other.name}{#if other.accountId === accountId}<span class="text-xs text-primary"> (you)</span>{/if}
 						</span>
 						<span class="block truncate text-xs text-fg-muted">
 							{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
+						</span>
+						<span class="block truncate text-[11px] text-fg-faint">
+							{#if otherCompany}{otherCompany} ·
+							{/if}<span class={factionClass(otherFaction)}>{FACTION_LABEL[otherFaction]}</span>
 						</span>
 					</span>
 				</li>
@@ -660,12 +677,25 @@
 				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
 				{const otherOffice = $derived(seatOffice(world, other))}
 				{const otherMood = $derived(otherPerson ? temperamentOf(otherPerson) : "neutral")}
+				{const otherFaction = $derived(otherPerson ? factionOf(otherPerson) : "ledger")}
+				{const otherCompany = $derived(
+					world.companies
+						.filter((c) => !c.dissolved && c.ownerId === other.personId)
+						.map((c) => c.name)
+						.join(", ")
+				)}
 				<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
-					<span class="h-6 w-1 shrink-0 rounded-full" style="background: {other.color}" aria-hidden="true"></span>
+					<span class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+						<CommanderPortrait seed={portraitSeed(other.personId)} size={32} />
+					</span>
 					<span class="min-w-0 flex-1">
 						<span class="block truncate text-xs font-medium text-fg">{other.name}</span>
 						<span class="block truncate text-[11px] text-fg-muted">
 							{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
+						</span>
+						<span class="block truncate text-[11px] text-fg-faint">
+							{#if otherCompany}{otherCompany} ·
+							{/if}<span class={factionClass(otherFaction)}>{FACTION_LABEL[otherFaction]}</span>
 						</span>
 					</span>
 					<span class="flex shrink-0 flex-col items-end gap-0.5">
