@@ -9,7 +9,9 @@ and a few workspace packages. Everything below is about the web app under `src/`
 - Bun as package manager and runtime
 - PostgreSQL via Drizzle ORM
 - Tailwind CSS v4, Paraglide i18n, unplugin-icons
-- `@sveltejs/adapter-vercel` for deployment
+- `@sveltejs/adapter-vercel` for the production deployment and
+  `@sveltejs/adapter-node` (`ADAPTER=node`) for the container test deployment -
+  see `deployment.md`
 
 ## Request flow
 
@@ -51,6 +53,6 @@ Never send raw database rows with secrets to the browser; shape data in the load
 ## Background work
 
 Vercel Schedules in `vercel.json` call `/api/cron/*` routes (battles, elections,
-fleet, population, wars, ...). Each route checks the cron secret, runs one tick
+fleet, population, wars, the Chronicle's `chronicle-tick`, ...). Each route checks the cron secret, runs one tick
 service and returns a JSON summary. Long-running state is derived on read from
 timestamps where possible, so a skipped tick self-heals.
