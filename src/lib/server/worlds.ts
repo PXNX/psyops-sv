@@ -6,7 +6,7 @@
 // offline fallback; when the database is unreachable the API answers
 // 503 and the simulation simply carries on locally.
 //
-// Shared worlds (any player seat) are written only through `mutateWorld`:
+// Shared worlds (any human seat) are written only through `mutateWorld`:
 // every writer updates the revision it read, so two players acting at once
 // cannot overwrite each other - the loser retries on the fresh row.
 //
@@ -17,7 +17,7 @@
 // Server-only module: never import this from client code.
 
 import { and, desc, eq, sql } from "drizzle-orm";
-import { deserializeWorld, serializeWorld, stepDays, type World } from "#lib/sim";
+import { deserializeWorld, hasHumanSeats, serializeWorld, stepDays, type World } from "#lib/sim";
 import type { Database } from "./db";
 import { chronicleWorlds } from "./schema-chronicle";
 
@@ -124,7 +124,7 @@ export async function mutateWorld<T>(
 				tick: world.tick,
 				state: serializeWorld(world),
 				revision: row.revision + 1,
-				shared: world.players.length > 0,
+				shared: hasHumanSeats(world),
 				updatedAt: new Date()
 			})
 			.where(and(eq(chronicleWorlds.seed, seed), eq(chronicleWorlds.revision, row.revision)))
