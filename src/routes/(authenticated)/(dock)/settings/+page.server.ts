@@ -3,6 +3,7 @@ import { invalidateSession } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { userProfiles, accounts } from "#lib/server/schema.js";
 import { themes } from "#lib/themes.js";
+import { isTimeFormat } from "#lib/utils/game-time.js";
 import { redirect, fail } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
@@ -30,6 +31,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			notifyNewProposals: account.notifyNewProposals,
 			theme: profile?.theme ?? "dark",
 			loadImages: profile?.loadImages ?? true,
+			timeFormat: profile?.timeFormat ?? "real",
 			telegramUsername: profile?.telegramUsername,
 			telegramId: profile?.telegramId
 		}
@@ -103,6 +105,8 @@ export const actions: Actions = {
 		const requestedTheme = formData.get("theme") as string;
 		const theme = themes.includes(requestedTheme) ? requestedTheme : "dark";
 		const loadImages = formData.get("loadImages") === "true";
+		const requestedTimeFormat = formData.get("timeFormat");
+		const timeFormat = isTimeFormat(requestedTimeFormat) ? requestedTimeFormat : "real";
 
 		try {
 			await db
@@ -110,6 +114,7 @@ export const actions: Actions = {
 				.set({
 					theme,
 					loadImages,
+					timeFormat,
 					updatedAt: new Date()
 				})
 				.where(eq(userProfiles.accountId, account.id));

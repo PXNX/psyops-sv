@@ -4,6 +4,8 @@
 	import FluentVehicleAirplaneTakeOff20Filled from "~icons/fluent/airplane-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import { calculateTravelProgress, formatDuration, getTimeRemaining } from "#lib/utils/travel-client.js";
+	import { formatWhen } from "#lib/utils/game-time.js";
+	import { settings } from "#lib/settings.svelte.js";
 	import * as m from "#lib/paraglide/messages.js";
 	import type { UserTravel } from "#lib/server/schema.js";
 	import IconButton from "#lib/component/ui/IconButton.svelte";
@@ -147,6 +149,9 @@
 				<div>
 					<span class="text-fg-muted">ETA:</span>
 					<span class="text-friendly-fg font-semibold ml-1 data">{formatDuration(timeRemaining)}</span>
+					<span class="text-fg-muted ml-1 text-xs"
+						>· arrives {formatWhen(new Date(travel.arrivalTime), settings.timeFormat)}</span
+					>
 				</div>
 			</div>
 		</div>

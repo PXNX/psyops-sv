@@ -321,12 +321,26 @@
 	</article>
 
 	<!-- SITREP numbers -->
-	<div class="panel-muted rounded-sm p-3">
-		<p class="flex items-center gap-1 text-[10px] uppercase tracking-wide text-fg-muted">
-			<FluentTarget20Regular class="size-3.5" /> Engagements
-		</p>
-		<p class="font-mono text-xl font-bold text-fg">{data.battles.length}</p>
-	</div>
+	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+		<div class="panel-muted rounded-sm p-3">
+			<dt class="flex items-center gap-1 text-[10px] tracking-wide text-fg-muted uppercase">
+				<FluentTarget20Regular class="size-3.5" /> Engagements
+			</dt>
+			<dd class="data text-xl font-bold text-fg">{data.battles.length}</dd>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Ongoing</dt>
+			<dd class="data text-xl font-bold {ongoing.length ? 'text-hostile-fg' : 'text-fg'}">{ongoing.length}</dd>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Front sectors</dt>
+			<dd class="data text-xl font-bold text-fg">{data.frontLine.length}</dd>
+		</div>
+		<div class="panel-muted rounded-sm p-3">
+			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Air strikes</dt>
+			<dd class="data text-xl font-bold text-fg">{data.strikes.length}</dd>
+		</div>
+	</dl>
 
 	<!-- War aims and the settlement clock -->
 	{#if active}

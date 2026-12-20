@@ -47,7 +47,7 @@
 	{/if}
 
 	{#if data.budget}
-		<section class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Budget at a glance">
+		<section class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Budget at a glance">
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Balance</p>
 				<p class="font-mono text-lg font-bold text-fg">${data.budget.balance.toLocaleString()}</p>

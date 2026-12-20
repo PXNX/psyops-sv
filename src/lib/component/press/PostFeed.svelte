@@ -85,6 +85,12 @@
 		{ href: "/posts", label: "All", active: !subscribed },
 		{ href: "/posts/subscribed", label: "Subscribed", active: subscribed }
 	]);
+
+	const subtitle = $derived(
+		`${allArticles.length} ${allArticles.length === 1 ? "dispatch" : "dispatches"}${
+			subscribed ? " from papers you follow" : " from across the wire"
+		}`
+	);
 </script>
 
 <svelte:head>
@@ -92,7 +98,7 @@
 </svelte:head>
 
 <PageContainer maxWidth="3xl">
-	<PageHeader documentTitle={false} title="Posts">
+	<PageHeader documentTitle={false} title="Posts" {subtitle}>
 		{#snippet actions()}
 			<IconButton href="/moderators" icon={FluentShield20Filled} label="Moderators" variant="secondary" />
 			<IconButton href="/newspaper" icon={MdiNewspaper} label="Newspapers" variant="secondary" />
@@ -102,7 +108,7 @@
 
 	<div class="flex flex-col sm:flex-row sm:items-center gap-3 animate-rise-in">
 		<nav
-			class="flex self-start rounded-sm border border-white/10 overflow-hidden divide-x divide-white/10"
+			class="flex self-start rounded-sm border border-line/15 overflow-hidden divide-x divide-line/10"
 			aria-label="Feed"
 		>
 			{#each tabs as tab (tab.href)}
@@ -111,7 +117,7 @@
 					aria-current={tab.active ? "page" : undefined}
 					class="tap-target px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors {tab.active
 						? 'bg-friendly-bg/20 text-friendly-fg'
-						: 'text-fg-muted hover:text-fg hover:bg-white/[0.04]'}"
+						: 'text-fg-muted hover:text-fg hover:bg-fg/5'}"
 				>
 					{tab.label}
 				</a>
@@ -149,19 +155,28 @@
 			</EmptyState>
 		{/if}
 	{:else}
-		<div class="flex flex-col gap-2 rise-stagger">
-			{#each filteredArticles as article, i (article.id)}
-				<ArticleCard {article} liked={liked.has(article.id)} lead={i === 0 && !searchQuery.trim()} />
-			{/each}
-		</div>
+		<section class="space-y-3">
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="section-title">
+					{searchQuery.trim() ? "Search results" : subscribed ? "From papers you follow" : "Latest dispatches"}
+				</h2>
+				<span class="font-mono text-xs text-fg-muted">{filteredArticles.length}</span>
+			</div>
+			<div class="flex flex-col gap-2 rise-stagger">
+				{#each filteredArticles as article, i (article.id)}
+					<ArticleCard {article} liked={liked.has(article.id)} lead={i === 0 && !searchQuery.trim()} />
+				{/each}
+			</div>
+		</section>
 
 		{#if nextCursor && !searchQuery.trim()}
-			<div {@attach whenVisible} class="flex justify-center py-6">
+			<div {@attach whenVisible} class="flex justify-center py-6" aria-live="polite">
 				{#if loadFailed}
 					<Button variant="secondary" size="sm" onclick={loadMore}>Try again</Button>
 				{:else if isLoading}
 					<div
-						class="size-5 rounded-full border-2 border-white/15 border-t-friendly animate-spin"
+						class="size-5 rounded-full border-2 border-line/20 border-t-friendly animate-spin"
+						role="status"
 						aria-label="Loading"
 					></div>
 				{/if}

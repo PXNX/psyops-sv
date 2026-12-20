@@ -37,10 +37,43 @@
 	<!-- Header with State Info -->
 	<PageHeader
 		title="Ministry of Foreign Affairs"
+		subtitle={data.state.name}
 		icon={FluentGlobe20Filled}
 		backHref="/state/{data.state.id}"
 		backLabel={data.state.name}
 	/>
+
+	<!-- The desk at a glance: what is waiting on the minister today. -->
+	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
+			<FluentClock20Filled class="size-4 shrink-0 text-primary-fg" />
+			<div class="min-w-0">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Pending visas</dt>
+				<dd class="font-mono text-sm font-bold text-fg">{data.pendingVisaApplications.length}</dd>
+			</div>
+		</div>
+		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
+			<FluentPeople20Filled class="size-4 shrink-0 text-friendly" />
+			<div class="min-w-0">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Residence applications</dt>
+				<dd class="font-mono text-sm font-bold text-fg">{data.pendingApplications.length}</dd>
+			</div>
+		</div>
+		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
+			<FluentCheckmark20Filled class="size-4 shrink-0 text-positive" />
+			<div class="min-w-0">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Active visas</dt>
+				<dd class="font-mono text-sm font-bold text-fg">{data.activeVisas.length}</dd>
+			</div>
+		</div>
+		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
+			<FluentWarning20Filled class="size-4 shrink-0 text-red-400" />
+			<div class="min-w-0">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Sanctions imposed</dt>
+				<dd class="font-mono text-sm font-bold text-fg">{data.sanctionedStates.length}</dd>
+			</div>
+		</div>
+	</dl>
 
 	<div class="grid lg:grid-cols-2 gap-6">
 		<!-- Left Column: Sanctions -->
@@ -198,7 +231,7 @@
 							name="visaRequired"
 							value="true"
 							checked={data.visaSettings.visaRequired}
-							class="toggle border-line/25 checked:border-primary checked:bg-primary checked:text-[#ffffff]"
+							class="toggle border-line/25 checked:border-primary checked:bg-primary checked:text-primary-content"
 						/>
 						<div>
 							<span class="text-sm font-medium text-fg-body">Require Visa for Entry</span>
@@ -234,7 +267,7 @@
 							name="autoApprove"
 							value="true"
 							checked={data.visaSettings.autoApprove}
-							class="toggle border-line/25 checked:border-primary checked:bg-primary checked:text-[#ffffff]"
+							class="toggle border-line/25 checked:border-primary checked:bg-primary checked:text-primary-content"
 						/>
 						<div>
 							<span class="text-sm font-medium text-fg-body">Auto-Approve Visas</span>

@@ -14,14 +14,22 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  BUN_VERSION: 1.4.4
   # Keep tooling from spending CI time on update/telemetry checks.
   DO_NOT_TRACK: "1"
 
 jobs:
   tests:
-    name: tests
+    name: tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # A failed shard should not cancel the other one - both results are useful.
+      fail-fast: false
+      matrix:
+        # Two shards halve the wall time of the ~100 s suite. Each shard still
+        # runs rstest with pool.maxWorkers 2 (see docs/agents/testing.md).
+        shard: ["1/2", "2/2"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,18 +37,17 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Cache Bun package cache
-        # Reusing the downloaded tarballs makes `bun install` mostly a
-        # link/copy step. Keyed on the lockfile, falling back to the newest
-        # cache for this OS so partially stale entries still help.
+        # Only the download cache is cached, not node_modules: bun still links
+        # the tree itself, but nothing has to be fetched from the registry.
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            bun-${{ runner.os }}-
+            bun-${{ runner.os }}-${{ env.BUN_VERSION }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -51,54 +58,7 @@ jobs:
         run: bun x svelte-kit sync
 
       - name: Run unit and integration tests
-        run: bun --bun x rstest run
-
-  rust:
-    name: rust (${{ matrix.crate }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        # The bot and the utility service are separate Cargo workspaces, so
-        # each gets its own job (and cache) instead of compiling one after the
-        # other in a single job.
-        crate:
-          - bot/psyops-bot-rs
-          - services/psyops-utils-rs
-    env:
-      CARGO_TERM_COLOR: always
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Rust
-        # Stable matches the rust:1-slim image the bot is deployed with. The
-        # runner already ships a stable toolchain, so this only adds clippy.
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
-      - name: Install OpenSSL build dependencies
-        # native-tls (via tokio-postgres and reqwest) links against the system
-        # OpenSSL, which needs headers and pkg-config.
-        if: matrix.crate == 'bot/psyops-bot-rs'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends pkg-config libssl-dev
-
-      - name: Cache Rust build artifacts
-        # Restores the crate registry and target/ so unchanged dependencies are
-        # not recompiled. Keyed on Cargo.lock and the toolchain; PRs restore the
-        # default branch's cache. Keeps the cache even when a test fails.
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: ${{ matrix.crate }}
-          cache-on-failure: true
-
-      - name: Clippy
-        run: cargo clippy --manifest-path ${{ matrix.crate }}/Cargo.toml --all-targets --locked -- -D warnings
-
-      - name: Run tests
-        run: cargo test --manifest-path ${{ matrix.crate }}/Cargo.toml --locked
+        run: bun --bun x rstest run --shard ${{ matrix.shard }}
 
   quality:
     name: typecheck and build
@@ -111,20 +71,73 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Cache Bun package cache
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            bun-${{ runner.os }}-
+            bun-${{ runner.os }}-${{ env.BUN_VERSION }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run check
 
       - name: Production build
         run: bun run build
         env:
           DATABASE_URL: postgres://psyops:psyops@localhost:5432/psyops
+
+  rust:
+    name: rust (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Report every crate's result, not just the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: bot
+            crate: bot/psyops-bot-rs
+            # native-tls links OpenSSL, so the bot needs its headers on the runner.
+            openssl: true
+          - name: utils
+            crate: services/psyops-utils-rs
+            openssl: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install OpenSSL headers
+        if: matrix.openssl
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libssl-dev
+
+      - name: Cache Cargo and target
+        # Caches ~/.cargo (registry + git) and the crate's target/ keyed on the
+        # lockfile and toolchain, so PRs reuse main's compiled dependencies.
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Separate caches per crate: same lockfile, different target dirs.
+          key: ${{ matrix.name }}
+          workspaces: ${{ matrix.crate }} -> target
+
+      - name: Check formatting
+        run: cargo fmt --check
+        working-directory: ${{ matrix.crate }}
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: ${{ matrix.crate }}
+
+      - name: Run tests
+        run: cargo test --locked
+        working-directory: ${{ matrix.crate }}

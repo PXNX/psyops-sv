@@ -1,6 +1,7 @@
 {
 	"name": "PsyOps: Command & Control",
 	"short_name": "PsyOps",
+	"id": "/",
 	"description": "Field operations dashboard for PsyOps — manage posts, training, production and your unit from one command console.",
 	"theme_color": "#0c1222",
 	"background_color": "#0c1222",
@@ -8,6 +9,9 @@
 	"scope": "/",
 	"orientation": "any",
 	"display": "standalone",
+	"display_override": ["standalone", "minimal-ui"],
+	"launch_handler": { "client_mode": "focus-existing" },
+	"prefer_related_applications": false,
 	"categories": ["games", "entertainment"],
 	"dir": "ltr",
 	"lang": "en",

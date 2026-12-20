@@ -13,6 +13,7 @@
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 
 	let { data, form } = $props();
 
@@ -46,7 +47,7 @@
 		}}
 		class="panel rounded-sm p-5 space-y-4"
 	>
-		<div class="flex items-center gap-2 mb-4">
+		<div class="flex items-center gap-2">
 			<FluentGift20Filled class="size-5 text-politics" />
 			<h2 class="section-title">Redeem Gift Code</h2>
 		</div>
@@ -139,13 +140,13 @@
 	</form>
 
 	<!-- Redemption History -->
-	{#if data.redemptions && data.redemptions.length > 0}
-		<div class="panel rounded-sm p-5 space-y-4">
-			<div class="flex items-center gap-2 mb-4">
-				<FluentClock20Filled class="size-5 text-politics" />
-				<h2 class="section-title">Redemption History</h2>
-			</div>
+	<div class="panel rounded-sm p-5 space-y-4">
+		<div class="flex items-center gap-2">
+			<FluentClock20Filled class="size-5 text-politics" />
+			<h2 class="section-title">Redemption History</h2>
+		</div>
 
+		{#if data.redemptions && data.redemptions.length > 0}
 			<div class="space-y-4">
 				{#each data.redemptions as redemption}
 					<div class="panel-muted rounded-sm overflow-hidden">
@@ -215,8 +216,10 @@
 					</div>
 				{/each}
 			</div>
-		</div>
-	{/if}
+		{:else}
+			<EmptyState title="No codes redeemed yet" subtitle="Redeemed codes and their rewards appear here." />
+		{/if}
+	</div>
 
 	<!-- Telegram Channel Button -->
 	<Button

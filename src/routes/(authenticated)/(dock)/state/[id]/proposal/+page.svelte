@@ -18,6 +18,7 @@
 	import { formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import { Button } from "#lib/component/ui/index.js";
 
 	const { data } = $props();
 
@@ -153,7 +154,7 @@
 		{#if search}
 			<button
 				type="button"
-				class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
+				class="tap-target absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
 				onclick={() => (search = "")}
 				aria-label="Clear search"
 			>
@@ -179,9 +180,9 @@
 		>
 			{#snippet actions()}
 				{#if query}
-					<button type="button" class="btn btn-ghost btn-sm" onclick={() => (search = "")}>Clear the search</button>
+					<Button variant="ghost" size="sm" onclick={() => (search = "")}>Clear the search</Button>
 				{/if}
-				<a href="/state/{data.state.id}/parliament" class="btn btn-secondary btn-sm">Back to Parliament</a>
+				<Button href="/state/{data.state.id}/parliament" variant="secondary" size="sm">Back to Parliament</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}

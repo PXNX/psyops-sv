@@ -56,6 +56,8 @@ import {
 	findPath,
 	gnssAccuracyPenalty,
 	gnssSpeedFactor,
+	hexToLatLon,
+	seaSpeedAt,
 	hexDistance,
 	hexFromLatLon,
 	hexKey,
@@ -379,9 +381,17 @@ describe("fleet service", () => {
 		expect(jam.sources.map((s) => s.domain).sort()).toEqual(["air", "land", "sea"]);
 		expect(jam.strength).toBe(GNSS.shipStrength + GNSS.landStrength + GNSS.airStrength);
 
-		const leg = await moveShip(handle.db, alice, victim.id, { q: target.q, r: target.r + 1 });
+		const destination = { q: target.q, r: target.r + 1 };
+		const leg = await moveShip(handle.db, alice, victim.id, destination);
 		const clearHours = 1.5; // a frigate's unjammed leg
-		expect(leg.hours).toBeCloseTo(clearHours * gnssSpeedFactor(jam.strength), 2);
+		// moveShip scales the leg by GNSS jamming at the ship's position and by the
+		// weather-driven sea speed at the destination hex at the moment of sailing.
+		expect(leg.hours).toBeCloseTo(
+			clearHours *
+				gnssSpeedFactor(jam.strength) *
+				seaSpeedAt(destination.q, destination.r, hexToLatLon(destination).lat),
+			2
+		);
 		expect(leg.jamming).toBe(jam.strength);
 	});
 

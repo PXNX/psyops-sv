@@ -233,10 +233,10 @@
 			<SensorImage input={heroInput} variant="bare" fit="cover" class="absolute inset-0 !h-full" />
 			<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10"></div>
 			<span
-				class="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] tracking-wide text-[#bfe8c8]"
+				class="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] tracking-wide text-positive-fg"
 				title="A live view of the ground: terrain, coast, settlements, today's weather and daylight. Units only show up through recon."
 			>
-				<span class="size-1.5 animate-pulse rounded-full bg-[#5fd38a]"></span>
+				<span class="size-1.5 animate-pulse rounded-full bg-positive"></span>
 				LIVE · {heroInput.sensor === "sat_eo" ? "SAT" : "UAV"} · {clock} LOCAL
 			</span>
 			<div class="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:gap-4 sm:p-5">
@@ -249,7 +249,7 @@
 				/>
 				<div class="min-w-0 flex-1">
 					<h1
-						class="font-serif text-3xl sm:text-4xl font-bold text-white break-words leading-tight drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]"
+						class="font-serif text-3xl sm:text-4xl font-bold text-fg break-words leading-tight drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]"
 					>
 						{data.region.name}
 					</h1>
@@ -257,7 +257,7 @@
 						{#if data.region.stateName}
 							<a
 								href="/state/{data.region.stateId}"
-								class="font-serif italic text-sm text-white/85 hover:text-primary-hover transition-colors mr-1"
+								class="font-serif italic text-sm text-fg-body/85 hover:text-primary-hover transition-colors mr-1"
 							>
 								{data.region.stateName}
 							</a>
@@ -268,7 +268,7 @@
 							</span>
 						{/if}
 						<span
-							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px]"
+							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
 						>
 							{#if scenery.terrain === "shore" || scenery.terrain === "lake"}<FluentWater24Regular
 									class="size-3.5"
@@ -276,7 +276,7 @@
 							{TERRAIN_LABEL[scenery.terrain] ?? scenery.terrain}
 						</span>
 						<span
-							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px]"
+							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
 							title="Weather and daylight now"
 						>
 							<WeatherIcon class="size-3.5" />
@@ -284,7 +284,7 @@
 						</span>
 						{#if data.hasResidence}
 							<span
-								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-white/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-white animate-pop-in"
+								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-fg animate-pop-in"
 							>
 								<FluentLocation20Filled class="size-3.5" /> You are here
 							</span>
@@ -380,7 +380,7 @@
 						class="data text-lg {data.supply.factor >= 0.9
 							? 'text-positive-fg'
 							: data.supply.factor >= 0.7
-								? 'text-amber-300'
+								? 'text-primary-fg'
 								: 'text-hostile-fg'}"
 					>
 						{Math.round(data.supply.factor * 100)}%
@@ -392,7 +392,7 @@
 				<div>Roads/streets <span class="data text-fg">{data.supply.routes.roads}</span></div>
 				<div>Railways <span class="data text-fg">{data.supply.routes.railways}</span></div>
 				<div>
-					Route integrity <span class="data {data.supply.routes.routeIntegrity < 1 ? 'text-amber-300' : 'text-fg'}">
+					Route integrity <span class="data {data.supply.routes.routeIntegrity < 1 ? 'text-primary-fg' : 'text-fg'}">
 						{Math.round(data.supply.routes.routeIntegrity * 100)}%
 					</span>
 				</div>

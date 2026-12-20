@@ -54,7 +54,7 @@
 		: ''} {className}"
 >
 	{#if article.cover && lead}
-		<div class="aspect-[16/7] overflow-hidden border-b border-white/10 bg-surface-4">
+		<div class="aspect-[16/7] overflow-hidden border-b border-line/15 bg-surface-4">
 			<img src={article.cover} alt="" loading="lazy" decoding="async" class="size-full object-cover" />
 		</div>
 	{/if}
@@ -111,14 +111,12 @@
 				alt=""
 				loading="lazy"
 				decoding="async"
-				class="size-16 sm:size-20 shrink-0 rounded-sm border border-white/10 object-cover"
+				class="size-16 sm:size-20 shrink-0 rounded-sm border border-line/15 object-cover"
 			/>
 		{/if}
 	</div>
 
-	<div
-		class="flex items-center gap-3 min-w-0 border-t border-white/[0.06] {lead ? 'px-4 sm:px-5' : 'px-3 sm:px-4'} py-2"
-	>
+	<div class="flex items-center gap-3 min-w-0 border-t border-line/10 {lead ? 'px-4 sm:px-5' : 'px-3 sm:px-4'} py-2">
 		<UserLink
 			id={article.authorId}
 			name={article.authorName}

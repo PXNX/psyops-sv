@@ -45,7 +45,12 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Newspapers" backHref="/posts" backLabel="Posts">
+	<PageHeader
+		title="Newspapers"
+		subtitle="{data.newspapers.length} {data.newspapers.length === 1 ? 'paper' : 'papers'} on the stand"
+		backHref="/posts"
+		backLabel="Posts"
+	>
 		{#snippet actions()}
 			{#if owned.length > 0}
 				<Button variant="secondary" href="/newspaper/{owned[0].id}" icon={FluentNews20Filled}>Open your paper</Button>
@@ -57,27 +62,34 @@
 	</PageHeader>
 
 	{#if data.newspapers.length > 0}
-		<dl class="grid grid-cols-3 gap-2">
-			<div class="panel-muted rounded-sm px-3 py-2.5 min-w-0">
+		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+			<div class="panel-muted rounded-sm p-3 min-w-0">
 				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 					<FluentNews20Filled class="size-3.5 shrink-0 text-friendly" />
 					<span class="truncate">Papers</span>
 				</dt>
-				<dd class="mt-1 font-mono text-lg text-fg">{data.newspapers.length}</dd>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{data.newspapers.length}</dd>
 			</div>
-			<div class="panel-muted rounded-sm px-3 py-2.5 min-w-0">
+			<div class="panel-muted rounded-sm p-3 min-w-0">
 				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 					<FluentPeople20Filled class="size-3.5 shrink-0 text-positive" />
 					<span class="truncate">Readers</span>
 				</dt>
-				<dd class="mt-1 font-mono text-lg text-fg">{totalReaders.toLocaleString()}</dd>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{totalReaders.toLocaleString()}</dd>
 			</div>
-			<div class="panel-muted rounded-sm px-3 py-2.5 min-w-0">
+			<div class="panel-muted rounded-sm p-3 min-w-0">
 				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 					<FluentDocument20Filled class="size-3.5 shrink-0 text-primary-fg" />
 					<span class="truncate">Stories</span>
 				</dt>
-				<dd class="mt-1 font-mono text-lg text-fg">{totalStories.toLocaleString()}</dd>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{totalStories.toLocaleString()}</dd>
+			</div>
+			<div class="panel-muted rounded-sm p-3 min-w-0">
+				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
+					<FluentCheckmark20Filled class="size-3.5 shrink-0 text-primary-fg" />
+					<span class="truncate">Yours</span>
+				</dt>
+				<dd class="mt-1 font-mono text-xl font-bold text-fg">{owned.length}</dd>
 			</div>
 		</dl>
 	{/if}
@@ -149,7 +161,7 @@
 </PageContainer>
 
 {#snippet stand(items: typeof data.newspapers)}
-	<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+	<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 rise-stagger">
 		{#each items as newspaper (newspaper.id)}
 			<li class="min-w-0">
 				<a

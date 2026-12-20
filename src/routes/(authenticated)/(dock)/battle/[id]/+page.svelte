@@ -407,7 +407,7 @@
 		</div>
 		<div class="p-5">
 			<div class="flex items-start gap-4">
-				<a href="/region/{data.battle.regionId}" class="shrink-0">
+				<a href="/region/{data.battle.regionId}" class="shrink-0" aria-label={regionName}>
 					<img src={regionCoatUrl(data.battle.regionId)} alt={regionName} class="size-16 object-contain sm:size-20" />
 				</a>
 				<div class="min-w-0 flex-1 space-y-1.5">

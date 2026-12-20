@@ -8,6 +8,8 @@
 	interface Props {
 		title: string;
 		subtitle?: string;
+		/** Small uppercase eyebrow above the title, e.g. the section name. */
+		kicker?: string;
 		icon?: Component;
 		/** Renders a "← label" link above the title (e.g. back to the parent entity). */
 		backHref?: string;
@@ -23,6 +25,7 @@
 	let {
 		title,
 		subtitle,
+		kicker,
 		icon: Icon,
 		backHref,
 		backLabel = "Back",
@@ -45,13 +48,16 @@
 	{/if}
 </svelte:head>
 
-<div class="space-y-2 {className}">
+<div class="space-y-3 {className}">
 	{#if backHref}
 		<BackLink href={backHref} label={backLabel} class="-ml-3" />
 	{/if}
-	<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+	<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
 		<div class="min-w-0">
-			<h1 class="text-3xl font-bold text-heading flex items-center gap-3 flex-wrap">
+			{#if kicker}
+				<p class="text-[10px] font-bold uppercase tracking-[0.22em] text-fg-faint">{kicker}</p>
+			{/if}
+			<h1 class="font-serif text-3xl font-bold text-heading flex items-center gap-3 flex-wrap">
 				{#if Icon}
 					<Icon class="size-7 shrink-0 text-primary {entrance ? 'animate-pop-in' : ''}" />
 				{/if}

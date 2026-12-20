@@ -74,6 +74,7 @@
 	<title>New post · PsyOps</title>
 </svelte:head>
 
+<h1 class="sr-only">New post</h1>
 <PostEditor
 	bind:title
 	bind:content

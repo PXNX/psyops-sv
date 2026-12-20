@@ -1868,6 +1868,7 @@
 	</style>
 </svelte:head>
 
+<h1 class="sr-only">Situation map</h1>
 <svelte:window onclick={(e) => !(e.target as Element).closest?.(".map-search") && (searchFocused = false)} />
 
 <!-- The control panels are siblings of the pan surface, not children of it.

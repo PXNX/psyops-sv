@@ -4,7 +4,8 @@
 	import FluentVote20Filled from "~icons/fluent/vote-20-filled";
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import { Button } from "#lib/component/ui/index.js";
-	import { dtg } from "#lib/utils/dtg.js";
+	import { formatWhen } from "#lib/utils/game-time.js";
+	import { settings } from "#lib/settings.svelte.js";
 
 	// Props passed from page data
 	interface Props {
@@ -18,7 +19,6 @@
 		} | null;
 		stateId: number;
 	}
-
 	let { election, stateId }: Props = $props();
 
 	function getTimeUntilStart(startDate: Date) {
@@ -62,9 +62,9 @@
 					</div>
 					<div class="text-xs text-primary-soft/70">
 						<strong>Start:</strong>
-						{dtg(election.startDate)}<br />
+						{formatWhen(election.startDate, settings.timeFormat)}<br />
 						<strong>End:</strong>
-						{dtg(election.endDate)}
+						{formatWhen(election.endDate, settings.timeFormat)}
 					</div>
 				</div>
 

@@ -31,6 +31,14 @@ Other agent sessions may be working in this same checkout at the same time and m
 - A fresh checkout needs `bun x svelte-kit sync` before tests can resolve `$app` imports (CI does this in `.github/workflows/ci.yml`).
 - When a test disagrees with real behaviour, fix the stale fixture rather than weakening the production code.
 
+# Chronicle determinism rules (non-negotiable)
+
+- No `Math.random()`, no `Date.now()`, no locale- or time-dependent formatting inside `src/lib/sim/`. All randomness comes from the world's `SeededRng` state, consumed in a fixed phase order (daily environment → production/population → monthly systems → war → yearly turnover).
+- Iterating `Object.values(world.relations)` etc. is fine only because insertion order is fixed at world creation; never iterate a `Map`/`Set` whose insertion order depends on runtime events without sorting.
+- Every behaviour change must keep the test suite green, including the same-seed-hash and save→resume hash tests. If you change tuning constants, re-run a long probe (several seeds × 3,600 days) and make sure wars/migrations still emerge in some seeds and no seed collapses to NaN, negative food, or an unbounded population spiral.
+- State is plain JSON (`World.version = 3`; v1 saves migrate in place in `deserializeWorld`). Changing the shape means bumping the version and updating `deserializeWorld` validation and migration.
+- Nothing under `src/lib/sim` may import Svelte or browser APIs.
+
 # UI conventions
 
 - Fluent icon imports (`~icons/fluent/<name>`) must exist in `@iconify-json/fluent`: a wrong name passes dev but fails the production build, so verify the icon set when adding one.
@@ -38,11 +46,14 @@ Other agent sessions may be working in this same checkout at the same time and m
 - Pages under `about/` are prerendered (`prerender = true` in its layout): never render a relative or non-http(s) link there (normalize external URLs to absolute), or the build fails.
 - Format changed files with `bun --smol fmt <files>` (Bun's built-in formatter, configured in `bunfig.toml`).
 
-# Releases
+# Releases and deployment
 
 - Changelog entries are grouped by UTC day (`## [YYYY-MM-DD]`, `### Added` / `### Fixed`), merged across everything that shipped that day. No SemVer or build-numbered release sections, and no `package.json` version bumps for releases.
+- Production runs on Vercel (adapter-vercel); the internal test deployment runs as a container with adapter-node (`ADAPTER=node`). See `deployment.md` before touching adapters, `vercel.json`, the `Containerfile` or `server.js`.
 
 # Further reading
 
+- `deployment.md` - how the app is built and run in production and on the test host.
 - `docs/agents/` - orientation for AI agents: architecture, conventions and testing.
+- `docs/simulation.md` - the Chronicle simulation's design.
 - `docs/` - design specs per system and the UI style guide.

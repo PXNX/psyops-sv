@@ -13,10 +13,11 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
 import * as investments from "./schema-investments";
+import * as chronicle from "./schema-chronicle";
 import { seedMockDatabase } from "./mock-seed";
 import { seedArmsMarket } from "./mock-seed-arms";
 
-const fullSchema = { ...schema, ...investments };
+const fullSchema = { ...schema, ...investments, ...chronicle };
 
 export type MockDatabase = PostgresJsDatabase<typeof fullSchema>;
 

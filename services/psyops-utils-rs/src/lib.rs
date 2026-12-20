@@ -1,6 +1,6 @@
 //! HTTP utility endpoints for PsyOps services: health check and NATO DTG formatting.
 
-use axum::{extract::Query, http::StatusCode, routing::get, Json, Router};
+use axum::{Json, Router, extract::Query, http::StatusCode, routing::get};
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -49,7 +49,9 @@ async fn health() -> Json<HealthResponse> {
     })
 }
 
-async fn dtg(Query(query): Query<DtgQuery>) -> Result<Json<DtgResponse>, (StatusCode, Json<ErrorResponse>)> {
+async fn dtg(
+    Query(query): Query<DtgQuery>,
+) -> Result<Json<DtgResponse>, (StatusCode, Json<ErrorResponse>)> {
     let parsed = match query.value {
         Some(raw) if !raw.trim().is_empty() => DateTime::parse_from_rfc3339(raw.trim())
             .map(|dt| dt.with_timezone(&Utc))

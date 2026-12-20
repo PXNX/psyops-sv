@@ -1,4 +1,5 @@
-import adapter from "@sveltejs/adapter-vercel";
+import vercelAdapter from "@sveltejs/adapter-vercel";
+import nodeAdapter from "@sveltejs/adapter-node";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { mdsvex } from "mdsvex";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
@@ -7,12 +8,6 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import Icons from "unplugin-icons/vite";
 import { defineConfig } from "vite";
-import { createRequire } from "node:module";
-
-// Bun's built-in undici shim is missing an interceptor that jsdom (loaded by
-// isomorphic-dompurify while prerendering) calls at import time. Patch it before
-// Vite starts importing app modules - see scripts/undici-shim.cjs.
-createRequire(import.meta.url)("./scripts/undici-shim.cjs");
 
 export default defineConfig({
 	plugins: [
@@ -38,10 +33,10 @@ export default defineConfig({
 			compilerOptions: {
 				runes: true
 			},
-			// adapter-auto only supports some environments, see https://kit.svelte.dev/docs/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://kit.svelte.dev/docs/adapters for more information about adapters.
-			adapter: adapter({ runtime: "bun1.x" })
+			// The same app deploys two ways (see deployment.md): to Vercel as
+			// production, and as a plain Node server for the test deployment.
+			// Vercel is the default; the Containerfile build sets ADAPTER=node.
+			adapter: process.env.ADAPTER === "node" ? nodeAdapter() : vercelAdapter({ runtime: "bun1.x" })
 		}),
 
 		Icons({

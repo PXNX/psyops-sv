@@ -388,13 +388,13 @@
 				{@const Icon = slot.c.weather === "clear" ? (slot.c.night ? IconMoon : IconSun) : WEATHER_ICON[slot.c.weather]}
 				<li
 					class="flex flex-col items-center gap-1 rounded-sm border border-line/15 px-1 py-2 text-center {slot.c.night
-						? 'bg-[#0f1420]'
+						? 'bg-surface-1'
 						: 'bg-surface-2'}"
 				>
 					<span class="font-mono text-[10px] text-fg-muted">{slot.k === 0 ? "now" : localTime(slot.at)}</span>
 					<Icon
 						class="size-5 {slot.c.night
-							? 'text-[#9fb3ff]'
+							? 'text-friendly-fg'
 							: slot.c.weather === 'clear'
 								? 'text-warning'
 								: 'text-fg-soft'}"

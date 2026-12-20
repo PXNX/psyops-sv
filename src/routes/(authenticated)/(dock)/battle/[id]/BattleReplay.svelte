@@ -508,7 +508,7 @@
 		</div>
 	</div>
 
-	<div bind:this={wrap} class="relative aspect-[4/3] w-full bg-[#080d16] sm:aspect-[16/7]">
+	<div bind:this={wrap} class="relative aspect-[4/3] w-full bg-surface-0 sm:aspect-[16/7]">
 		<canvas
 			bind:this={canvas}
 			class="absolute inset-0 h-full w-full"

@@ -293,6 +293,8 @@ export const userProfiles = pgTable("user_profiles", {
 	telegramUsername: text("telegram_username"),
 	theme: text("theme").default("dark").notNull(),
 	loadImages: boolean("load_images").default(true).notNull(),
+	/** How absolute moments read: "real" (NATO DTG, UTC) or "game" (the 1-week = 1-year calendar). */
+	timeFormat: text("time_format").default("real").notNull(),
 	onboardingStep: integer("onboarding_step"),
 	// Premium membership: active while premiumUntil is in the future.
 	premiumUntil: timestamp("premium_until"),
@@ -909,16 +911,26 @@ export const newspapersRelations = relations(newspapers, ({ many }) => ({
 	subscriptions: many(newspaperSubscriptions)
 }));
 
-export const articles = pgTable("articles", {
-	id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
-	title: varchar("title", { length: 40 }).notNull(),
-	content: text("content").notNull(),
-	authorId: text("author_id")
-		.notNull()
-		.references(() => accounts.id, { onDelete: "cascade" }),
-	newspaperId: integer("newspaper_id").references(() => newspapers.id, { onDelete: "cascade" }),
-	createdAt: timestamp("created_at").defaultNow().notNull()
-});
+export const articles = pgTable(
+	"articles",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		title: varchar("title", { length: 40 }).notNull(),
+		content: text("content").notNull(),
+		authorId: text("author_id")
+			.notNull()
+			.references(() => accounts.id, { onDelete: "cascade" }),
+		newspaperId: integer("newspaper_id").references(() => newspapers.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at").defaultNow().notNull()
+	},
+	// Every feed pages by newest first; profile and newspaper pages filter by
+	// author or paper and then page. The table only grows, so index all three.
+	(t) => ({
+		createdAtIdx: index("idx_article_created_at").on(t.createdAt),
+		authorIdx: index("idx_article_author").on(t.authorId, t.createdAt),
+		newspaperIdx: index("idx_article_newspaper").on(t.newspaperId, t.createdAt)
+	})
+);
 
 export const upvotes = pgTable(
 	"upvotes",
@@ -931,7 +943,12 @@ export const upvotes = pgTable(
 			.notNull()
 			.references(() => articles.id, { onDelete: "cascade" })
 	},
-	(t) => ({ userArticleIdx: uniqueIndex("user_article_index").on(t.userId, t.articleId) })
+	(t) => ({
+		userArticleIdx: uniqueIndex("user_article_index").on(t.userId, t.articleId),
+		// Vote counts are grouped by article, which the (userId, articleId)
+		// unique index cannot serve.
+		articleIdx: index("idx_upvote_article").on(t.articleId)
+	})
 );
 
 /** A poll attached to a post. Options are plain strings, voted once per user. */

@@ -373,7 +373,7 @@
 				"State debt",
 				data.stats.debt,
 				FluentMoney20Filled,
-				"text-amber-300",
+				"text-warning",
 				`/state/${data.state.id}/debt`,
 				"Lenders and debt-to-GDP"
 			)}
@@ -544,7 +544,7 @@
 							class="data text-sm {data.supply.average >= 0.9
 								? 'text-positive-fg'
 								: data.supply.average >= 0.7
-									? 'text-amber-300'
+									? 'text-warning'
 									: 'text-hostile-fg'}"
 						>
 							{Math.round(data.supply.average * 100)}% avg
@@ -842,7 +842,7 @@
 					step="1000"
 					max={data.bailoutDonor.balance}
 					required
-					class="input w-full"
+					class="field-control w-full rounded-sm px-3 py-2.5"
 					placeholder={String(data.bailoutMinimum)}
 				/>
 				<div class="flex gap-3 justify-end pt-4">

@@ -9,6 +9,7 @@
 	import { goto } from "$app/navigation";
 	import { fade, slide } from "svelte/transition";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import CameraWall from "#lib/component/infiltration/CameraWall.svelte";
@@ -35,7 +36,6 @@
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { vanish } from "#lib/utils/motion.js";
-	import IconBack from "~icons/fluent/arrow-left-20-regular";
 	import IconLock from "~icons/fluent/document-lock-20-regular";
 	import IconCam from "~icons/fluent/video-security-20-regular";
 	import IconFactory from "~icons/fluent/building-factory-20-regular";
@@ -342,50 +342,46 @@
 {/snippet}
 
 <PageContainer maxWidth="6xl">
-	<!-- Header -->
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div class="min-w-0">
-			<a href="/ops" class="mb-1 inline-flex items-center gap-1 text-xs text-fg-muted hover:text-primary-fg">
-				<IconBack class="size-3.5" /> Covert operations
-			</a>
-			<p class="section-title">J3 · Access & influence</p>
-			<h1 class="mt-1 text-2xl font-semibold text-fg">Network operations</h1>
-			{#if data.state}
-				<p class="mt-0.5 text-sm text-fg-muted">
-					{data.state.name}{data.authority ? ` · ${data.authority.roleLabel}` : ""}
-				</p>
+	<PageHeader
+		documentTitle={false}
+		kicker="J3 · Access & influence"
+		title="Network operations"
+		subtitle={data.state ? `${data.state.name}${data.authority ? ` · ${data.authority.roleLabel}` : ""}` : undefined}
+		backHref="/ops"
+		backLabel="Covert operations"
+	>
+		{#snippet actions()}
+			{#if data.authority && data.targets.length}
+				<form method="GET" class="w-full min-w-0 sm:w-72">
+					<label class="field-label flex items-center gap-1.5" for="net-target">
+						<IconTarget class="size-4 text-fg-muted" /> Target state
+					</label>
+					<SearchSelect
+						id="net-target"
+						name="target"
+						items={targetItems}
+						bind:value={pickedTarget}
+						showId
+						placeholder="Choose a target…"
+						searchPlaceholder="Search states…"
+					/>
+				</form>
 			{/if}
-		</div>
-		{#if data.authority && data.targets.length}
-			<form method="GET" class="w-full min-w-0 sm:w-72">
-				<label class="field-label flex items-center gap-1.5" for="net-target">
-					<IconTarget class="size-4 text-fg-muted" /> Target state
-				</label>
-				<SearchSelect
-					id="net-target"
-					name="target"
-					items={targetItems}
-					bind:value={pickedTarget}
-					showId
-					placeholder="Choose a target…"
-					searchPlaceholder="Search states…"
-				/>
-			</form>
-		{/if}
-	</header>
+		{/snippet}
+	</PageHeader>
 
 	{#if !data.authority}
-		<p class="mt-6 text-sm text-fg-muted">
+		<p class="text-sm text-fg-muted">
 			Networks are run by your state's president, defence minister or foreign minister. What your state knows about
 			operations against it is on the operations console.
 		</p>
 	{:else if !data.targets.length}
-		<p class="mt-6 text-sm text-fg-muted">
+		<p class="text-sm text-fg-muted">
 			There is no state to build a network in yet. Your own state and bloc partners are off limits.
 		</p>
 	{:else}
 		<!-- Status tiles -->
-		<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 			<div class="panel flex items-center gap-3 p-3">
 				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
 					<IconWallet class="size-5" />
@@ -451,12 +447,12 @@
 		</dl>
 
 		{#if form?.error}
-			<p class="mt-3 flex items-center gap-1.5 text-sm text-error" role="alert">
+			<p class="flex items-center gap-1.5 text-sm text-error" role="alert">
 				<IconAlert class="size-4 shrink-0" />{form.error}
 			</p>
 		{/if}
 
-		<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
 			<!-- ── Main: network, sites, dossier link, log ────────────────── -->
 			<div class="min-w-0 space-y-6">
 				<!-- Our network -->

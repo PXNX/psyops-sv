@@ -49,6 +49,7 @@
 	<title>{data.user.name || "User"} · Reputation · PsyOps</title>
 </svelte:head>
 
+<h1 class="sr-only">Reputation</h1>
 <PageContainer maxWidth="3xl">
 	<header class="space-y-3">
 		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />

@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge, Button, OddsRing, SearchSelect } from "#lib/component/ui/index.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
 	import {
@@ -173,56 +174,48 @@
 <svelte:head><title>Armaments exchange · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<header class="panel arms-hero relative overflow-hidden rounded-sm">
-		<div class="relative flex flex-wrap items-center gap-4 p-4 sm:p-5">
-			<span
-				class="grid size-14 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg ring-1 ring-primary/30"
-			>
-				<IconShield class="size-7" />
-			</span>
-			<div class="min-w-0 flex-1">
-				<p class="section-title">Arms exchange</p>
-				<h1 class="mt-0.5 font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">Armaments market</h1>
-				<div class="mt-2 flex flex-wrap gap-1.5">
-					{#if data.state}
-						<Badge tone="blue" icon={IconGov}>Trading from {data.state.name}</Badge>
-					{:else}
-						<Badge tone="red">No residence — trading closed</Badge>
-					{/if}
-					{#if data.authority}
-						<Badge tone="amber" icon={IconCertificate}>
-							Licensing office · {data.authority === "president" ? "president" : "defence minister"}
-						</Badge>
-					{/if}
-				</div>
+	<PageHeader title="Armaments Market" kicker="Commerce · Arms" icon={IconShield} documentTitle={false} />
+
+	<section
+		class="panel-muted flex flex-wrap items-center gap-x-6 gap-y-3 rounded-sm p-3 sm:p-4"
+		aria-label="Exchange status"
+	>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<IconWallet class="size-5 shrink-0 text-positive-fg" />
+			<div class="min-w-0">
+				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Treasury</p>
+				<p class="data truncate text-lg text-fg">{money(data.wallet)}</p>
 			</div>
 		</div>
-		<dl class="relative grid grid-cols-2 border-t border-line/15">
-			<div class="flex min-w-0 items-center gap-2.5 p-3">
-				<IconWallet class="size-5 shrink-0 text-positive-fg" />
-				<div class="min-w-0">
-					<dt class="section-title">Treasury</dt>
-					<dd class="data truncate text-lg text-fg">{money(data.wallet)}</dd>
-				</div>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<IconBox class="size-5 shrink-0 text-primary-fg" />
+			<div class="min-w-0">
+				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Stock</p>
+				<p class="data truncate text-lg text-fg">{units(stockUnits)}</p>
 			</div>
-			<div class="flex min-w-0 items-center gap-2.5 p-3">
-				<IconBox class="size-5 shrink-0 text-primary-fg" />
-				<div class="min-w-0">
-					<dt class="section-title">Stock</dt>
-					<dd class="data truncate text-lg text-fg">{units(stockUnits)}</dd>
-				</div>
-			</div>
-		</dl>
-	</header>
+		</div>
+		<div class="flex flex-wrap gap-1.5 sm:ml-auto">
+			{#if data.state}
+				<Badge tone="blue" icon={IconGov}>Trading from {data.state.name}</Badge>
+			{:else}
+				<Badge tone="red">No residence — trading closed</Badge>
+			{/if}
+			{#if data.authority}
+				<Badge tone="amber" icon={IconCertificate}>
+					Licensing office · {data.authority === "president" ? "president" : "defence minister"}
+				</Badge>
+			{/if}
+		</div>
+	</section>
 
-	<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+	<div class="flex flex-wrap items-center justify-between gap-2">
 		<div class="flex max-w-full gap-1 overflow-x-auto rounded-sm bg-surface-3 p-1" role="tablist" aria-label="Category">
 			{#each [{ id: "all", label: "All" }, ...data.categories] as c (c.id)}
 				<button
 					type="button"
 					role="tab"
 					aria-selected={category === c.id}
-					class="shrink-0 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors {category === c.id
+					class="tap-target shrink-0 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors {category === c.id
 						? 'bg-surface-7 text-fg shadow-sm'
 						: 'text-fg-muted hover:text-fg'}"
 					onclick={() => (category = c.id as typeof category)}
@@ -237,7 +230,7 @@
 		</label>
 	</div>
 
-	<div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 		{#each cards as g (g.good)}
 			<GoodCard
 				good={g}
@@ -253,7 +246,7 @@
 	</div>
 
 	<!-- Order book and tape -->
-	<div class="mt-4 grid gap-4 lg:grid-cols-5">
+	<div class="grid gap-4 lg:grid-cols-5">
 		<section class="panel min-w-0 rounded-sm p-4 lg:col-span-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="section-title flex items-center gap-1.5"><IconHistogram class="size-4" /> Order book</h2>
@@ -263,7 +256,8 @@
 				{#each bookGoods as g (g.good)}
 					<button
 						type="button"
-						class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors {activeBookGood === g.good
+						class="tap-target shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors {activeBookGood ===
+						g.good
 							? 'border-primary/50 bg-primary/15 text-primary-fg'
 							: 'border-line/20 text-fg-muted hover:text-fg'}"
 						onclick={() => (bookGood = g.good)}
@@ -341,7 +335,7 @@
 
 	<!-- Licence desk -->
 	{#if data.authority}
-		<section class="panel mt-4 rounded-sm p-4">
+		<section class="panel rounded-sm p-4">
 			<div class="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 class="section-title flex items-center gap-1.5"><IconCertificate class="size-4" /> Export licence desk</h2>
 				<span class="data text-[11px] text-fg-faint">{data.licenceQueue.length} pending</span>
@@ -385,7 +379,7 @@
 	{/if}
 
 	<!-- My offers and shipments -->
-	<div class="mt-4 grid gap-4 lg:grid-cols-2">
+	<div class="grid gap-4 lg:grid-cols-2">
 		<section class="panel min-w-0 rounded-sm p-4">
 			<h2 class="section-title flex items-center gap-1.5"><IconTag class="size-4" /> Your offers</h2>
 			{#if data.myOffers.length}
@@ -485,7 +479,7 @@
 				</div>
 				<button
 					type="button"
-					class="rounded-sm p-1 text-fg-muted hover:bg-surface-5 hover:text-fg"
+					class="tap-target rounded-sm p-1 text-fg-muted hover:bg-surface-5 hover:text-fg"
 					onclick={closeDrawer}
 					aria-label="Close"
 				>
@@ -599,7 +593,7 @@
 											<div class="flex items-center gap-2">
 												<button
 													type="button"
-													class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													class="tap-target grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
 													onclick={() => (buyQty = Math.max(1, (Number(buyQty) || 1) - 1))}
 													disabled={buyQty <= 1}
 													aria-label="Decrease quantity"
@@ -618,7 +612,7 @@
 												/>
 												<button
 													type="button"
-													class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													class="tap-target grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
 													onclick={() => (buyQty = Math.min(picked.quantity, (Number(buyQty) || 0) + 1))}
 													disabled={buyQty >= picked.quantity}
 													aria-label="Increase quantity"
@@ -791,19 +785,6 @@
 </dialog>
 
 <style>
-	.arms-hero {
-		background-image:
-			radial-gradient(
-				120% 140% at 100% 0%,
-				color-mix(in oklab, var(--color-primary) 14%, transparent),
-				transparent 60%
-			),
-			repeating-linear-gradient(
-				135deg,
-				color-mix(in oklab, var(--color-fg) 3%, transparent) 0 1px,
-				transparent 1px 14px
-			);
-	}
 	.arms-drawer {
 		margin: 0 0 0 auto;
 		width: min(30rem, 100vw);

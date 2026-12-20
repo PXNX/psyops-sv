@@ -167,11 +167,16 @@ const LEGACY_ROUTES: [RegExp, (m: RegExpMatchArray, search: string) => string][]
 	[/^\/newspaper\/(\d+)\/staff\/?$/, (m) => `/newspaper/${m[1]}#staff`],
 	[/^\/broadcasts\/?$/, () => "/inbox#orders"],
 	[/^\/chat\/en\/?$/, () => "/chat/global"],
+	// The simulation's plural alias; the canonical route is /chronicle.
+	[/^\/chronicles\/?$/, () => "/chronicle"],
 	// Signing out is a POST from settings now; old bookmarks land there.
 	[/^\/auth\/logout\/?$/, () => "/settings"]
 ];
 
 const legacyRedirectHandle: Handle = async ({ event, resolve }) => {
+	// Prerender requests must not redirect: reading url.search or throwing a
+	// redirect there fails the prerender of the linked page.
+	if (event.request.headers.get("x-sveltekit-prerender")) return resolve(event);
 	if (event.request.method === "GET") {
 		for (const [pattern, target] of LEGACY_ROUTES) {
 			const match = event.url.pathname.match(pattern);

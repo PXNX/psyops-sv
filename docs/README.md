@@ -221,7 +221,7 @@ All game constants are centralized in `$lib/config/`. Never hardcode game values
 | Dev with mock data | `bun dev:mock`            |
 | Build              | `bun run build`           |
 | Type check         | `bun run check`           |
-| Run tests          | `bun test`                |
+| Run tests          | `bun run test`            |
 | Format             | `bun run format`          |
 | DB migrations      | `bun drizzle-kit migrate` |
 | Generate i18n      | `bun run i18n`            |

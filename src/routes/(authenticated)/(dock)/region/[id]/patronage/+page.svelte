@@ -150,7 +150,7 @@
 	</header>
 
 	<!-- Stat tiles -->
-	<dl class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+	<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<div class="panel flex items-center gap-3 p-3">
 			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
 				<IconSparkle class="size-5" />
@@ -196,7 +196,7 @@
 	</dl>
 
 	<!-- Gallery + planner -->
-	<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
 		<section class="min-w-0" aria-labelledby="gallery-title">
 			<h2 id="gallery-title" class="section-title mb-2">
 				Commission a building
@@ -335,7 +335,7 @@
 	</div>
 
 	<!-- Your buildings here -->
-	<section class="mt-8" aria-labelledby="mine-title">
+	<section aria-labelledby="mine-title">
 		<h2 id="mine-title" class="section-title mb-2">
 			Your buildings here
 			<span class="h-px flex-1 bg-line/15"></span>
@@ -363,7 +363,7 @@
 		{/if}
 	</section>
 
-	<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 		<div class="min-w-0 space-y-6">
 			<!-- Other patrons -->
 			<section aria-labelledby="others-title">

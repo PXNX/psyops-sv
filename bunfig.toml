@@ -1,16 +1,10 @@
-# Bun's built-in formatter and linter replace Prettier and ESLint.
-# These settings mirror the old .prettierrc so `bun fmt` keeps the house
-# style: tabs, 120 columns, no trailing commas, Svelte components included.
+# Bun's built-in formatter and linter (same house style as psyops-sv):
+# tabs, 120 columns, no trailing commas, Svelte components included.
 [fmt]
 useTabs = true
 printWidth = 120
 trailingComma = "none"
 
 [lint]
-# The default rule set is enough for now; add rules here as they are agreed on.
 
 [lint.rules]
-# The emoji validator in src/lib/component/chat/chat.ts intentionally lists
-# variation selectors and skin-tone modifiers inside a character class; the
-# rule cannot see that intent, so it warns instead of failing the lint.
-"no-misleading-character-class" = "warn"

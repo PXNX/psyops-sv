@@ -6,7 +6,8 @@ use std::process::{Command, Output};
 /// Runs the bot binary from an empty temp dir (so no local `.env` is picked up)
 /// with the given environment setup.
 fn run_bot(name: &str, configure: impl FnOnce(&mut Command)) -> Output {
-    let dir = std::env::temp_dir().join(format!("psyops-bot-startup-{}-{name}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("psyops-bot-startup-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_psyops-bot-rs"));
     cmd.current_dir(&dir)
@@ -24,7 +25,10 @@ fn refuses_to_start_without_telegram_token() {
     let output = run_bot("no-token", |_| {});
     assert_eq!(output.status.code(), Some(1), "expected a clean error exit");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("TELEGRAM environment variable"), "stderr: {stderr}");
+    assert!(
+        stderr.contains("TELEGRAM environment variable"),
+        "stderr: {stderr}"
+    );
 }
 
 #[test]

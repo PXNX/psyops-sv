@@ -80,6 +80,7 @@
 	<title>{data.user.name || "User"} · Karma · PsyOps</title>
 </svelte:head>
 
+<h1 class="sr-only">Karma</h1>
 <PageContainer maxWidth="3xl">
 	<header class="space-y-3">
 		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />

@@ -127,6 +127,11 @@
 			"schedule": "0 * * * *",
 			"path": "/api/cron/energy",
 			"requestMethod": "GET"
+		},
+		"chronicle-tick": {
+			"schedule": "0 * * * *",
+			"path": "/api/cron/chronicle-tick",
+			"requestMethod": "GET"
 		}
 	}
 }

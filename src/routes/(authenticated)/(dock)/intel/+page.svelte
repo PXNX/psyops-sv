@@ -6,6 +6,7 @@
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { ImageryGallery, type ImageryItem } from "#lib/component/recon/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -81,23 +82,22 @@
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-		<div class="min-w-0">
-			<h1 class="text-2xl font-semibold text-fg">Intelligence</h1>
-			{#if data.side}
-				<p class="text-sm text-fg-muted">
-					Shared with {data.side.stateName}{data.side.partners
-						? ` and ${data.side.partners} bloc partner${data.side.partners === 1 ? "" : "s"}`
-						: ""} · reports stay fresh for 24 h
-				</p>
-			{/if}
-		</div>
-		<div class="flex items-center gap-2">
+	<PageHeader
+		documentTitle={false}
+		kicker="J2 · Intelligence"
+		title="Intelligence"
+		subtitle={data.side
+			? `Shared with ${data.side.stateName}${
+					data.side.partners ? ` and ${data.side.partners} bloc partner${data.side.partners === 1 ? "" : "s"}` : ""
+				} · reports stay fresh for 24 h`
+			: undefined}
+	>
+		{#snippet actions()}
 			<Button href="/map" size="sm" icon={IconSend} title="Pick a hostile region on the map to launch a pass">
 				Order recon
 			</Button>
-		</div>
-	</header>
+		{/snippet}
+	</PageHeader>
 
 	{#if !data.side}
 		<section class="panel p-5">

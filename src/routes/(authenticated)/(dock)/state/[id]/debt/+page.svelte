@@ -49,7 +49,7 @@
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div class="panel rounded-sm p-4 sm:p-5">
 			<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Outstanding debt</p>
-			{@render big(data.debt, "text-amber-300")}
+			{@render big(data.debt, "text-warning")}
 		</div>
 		<div class="panel rounded-sm p-4 sm:p-5">
 			<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">GDP (est.)</p>
@@ -81,7 +81,7 @@
 							{component.detail}
 						</span>
 					</span>
-					<span class="font-mono {component.points < 0 ? 'text-positive-fg' : 'text-amber-300'}">
+					<span class="font-mono {component.points < 0 ? 'text-positive-fg' : 'text-warning'}">
 						{component.points > 0 ? "+" : ""}{component.points}
 					</span>
 				</div>
@@ -189,7 +189,7 @@
 					<li class="py-2">
 						<div class="flex items-center justify-between gap-3 text-sm">
 							<UserLink id={creditor.userId} name={creditor.name} size="xs" />
-							<span class="shrink-0 font-mono font-semibold text-amber-300">{creditor.principal.toLocaleString()}</span>
+							<span class="shrink-0 font-mono font-semibold text-warning">{creditor.principal.toLocaleString()}</span>
 						</div>
 						<p class="mt-0.5 text-xs text-fg-muted">
 							{creditor.bonds} bond{creditor.bonds === 1 ? "" : "s"} · first {formatDate(creditor.firstAt)} · matures {formatDate(

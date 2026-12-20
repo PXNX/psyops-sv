@@ -32,5 +32,9 @@ describe("url-safety", () => {
 	it("rejects unsafe link targets", () => {
 		expect(isSafeLinkUrl("javascript:alert(1)")).toBe(false);
 		expect(isSafeLinkUrl("data:text/html,hi")).toBe(false);
+		// Protocol-relative and backslash tricks resolve off-app.
+		expect(isSafeLinkUrl("//evil.example")).toBe(false);
+		expect(isSafeLinkUrl("/\\\\evil.example")).toBe(false);
+		expect(isSafeLinkUrl("\\\\evil.example")).toBe(false);
 	});
 });

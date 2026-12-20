@@ -11,5 +11,6 @@ export { default as ToolbarButton } from "./ToolbarButton.svelte";
 export { default as SearchSelect } from "./SearchSelect.svelte";
 export { default as DatePicker } from "./DatePicker.svelte";
 export { default as OddsRing } from "./OddsRing.svelte";
+export { default as StatTile } from "./StatTile.svelte";
 export { buttonClass, badgeClass } from "./styles";
 export type { ButtonVariant, ButtonSize, ButtonShape, BadgeTone, BadgeSize } from "./styles";

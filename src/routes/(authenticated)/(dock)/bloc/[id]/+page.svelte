@@ -250,7 +250,7 @@
 				</a>
 			</p>
 		</div>
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 			<div class="panel-muted rounded-sm p-3">
 				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Combined power</p>
 				<p class="font-mono text-lg font-bold text-positive-fg">{data.strength.power.toLocaleString()}</p>
@@ -276,7 +276,7 @@
 							<Logo
 								src={member.logo}
 								alt={member.name}
-								class="size-6! rounded-[2px]! shrink-0"
+								class="size-6! rounded-sm! shrink-0"
 								placeholderIcon={FluentBuildingGovernment20Filled}
 							/>
 							<span class="truncate group-hover:text-primary-fg">{member.name}</span>
@@ -284,7 +284,7 @@
 							<span class="font-mono text-xs text-fg-muted">stability {member.stability}</span>
 							<span class="w-28 shrink-0 font-mono text-xs text-positive-fg text-right">{member.score} pts</span>
 						</a>
-						<div class="mt-1 h-1 rounded-full bg-white/10 overflow-hidden">
+						<div class="mt-1 h-1 rounded-full bg-surface-8 overflow-hidden">
 							<div
 								class="h-full bg-primary/70"
 								style="width: {Math.min(100, (member.score / Math.max(1, data.strength.topMember?.score ?? 1)) * 100)}%"
@@ -571,7 +571,7 @@
 				{#each data.memberStates as state (state.id)}
 					<article out:vanish class="panel-muted flex flex-col gap-2 rounded-sm p-3">
 						<div class="flex items-center gap-3">
-							<a href="/state/{state.id}" class="shrink-0">
+							<a href="/state/{state.id}" class="shrink-0" aria-label={state.name}>
 								<Logo
 									src={state.logo}
 									alt={state.name}

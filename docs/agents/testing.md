@@ -47,11 +47,18 @@ extension from tests.
 
 ## CI
 
-`.github/workflows/ci.yml` runs two jobs on every push and PR:
+`.github/workflows/ci.yml` runs two jobs on every push and PR. Both restore
+Bun's package cache (`~/.bun/install/cache`) keyed on `bun.lock` before
+installing, so dependencies only have to be downloaded once.
 
 1. `tests`: install, `bun x svelte-kit sync` (needed so `$app` imports resolve
-   on a fresh checkout), then `bun --bun x rstest run`.
+   on a fresh checkout), then `bun --bun x rstest run --shard <n>/2` in two
+   shards (`fail-fast` off). Each shard keeps `pool.maxWorkers` at 2.
 2. `quality`: install, then the production build.
+3. `rust`: one matrix entry per crate (`bot/psyops-bot-rs`,
+   `services/psyops-utils-rs`) with `rust-cache` for Cargo and `target/`,
+   then `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+   `cargo test --locked`.
 
 Match CI locally by running the full suite and the build before you push.
 

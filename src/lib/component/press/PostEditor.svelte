@@ -50,7 +50,7 @@
 </script>
 
 <div class="min-h-dvh flex flex-col">
-	<header class="sticky top-0 z-10 border-b border-white/10 bg-surface-0">
+	<header class="sticky top-0 z-10 border-b border-line/15 bg-surface-0">
 		<div class="mx-auto max-w-3xl px-3 sm:px-6 py-2.5 flex items-center gap-1.5">
 			<IconButton icon={FluentDismiss20Filled} label="Close" variant="ghost" onclick={onCancel} {disabled} />
 			{#if editor}

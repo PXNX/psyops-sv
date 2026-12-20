@@ -19,11 +19,23 @@ async fn get(addr: SocketAddr, path: &str) -> (u16, String) {
     let path = path.to_string();
     tokio::task::spawn_blocking(move || {
         let mut stream = TcpStream::connect(addr).unwrap();
-        write!(stream, "GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n").unwrap();
+        write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
         let mut raw = String::new();
         stream.read_to_string(&mut raw).unwrap();
         let (head, body) = raw.split_once("\r\n\r\n").expect("http response");
-        let status = head.lines().next().unwrap().split_whitespace().nth(1).unwrap().parse().unwrap();
+        let status = head
+            .lines()
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .nth(1)
+            .unwrap()
+            .parse()
+            .unwrap();
         (status, body.to_string())
     })
     .await
@@ -67,10 +79,15 @@ async fn dtg_defaults_to_now() {
     assert_eq!(status, 200);
     let json: Value = serde_json::from_str(&body).unwrap();
     let iso = json["iso"].as_str().unwrap();
-    let parsed = chrono::DateTime::parse_from_rfc3339(iso).unwrap().with_timezone(&chrono::Utc);
+    let parsed = chrono::DateTime::parse_from_rfc3339(iso)
+        .unwrap()
+        .with_timezone(&chrono::Utc);
     let drift = (chrono::Utc::now() - parsed).num_seconds().abs();
     assert!(drift < 60, "server time drifted by {drift}s");
-    assert_eq!(json["dtg"].as_str().unwrap().len(), "DD MON YYYY, HH:MM".len());
+    assert_eq!(
+        json["dtg"].as_str().unwrap().len(),
+        "DD MON YYYY, HH:MM".len()
+    );
 }
 
 #[tokio::test]
@@ -79,7 +96,12 @@ async fn dtg_rejects_invalid_datetime() {
     let (status, body) = get(addr, "/dtg?value=not-a-date").await;
     assert_eq!(status, 400);
     let json: Value = serde_json::from_str(&body).unwrap();
-    assert!(json["error"].as_str().unwrap().starts_with("invalid datetime:"));
+    assert!(
+        json["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid datetime:")
+    );
 }
 
 #[tokio::test]
@@ -87,4 +109,30 @@ async fn unknown_route_is_404() {
     let addr = spawn_server().await;
     let (status, _) = get(addr, "/does-not-exist").await;
     assert_eq!(status, 404);
+}
+
+#[tokio::test]
+async fn wrong_method_is_405() {
+    let addr = spawn_server().await;
+    let status = tokio::task::spawn_blocking(move || {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        write!(
+            stream,
+            "POST /health HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut raw = String::new();
+        stream.read_to_string(&mut raw).unwrap();
+        raw.lines()
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .nth(1)
+            .unwrap()
+            .parse::<u16>()
+            .unwrap()
+    })
+    .await
+    .unwrap();
+    assert_eq!(status, 405);
 }

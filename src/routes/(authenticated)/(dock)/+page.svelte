@@ -11,6 +11,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
+	import StatTile from "#lib/component/ui/StatTile.svelte";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
@@ -25,11 +26,13 @@
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
+	import FluentBook20Filled from "~icons/fluent/book-20-filled";
+	import FluentGrid20Filled from "~icons/fluent/grid-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
+	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { formatDate, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
-	import { countUp } from "#lib/utils/count-up.js";
 	import type { PageData } from "./$types";
 	import FluentEmojiPartyPopper from "~icons/fluent-emoji/party-popper";
 	import FluentEmojiBirthdayCake from "~icons/fluent-emoji/birthday-cake";
@@ -39,6 +42,9 @@
 	let { data }: { data: PageData } = $props();
 
 	const regionName = $derived(data.userLocation ? getRegionName(data.userLocation.regionId) : null);
+
+	// Everything the short dock no longer holds: still one click from here.
+	const sections = APP_SECTIONS.filter((s) => !s.dock);
 
 	const situation = $derived.by(() => {
 		const items: { tone: "red" | "amber" | "blue" | "green"; label: string; href: string; detail: string }[] = [];
@@ -109,7 +115,11 @@
 
 <PageContainer maxWidth="4xl">
 	<!-- Header -->
-	<PageHeader title="Dashboard" subtitle="Welcome back, {data.account.profile?.name || 'User'}!" />
+	<PageHeader
+		kicker="Command deck"
+		title="Dashboard"
+		subtitle="Welcome back, {data.account.profile?.name || 'User'}!"
+	/>
 
 	<!-- Situation pulse: what's demanding attention right now -->
 	<section
@@ -255,43 +265,38 @@
 	{/if}
 
 	<!-- Your standing at a glance: the numbers worth checking every visit -->
-	<section class="grid grid-cols-2 gap-2 sm:gap-3" aria-label="Your standing">
-		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
-			<div class="flex items-center gap-2 text-fg-muted">
-				<FluentWallet20Filled class="size-4 text-primary-fg" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Wallet</span>
-			</div>
-			<a
-				href="/transactions"
-				class="mt-1 block truncate text-lg font-bold text-fg hover:text-primary-hover transition-colors data"
-			>
-				<span use:countUp={{ value: data.personal.balance, format: (n) => Math.round(n).toLocaleString() }}>
-					{data.personal.balance.toLocaleString()}
-				</span>
-			</a>
-			<p class="text-[10px] text-fg-muted">currency on hand</p>
-		</div>
-
-		<div class="panel rounded-sm p-3 sm:p-4 soft-lift">
-			<div class="flex items-center gap-2 text-fg-muted">
-				<FluentPeople20Filled class="size-4 text-positive" />
-				<span class="text-[10px] font-bold uppercase tracking-wide">Party</span>
-			</div>
-			{#if data.personal.party}
-				<a
-					href="/party/{data.personal.party.id}"
-					class="mt-1 block truncate text-base font-bold text-fg hover:text-primary-hover transition-colors"
-				>
-					{data.personal.party.name}
-				</a>
-				<p class="text-[10px] text-fg-muted">your party</p>
-			{:else}
-				<a href="/party" class="mt-1 block text-base font-bold text-fg-muted hover:text-fg transition-colors">
-					Unaligned
-				</a>
-				<p class="text-[10px] text-fg-muted">find a party</p>
-			{/if}
-		</div>
+	<section class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="Your standing">
+		<StatTile
+			label="Wallet"
+			value={data.personal.balance.toLocaleString()}
+			hint="currency on hand"
+			href="/transactions"
+			icon={FluentWallet20Filled}
+		/>
+		<StatTile
+			label="Party"
+			value={data.personal.party?.name ?? "Unaligned"}
+			hint={data.personal.party ? "your party" : "find a party"}
+			href={data.personal.party ? `/party/${data.personal.party.id}` : "/party"}
+			icon={FluentPeople20Filled}
+			tone="positive"
+		/>
+		<StatTile
+			label="Station"
+			value={regionName ?? "No residence"}
+			hint={data.stateSnapshot?.name ?? "explore the map"}
+			href={data.userLocation ? `/region/${data.userLocation.regionId}` : "/map"}
+			icon={FluentGlobe20Filled}
+			tone="friendly"
+		/>
+		<StatTile
+			label="Wars"
+			value={String(data.activeWars.length)}
+			hint="in your region"
+			href={data.activeWars[0] ? `/war/${data.activeWars[0].id}` : "/war"}
+			icon={FluentShield20Filled}
+			tone="hostile"
+		/>
 	</section>
 
 	<!-- Location & State snapshot -->
@@ -682,6 +687,7 @@
 	<SectionCard>
 		<h2 class="section-title mb-4">Quick Actions</h2>
 		<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+			<Button href="/chronicle" variant="subtle" icon={FluentBook20Filled} class="justify-start">Chronicle</Button>
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
@@ -698,6 +704,21 @@
 					Admin Panel
 				</Button>
 			{/if}
+		</div>
+	</SectionCard>
+
+	<!-- The dock is deliberately short; every other section is listed here. -->
+	<SectionCard>
+		<h2 class="section-title mb-3"><FluentGrid20Filled class="size-4" /> All sections</h2>
+		<div class="flex flex-wrap gap-2">
+			{#each sections as section (section.href)}
+				<a
+					href={section.href}
+					class="press-spring rounded-sm border border-line/15 bg-surface-4 px-3 py-1.5 text-xs font-medium text-fg-soft transition-colors hover:border-primary/50 hover:text-fg"
+				>
+					{section.label}
+				</a>
+			{/each}
 		</div>
 	</SectionCard>
 </PageContainer>

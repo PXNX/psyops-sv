@@ -5,50 +5,55 @@
 <script lang="ts">
 	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
 	import FluentMap from "~icons/fluent/map-24-regular";
-	import FluentEye from "~icons/fluent/eye-tracking-24-regular";
-	import FluentIncognito from "~icons/fluent/incognito-24-regular";
 	import FluentNews from "~icons/fluent/news-24-regular";
 	import FluentChat from "~icons/fluent/chat-multiple-24-regular";
 	import FluentDataTrending from "~icons/fluent/data-trending-24-regular";
-	import FluentMoney from "~icons/fluent/money-20-filled";
-	import FluentShield from "~icons/fluent/shield-20-filled";
-	import FluentHeart from "~icons/fluent/heart-20-regular";
-	import FluentTarget from "~icons/fluent/target-24-regular";
-	import FluentGlobeShield from "~icons/fluent/globe-shield-20-filled";
-	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
-	import FluentTrophy from "~icons/fluent/trophy-20-regular";
-	import FluentBox from "~icons/fluent/box-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
-	import FluentGrid from "~icons/fluent/grid-24-regular";
+	import FluentBook from "~icons/fluent/book-24-regular";
+	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
+	import FluentSearch from "~icons/fluent/search-20-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
+	import CommandPalette from "#lib/component/CommandPalette.svelte";
+	import InstallPrompt from "#lib/component/InstallPrompt.svelte";
+	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
+	import { gameDate } from "#lib/utils/game-time.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { onMount } from "svelte";
 
 	const { children, data } = $props();
 
-	// `mobile`: in the phone bottom bar. `more`: in the phone More menu -
-	// only for sections a phone cannot reach from another page.
-	type NavItem = { href: string; icon: typeof FluentMap; label: string; mobile?: boolean; more?: boolean };
+	// The dock is a handful of entry points, not an index of the app:
+	// everything else is reached from the pages that own it, the Overview
+	// carries a directory, and Cmd/Ctrl+K searches every section.
+	const DOCK_ICONS: Record<string, typeof FluentMap> = {
+		"/": FluentChartMultiple,
+		"/chronicle": FluentBook,
+		"/map": FluentMap,
+		"/posts": FluentNews,
+		"/chat": FluentChat,
+		"/market": FluentDataTrending
+	};
+	type NavItem = { href: string; icon: typeof FluentMap; label: string };
+	// No account (shouldn't happen behind the authenticated layout) falls
+	// back to settings rather than a broken profile link.
+	const profileHref = $derived(data.account ? "/user/" + data.account.id : "/settings");
 	const navItems: NavItem[] = $derived([
-		{ href: "/", icon: FluentChartMultiple, label: "Overview", mobile: true },
-		{ href: "/map", icon: FluentMap, label: "Map", mobile: true },
-		{ href: "/intel", icon: FluentEye, label: "Intel", more: true },
-		{ href: "/ops", icon: FluentIncognito, label: "Ops", more: true },
-		{ href: "/supply", icon: FluentBox, label: "Supply", more: true },
-		{ href: "/posts", icon: FluentNews, label: "Posts", mobile: true },
-		{ href: "/chat", icon: FluentChat, label: "Comms", more: true },
-		{ href: "/market", icon: FluentDataTrending, label: "Market", more: true },
-		{ href: "/bonds", icon: FluentMoney, label: "Bonds", more: true },
-		{ href: "/armaments", icon: FluentShield, label: "Armaments", more: true },
-		{ href: "/civic", icon: FluentHeart, label: "Patronage", more: true },
-		{ href: "/training", icon: FluentTarget, label: "Forces", mobile: true },
-		{ href: "/domains", icon: FluentGlobeShield, label: "Domains", more: true },
-		{ href: "/production", icon: FluentBuildingFactory, label: "Production", mobile: true },
-		{ href: "/seasons", icon: FluentTrophy, label: "Seasons", more: true },
-		{ href: "/user/" + data.account.id, icon: FluentContactCard, label: "Profile", mobile: true }
+		...APP_SECTIONS.filter((s) => s.dock).map((s) => ({
+			href: s.href,
+			label: s.label,
+			icon: DOCK_ICONS[s.href] ?? FluentMap
+		})),
+		{ href: profileHref, icon: FluentContactCard, label: "Profile" }
+	]);
+
+	let paletteOpen = $state(false);
+	const paletteItems = $derived([
+		...APP_SECTIONS.map((s) => ({ href: s.href, label: s.label })),
+		{ href: profileHref, label: "Profile" }
 	]);
 
 	const isActive = (href: string) => {
@@ -65,18 +70,13 @@
 		const t = setInterval(() => (now = new Date()), 1000);
 		return () => clearInterval(t);
 	});
-	const utc = $derived(now.toISOString().slice(11, 19));
-	const date = $derived(now.toISOString().slice(0, 10));
-
 	let mainEl: HTMLElement | undefined;
-	let moreEl: HTMLDetailsElement | undefined;
-
-	const moreItems = $derived(navItems.filter((item) => item.more));
 
 	function pageKeyFor(pathname: string): string {
 		const seg = pathname.split("/")[1] || "";
 		const map: Record<string, string> = {
 			"": "overview",
+			chronicle: "chronicle",
 			map: "map",
 			intel: "intel",
 			ops: "ops",
@@ -105,7 +105,6 @@
 		const anchor = to?.url.hash ? document.getElementById(decodeURIComponent(to.url.hash.slice(1))) : null;
 		if (anchor) anchor.scrollIntoView({ block: "start" });
 		else mainEl?.scrollTo({ top: 0 });
-		moreEl?.removeAttribute("open");
 		onNavigated?.(to?.url.pathname ?? location.pathname);
 	});
 
@@ -177,6 +176,27 @@
 			<span class="truncate text-xs uppercase tracking-[0.2em] text-fg-muted">{section}</span>
 		</a>
 		<div class="ml-auto flex items-center gap-1">
+			<!-- Wide screens get a visible entry point for the palette. -->
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm mr-1 hidden items-center gap-2 md:inline-flex"
+				onclick={() => (paletteOpen = true)}
+				aria-label="Search sections (Command K)"
+			>
+				<FluentSearch class="size-4" aria-hidden="true" />
+				<span class="text-xs text-fg-muted">Search</span>
+				<kbd class="kbd kbd-xs">⌘K</kbd>
+			</button>
+			<!-- The console's date-time, always in the top bar: NATO DTG (UTC).
+			     The game calendar (one real week = one year) rides in the tooltip. -->
+			<span
+				class="data flex items-center gap-1 text-[11px] whitespace-nowrap text-fg-muted sm:text-xs"
+				title="{gameDate(now)} - the game calendar runs one year per real week"
+			>
+				<FluentCalendar class="hidden size-4 sm:block" aria-hidden="true" />
+				{dtg(now)}
+			</span>
+			<InstallPrompt />
 			<AideDeCamp />
 			<a
 				href="/inbox"
@@ -194,26 +214,6 @@
 					</span>
 				{/if}
 			</a>
-			<details class="dropdown dropdown-end md:hidden" bind:this={moreEl}>
-				<summary class="btn btn-ghost btn-square btn-sm list-none" aria-label="More sections">
-					<FluentGrid class="size-5" />
-				</summary>
-				<ul class="dropdown-content menu z-50 mt-2 w-52 rounded-sm border border-line/15 bg-surface-2 p-1 shadow-2xl">
-					{#each moreItems as item (item.href)}
-						<li>
-							<a
-								href={item.href}
-								class="gap-2 text-sm"
-								class:menu-active={isActive(item.href)}
-								aria-current={isActive(item.href) ? "page" : undefined}
-							>
-								<item.icon class="size-5" />
-								<span>{item.label}</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</details>
 		</div>
 	</header>
 
@@ -228,10 +228,9 @@
 		>
 			{#each navItems as item (item.href)}
 				{@const active = isActive(item.href)}
-				{@const display = item.mobile ? "flex" : "hidden md:flex"}
 				<a
 					href={item.href}
-					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {display} {active
+					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active
 						? 'text-primary-fg md:bg-primary/12'
 						: ''}"
 					title={item.label}
@@ -264,11 +263,12 @@
 		{#if data.residence?.stateName}
 			<span class="truncate">AO · {data.residence.stateName}</span>
 		{/if}
-		<span class="data ml-auto">{date}</span>
-		<span class="data text-fg">{utc} UTC</span>
+		<span class="data ml-auto">{dtg(now)}</span>
 	</footer>
 </div>
 
 {#if data.needsOnboarding && data.onboardingStep != null}
 	<OnboardingSheet onboardingStep={data.onboardingStep} profile={data.profile} residence={data.residence} />
 {/if}
+
+<CommandPalette bind:open={paletteOpen} items={paletteItems} />

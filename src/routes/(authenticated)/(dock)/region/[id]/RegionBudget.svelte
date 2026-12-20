@@ -54,17 +54,17 @@
 	</header>
 
 	<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
-		<div class="rounded-sm bg-surface-2/60 px-3 py-2 min-w-0">
+		<div class="panel-muted rounded-sm px-3 py-2 min-w-0">
 			<dt class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Balance</dt>
 			<dd class="font-mono text-lg font-bold text-fg truncate" data-testid="region-budget-balance">
 				{money(budget.balance)}
 			</dd>
 		</div>
-		<div class="rounded-sm bg-surface-2/60 px-3 py-2 min-w-0">
+		<div class="panel-muted rounded-sm px-3 py-2 min-w-0">
 			<dt class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Last 24 h</dt>
 			<dd class="font-mono text-lg text-positive-fg truncate">+{money(budget.incomeLastDay)}</dd>
 		</div>
-		<div class="rounded-sm bg-surface-2/60 px-3 py-2 min-w-0 col-span-2 sm:col-span-1">
+		<div class="panel-muted rounded-sm px-3 py-2 min-w-0 col-span-2 sm:col-span-1">
 			<dt class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Split of local tax</dt>
 			<dd class="text-sm">
 				<span class="font-mono font-bold">{budget.share}%</span> region ·

@@ -6,16 +6,35 @@ import {
 	accounts,
 	articles,
 	comments,
+	files,
 	newspaperSubscriptions,
 	newspapers,
 	upvotes,
 	userProfiles
 } from "#lib/server/schema.js";
-import { getLogoUrl } from "#lib/server/backblaze.js";
+import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import { coverImage, excerpt, readingMinutes } from "#lib/server/services/content/article-text.js";
 import { parsePostFlavour } from "#lib/config/index.js";
 
 export const FEED_PAGE_SIZE = 20;
+
+/** Resolve a page's logo file ids to signed URLs in one query. */
+async function logoUrls(fileIds: (number | null)[]): Promise<Map<number, string>> {
+	const ids = [...new Set(fileIds.filter((id): id is number => id != null))];
+	if (ids.length === 0) return new Map();
+	const rows = await db.select({ id: files.id, key: files.key }).from(files).where(inArray(files.id, ids));
+	const entries = await Promise.all(
+		rows.map(async (row): Promise<[number, string] | null> => {
+			try {
+				return [row.id, await getSignedDownloadUrl(row.key)];
+			} catch {
+				// A missing logo must not take the whole feed down.
+				return null;
+			}
+		})
+	);
+	return new Map(entries.filter((e): e is [number, string] => e != null));
+}
 
 export async function fetchFeed(
 	accountId: string,
@@ -70,33 +89,29 @@ export async function fetchFeed(
 	const hasMore = rows.length > pageSize;
 	const page = hasMore ? rows.slice(0, pageSize) : rows;
 
-	const items = await Promise.all(
-		page.map(async (a) => {
-			const [newspaperLogo, authorLogo] = await Promise.all([
-				a.newspaperId ? getLogoUrl(a.newspaperLogoFileId) : null,
-				getLogoUrl(a.authorLogoFileId)
-			]);
-			const flavour = parsePostFlavour(a.content);
-			return {
-				id: a.id,
-				title: a.title,
-				flavour: flavour.flavour,
-				excerpt: excerpt(flavour.body, 180),
-				cover: coverImage(flavour.body),
-				minutes: readingMinutes(flavour.body),
-				createdAt: a.createdAt,
-				authorId: a.authorId,
-				authorName: a.authorName,
-				authorLogo,
-				newspaperId: a.newspaperId,
-				newspaperName: a.newspaperName,
-				newspaperLogo,
-				upvoteCount: a.upvoteCount,
-				commentCount: a.commentCount,
-				own: accountId === a.authorId
-			};
-		})
-	);
+	// One lookup for every logo on the page instead of two per article.
+	const logos = await logoUrls(page.flatMap((a) => [a.newspaperId ? a.newspaperLogoFileId : null, a.authorLogoFileId]));
+	const items = page.map((a) => {
+		const flavour = parsePostFlavour(a.content);
+		return {
+			id: a.id,
+			title: a.title,
+			flavour: flavour.flavour,
+			excerpt: excerpt(flavour.body, 180),
+			cover: coverImage(flavour.body),
+			minutes: readingMinutes(flavour.body),
+			createdAt: a.createdAt,
+			authorId: a.authorId,
+			authorName: a.authorName,
+			authorLogo: a.authorLogoFileId ? (logos.get(a.authorLogoFileId) ?? null) : null,
+			newspaperId: a.newspaperId,
+			newspaperName: a.newspaperName,
+			newspaperLogo: a.newspaperId && a.newspaperLogoFileId ? (logos.get(a.newspaperLogoFileId) ?? null) : null,
+			upvoteCount: a.upvoteCount,
+			commentCount: a.commentCount,
+			own: accountId === a.authorId
+		};
+	});
 
 	return {
 		articles: items,

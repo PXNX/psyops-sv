@@ -205,7 +205,7 @@
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2">
 								<span class="truncate text-sm font-semibold text-fg">{u.name}</span>
-								{#if u.isMine}<span class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] text-primary-fg"
+								{#if u.isMine}<span class="rounded-sm bg-primary/15 px-1.5 py-0.5 text-[9px] text-primary-fg"
 										>yours</span
 									>{/if}
 								{#if u.destroyed}<span class="text-[10px] text-error-fg">destroyed</span>{/if}

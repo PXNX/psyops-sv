@@ -223,10 +223,6 @@
 <PageContainer maxWidth="5xl">
 	<BackLink href="/market" label="Market" class="-ml-3 self-start" />
 
-	{#if data.governedRegions.length}
-		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />
-	{/if}
-
 	<section class="panel rounded-sm overflow-hidden">
 		<div class="px-4 pt-4 sm:px-5 sm:pt-5 flex flex-wrap items-center justify-between gap-3">
 			<div class="flex items-center gap-3 min-w-0">
@@ -308,6 +304,10 @@
 			{/each}
 		</dl>
 	</section>
+
+	{#if data.governedRegions.length}
+		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />
+	{/if}
 
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
 		<!-- Best offer: the market shows only the cheapest ask, never the rest of the book. -->
