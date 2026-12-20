@@ -27,7 +27,9 @@ from the official installer, because Vercel's build image still runs an older
 Bun that aborts this app's build) and sets `bunVersion` to `1.4.x` for the
 Functions - the newest Bun Vercel offers at runtime (`1.5.x` is not available
 there yet). Drop either pin once Vercel supports the same Bun version as
-`package.json`.
+`package.json`. The project also sets `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` in its
+Production environment: the function bundling the Bun runtime is larger than
+Vercel's default 150 MB function limit, and the beta raises it.
 
 `vercel.json` also declares the background ticks as Vercel Schedules: every
 `/api/cron/*` route listed there is called hourly (the Chronicle tick hourly as
