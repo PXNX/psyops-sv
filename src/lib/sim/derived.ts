@@ -152,13 +152,29 @@ export function avgFoodSecurity(world: World, polityId: string): number {
 }
 
 /**
+ * Extra military weight a polity gets from seated oligarchs' loyal militia:
+ * a player's house fights with the same spears a bot's house does.
+ */
+export function playerHouseStrength(world: World, polityId: string): number {
+	let total = 0;
+	for (const seat of world.players ?? []) {
+		if (!seat.alive) continue;
+		const person = world.people.find((p) => p.id === seat.personId);
+		const home = person ? world.settlements.find((s) => s.id === person.settlementId) : undefined;
+		if (!person || home?.polityId !== polityId || !person.estate) continue;
+		total += person.estate.loyalMilitia * (0.6 + person.skills.warfare * 0.8);
+	}
+	return total;
+}
+
+/**
  * Military power of a polity: militia numbers bent by the warfare skill of
  * its notable people, its food logistics, and (for a defender) fortifications.
  * Logistics is the quiet killer: hungry armies lose.
  */
 export function militaryPower(world: World, polityId: string, defending = false): number {
 	const settlements = politySettlements(world, polityId);
-	const militia = settlements.reduce((sum, s) => sum + s.militia, 0);
+	const militia = settlements.reduce((sum, s) => sum + s.militia, 0) + playerHouseStrength(world, polityId);
 	if (militia <= 0) return 0;
 	const people = polityPeople(world, polityId);
 	const skill = people.length > 0 ? people.reduce((sum, p) => sum + p.skills.warfare, 0) / people.length : 0.3;

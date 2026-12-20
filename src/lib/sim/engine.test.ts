@@ -335,7 +335,7 @@ describe("save migration", () => {
 			delete polity.researchReason;
 		}
 		const migrated = deserializeWorld(JSON.stringify(legacy));
-		expect(migrated.version).toBe(5);
+		expect(migrated.version).toBe(6);
 		expect(migrated.companies).toEqual([]);
 		expect(migrated.loans).toEqual([]);
 		expect(migrated.polities[0].research.agronomy).toBe(0);

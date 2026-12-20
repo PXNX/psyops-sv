@@ -13,6 +13,7 @@ import { addEvent, capitalise, disasterFactor, killNotable, refreshDerived } fro
 import { grantInfluence } from "./interventions";
 import { hasLaw, sanitationLevel } from "./laws";
 import { runMonthly } from "./monthly";
+import { runPlayersDaily, runPlayersMonthly } from "./players";
 import { SeededRng } from "./rng";
 import { emptyResearch, techLevel } from "./science";
 import {
@@ -159,8 +160,7 @@ function applyDisasterImpact(
 		s.fertility = clamp(s.fertility - severity * 0.18, 0.2, 1.6);
 	} else if (kind === "wildfire") {
 		s.fertility = clamp(s.fertility - severity * 0.28, 0.2, 1.6);
-		// Ash and charcoal enrich the next seasons slightly.
-		setTimeout(() => {}, 0); // (fertility recovery is handled monthly via composting)
+		// Ash and charcoal enrich the next seasons; composting handles it monthly.
 	} else if (kind === "drought") {
 		s.fertility = clamp(s.fertility - severity * 0.12, 0.2, 1.6);
 		s.water = clamp(s.water - severity * 0.35, 0, 1);
@@ -450,7 +450,7 @@ function makeYoungAdult(world: World, rng: SeededRng, settlement: Settlement): P
 				? { foodPrice: target.priceFood, safety: 1 - target.unrest, confidence: 0.9, tick: world.tick }
 				: {
 						foodPrice: Math.max(0.3, target.priceFood * (1 + rng.gauss() * 0.4)),
-						safety: Math.max(0.1, Math.min(0.9, target.id ? 0.55 + rng.gauss() * 0.2 : 0.5)),
+						safety: clamp(0.55 + rng.gauss() * 0.2, 0.05, 0.95),
 						confidence: 0.35,
 						tick: world.tick
 					};
@@ -559,12 +559,14 @@ export function stepDay(world: World): World {
 	// The watcher earns influence with the seasons; spending it is optional
 	// and never feeds back into the simulation's own decisions.
 	grantInfluence(world);
+	runPlayersDaily(world);
 	const rng = SeededRng.fromState(world.rngState);
 	dailyEnvironment(world, rng);
 	dailyProductionAndPopulation(world, rng);
 	if (world.tick % 30 === 0) {
 		runMonthly(world, rng);
 		runWarMonthly(world, rng);
+		runPlayersMonthly(world);
 		monthlySnapshot(world);
 	}
 	if (world.tick % 360 === 0) yearlyTurnover(world, rng);
@@ -594,7 +596,8 @@ export function deserializeWorld(json: string): World {
 			parsed.version !== 2 &&
 			parsed.version !== 3 &&
 			parsed.version !== 4 &&
-			parsed.version !== 5) ||
+			parsed.version !== 5 &&
+			parsed.version !== 6) ||
 		typeof parsed.seed !== "string" ||
 		typeof parsed.tick !== "number" ||
 		!Array.isArray(parsed.settlements) ||
@@ -602,14 +605,17 @@ export function deserializeWorld(json: string): World {
 		!Array.isArray(parsed.people) ||
 		!Array.isArray(parsed.history)
 	) {
-		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1, 2, 3, 4 or 5).");
+		throw new Error("Invalid Chronicle world file: expected a Chronicle save (version 1 to 6).");
 	}
 	// Version 1 saves predate science and companies; version 2 predates the
 	// waste/education layer; version 3 predates standing law; version 4
-	// predates the deeper monthly history. Migrate in
-	// place with founding defaults so old worlds (and server rows) resume
-	// untouched apart from the new systems starting from their beginnings.
-	parsed.version = 5;
+	// predates the deeper monthly history; version 5 predates player seats.
+	// Migrate in place with founding defaults so old worlds (and server rows)
+	// resume untouched apart from the new systems starting from their
+	// beginnings.
+	parsed.version = 6;
+	parsed.players ??= [];
+	parsed.counters.seat ??= 0;
 	for (const polity of parsed.polities) {
 		polity.research ??= emptyResearch();
 		for (const tech of Object.keys(emptyResearch()) as (keyof typeof polity.research)[]) {

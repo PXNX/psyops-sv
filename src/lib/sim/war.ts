@@ -174,6 +174,60 @@ function battle(world: World, war: War, rng: SeededRng): void {
 	}
 }
 
+/**
+ * Open a war between two polities: the relation flips, the border target is
+ * picked, both town militias swell, and the chronicle records the cause.
+ * Shared by the monthly bot declaration and a player ruler's order, so a war
+ * started by a person is the same object as one started by a council.
+ */
+export function startWar(world: World, attackerId: string, defenderId: string, cause: string): War | null {
+	const attacker = world.polities.find((p) => p.id === attackerId);
+	const defender = world.polities.find((p) => p.id === defenderId);
+	const rel = getRelation(world, attackerId, defenderId);
+	if (!attacker || !defender || !rel || rel.state === "war") return null;
+	const target = closestSettlementPair(world, attacker.id, defender.id);
+	if (!target) return null;
+	world.counters.war++;
+	const war: War = {
+		id: `w${world.counters.war}`,
+		attackerId: attacker.id,
+		defenderId: defender.id,
+		targetSettlementId: target.id,
+		cause,
+		startedTick: world.tick,
+		endedTick: null,
+		battles: 0,
+		attackerLosses: 0,
+		defenderLosses: 0,
+		attackerGains: 0,
+		defenderGains: 0,
+		attackerExhaustion: 0,
+		defenderExhaustion: 0,
+		status: "active",
+		outcome: ""
+	};
+	world.wars.push(war);
+	rel.state = "war";
+	rel.warId = war.id;
+	rel.sinceTick = world.tick;
+	rel.trust = clamp(rel.trust - 0.4, -1, 1);
+	attacker.lastWarTick = world.tick;
+	defender.lastWarTick = world.tick;
+	for (const polity of [attacker, defender]) {
+		for (const s of politySettlements(world, polity.id)) {
+			s.militia += Math.round(s.population * 0.008);
+		}
+	}
+	addEvent(
+		world,
+		"war",
+		`${capitalise(attacker.name)} declares war on ${defender.name}`,
+		`The councils cite ${cause}. Spears gather on the roads toward ${target.name}; the granaries will decide what the swords cannot.`,
+		{ settlementId: target.id, polityId: attacker.id }
+	);
+	return war;
+}
+
 export function runWarMonthly(world: World, rng: SeededRng): void {
 	// Rivalry drifts: trade cools it, hunger heats it.
 	for (const rel of Object.values(world.relations)) {
@@ -222,46 +276,6 @@ export function runWarMonthly(world: World, rng: SeededRng): void {
 		const attacker = militaryPower(world, rel.a) >= militaryPower(world, rel.b) ? atk : def;
 		const defender = attacker === atk ? def : atk;
 		const sorted = factors.toSorted((x, y) => y.value - x.value);
-		const cause = sorted[0].label;
-		const target = closestSettlementPair(world, attacker.id, defender.id);
-		if (!target) continue;
-		world.counters.war++;
-		const war: War = {
-			id: `w${world.counters.war}`,
-			attackerId: attacker.id,
-			defenderId: defender.id,
-			targetSettlementId: target.id,
-			cause,
-			startedTick: world.tick,
-			endedTick: null,
-			battles: 0,
-			attackerLosses: 0,
-			defenderLosses: 0,
-			attackerGains: 0,
-			defenderGains: 0,
-			attackerExhaustion: 0,
-			defenderExhaustion: 0,
-			status: "active",
-			outcome: ""
-		};
-		world.wars.push(war);
-		rel.state = "war";
-		rel.warId = war.id;
-		rel.sinceTick = world.tick;
-		rel.trust = clamp(rel.trust - 0.4, -1, 1);
-		attacker.lastWarTick = world.tick;
-		defender.lastWarTick = world.tick;
-		for (const polity of [attacker, defender]) {
-			for (const s of politySettlements(world, polity.id)) {
-				s.militia += Math.round(s.population * 0.008);
-			}
-		}
-		addEvent(
-			world,
-			"war",
-			`${capitalise(attacker.name)} declares war on ${defender.name}`,
-			`The councils cite ${cause}. Spears gather on the roads toward ${target.name}; the granaries will decide what the swords cannot.`,
-			{ settlementId: target.id, polityId: attacker.id }
-		);
+		startWar(world, attacker.id, defender.id, sorted[0].label);
 	}
 }

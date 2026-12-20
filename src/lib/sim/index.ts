@@ -64,6 +64,35 @@ export {
 	type LawVia
 } from "./laws";
 export {
+	applyPlayerAction,
+	COUNCIL_ORDER_DEFS,
+	daysUntilCouncilOrder,
+	daysUntilHouseAction,
+	ESTATE_LABELS,
+	houseAdvice,
+	isPlayerPerson,
+	isPlayerRuler,
+	joinWorld,
+	leaveWorld,
+	officeOf,
+	playerHoldsReins,
+	PROCLAIM_DAYS,
+	RULER_DEFERENCE_DAYS,
+	RULER_GRACE_DAYS,
+	seatByAccount,
+	seatById,
+	seatOffice,
+	seatOfPerson,
+	seatPerson,
+	type ActionResult,
+	type CouncilOrder,
+	type CouncilOrderDef,
+	type JoinOptions,
+	type JoinResult,
+	type PlayerAction
+} from "./players";
+export { OLIGARCH_ACTIONS, type OligarchAction, type ScoredAction } from "./estate";
+export {
 	addEvent,
 	computeInfluence,
 	computeNeeds,
@@ -92,6 +121,8 @@ export type {
 	MonthlyFlow,
 	Newspaper,
 	Person,
+	PlayerOfficeKind,
+	PlayerSeat,
 	Polity,
 	PolityRelation,
 	Role,

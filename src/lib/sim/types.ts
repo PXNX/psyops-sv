@@ -386,6 +386,50 @@ export interface HistoryEvent {
 	personId?: string;
 }
 
+/**
+ * A human player's seat inside the world. The seat speaks through a real
+ * oligarch (personId): the same estate, purse, popularity and influence the
+ * bots have, the same council succession, the same wars. The only thing the
+ * player replaces is the bot's choice - which estate action to take, and, if
+ * they hold the council seal, which edicts and laws to set. Bots keep every
+ * office the player does not hold, so a world plays fine alone and several
+ * players can hold seats in the same shared world.
+ */
+export type PlayerOfficeKind = "citizen" | "magnate" | "minister" | "ruler";
+
+export interface PlayerSeat {
+	id: string;
+	/** The signed-in account this seat belongs to. */
+	accountId: string;
+	/** The notable the player speaks through. */
+	personId: string;
+	/** Persona name, as the player wants it read in the chronicle. */
+	name: string;
+	/** Honorific the player can style freely ("Captain of the Watch"). */
+	title: string;
+	bio: string;
+	/** Banner colour for the map and rosters, "#rrggbb". */
+	color: string;
+	polityId: string;
+	settlementId: string;
+	joinedTick: number;
+	lastSeenTick: number;
+	/** Last estate action; a house acts once a month, like the bots. */
+	lastActionTick: number;
+	/** Last order of any kind; councils defer for a season after it. */
+	lastOrderTick: number;
+	/** Last council order (only while ruling). */
+	lastCouncilTick: number;
+	/** Last proclamation, to keep the chronicle from drowning in speeches. */
+	lastProclaimTick: number;
+	/** Latest office read from the polity (refreshed monthly). */
+	office: PlayerOfficeKind;
+	officeSinceTick: number;
+	ordersIssued: number;
+	/** False once the person behind the seat dies; an heir may take over. */
+	alive: boolean;
+}
+
 export interface MonthStat {
 	tick: number;
 	population: number;
@@ -438,7 +482,7 @@ export const INFLUENCE_MAX = 5;
 export const INFLUENCE_EVERY_DAYS = 90;
 
 export interface World {
-	version: 5;
+	version: 6;
 	seed: string;
 	rngState: number;
 	tick: number;
@@ -451,6 +495,8 @@ export interface World {
 	settlements: Settlement[];
 	polities: Polity[];
 	people: Person[];
+	/** Human players living inside this world (bots fill every other office). */
+	players: PlayerSeat[];
 	relations: Record<string, PolityRelation>;
 	wars: War[];
 	companies: Company[];
@@ -461,5 +507,13 @@ export interface World {
 	settlementStats: SettlementStat[];
 	/** Most recent month's trade routes, for the map and knowledge updates. */
 	lastTrades: TradeFlow[];
-	counters: { event: number; war: number; person: number; company: number; loan: number; newspaper: number };
+	counters: {
+		event: number;
+		war: number;
+		person: number;
+		company: number;
+		loan: number;
+		newspaper: number;
+		seat: number;
+	};
 }

@@ -12,7 +12,7 @@
  */
 import { clamp, polityById, settlementById } from "./derived";
 import { addEvent, fmt, refreshDerived } from "./helpers";
-import { MONTHLY_NEED } from "./monthly";
+import { MONTHLY_NEED } from "./estate";
 import { SeededRng } from "./rng";
 import { TECH_DEFS, techLevel } from "./science";
 import { endWar } from "./war";

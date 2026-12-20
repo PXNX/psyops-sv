@@ -169,6 +169,30 @@ its stability, spiking rivalry). Wars end by exhaustion (>18%), by a
 side dropping under ~2 weeks of food, by six years, or by total
 conquest; the loser pays reparations and a year-long truce binds both.
 
+### Players: the court
+
+The simulation is bot-played, and a human can take a seat inside it without
+changing that: a player is one more oligarch, seated through an account
+(`world.players`). Joining either founds a new house (a generated notable with
+an estate, granary, loyal spears and beliefs) or adopts a living magnate,
+keeping their history. Bots keep scoring and acting for every other house and
+every office the player does not hold.
+
+- A seated oligarch replaces exactly one bot decision: their own monthly
+  estate action (hoard, release, fund militia, speculate, build), chosen from
+  the same menu the bot scores, through the same `applyOligarchAction` code.
+- If their oligarch holds a council seal, they may give one council order a
+  month: set an edict, enact or repeal a law, set tax, requisition grain,
+  declare war or broker peace. Bots defer to a seated ruler's edicts and laws
+  for a season (`playerHoldsReins`), and a newly enthroned player is not
+  outbid for 180 days.
+- Influence, popularity, purse, militia, succession, death and war apply to
+  the player exactly as to the bots. A dead seat is retired; the account may
+  take up an heir.
+- Worlds with seats are shared: the server owns the row, every action goes
+  through an optimistic revision check (`mutateWorld`), and several players
+  can hold seats in the same world while the background tick keeps it moving.
+
 ### Recorded history
 
 Threshold crossings are chronicled with date, category, actors and a
@@ -219,5 +243,4 @@ is not part of the repo.
   formalising dynasties (heirs, claims) is the natural next system.
 - Trade is grain-only; timber/stone/ore/goods are stocks and coin
   sinks, not yet caravan cargo with their own prices.
-- Memory is in-browser (localStorage) plus export/import; a server-side
-  persistent world (the psyops stack has the pieces) is future work.
+- Memory is in-browser (localStorage) plus export/import; worlds with player seats live in the server database (shared, revision-locked), while solo worlds keep the browser copy as the fast path.

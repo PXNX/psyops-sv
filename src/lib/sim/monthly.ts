@@ -38,6 +38,8 @@ import {
 	killNotable,
 	refreshDerived
 } from "./helpers";
+import { applyOligarchAction, MONTHLY_NEED, scoreOligarchActions } from "./estate";
+import { isPlayerPerson, playerHoldsReins, RULER_GRACE_DAYS } from "./players";
 import { companyInfluence, runCompaniesMonthly, runNewsMonthly } from "./companies";
 import {
 	hasLaw,
@@ -52,9 +54,6 @@ import {
 import type { SeededRng } from "./rng";
 import { TECH_DEFS, TECH_ORDER, techLevel } from "./science";
 import type { DisasterKind, Edict, Person, Polity, Settlement, TechId, World } from "./types";
-
-/** Grain one person eats in a month; shared with interventions.ts. */
-export const MONTHLY_NEED = 0.85 * 30; // per person
 
 function finance(world: World): void {
 	for (const polity of world.polities) {
@@ -580,129 +579,19 @@ function oligarchActions(world: World, rng: SeededRng): void {
 		const polity = world.polities.find((p) => p.id === home?.polityId);
 		if (!home || !polity) continue;
 		refreshDerived(home);
-		const t = person.traits;
 
 		// Harvest share into the personal granary.
 		person.estate.granary += person.estate.land * home.population * 0.06 * seasonYield(world.tick) * home.fertility;
 
-		const atWar = isAtWar(world, home.polityId);
-		const rivalStronger = world.polities.some(
-			(p) => p.id !== polity.id && militaryPower(world, p.id) > militaryPower(world, polity.id) * 1.3
-		);
-		const scores: { action: string; score: number }[] = [
-			{
-				action: "hoard",
-				// Granary inspectors make hoarding in a lean month a losing game.
-				score:
-					t.greed * 0.7 +
-					(home.monthsOfFood < 1.4 ? 0.35 : 0) +
-					t.caution * 0.25 -
-					t.compassion * 0.5 -
-					(hasLaw(polity, "anti_hoarding") ? 0.3 : 0)
-			},
-			{
-				action: "release",
-				score:
-					t.compassion * 0.75 +
-					t.ambition * 0.45 +
-					(home.monthsOfFood < 1.5 ? 0.5 : 0) -
-					t.greed * 0.35 +
-					(hasLaw(polity, "anti_hoarding") ? 0.2 : 0)
-			},
-			{
-				action: "fund_militia",
-				score: t.ambition * 0.55 + t.caution * 0.5 + (atWar ? 0.55 : rivalStronger ? 0.35 : 0) - t.compassion * 0.2
-			},
-			{
-				action: "speculate",
-				score:
-					t.greed * 0.65 +
-					person.skills.trade * 0.55 +
-					(home.flow.foodImported + home.flow.foodExported > home.population ? 0.25 : 0) -
-					t.caution * 0.3
-			},
-			{
-				action: "build",
-				score: person.skills.admin * 0.55 + t.ambition * 0.4 + (polity.treasury > 5000 ? 0.25 : 0)
-			}
-		];
-		scores.sort((a, b) => b.score - a.score);
-		const best = scores[0];
+		// A human's house decides for itself (see players.ts); bots score and act.
+		if (isPlayerPerson(world, person.id)) continue;
+
+		const best = scoreOligarchActions(world, person)[0];
 		if (!best || best.score < 0.45) {
 			person.lastDecision = "Watched the markets and kept counsel.";
 			continue;
 		}
-		const locals = world.people.filter((p) => p.alive && p.settlementId === home.id && p.id !== person.id);
-		switch (best.action) {
-			case "hoard": {
-				const qty = Math.min(home.food * 0.08, 60 + person.wealth * 0.02);
-				if (qty > 1) {
-					home.food -= qty;
-					person.estate.granary += qty;
-					refreshDerived(home);
-					person.popularity = clamp(person.popularity - 0.05, 0, 1);
-					person.lastDecision = `Bought up ${fmt(qty)} units of grain for the estate granary while ${home.name} holds ${home.monthsOfFood.toFixed(1)} months.`;
-					for (const local of locals.slice(0, 2)) adjustRelationship(world, person.id, local.id, -0.04);
-				} else {
-					person.lastDecision = "Would hoard grain, but the granaries are bare.";
-				}
-				break;
-			}
-			case "release": {
-				const need = Math.max(0, home.population * MONTHLY_NEED * 1.6 - home.food);
-				const qty = Math.min(person.estate.granary, need);
-				if (qty > 1) {
-					person.estate.granary -= qty;
-					home.food += qty;
-					refreshDerived(home);
-					person.popularity = clamp(person.popularity + 0.08, 0, 1);
-					person.lastDecision = `Opened the estate granary: ${fmt(qty)} units given to ${home.name}.`;
-					for (const local of locals.slice(0, 3)) adjustRelationship(world, person.id, local.id, 0.05);
-				} else {
-					person.lastDecision = "Offered grain, but the estate granary is empty.";
-				}
-				break;
-			}
-			case "fund_militia": {
-				const spend = Math.min(person.wealth * 0.25, 500);
-				if (spend > 20) {
-					person.wealth -= spend;
-					person.estate.loyalMilitia += Math.round(spend / 6);
-					home.militia += Math.round(spend / 6);
-					person.lastDecision = `Spent ${fmt(spend)} coin raising ${Math.round(spend / 6)} loyal spears.`;
-				} else {
-					person.lastDecision = "Considered levies, but the coffers are thin.";
-				}
-				break;
-			}
-			case "speculate": {
-				const volume = home.flow.foodImported + home.flow.foodExported;
-				const gain = Math.max(-120, volume * 0.004 * (0.6 + rng.next()) - 60);
-				person.wealth = Math.max(0, person.wealth + gain);
-				person.lastDecision =
-					gain >= 0
-						? `Cornered the grain routes through ${home.name} and cleared ${fmt(gain)} coin.`
-						: `Backed the wrong grain caravan and lost ${fmt(-gain)} coin.`;
-				break;
-			}
-			case "build": {
-				const spend = Math.min(person.wealth * 0.2, 420);
-				if (spend > 20) {
-					person.wealth -= spend;
-					if (isAtWar(world, home.polityId) || (rivalStronger && rng.chance(0.5))) {
-						home.fortification = clamp(home.fortification + 0.015, 0, 0.95);
-						person.lastDecision = `Paid for walls and watches at ${home.name} (${fmt(spend)} coin).`;
-					} else {
-						home.infrastructure = clamp(home.infrastructure + 0.015, 0.05, 1);
-						person.lastDecision = `Paid for roads, wharves and granaries at ${home.name} (${fmt(spend)} coin).`;
-					}
-					person.popularity = clamp(person.popularity + 0.02, 0, 1);
-				} else {
-					person.lastDecision = "Surveyed works at home; none were funded.";
-				}
-				break;
-			}
-		}
+		applyOligarchAction(world, person, best.action, rng);
 	}
 
 	// Council succession with hysteresis: a challenger must clearly beat the
@@ -713,6 +602,11 @@ function oligarchActions(world: World, rng: SeededRng): void {
 		candidates.sort((a, b) => b.influence - a.influence);
 		const top = candidates[0];
 		const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined;
+		// A human who has just taken the seal gets a season and a half before
+		// the chamber may outbid them - the same patience a new bot ruler gets
+		// from the hysteresis margin, made explicit for people.
+		const rulingSeat = ruler ? world.players.find((s) => s.alive && s.personId === ruler.id) : undefined;
+		const protectedRuler = Boolean(rulingSeat && world.tick - rulingSeat.officeSinceTick < RULER_GRACE_DAYS);
 		if (!ruler || !ruler.alive) {
 			polity.rulerId = top.id;
 			if (ruler && ruler.id !== top.id) {
@@ -724,7 +618,7 @@ function oligarchActions(world: World, rng: SeededRng): void {
 					{ polityId: polity.id, personId: top.id, settlementId: top.settlementId }
 				);
 			}
-		} else if (top.id !== ruler.id && top.influence > ruler.influence * 1.12) {
+		} else if (top.id !== ruler.id && top.influence > ruler.influence * 1.12 && !protectedRuler) {
 			polity.rulerId = top.id;
 			polity.legitimacy = clamp(polity.legitimacy - 0.06, 0, 1);
 			addEvent(
@@ -799,6 +693,9 @@ const CHANNEL_TEMPO: Record<LawChannel, { cooldown: number; enact: number; repea
  */
 function councilLaws(world: World): void {
 	for (const polity of world.polities) {
+		// A seated ruler who has just acted keeps the legislative pen: the
+		// bots wait out the season instead of reversing the player's work.
+		if (playerHoldsReins(world, polity.id)) continue;
 		const settlements = politySettlements(world, polity.id);
 		const popTotal = settlements.reduce((sum, s) => sum + s.population, 0);
 		if (popTotal <= 0) continue;
@@ -975,11 +872,18 @@ function applyEdicts(world: World): void {
 
 		const ranked = (Object.keys(scores) as Edict[]).sort((x, y) => scores[y].score - scores[x].score);
 		const best = ranked[0];
+		// A player ruler's posture stands for a season: bots do not second-guess
+		// it, but its effects still play out below like any edict's.
+		const playerRule = playerHoldsReins(world, polity.id);
 		// Hysteresis: keep last month's edict unless another clearly wins.
-		const chosen = scores[best].score > scores[polity.edict].score + 0.25 ? best : polity.edict;
+		const chosen = playerRule
+			? polity.edict
+			: scores[best].score > scores[polity.edict].score + 0.25
+				? best
+				: polity.edict;
 		const changed = chosen !== polity.edict;
 		polity.edict = chosen;
-		polity.edictReason = scores[chosen].reason;
+		if (!playerRule) polity.edictReason = scores[chosen].reason;
 
 		switch (chosen) {
 			case "release_grain": {
