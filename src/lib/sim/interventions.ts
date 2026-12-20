@@ -127,3 +127,25 @@ export function sendRelief(world: World, settlementId: string): boolean {
 	);
 	return true;
 }
+
+/**
+ * A festival: the town's spirits lift and the council's standing with it.
+ * It rides the same stability/unrest the monthly reckoning moves, so its
+ * effect fades the way any other mood does.
+ */
+export function holdFestival(world: World, settlementId: string): boolean {
+	const s = settlementById(world, settlementId);
+	if (!s || !spendInfluence(world)) return false;
+	const polity = polityById(world, s.polityId);
+	s.stability = clamp(s.stability + 0.12, 0, 1);
+	s.unrest = clamp(s.unrest - 0.12, 0, 1);
+	if (polity) polity.legitimacy = clamp(polity.legitimacy + 0.04, 0, 1);
+	addEvent(
+		world,
+		"politics",
+		`A festival fills ${s.name}`,
+		`On the chronicler's coin, ${s.name} keeps a week of feasts and games. Unrest cools, the town steadies and ${polity?.name ?? "the council"} basks in it.`,
+		{ settlementId: s.id, polityId: s.polityId }
+	);
+	return true;
+}

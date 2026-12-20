@@ -37,6 +37,7 @@
 		INFLUENCE_MAX,
 		patronizeResearch,
 		sendRelief,
+		holdFestival,
 		explainPersonDecision,
 		explainWarTension,
 		formatDate,
@@ -434,6 +435,10 @@
 
 	function reliefNow() {
 		intervene(() => sendRelief(world, selectedSettlement.id));
+	}
+
+	function festivalNow() {
+		intervene(() => holdFestival(world, selectedSettlement.id));
 	}
 
 	onMount(() => {
@@ -1045,6 +1050,14 @@
 					onclick={reliefNow}
 				>
 					Send relief to {selectedSettlement.name}
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline btn-sm mt-2 min-h-10"
+					disabled={world.influence <= 0}
+					onclick={festivalNow}
+				>
+					Hold a festival in {selectedSettlement.name}
 				</button>
 				<h4 class="section-title mt-3"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars</h4>
 				{#if activeWars.length === 0}

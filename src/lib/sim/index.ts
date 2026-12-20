@@ -46,6 +46,7 @@ export {
 	daysToInfluence,
 	decreeEdict,
 	grantInfluence,
+	holdFestival,
 	PATRONAGE_POINTS,
 	patronizeResearch,
 	sendRelief

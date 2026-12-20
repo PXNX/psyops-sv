@@ -16,6 +16,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(sim): a dead oligarch's estate now passes to an heir - kin first, else the town's ablest notable - instead of always scattering, so houses survive their founders
 - feat(chronicle): digits 1-6 jump between the Chronicle's sections, matching their order in the tab strip
 - feat(site): the dashboard lists the Chronicle worlds stored on the server (seed, year, last save) with a link that reopens each one
+- feat(sim): a fifth chronicler's intervention - hold a festival to cool a town's unrest, steady it and lift the council's legitimacy
 
 ## [2026-12-19]
 

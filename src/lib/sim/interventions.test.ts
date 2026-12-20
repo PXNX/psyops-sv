@@ -8,7 +8,8 @@ import {
 	decreeEdict,
 	PATRONAGE_POINTS,
 	patronizeResearch,
-	sendRelief
+	sendRelief,
+	holdFestival
 } from "./interventions";
 import { INFLUENCE_EVERY_DAYS, INFLUENCE_MAX, INFLUENCE_START, type War } from "./types";
 
@@ -132,6 +133,22 @@ describe("interventions", () => {
 		const before = world.influence;
 		expect(sendRelief(world, settlement.id)).toBe(false);
 		expect(world.influence).toBe(before);
+	});
+
+	test("a festival lifts the town and the council", () => {
+		const world = createWorld("festival-seed");
+		const settlement = world.settlements[0];
+		const polity = world.polities.find((p) => p.id === settlement.polityId)!;
+		settlement.stability = 0.4;
+		settlement.unrest = 0.5;
+		const legitimacy = polity.legitimacy;
+		const before = world.influence;
+		expect(holdFestival(world, settlement.id)).toBe(true);
+		expect(settlement.stability).toBeGreaterThan(0.4);
+		expect(settlement.unrest).toBeLessThan(0.5);
+		expect(polity.legitimacy).toBeGreaterThan(legitimacy);
+		expect(world.influence).toBe(before - 1);
+		expect(world.history.at(-1)?.title).toContain("festival");
 	});
 
 	test("interventions refuse without influence", () => {
