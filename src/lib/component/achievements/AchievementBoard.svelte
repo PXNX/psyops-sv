@@ -1,5 +1,6 @@
 <!-- The achievement board: overall completion, then the unlocked, in-progress
-     and locked groups. Shown on the career record. -->
+     and locked groups, with the decoration honours folded in as one compact
+     ledger. Shown on the career record. -->
 <script lang="ts">
 	import SectionCard from "#lib/component/SectionCard.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -12,11 +13,23 @@
 		completionSummary,
 		type AchievementProgress
 	} from "#lib/config/achievements.js";
+	import { formatDate } from "#lib/utils/formatting.js";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentLockClosed20Filled from "~icons/fluent/lock-closed-20-filled";
 
-	let { achievements }: { achievements: AchievementProgress[] } = $props();
+	/** One cabinet decoration: the same shape the server's DecorationView has. */
+	interface DecorationEntry {
+		id: string;
+		label: string;
+		emoji: string;
+		criterion: string;
+		earned: boolean;
+		earnedAt: string | null;
+	}
+
+	let { achievements, decorations = [] }: { achievements: AchievementProgress[]; decorations?: DecorationEntry[] } =
+		$props();
 
 	const completion = $derived(completionSummary(achievements));
 
@@ -31,6 +44,10 @@
 	const locked = $derived(achievements.filter((entry) => !entry.unlocked && entry.progress === 0));
 
 	const hasAnything = $derived(unlocked.length > 0 || inProgress.length > 0);
+
+	// Earned honours first, then the ones still open; each group keeps its order.
+	const honours = $derived(decorations.toSorted((a, b) => Number(b.earned) - Number(a.earned)));
+	const earnedHonours = $derived(honours.filter((decoration) => decoration.earned).length);
 
 	const groups = $derived([
 		{ id: "unlocked", label: "Unlocked", hint: "milestones reached", items: unlocked },
@@ -98,6 +115,37 @@
 		</div>
 	</div>
 </SectionCard>
+
+<!-- Honours: the decorations the career ledger grants, folded into the same
+     board as a compact strip instead of a second cabinet. -->
+{#if decorations.length > 0}
+	<section class="space-y-3" aria-labelledby="achievements-honours">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<h3 id="achievements-honours" class="section-title">Honours</h3>
+			<span class="text-[11px] text-fg-muted">
+				{earnedHonours}/{decorations.length} · decorations for the milestones behind you
+			</span>
+		</div>
+		<div class="flex flex-wrap gap-1.5">
+			{#each honours as decoration (decoration.id)}
+				<span
+					class="inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[11px] {decoration.earned
+						? 'border-positive/30 bg-positive/8 text-fg'
+						: 'border-line/12 bg-surface-4/40 text-fg-muted'}"
+					title={decoration.earned ? `Earned ${formatDate(decoration.earnedAt!)}` : decoration.criterion}
+				>
+					<span aria-hidden="true" class={decoration.earned ? "" : "opacity-50"}>{decoration.emoji}</span>
+					{decoration.label}
+					{#if decoration.earned}
+						<FluentCheckmark20Filled class="size-3 shrink-0 text-positive" />
+					{:else}
+						<FluentLockClosed20Filled class="size-3 shrink-0 text-fg-faint" />
+					{/if}
+				</span>
+			{/each}
+		</div>
+	</section>
+{/if}
 
 {#if !hasAnything}
 	<EmptyState

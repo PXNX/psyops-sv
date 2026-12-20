@@ -173,43 +173,12 @@
 					<dd class="font-mono text-xl font-semibold text-primary-fg">{data.career.stats.medalCount}</dd>
 				</div>
 				<div>
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Decorations</dt>
+					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Honours</dt>
 					<dd class="font-mono text-xl font-semibold text-positive-fg">{data.career.stats.decorationCount}</dd>
 				</div>
 			</dl>
 		</div>
 	</header>
-
-	<!-- Decorations cabinet: earned honours first, then the still-empty slots. -->
-	<section id="cabinet" class="panel rounded-sm p-5 space-y-4">
-		<div class="flex items-center justify-between gap-3">
-			<h2 class="section-title">
-				<FluentTrophy20Filled class="size-5 text-primary-fg" />
-				Decorations Cabinet
-			</h2>
-			<span class="text-[11px] text-fg-muted font-mono">
-				{data.career.stats.decorationCount}/{data.career.decorations.length}
-			</span>
-		</div>
-		<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-			{#each data.career.decorations as decoration (decoration.id)}
-				<div
-					class="rounded-sm border px-3 py-3 text-center transition-colors {decoration.earned
-						? 'border-primary/35 bg-primary/8'
-						: 'border-line/12 bg-surface-4/40 opacity-55'}"
-					title={decoration.earned ? `Earned ${formatDate(decoration.earnedAt!)}` : decoration.criterion}
-				>
-					<span class="block text-xl leading-none" aria-hidden="true">{decoration.emoji}</span>
-					<span class="block text-xs font-medium mt-2 {decoration.earned ? 'text-fg' : 'text-fg-muted'}">
-						{decoration.label}
-					</span>
-					<span class="block text-[10px] text-fg-muted leading-snug mt-0.5">
-						{decoration.earned ? formatDate(decoration.earnedAt!) : decoration.criterion}
-					</span>
-				</div>
-			{/each}
-		</div>
-	</section>
 
 	<!-- Medals awarded by a head of state -->
 	{#if data.career.medals.length > 0 || data.canAwardMedal}
@@ -217,7 +186,7 @@
 			<div class="flex items-center justify-between gap-3">
 				<h2 class="section-title">
 					<FluentRibbon20Filled class="size-5 text-primary-fg" />
-					Decorations
+					Medals &amp; citations
 				</h2>
 				{#if data.canAwardMedal}
 					<Button variant="soft-amber" size="sm" icon={FluentTrophy20Filled} onclick={() => (showMedalModal = true)}>
@@ -427,7 +396,7 @@
 			<FluentTrophy20Filled class="size-5 text-primary-fg" />
 			Achievements
 		</h2>
-		<AchievementBoard achievements={data.achievements} />
+		<AchievementBoard achievements={data.achievements} decorations={data.career.decorations} />
 	</section>
 
 	<RelatedLinks
