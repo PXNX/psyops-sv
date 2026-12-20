@@ -42,6 +42,7 @@
 	let togglingAutoAccept = $state(false);
 	let processingApplicationId = $state<number | null>(null);
 	let search = $state("");
+	let roleFilter = $state<"all" | "officer" | "member">("all");
 
 	const canManageMembers = $derived(data.isLeader || data.isDeputy);
 	const isOnlyMember = $derived(data.members.length === 1 && data.isLeader);
@@ -50,6 +51,15 @@
 
 	const query = $derived(search.trim().toLowerCase());
 	const matchesQuery = (name: string | null) => !query || (name ?? "Anonymous").toLowerCase().includes(query);
+	const matchesFilter = (role: string) =>
+		roleFilter === "all" || (roleFilter === "officer" ? role !== "member" : role === "member");
+	const narrowed = $derived(!!query || roleFilter !== "all");
+
+	const ROLE_FILTERS = $derived([
+		{ value: "all" as const, label: "All", count: data.members.length },
+		{ value: "officer" as const, label: "Officers", count: officerCount },
+		{ value: "member" as const, label: "Members", count: data.members.length - officerCount }
+	]);
 
 	// The roster reads top-down by rank: leader, then deputies, then members.
 	const roster = $derived(
@@ -63,7 +73,10 @@
 			.map((group) => ({
 				...group,
 				total: data.members.filter((m) => m.role === group.role).length,
-				members: data.members.filter((m) => m.role === group.role && matchesQuery(m.user.name))
+				members: data.members
+					.filter((m) => m.role === group.role && matchesQuery(m.user.name) && matchesFilter(m.role))
+					.slice()
+					.sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime())
 			}))
 			.filter((group) => group.members.length > 0)
 	);
@@ -89,7 +102,7 @@
 		{#snippet actions()}
 			<a href="/party/{data.party.id}" class="shrink-0" aria-label={data.party.name}>
 				<div
-					class="size-12 rounded-sm overflow-hidden border border-line/15 flex items-center justify-center"
+					class="size-9 rounded-sm overflow-hidden border border-line/15 flex items-center justify-center sm:size-12"
 					style="background-color: {data.party.color}"
 				>
 					{#if data.party.logoUrl}
@@ -98,7 +111,7 @@
 							decoding="async"
 							src={data.party.logoUrl}
 							alt={data.party.name}
-							class="size-10 object-contain"
+							class="size-7 object-contain sm:size-10"
 						/>
 					{:else}
 						<FluentShield20Filled class="size-6 text-fg" />
@@ -256,7 +269,7 @@
 				<span class="data text-xs text-fg-faint">{data.members.length}</span>
 			</div>
 
-			<!-- Search -->
+			<!-- Search and role filters -->
 			<div class="relative">
 				<FluentSearch20Filled
 					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
@@ -279,16 +292,43 @@
 					</button>
 				{/if}
 			</div>
+			<div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
+				{#each ROLE_FILTERS as filter (filter.value)}
+					<button
+						type="button"
+						class="rounded-full border px-3 py-1 text-xs transition-colors {roleFilter === filter.value
+							? 'border-primary bg-primary/12 text-primary-fg'
+							: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+						aria-pressed={roleFilter === filter.value}
+						onclick={() => (roleFilter = filter.value)}
+					>
+						{filter.label}<span class="ml-1.5 text-[10px] opacity-70">{filter.count}</span>
+					</button>
+				{/each}
+			</div>
 
 			{#if roster.length === 0}
 				<EmptyState
 					icon={FluentPeople20Filled}
-					title={query ? `No member matches “${search.trim()}”.` : "This party has no members yet."}
+					title={query
+						? `No member matches “${search.trim()}”.`
+						: roleFilter !== "all"
+							? "Nobody in this group yet."
+							: "This party has no members yet."}
 					class="p-8"
 				>
 					{#snippet actions()}
-						{#if query}
-							<Button variant="ghost" size="xs" onclick={() => (search = "")}>Clear the search</Button>
+						{#if narrowed}
+							<Button
+								variant="ghost"
+								size="xs"
+								onclick={() => {
+									search = "";
+									roleFilter = "all";
+								}}
+							>
+								Clear the filters
+							</Button>
 						{/if}
 					{/snippet}
 				</EmptyState>
@@ -307,13 +347,13 @@
 							<span class="text-[10px] text-fg-faint">{group.blurb}</span>
 							<span class="h-px flex-1 bg-line/10"></span>
 							<Badge tone={group.role === "leader" ? "amber" : group.role === "deputy" ? "blue" : "neutral"} size="xs">
-								{query ? `${group.members.length}/${group.total}` : group.total}
+								{narrowed ? `${group.members.length}/${group.total}` : group.total}
 							</Badge>
 						</div>
 						<ul class="space-y-2">
 							{#each group.members as member (member.userId)}
-								<li out:vanish class="panel overflow-hidden rounded-sm">
-									<div class="flex items-center gap-3 p-3">
+								<li out:vanish class="panel rounded-sm">
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
 										<UserLink
 											size="md"
 											id={member.userId}
@@ -322,91 +362,91 @@
 											subtitle="Since {formatDate(member.joinedAt)}{member.acceptedByName
 												? ` · by ${member.acceptedByName}`
 												: ''}"
-											class="flex-1"
+											class="min-w-40 flex-1"
 										/>
-										{#if member.role === "leader" || member.role === "deputy"}
-											<span
-												class="animate-stamp shrink-0 rounded-sm border-2 px-1.5 py-0.5 font-serif text-[10px] font-black tracking-widest uppercase"
-												style="border-color: {data.party.color}; color: {data.party.color}; --stamp-tilt: -8deg"
-											>
-												{member.role === "leader" ? "Leader" : "Deputy"}
-											</span>
-										{/if}
-									</div>
+										<div class="ml-auto flex items-center gap-1.5">
+											{#if member.userId === data.currentUserId}
+												<Badge tone="blue" size="xs">You</Badge>
+											{/if}
+											{#if member.role === "leader" || member.role === "deputy"}
+												<span
+													class="animate-stamp shrink-0 rounded-sm border-2 px-1.5 py-0.5 font-serif text-[10px] font-black tracking-widest uppercase"
+													style="border-color: {data.party.color}; color: {data.party.color}; --stamp-tilt: -8deg"
+												>
+													{member.role === "leader" ? "Leader" : "Deputy"}
+												</span>
+											{/if}
+											{#if canManageMembers && member.userId !== leaderId}
+												{#if data.isLeader && member.role !== "leader"}
+													{#if member.role === "member"}
+														<form
+															method="POST"
+															action="?/promote"
+															use:enhance={() => {
+																promotingMemberId = member.userId;
+																return async ({ update }) => {
+																	await update();
+																	promotingMemberId = null;
+																};
+															}}
+														>
+															<input type="hidden" name="userId" value={member.userId} />
+															<IconButton
+																type="submit"
+																icon={FluentArrowUp20Filled}
+																label="Promote to deputy"
+																variant="soft-emerald"
+																size="sm"
+																shape="square"
+																disabled={promotingMemberId === member.userId}
+															/>
+														</form>
+													{:else if member.role === "deputy"}
+														<form
+															method="POST"
+															action="?/demote"
+															use:enhance={() => {
+																demotingMemberId = member.userId;
+																return async ({ update }) => {
+																	await update();
+																	demotingMemberId = null;
+																};
+															}}
+														>
+															<input type="hidden" name="userId" value={member.userId} />
+															<IconButton
+																type="submit"
+																icon={FluentArrowDown20Filled}
+																label="Demote to member"
+																variant="soft-amber"
+																size="sm"
+																shape="square"
+																disabled={demotingMemberId === member.userId}
+															/>
+														</form>
+													{/if}
+												{/if}
 
-									{#if canManageMembers && member.userId !== leaderId}
-										<div class="flex items-center justify-end gap-1 border-t border-line/10 px-3 py-2">
-											{#if data.isLeader && member.role !== "leader"}
-												{#if member.role === "member"}
-													<form
-														method="POST"
-														action="?/promote"
-														use:enhance={() => {
-															promotingMemberId = member.userId;
-															return async ({ update }) => {
-																await update();
-																promotingMemberId = null;
-															};
-														}}
-													>
-														<input type="hidden" name="userId" value={member.userId} />
-														<IconButton
-															type="submit"
-															icon={FluentArrowUp20Filled}
-															label="Promote"
-															variant="soft-emerald"
-															size="sm"
-															shape="square"
-															disabled={promotingMemberId === member.userId}
-														/>
-													</form>
-												{:else if member.role === "deputy"}
-													<form
-														method="POST"
-														action="?/demote"
-														use:enhance={() => {
-															demotingMemberId = member.userId;
-															return async ({ update }) => {
-																await update();
-																demotingMemberId = null;
-															};
-														}}
-													>
-														<input type="hidden" name="userId" value={member.userId} />
-														<IconButton
-															type="submit"
-															icon={FluentArrowDown20Filled}
-															label="Demote"
-															variant="soft-amber"
-															size="sm"
-															shape="square"
-															disabled={demotingMemberId === member.userId}
-														/>
-													</form>
+												{#if (data.isLeader && member.userId !== leaderId) || (data.isDeputy && member.role === "member")}
+													<IconButton
+														icon={FluentDismiss20Filled}
+														label="Kick"
+														variant="soft-red"
+														size="sm"
+														shape="square"
+														onclick={() => openKickModal(member.userId, member.user.name || "this member")}
+													/>
 												{/if}
 											{/if}
-
-											{#if (data.isLeader && member.userId !== leaderId) || (data.isDeputy && member.role === "member")}
-												<IconButton
-													icon={FluentDismiss20Filled}
-													label="Kick"
-													variant="soft-red"
-													size="sm"
-													shape="square"
-													onclick={() => openKickModal(member.userId, member.user.name || "this member")}
-												/>
-											{/if}
 										</div>
-									{/if}
+									</div>
 								</li>
 							{/each}
 						</ul>
 					</div>
 				{/each}
-				{#if query}
-					<p class="px-1 text-xs text-fg-muted">
-						{shownCount} of {data.members.length} members match “{search.trim()}”.
-					</p>
+				{#if narrowed}
+					<p class="px-1 text-xs text-fg-muted">Showing {shownCount} of {data.members.length} members.</p>
 				{/if}
 			{/if}
 		</section>

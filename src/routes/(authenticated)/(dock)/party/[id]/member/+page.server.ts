@@ -238,6 +238,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		},
 		members: membersWithLogos,
 		pendingApplications,
+		currentUserId: account.id,
 		isMember,
 		isLeader,
 		isDeputy,

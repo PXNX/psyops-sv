@@ -12,6 +12,7 @@
 	import FluentMail20Filled from "~icons/fluent/mail-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
+	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -31,6 +32,16 @@
 	const deputies = $derived(data.members.filter((m) => m.role === "deputy"));
 	const officers = $derived(data.members.filter((m) => m.role === "leader" || m.role === "deputy"));
 	const tag = $derived({ abbreviation: data.party.abbreviation, color: data.party.color });
+
+	const roleRank = (role: string) => (role === "leader" ? 0 : role === "deputy" ? 1 : 2);
+	const roleLabel = (role: string) =>
+		role === "leader" ? "Party leader" : role === "deputy" ? "Deputy leader" : "Member";
+	// The six most senior members, for the preview under the manifesto.
+	const rosterPreview = $derived(
+		[...data.members]
+			.sort((a, b) => roleRank(a.role) - roleRank(b.role) || a.joinedAt.localeCompare(b.joinedAt))
+			.slice(0, 6)
+	);
 </script>
 
 <svelte:head>
@@ -171,7 +182,13 @@
 					>
 						Roster
 					</Button>
-					<Button href="/party/{data.party.id}/history" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
+					<Button
+						href="/party/{data.party.id}/history"
+						variant="ghost"
+						size="sm"
+						icon={FluentHistory20Filled}
+						iconRight={FluentArrowRight20Filled}
+					>
 						History
 					</Button>
 				</div>
@@ -212,7 +229,7 @@
 				{/if}
 			</section>
 
-			<!-- Leadership: the leader, then any deputies, then the way to the roster -->
+			<!-- Leadership: the leader, then any deputies -->
 			<section class="panel rounded-sm p-5 space-y-3">
 				<div class="flex items-center gap-2">
 					<h2 class="section-title">Leadership</h2>
@@ -260,6 +277,38 @@
 					</ul>
 				{/if}
 			</section>
+
+			<!-- Who is in the party: a short preview, the roster lives on its own page -->
+			<section class="panel rounded-sm p-5">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="section-title">Members</h2>
+					<Button href="/party/{data.party.id}/member" size="xs" variant="ghost" iconRight={FluentArrowRight20Filled}>
+						Full roster
+					</Button>
+				</div>
+				{#if rosterPreview.length}
+					<ul class="mt-3 grid gap-2 sm:grid-cols-2">
+						{#each rosterPreview as member (member.userId)}
+							<li class="panel-muted min-w-0 rounded-sm p-2.5">
+								<UserLink
+									size="sm"
+									id={member.userId}
+									name={member.user.profile?.name}
+									avatar={member.user.profile?.logo}
+									subtitle={roleLabel(member.role)}
+								/>
+							</li>
+						{/each}
+					</ul>
+					{#if data.members.length > rosterPreview.length}
+						<p class="mt-2 text-xs text-fg-muted">
+							and {data.members.length - rosterPreview.length} more in the roster.
+						</p>
+					{/if}
+				{:else}
+					<p class="mt-2 text-sm text-fg-muted">Nobody has joined yet. Be the first.</p>
+				{/if}
+			</section>
 		</div>
 
 		<aside class="min-w-0 space-y-4">
@@ -284,6 +333,34 @@
 					{/if}
 				</section>
 			{/if}
+
+			<!-- The party at a glance -->
+			<section class="panel rounded-sm p-4">
+				<h2 class="section-title">At a glance</h2>
+				<dl
+					class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line/15 bg-line/15 text-center"
+				>
+					<div class="bg-surface-1 px-2 py-2.5">
+						<dd class="data text-base text-fg">{data.party.memberCount}</dd>
+						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Members</dt>
+					</div>
+					<div class="bg-surface-1 px-2 py-2.5">
+						<dd class="data text-base text-fg">{officers.length}</dd>
+						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Officers</dt>
+					</div>
+					<div class="bg-surface-1 px-2 py-2.5">
+						<dd class="data text-base text-fg">{data.parliamentSeats || 0}</dd>
+						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Seats</dt>
+					</div>
+					<div class="bg-surface-1 px-2 py-2.5">
+						<dd class="data text-base text-fg">{data.partyRank ? `#${data.partyRank}` : "–"}</dd>
+						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Rank</dt>
+					</div>
+				</dl>
+				<p class="mt-3 text-xs text-fg-muted">
+					Founded {formatDate(data.party.foundedAt)} in {data.party.state.name}.
+				</p>
+			</section>
 		</aside>
 	</div>
 </PageContainer>
