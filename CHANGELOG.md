@@ -10,6 +10,8 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(chronicle): you can now take a seat inside a Chronicle world as one of its oligarchs - found a new house or adopt a living magnate, act once a month from the same menu the bots use, and hold the council seal to set edicts, laws, taxes, wars and peace while bots keep every other office
+- feat(chronicle): shared worlds - seats and orders live on the server under a revision lock, so several players can play the same world at once and the background tick keeps it moving between visits
 - feat(party): the party page shows a member preview and a party-at-a-glance card, and the roster gains role filters, inline officer actions and a "You" marker
 - feat(site): settings is a two-column page with a sticky section index, and the notification switches are grouped by area with proper icons instead of one long emoji list
 - feat(map): the map opens on the world in land mode, the desktop view tools are now a slim icon rail matching the layer rail, and on phones both rails collapse into one compact button cluster plus a layers sheet
@@ -31,6 +33,9 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Changed
 
+- feat(chronicle): a Court tab brings your persona, purse, estate, office and the bot's own advice together, with a roster of everyone seated in the world - digits 1-7 now jump between sections
+- feat(sim): oligarch actions live in one shared routine, so a human's house and a bot's house resolve through exactly the same code, and councils stand back from a seated ruler's edicts and laws for a season
+- feat(sim): worlds save as version 6 - older saves migrate automatically with an empty player roster
 - feat(profile): achievements live on the career record now - the board with your overall completion and the unlocked, in-progress and locked groups sits right under your service record
 - feat(nav): the dock keeps only the core entry points - Overview, Map, Posts, Forces and Production plus Profile; Chronicle stays linked from the Overview, and Comms, Market and the glossary are reached from their own pages, the command palette and the docs
 - feat(settings): the about pages moved out of /about - Changelog, Licenses, Support, Terms and Privacy are linked from an "About & legal" block in settings and live at their own short URLs (/licenses, /support, /terms, /privacy)
