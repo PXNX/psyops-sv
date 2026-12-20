@@ -931,9 +931,7 @@
 			</p>
 		{/if}
 
-		<div
-			class="-mx-4 mt-4 flex items-end gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
-		>
+		<div class="-mx-4 mt-4 flex flex-wrap items-end gap-3 px-4 pb-1 sm:mx-0 sm:px-0">
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
