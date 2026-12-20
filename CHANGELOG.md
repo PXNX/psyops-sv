@@ -29,8 +29,13 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(site): the dashboard lists the Chronicle worlds stored on the server (seed, year, last save) with a link that reopens each one
 - feat(sim): a fifth chronicler's intervention - hold a festival to cool a town's unrest, steady it and lift the council's legitimacy
 
+### Changed
+
+- chore(site): the app runs on the latest SvelteKit, Svelte, Vite and Bun releases, and the Svelte code uses the current syntax throughout - derived declarations instead of `{@const}` tags and class expressions instead of `class:` directives - with no visible behaviour change
+
 ### Fixed
 
+- fix(battle): the conditions row is valid markup again instead of nesting a block inside a paragraph
 - fix(site): a settings change that fails to save now rolls back and says so, instead of silently diverging from the server
 - fix(map): a tap on a land region opens it even where the sea grid is drawn on top
 - fix(chronicle): the Chronicle toolbar wraps on phones instead of clipping its buttons
@@ -40,11 +45,26 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [2026-12-19]
 
+### Added
+
+- feat(admin): an admin health view shows live request, cron, auth and rate-limit metrics
+
 ### Changed
 
 - perf(site): the service worker no longer precaches the whole art library (coats of arms, backgrounds, icons) - roughly 250 MB less background download after the first visit and each deploy
 - perf(game): region, state, bloc and population pages run far fewer database queries - civic opinion, regional supply and world-history reads are batched instead of one query per region
 - perf(map): hex ranges and marker positions are computed once instead of rescanning the whole grid on every lookup
+- perf(site): the DM Sans and DM Serif Display fonts are served by the app itself instead of a font CDN, and coat thumbnails are served resized per list instead of as full-size artwork
+- feat(ui): progress bars are native `<progress>` elements - screen readers announce them and the look stays the same
+- perf(ui): stagger delays use `sibling-index()` and training lookups run in parallel instead of one after another
+
+### Fixed
+
+- fix(ui): the top gaps from the UX audit are closed across screens, including heading order, undersized tap targets and grid overflow edges
+- fix(ui): lists that can render nothing now show an empty state instead of a blank block, and quiet market groups say why they are empty
+- fix(ui): commando stores and state offices wrap instead of truncating their names
+- fix(ui): the navy submit button is sized like every other button, the chat height hack is gone and the company footer collapses cleanly
+- fix(site): the selected snapshot loads in full and reactive captures no longer go stale
 
 ## [2026-12-15]
 
