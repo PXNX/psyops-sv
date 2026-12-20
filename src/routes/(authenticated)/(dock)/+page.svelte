@@ -10,6 +10,8 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import SectionCard from "#lib/component/SectionCard.svelte";
 	import Logo from "#lib/component/Logo.svelte";
+	import AchievementBar from "#lib/component/achievements/AchievementBar.svelte";
+	import AchievementIcon from "#lib/component/achievements/AchievementIcon.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
 	import IconButton from "#lib/component/ui/IconButton.svelte";
@@ -22,6 +24,8 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
+	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
+	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentGiftCardArrowRight20Filled from "~icons/fluent/gift-card-arrow-right-20-filled";
 	import FluentShieldLock20Filled from "~icons/fluent/shield-lock-20-filled";
@@ -35,6 +39,7 @@
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { APP_SECTIONS } from "#lib/config/sections.js";
+	import { closestToUnlock, completionSummary, nextSteps } from "#lib/config/achievements.js";
 	import { formatDate, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
 	import type { PageData } from "./$types";
 	import FluentEmojiPartyPopper from "~icons/fluent-emoji/party-popper";
@@ -95,6 +100,12 @@
 	});
 
 	const hasUrgentSituation = $derived(situation.some((item) => item.tone === "red"));
+
+	// Milestones: nearest achievements plus the concrete next moves, both
+	// computed from the same progression snapshot the achievements page uses.
+	const completion = $derived(completionSummary(data.progress.achievements));
+	const milestones = $derived(closestToUnlock(data.progress.achievements, 3));
+	const steps = $derived(nextSteps(data.progress.stats));
 
 	async function handleTravelComplete() {
 		try {
@@ -301,6 +312,69 @@
 			tone="hostile"
 		/>
 	</section>
+
+	<!-- Milestones: what is nearly unlocked and what to do next. -->
+	<SectionCard>
+		<div class="mb-3 flex items-center justify-between gap-3">
+			<h2 class="section-title"><FluentTrophy20Filled class="size-4" /> Milestones</h2>
+			<Button href="/achievements" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
+				All achievements
+			</Button>
+		</div>
+
+		<div class="mb-4 flex items-center justify-between gap-3 text-xs text-fg-muted">
+			<span>{completion.unlocked} of {completion.total} achievements unlocked</span>
+			<span class="data font-semibold text-fg-soft">{completion.percent}%</span>
+		</div>
+
+		{#if milestones.length === 0}
+			<p class="panel-muted rounded-sm p-4 text-center text-xs text-fg-muted">
+				Every milestone is in the bag. See what else the world offers on the map.
+			</p>
+		{:else}
+			<ul class="space-y-2.5">
+				{#each milestones as milestone (milestone.id)}
+					<li>
+						<a
+							href="/achievements"
+							class="group block"
+							aria-label="View {milestone.achievement.name} on the achievements page"
+						>
+							<div class="flex items-center gap-2 text-xs">
+								<AchievementIcon name={milestone.achievement.icon} class="size-4 shrink-0 text-primary-fg" />
+								<span class="truncate font-semibold text-fg-soft transition-colors group-hover:text-fg">
+									{milestone.achievement.name}
+								</span>
+							</div>
+							<AchievementBar class="mt-1.5" progress={milestone.progress} target={milestone.target} />
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		<h3 class="mt-5 mb-2 text-[10px] font-bold tracking-[0.18em] text-fg-muted uppercase">Next steps</h3>
+		<ul class="grid gap-x-4 gap-y-0.5 sm:grid-cols-2">
+			{#each steps as step (step.id)}
+				<li>
+					<a
+						href={step.href}
+						class="group flex items-center gap-2 rounded-sm px-1.5 py-1.5 text-xs transition-colors hover:bg-surface-4"
+					>
+						{#if step.done}
+							<FluentCheckmark20Filled class="size-3.5 shrink-0 text-positive" />
+						{:else}
+							<span class="size-3.5 shrink-0 rounded-full border border-line/40" aria-hidden="true"></span>
+						{/if}
+						<span class={step.done ? "text-fg-muted" : "text-fg-soft group-hover:text-fg"}>{step.label}</span>
+						<FluentArrowRight20Filled
+							class="ml-auto size-3 shrink-0 text-fg-faint opacity-0 transition-opacity group-hover:opacity-100"
+						/>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</SectionCard>
 
 	<!-- Location & State snapshot -->
 	<SectionCard>
@@ -694,6 +768,9 @@
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
+			<Button href="/achievements" variant="subtle" icon={FluentTrophy20Filled} class="justify-start">
+				Achievements
+			</Button>
 			<Button href="/my-moderation" variant="subtle" icon={FluentHistory20Filled} class="justify-start">
 				My record
 			</Button>

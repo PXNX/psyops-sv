@@ -17,6 +17,7 @@ import { getLogoUrl } from "#lib/server/backblaze.js";
 import { activeLeaflets } from "#lib/server/services/military/state-effects.js";
 import { getBirthdayInfo, collectBirthdayRewards } from "#lib/server/service/birthday.js";
 import { fetchFeed } from "#lib/server/services/content/feed.js";
+import { playerProgress } from "#lib/server/services/progress.js";
 import { fail } from "@sveltejs/kit";
 import { WAR_CONFIG } from "#lib/config/index.js";
 import { deleteWorld, MAX_SEED_LENGTH } from "#lib/server/worlds.js";
@@ -71,6 +72,10 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		});
 	})();
 
+	// Progression snapshot: the same aggregate pass the achievements page uses,
+	// shared here for the milestones card and the next-steps checklist.
+	const progressPromise = playerProgress(db, account.id);
+
 	// --- Personal at-a-glance stats and the latest dispatches ---
 	// These are the numbers a player actually comes back to check: money,
 	// their groups, and what's been printed recently.
@@ -104,7 +109,8 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		systemBroadcast,
 		{ primaryResidence, region, homeState },
 		partyBroadcast,
-		personal
+		personal,
+		progress
 	] = await Promise.all([
 		layout.then((d) => d.profile ?? undefined),
 		// Account birthday (creation anniversary) reward status.
@@ -120,7 +126,8 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		}),
 		residenceChain,
 		partyBroadcastPromise,
-		personalPromise
+		personalPromise,
+		progressPromise
 	]);
 
 	// State broadcast (visible to residents of the user's state)
@@ -328,6 +335,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		chronicleWorlds,
 		birthdayInfo,
 		globalConflict,
+		progress,
 		personal: {
 			...personal,
 			isPremium: !!profile?.premiumUntil && profile.premiumUntil > new Date()
