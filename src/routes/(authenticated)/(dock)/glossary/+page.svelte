@@ -105,7 +105,7 @@
 				<span class="font-mono text-[10px] opacity-70">{totalMatching}</span>
 			</button>
 			{#each GLOSSARY_AREAS as area (area.id)}
-				{@const active = areas.includes(area.id)}
+				{const active = $derived(areas.includes(area.id))}
 				<button
 					type="button"
 					class={chipClass(active)}

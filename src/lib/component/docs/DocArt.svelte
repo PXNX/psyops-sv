@@ -296,8 +296,9 @@
 				{#each ["Drone EO", "Satellite IR", "Sonar", "Radar"] as row, r}
 					<text x="40" y={100 + r * 40} font-size="12" style:fill="var(--color-base-content)">{row}</text>
 					{#each [0.85, 0.5, 0.9, 0.2, 0] as base, c}
-						{@const value =
-							row === "Sonar" ? [0.25, 0.15, 0.1, 0, 0.9][c] : row === "Radar" ? [0.4, 0.8, 0.3, 0.6, 0][c] : base}
+						{const value = $derived(
+							row === "Sonar" ? [0.25, 0.15, 0.1, 0, 0.9][c] : row === "Radar" ? [0.4, 0.8, 0.3, 0.6, 0][c] : base
+						)}
 						<rect x={205 + c * 100} y={84 + r * 40} width="90" height="20" rx="4" style:fill="var(--color-surface-2)" />
 						<rect
 							x={205 + c * 100}

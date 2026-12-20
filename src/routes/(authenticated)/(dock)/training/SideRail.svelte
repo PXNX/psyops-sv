@@ -77,7 +77,7 @@
 		{/if}
 	</div>
 	{#each training as unit (unit.id)}
-		{@const ready = !!unit.trainingCompletesAt && new Date(unit.trainingCompletesAt).getTime() <= now}
+		{const ready = $derived(!!unit.trainingCompletesAt && new Date(unit.trainingCompletesAt).getTime() <= now)}
 		<div class="space-y-1.5">
 			<div class="flex items-center gap-2">
 				<ForceSymbol unitType={unit.unitType} size={20} title={unitLabel(unit.unitType)} />
@@ -113,7 +113,7 @@
 		{#if exercising.length}<Badge tone="purple" size="xs">{exercising.length}</Badge>{/if}
 	</h2>
 	{#each exercising as unit (unit.id)}
-		{@const done = !!unit.exerciseCompletesAt && new Date(unit.exerciseCompletesAt).getTime() <= now}
+		{const done = $derived(!!unit.exerciseCompletesAt && new Date(unit.exerciseCompletesAt).getTime() <= now)}
 		<div class="space-y-1.5">
 			<div class="flex items-center gap-2">
 				<ForceSymbol unitType={unit.unitType} size={20} />

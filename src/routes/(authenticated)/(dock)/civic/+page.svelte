@@ -262,7 +262,7 @@
 			{:else}
 				<ul class="panel divide-y divide-line/10">
 					{#each data.goodwillView as row (row.regionId)}
-						{@const t = tone(row.opinion)}
+						{const t = $derived(tone(row.opinion))}
 						<li class="p-3">
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0">
@@ -333,8 +333,8 @@
 				<ol class="panel relative space-y-3 p-4">
 					<span class="absolute top-6 bottom-6 left-[1.9rem] w-px bg-line/15" aria-hidden="true"></span>
 					{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
-						{@const Icon = HISTORY_ICON[event.kind]}
-						{@const future = new Date(event.at).getTime() > data.now}
+						{const Icon = $derived(HISTORY_ICON[event.kind])}
+						{const future = $derived(new Date(event.at).getTime() > data.now)}
 						<li class="relative flex items-start gap-3" class:opacity-70={future}>
 							<span class="grid size-7 shrink-0 place-items-center rounded-full {HISTORY_TINT[event.kind]}">
 								<Icon class="size-4" />

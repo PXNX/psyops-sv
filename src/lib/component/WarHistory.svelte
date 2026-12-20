@@ -32,7 +32,7 @@
 {:else}
 	<ul class="space-y-2">
 		{#each wars as war, i (war.id)}
-			{@const opponent = war.side === "attacker" ? war.defender : war.attacker}
+			{const opponent = $derived(war.side === "attacker" ? war.defender : war.attacker)}
 			<li>
 				<a
 					href="/war/{war.id}"

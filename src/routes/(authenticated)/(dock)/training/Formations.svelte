@@ -139,9 +139,9 @@
 
 			<ul class="ml-[12px] mt-1 border-l border-line/25">
 				{#each command.groups as group (group.id)}
-					{@const members = membersOf(group.id)}
-					{@const str = avgStr(members)}
-					{@const stats = statsOf(group)}
+					{const members = $derived(membersOf(group.id))}
+					{const str = $derived(avgStr(members))}
+					{const stats = $derived(statsOf(group))}
 					<li
 						class="relative pl-5 pt-2 before:absolute before:left-0 before:top-[22px] before:h-px before:w-4 before:bg-line/25"
 					>
@@ -249,7 +249,7 @@
 								</select>
 							</form>
 						{:else}
-							{@const wings = wingsFor(group.id)}
+							{const wings = $derived(wingsFor(group.id))}
 							{#if wings.length}
 								<div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-muted">
 									<FluentAirplane20Regular class="size-3.5 text-primary-fg" />

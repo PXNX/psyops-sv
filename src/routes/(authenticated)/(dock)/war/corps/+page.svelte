@@ -440,7 +440,7 @@
 							<div class="space-y-1.5 border-t border-line/10 pt-2">
 								<div class="flex flex-wrap items-center gap-1.5">
 									{#each officer.medals as medal, i (medal.id)}
-										{@const info = medalInfo(medal.medal)}
+										{const info = $derived(medalInfo(medal.medal))}
 										<span
 											class="medal-ribbon"
 											style:background={commanderMedalRibbon(medal.medal)}
@@ -460,7 +460,7 @@
 										</summary>
 										<ul class="mt-1 space-y-1">
 											{#each officer.medals as medal (medal.id)}
-												{@const info = medalInfo(medal.medal)}
+												{const info = $derived(medalInfo(medal.medal))}
 												<li class="rounded-sm border border-line/15 bg-surface-1/60 px-2 py-1 text-[10px] leading-snug">
 													<span class="font-semibold text-fg-soft">{info?.label ?? medal.medal}</span>
 													<span class="text-fg-faint">
@@ -613,7 +613,7 @@
 			{#if data.targets.length}
 				<ul class="divide-y divide-line/10">
 					{#each data.targets as post (post.id)}
-						{@const holder = commanderName(post.commanderId)}
+						{const holder = $derived(commanderName(post.commanderId))}
 						<li class="flex flex-wrap items-center gap-2 py-2">
 							<span class="min-w-0 flex-1 truncate text-sm text-fg">{post.name}</span>
 							<Badge tone="neutral" size="xs">{post.kind}</Badge>

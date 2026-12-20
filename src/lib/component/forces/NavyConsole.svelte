@@ -311,7 +311,7 @@
 						Hex {selectedHex ? `${selectedHex.q},${selectedHex.r}` : "—"}
 					</h2>
 					{#if selectedPort}
-						{@const blocked = data.blockedPorts[selectedPort.id]}
+						{const blocked = $derived(data.blockedPorts[selectedPort.id])}
 						<div class="mt-2 space-y-1 text-xs text-fg-muted">
 							<div class="font-medium text-fg flex items-center gap-1.5">
 								<EmojiAnchor class="size-4" />
@@ -415,7 +415,7 @@
 
 				<!-- Sea reconnaissance -->
 				{#if selectedHex}
-					{@const reading = data.seaIntel[hexKey(selectedHex)]}
+					{const reading = $derived(data.seaIntel[hexKey(selectedHex)])}
 					<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
 						<h2 class="text-sm font-semibold text-heading">Sea intel · {selectedHex.q},{selectedHex.r}</h2>
 						{#if reading}
@@ -473,7 +473,7 @@
 
 				<!-- Selected ship -->
 				{#if selectedShip && selectedShip.stateId === data.myStateId}
-					{@const shipDef = def(selectedShip.shipClass)}
+					{const shipDef = $derived(def(selectedShip.shipClass))}
 					<section class="rounded-lg border border-primary/30 bg-surface-1 p-3">
 						<div class="flex items-center justify-between">
 							<h2 class="text-sm font-semibold text-heading">{selectedShip.name}</h2>
@@ -481,7 +481,7 @@
 						</div>
 						<div class="mt-1 text-xs text-fg-muted">{shipDef?.role}</div>
 						{#if (data.jamming[selectedShip.id]?.strength ?? 0) > 0}
-							{@const jam = data.jamming[selectedShip.id]}
+							{const jam = $derived(data.jamming[selectedShip.id])}
 							<div
 								class="mt-2 rounded border border-purple-500/40 bg-purple-500/10 px-2 py-1.5 text-[11px] text-purple-300"
 							>
@@ -741,10 +741,10 @@
 					Fleets <span class="text-fg-muted">({data.fleets.length})</span>
 				</h2>
 				{#each data.fleets as fleet (fleet.id)}
-					{@const officer = data.officers.find((o) => o.id === fleet.commanderId)}
-					{@const crew = fleetCrew(fleet.id)}
-					{@const doctrine = fleetDoctrine(fleet.doctrine)}
-					{@const flagship = myShips.find((s) => s.id === fleet.flagshipId)}
+					{const officer = $derived(data.officers.find((o) => o.id === fleet.commanderId))}
+					{const crew = $derived(fleetCrew(fleet.id))}
+					{const doctrine = $derived(fleetDoctrine(fleet.doctrine))}
+					{const flagship = $derived(myShips.find((s) => s.id === fleet.flagshipId))}
 					<div class="soft-lift mt-2 rounded-sm border border-line/20 p-2">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 truncate text-xs font-medium">{fleet.name}</span>
@@ -802,7 +802,7 @@
 						{#if data.canCommand}
 							<div class="mt-1 flex flex-wrap gap-0.5">
 								{#each seaZoneIds() as id (id)}
-									{@const on = data.fleetSectors.some((x) => x.fleetId === fleet.id && x.sectorId === id)}
+									{const on = $derived(data.fleetSectors.some((x) => x.fleetId === fleet.id && x.sectorId === id))}
 									<form method="POST" action="?/toggleFleetSector" use:enhance={enhanceForm}>
 										<input type="hidden" name="fleetId" value={fleet.id} />
 										<input type="hidden" name="sectorId" value={id} />

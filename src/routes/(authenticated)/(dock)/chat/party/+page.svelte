@@ -23,7 +23,7 @@
 		</EmptyState>
 	</PageContainer>
 {:else}
-	{@const party = data.party}
+	{const party = $derived(data.party)}
 	<ChatRoom
 		conversation="party:{party.id}"
 		messages={data.messages}

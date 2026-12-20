@@ -169,7 +169,7 @@
 		{#if data.outbreaks.length}
 			<ul class="space-y-2">
 				{#each data.outbreaks as outbreak (outbreak.id)}
-					{@const disease = DISEASES[outbreak.diseaseId as keyof typeof DISEASES]}
+					{const disease = $derived(DISEASES[outbreak.diseaseId as keyof typeof DISEASES])}
 					<li class="panel-muted flex flex-wrap items-center gap-3 rounded-sm px-3 py-2">
 						<span class="text-xl">{disease?.icon ?? "🦠"}</span>
 						<div class="min-w-0 flex-1">

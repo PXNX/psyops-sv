@@ -167,7 +167,7 @@
 
 		<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 			{#each visibleBuildings as b (b.type)}
-				{@const full = b.level >= b.maxLevel}
+				{const full = $derived(b.level >= b.maxLevel)}
 				<div
 					id="building-{b.type}"
 					class="panel rounded-sm p-4 flex flex-col gap-3 transition-colors {b.underway ? 'border-primary/45' : ''}"

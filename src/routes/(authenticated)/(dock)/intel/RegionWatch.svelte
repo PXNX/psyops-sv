@@ -28,9 +28,11 @@
 
 <ul class="divide-y divide-line/15">
 	{#each rows as { region, picture }, i (region.id)}
-		{@const blind = UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage === 0)}
-		{@const seen = UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage > 0 && picture.categories[c].count)}
-		{@const usable = picture.sensors.some((s) => s.outcome === "ok")}
+		{const blind = $derived(UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage === 0))}
+		{const seen = $derived(
+			UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage > 0 && picture.categories[c].count)
+		)}
+		{const usable = $derived(picture.sensors.some((s) => s.outcome === "ok"))}
 		<li
 			class="group animate-rise-in grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,11rem)_8rem_minmax(0,1fr)_auto] sm:items-center"
 			style="--rise-delay: {Math.min(i, 8) * 45}ms"
@@ -60,7 +62,7 @@
 					<span class="text-xs text-warning">No usable pass yet — re-task with another sensor</span>
 				{:else}
 					{#each seen as c (c)}
-						{@const cat = picture.categories[c]}
+						{const cat = $derived(picture.categories[c])}
 						<UnitBadge
 							affiliation="hostile"
 							unitType={c}

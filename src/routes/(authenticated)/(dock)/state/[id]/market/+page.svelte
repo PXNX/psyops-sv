@@ -123,8 +123,8 @@
 			</div>
 			<ul class="divide-y divide-line/10">
 				{#each visibleResources as resource}
-					{@const quantity = resourceMap.get(resource) || 0}
-					{@const isSelected = selectedResource === resource}
+					{const quantity = $derived(resourceMap.get(resource) || 0)}
+					{const isSelected = $derived(selectedResource === resource)}
 					<li>
 						<button
 							type="button"
@@ -183,7 +183,7 @@
 
 			<div class="grid grid-cols-2 border-b border-line/15" role="tablist">
 				{#each [{ mode: "buy", label: "Purchase order" }, { mode: "sell", label: "Disposal order" }] as tab}
-					{@const active = tradeMode === tab.mode}
+					{const active = $derived(tradeMode === tab.mode)}
 					<button
 						type="button"
 						role="tab"

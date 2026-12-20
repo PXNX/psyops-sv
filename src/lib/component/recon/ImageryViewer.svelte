@@ -156,7 +156,7 @@
 					{#if f.outcome === "ok"}
 						<ul class="space-y-1 border-t border-line/15 pt-2">
 							{#each UNIT_CATEGORIES as c (c)}
-								{@const seen = f.categories.find((x) => x.category === c)}
+								{const seen = $derived(f.categories.find((x) => x.category === c))}
 								<li class="flex items-center gap-2">
 									<UnitBadge affiliation={f.coverage[c] ? "hostile" : "unknown"} unitType={c} size={16} />
 									<span class="text-fg-soft">{LABEL[c]}</span>

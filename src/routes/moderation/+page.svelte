@@ -163,7 +163,7 @@
 				<EmptyState icon={FluentCheckmark20Filled} title="No reports to show" />
 			{:else}
 				{#each filteredReports() as report (report.reportId)}
-					{@const MessageIcon = getMessageTypeIcon(report.messageType)}
+					{const MessageIcon = $derived(getMessageTypeIcon(report.messageType))}
 					<button
 						out:vanish
 						onclick={() => (selectedReport = report)}

@@ -491,9 +491,9 @@
 
 			<!-- Detection boxes: corner brackets, label tab with an icon. -->
 			{#each scene.detections as d, i (i)}
-				{@const c = boxColor(d.kind)}
-				{@const k = Math.min(6, d.w / 3, d.h / 3)}
-				{@const Icon = ICON[d.icon]}
+				{const c = $derived(boxColor(d.kind))}
+				{const k = $derived(Math.min(6, d.w / 3, d.h / 3))}
+				{const Icon = $derived(ICON[d.icon])}
 				<g stroke={c} stroke-width={full ? 1.1 : 2} fill="none">
 					<path
 						d="M{d.x} {d.y + k}V{d.y}H{d.x + k}M{d.x + d.w - k} {d.y}H{d.x + d.w}V{d.y + k}M{d.x + d.w} {d.y +
@@ -503,7 +503,7 @@
 					{#if full}<rect x={d.x} y={d.y} width={d.w} height={d.h} stroke-width="0.5" opacity="0.35" />{/if}
 				</g>
 				{#if full}
-					{@const { x: lx, y: ly, w: lw } = labels[i]!}
+					{const { x: lx, y: ly, w: lw } = $derived(labels[i]!)}
 					<g>
 						<rect x={lx} y={ly} width={lw} height="11" fill="#000" opacity="0.62" />
 						<Icon x={lx + 1.5} y={ly + 1.5} width="8" height="8" color={c} />
@@ -583,7 +583,7 @@
 					<text x={FRAME_W - 38} y="104" font-size="6" fill={hud} text-anchor="middle" opacity="0.8">LOOK</text>
 				{/if}
 				<!-- Scale bar and north arrow -->
-				{@const sx = FRAME_W - 26 - scene.scale.px}
+				{const sx = $derived(FRAME_W - 26 - scene.scale.px)}
 				<g stroke={hud} stroke-width="1.2" fill="none">
 					<path
 						d="M{sx} {FRAME_H - 20}v-5M{sx} {FRAME_H - 22.5}h{scene.scale.px}M{sx + scene.scale.px} {FRAME_H - 20}v-5"
@@ -609,8 +609,8 @@
 
 		<!-- No usable picture -->
 		{#if scene.status !== "ok"}
-			{@const lost = scene.status === "intercepted"}
-			{@const StatusIcon = lost ? IconSignalOff : IconEyeOff}
+			{const lost = $derived(scene.status === "intercepted")}
+			{const StatusIcon = $derived(lost ? IconSignalOff : IconEyeOff)}
 			<g transform="translate({FRAME_W / 2} {FRAME_H / 2})">
 				<rect x="-120" y="-24" width="240" height="48" fill="#000" opacity="0.7" />
 				<rect

@@ -258,7 +258,7 @@
 					{#if data.inFlight.length}
 						<ul class="divide-y divide-line/15">
 							{#each data.inFlight as m (m.id)}
-								{@const eta = countdown(m.completesAt, now)}
+								{const eta = $derived(countdown(m.completesAt, now))}
 								<li class="flex items-center gap-2 py-2 text-sm">
 									<span class="relative flex size-2 shrink-0" aria-hidden="true">
 										<span class="absolute inset-0 rounded-full bg-primary motion-safe:animate-ping"></span>

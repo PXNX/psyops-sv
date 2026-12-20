@@ -279,7 +279,7 @@
 
 				<div class="space-y-2">
 					{#each group.items as action (action.type + action.id)}
-						{@const ActionIcon = getActionIcon(action.type)}
+						{const ActionIcon = $derived(getActionIcon(action.type))}
 						<article class="panel rounded-sm p-4 hover:border-primary/30 transition-colors">
 							<div class="flex items-start gap-3">
 								<div class="shrink-0 size-11 rounded-sm flex items-center justify-center panel-muted">

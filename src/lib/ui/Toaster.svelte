@@ -45,7 +45,7 @@
 	aria-live="polite"
 >
 	{#each toast.items as item (item.id)}
-		{@const tone = tones[item.tone]}
+		{const tone = $derived(tones[item.tone])}
 		<div
 			animate:flip={{ duration: 220 * motion }}
 			in:fly={{ y: fromBelow ? 24 : -24, duration: 340 * motion, easing: backOut }}

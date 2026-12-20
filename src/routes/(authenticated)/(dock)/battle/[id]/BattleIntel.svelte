@@ -64,7 +64,7 @@
 		<!-- Coverage of the enemy by category -->
 		<div class="grid grid-cols-4 gap-1">
 			{#each UNIT_CATEGORIES as c}
-				{@const v = p.coverage?.[c] ?? 0}
+				{const v = $derived(p.coverage?.[c] ?? 0)}
 				<div class="rounded-sm border border-line/15 bg-surface-2 px-1.5 py-1 text-center">
 					<p class="font-mono text-[10px] text-fg-muted">{CAT[c]}</p>
 					<p class="font-mono text-xs {v ? 'text-fg' : 'text-fg-faint'}">{v ? pct(v) : "—"}</p>

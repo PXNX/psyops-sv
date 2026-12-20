@@ -106,7 +106,7 @@
 			</div>
 			<ol class="divide-y divide-line/10 rise-stagger">
 				{#each filtered as region, i (region.id)}
-					{@const resources = RESOURCES.filter((k) => region[k])}
+					{const resources = $derived(RESOURCES.filter((k) => region[k]))}
 					<li>
 						<a
 							href="/region/{region.id}"

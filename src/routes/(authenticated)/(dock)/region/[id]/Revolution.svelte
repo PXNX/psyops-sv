@@ -143,7 +143,7 @@
 			{/if}
 		</div>
 	{:else}
-		{@const rising = revolution.revolution}
+		{const rising = $derived(revolution.revolution)}
 		<div class="space-y-3 text-sm">
 			<p class="text-xs text-fg-muted">
 				Declared {formatDate(rising.startedAt)} with {rising.opinionAtStart}/100 civilian support.

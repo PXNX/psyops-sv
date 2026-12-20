@@ -320,10 +320,10 @@
 			</div>
 
 			{#if data.bestOffer}
-				{@const listing = data.bestOffer}
-				{@const buyQty = buyQuantities[listing.id] || 1}
-				{@const itemCost = listing.pricePerUnit * buyQty}
-				{@const taxAmount = data.taxRate ? Math.floor((itemCost * data.taxRate) / 100) : 0}
+				{const listing = $derived(data.bestOffer)}
+				{const buyQty = $derived(buyQuantities[listing.id] || 1)}
+				{const itemCost = $derived(listing.pricePerUnit * buyQty)}
+				{const taxAmount = $derived(data.taxRate ? Math.floor((itemCost * data.taxRate) / 100) : 0)}
 				<ol class="divide-y divide-white/[0.06]">
 					<li
 						out:vanish
@@ -412,7 +412,7 @@
 
 			<div class="p-4">
 				{#if data.myListing && !isEditing}
-					{@const cmp = priceVsMarket(data.myListing.pricePerUnit)}
+					{const cmp = $derived(priceVsMarket(data.myListing.pricePerUnit))}
 					<dl class="space-y-2 text-sm">
 						<div class="flex justify-between gap-3">
 							<dt class="text-fg-muted">Units</dt>
@@ -453,7 +453,7 @@
 						</form>
 					</div>
 				{:else if data.myListing && isEditing}
-					{@const cmp = priceVsMarket(editPrice)}
+					{const cmp = $derived(priceVsMarket(editPrice))}
 					<form
 						method="POST"
 						action="?/updateListing"
@@ -493,7 +493,7 @@
 						</div>
 					</form>
 				{:else if data.userItemQuantity > 0 && cooldownTimeRemaining <= 0}
-					{@const cmp = priceVsMarket(createPrice)}
+					{const cmp = $derived(priceVsMarket(createPrice))}
 					<form method="POST" action="?/createListing" use:enhance={submitWith(() => ticketEl)} class="space-y-3">
 						{@render qtyPrice(
 							"create-qty",

@@ -405,7 +405,7 @@
 					</legend>
 					<div class="space-y-4">
 						{#each PROPOSAL_GROUPS as group (group.label)}
-							{@const GroupIcon = group.icon}
+							{const GroupIcon = $derived(group.icon)}
 							<div>
 								<div class="mb-1.5 flex flex-wrap items-baseline gap-x-2">
 									<h3
@@ -418,8 +418,8 @@
 								</div>
 								<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
 									{#each group.types as def (def.type)}
-										{@const on = $formData.proposalType === def.type}
-										{@const TypeIcon = def.icon}
+										{const on = $derived($formData.proposalType === def.type)}
+										{const TypeIcon = $derived(def.icon)}
 										<button
 											type="button"
 											class={option(on)}
@@ -468,7 +468,7 @@
 							</legend>
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
 								{#each TAX_TYPES as tax (tax.type)}
-									{@const on = $formData.taxType === tax.type}
+									{const on = $derived($formData.taxType === tax.type)}
 									<button
 										type="button"
 										class={option(on)}
@@ -550,7 +550,7 @@
 						</legend>
 						<div class="grid grid-cols-2 gap-2">
 							{#each [{ v: "open" as const, label: "Open", hint: "Visas approved automatically" }, { v: "closed" as const, label: "Closed", hint: `$${data.borderMaintenanceCost.toLocaleString()}/day` }] as opt (opt.v)}
-								{@const on = $formData.borderStatus === opt.v}
+								{const on = $derived($formData.borderStatus === opt.v)}
 								<button
 									type="button"
 									class={option(on)}
@@ -586,8 +586,8 @@
 						</legend>
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
 							{#each EXPLOITATION_POLICY_KEYS as key (key)}
-								{@const policy = EXPLOITATION_POLICIES[key]}
-								{@const on = $formData.exploitationPolicy === key}
+								{const policy = $derived(EXPLOITATION_POLICIES[key])}
+								{const on = $derived($formData.exploitationPolicy === key)}
 								<button
 									type="button"
 									class={option(on)}
@@ -697,8 +697,8 @@
 							</legend>
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
 								{#each data.regions as region (region.id)}
-									{@const p = regionProgress(region.id.toString(), $formData.proposalType)}
-									{@const on = $formData.regionId === region.id.toString()}
+									{const p = $derived(regionProgress(region.id.toString(), $formData.proposalType))}
+									{const on = $derived($formData.regionId === region.id.toString())}
 									<button
 										type="button"
 										class={option(on)}
@@ -731,7 +731,7 @@
 						</fieldset>
 
 						{#if progress}
-							{@const statLabel = data.buildingTemplates[$formData.proposalType as BuildingType].statLabel}
+							{const statLabel = $derived(data.buildingTemplates[$formData.proposalType as BuildingType].statLabel)}
 							<div class="panel-muted rounded-sm p-3 space-y-2">
 								<div class="flex items-center justify-between gap-3">
 									<span class="text-[10px] text-fg-muted uppercase tracking-wide">{statLabel}</span>
@@ -767,14 +767,14 @@
 						<input type="hidden" name="quantity" value="1" />
 
 						{#if totalCosts()}
-							{@const costs = totalCosts()}
+							{const costs = $derived(totalCosts())}
 							{#if costs}
 								<ResourceRequirements {costs} available={availableResources()} />
 							{/if}
 						{/if}
 
 						{#if $formData.proposalType && isValidBuildingType($formData.proposalType)}
-							{@const template = data.buildingTemplates[$formData.proposalType]}
+							{const template = $derived(data.buildingTemplates[$formData.proposalType])}
 							{#if template}
 								<p class="text-xs text-fg-muted">
 									Build time <span class="font-mono text-fg">{template.constructionTime} days</span>

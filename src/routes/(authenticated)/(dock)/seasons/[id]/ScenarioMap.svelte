@@ -53,11 +53,11 @@
 
 <svg {viewBox} class="block w-full select-none" role="group" aria-label="Scenario battlefield">
 	{#each battle.tiles as tile (key(tile))}
-		{@const centre = hexToPixel(tile)}
-		{@const unit = unitAt(tile)}
-		{@const owner = sideFor(state.owners[key(tile)])}
-		{@const unitSide = sideFor(unit?.side)}
-		{@const points = hexPolygon(tile)}
+		{const centre = $derived(hexToPixel(tile))}
+		{const unit = $derived(unitAt(tile))}
+		{const owner = $derived(sideFor(state.owners[key(tile)]))}
+		{const unitSide = $derived(sideFor(unit?.side))}
+		{const points = $derived(hexPolygon(tile))}
 		<g>
 			<polygon {points} class="terrain terrain-{tile.terrain}" />
 			{#if owner}

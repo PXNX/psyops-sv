@@ -345,7 +345,7 @@
 					<div class="collapse-content">
 						<div class="space-y-2 pt-2 max-h-96 overflow-y-auto">
 							{#each data.activeVisas as visa (visa.id)}
-								{@const daysLeft = getDaysRemaining(visa.expiresAt)}
+								{const daysLeft = $derived(getDaysRemaining(visa.expiresAt))}
 								<div out:vanish class="panel-muted rounded-sm p-3 flex items-center justify-between gap-3">
 									<div class="min-w-0">
 										<p class="font-medium text-sm text-fg">{visa.user?.profile?.name || "Unknown User"}</p>

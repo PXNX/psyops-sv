@@ -125,17 +125,20 @@
 
 <ul bind:this={list} class="divide-y divide-line/15">
 	{#each units as unit (unit.id)}
-		{@const tpl = templates[unit.unitType]}
-		{@const level = getExperienceLevel(unit.experience ?? 0)}
-		{@const selectable = !!canGroup?.(unit)}
-		{@const group = unit.groupId ? groupNames.get(unit.groupId) : undefined}
-		{@const lowOrg = unit.organization < exercise.MIN_ORG_TO_START}
-		{@const reinforcement = reinforceCost(unit.unitType, unit.health)}
-		{@const canReinforce = !unit.isTraining && !unit.isExercising && !unit.inBattle && reinforcement.health > 0}
-		{@const upgradeOptions = tpl ? upgradeTargets(unit.unitType) : []}
-		{@const canModernize =
-			upgradeOptions.length > 0 && !unit.isTraining && !unit.isExercising && !unit.inBattle && unit.health > 0}
-		{@const restHint = unit.recovery ? recoveryHint(unit.recovery) : ""}
+		{const tpl = $derived(templates[unit.unitType])}
+		{const level = $derived(getExperienceLevel(unit.experience ?? 0))}
+		{const selectable = $derived(!!canGroup?.(unit))}
+		{const group = $derived(unit.groupId ? groupNames.get(unit.groupId) : undefined)}
+		{const lowOrg = $derived(unit.organization < exercise.MIN_ORG_TO_START)}
+		{const reinforcement = $derived(reinforceCost(unit.unitType, unit.health))}
+		{const canReinforce = $derived(
+			!unit.isTraining && !unit.isExercising && !unit.inBattle && reinforcement.health > 0
+		)}
+		{const upgradeOptions = $derived(tpl ? upgradeTargets(unit.unitType) : [])}
+		{const canModernize = $derived(
+			upgradeOptions.length > 0 && !unit.isTraining && !unit.isExercising && !unit.inBattle && unit.health > 0
+		)}
+		{const restHint = $derived(unit.recovery ? recoveryHint(unit.recovery) : "")}
 		<li out:vanish class="{COLS} gap-y-2 py-2.5 {selected.includes(unit.id) ? 'bg-primary/6' : ''}">
 			<span class="flex justify-center">
 				{#if selectable}
@@ -304,12 +307,12 @@
 					</div>
 					<div class="grid gap-2 sm:grid-cols-2">
 						{#each upgradeOptions as option (option)}
-							{@const next = templates[option]}
-							{@const cost = upgradeCost(unit.unitType, option, unit.health)}
+							{const next = $derived(templates[option])}
+							{const cost = $derived(upgradeCost(unit.unitType, option, unit.health))}
 							{#if next && cost}
-								{@const dAtk = next.baseAttack - tpl.baseAttack}
-								{@const dDef = next.baseDefense - tpl.baseDefense}
-								{@const dWidth = next.combatWidth - tpl.combatWidth}
+								{const dAtk = $derived(next.baseAttack - tpl.baseAttack)}
+								{const dDef = $derived(next.baseDefense - tpl.baseDefense)}
+								{const dWidth = $derived(next.combatWidth - tpl.combatWidth)}
 								<form
 									method="POST"
 									action="?/modernizeUnit"

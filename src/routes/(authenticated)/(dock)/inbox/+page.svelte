@@ -301,7 +301,7 @@
 			{:else}
 				<ul class="space-y-2">
 					{#each orders as order (order.id)}
-						{@const meta = orderMeta[order.broadcastType]}
+						{const meta = $derived(orderMeta[order.broadcastType])}
 						<li class={["rounded-sm border-l-4 bg-surface-2 px-4 py-3", meta.accent, !order.isActive && "opacity-70"]}>
 							<div class="flex items-center gap-2">
 								<meta.icon class="size-4 shrink-0 {meta.text}" />
@@ -335,7 +335,7 @@
 
 		<!-- On the wire -->
 		{#each wire as t (t.kind)}
-			{@const Icon = kindIcon[t.kind]}
+			{const Icon = $derived(kindIcon[t.kind])}
 			<article
 				out:vanish
 				class="telegram relative rounded-sm text-[#2b2114] shadow-[0_3px_14px_rgba(0,0,0,0.45)] overflow-hidden animate-rise-in"

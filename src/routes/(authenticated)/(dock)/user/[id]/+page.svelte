@@ -590,7 +590,7 @@
 								{#if data.medals.length > 0}
 									<span class="flex flex-wrap gap-0.5">
 										{#each data.medals as medal, i (medal.id)}
-											{@const info = medalInfo(medal.medalType)}
+											{const info = $derived(medalInfo(medal.medalType))}
 											<span
 												class="medal-ribbon block h-3 w-7 rounded-[1px] border border-black/40"
 												style="background: {info.ribbon}; animation-delay: {i * 60}ms"

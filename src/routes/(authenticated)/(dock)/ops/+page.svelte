@@ -248,8 +248,8 @@
 	sub: string,
 	hostile: boolean
 )}
-	{@const Icon = effectIcon(e.kind)}
-	{@const left = remaining(e.kind, e.expiresAt)}
+	{const Icon = $derived(effectIcon(e.kind))}
+	{const left = $derived(remaining(e.kind, e.expiresAt))}
 	<li class="flex items-center gap-3 py-2.5" out:vanish>
 		<span
 			class="grid size-8 shrink-0 place-items-center rounded-full {hostile
@@ -416,12 +416,12 @@
 							</h3>
 							<ul class="grid grid-cols-2 gap-2 {kindsOf(d.id).length % 3 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}">
 								{#each kindsOf(d.id) as k (k)}
-									{@const s = COVERT_OPS[k]}
-									{@const Icon = OP_ICON[k]}
-									{@const cd = cooldownOf(k)}
-									{@const o = oddsOf(k)}
-									{@const warLocked = !s.self && s.needsWar && target && !target.atWar && !target.casusBelli}
-									{@const short = s.cost > treasury}
+									{const s = $derived(COVERT_OPS[k])}
+									{const Icon = $derived(OP_ICON[k])}
+									{const cd = $derived(cooldownOf(k))}
+									{const o = $derived(oddsOf(k))}
+									{const warLocked = $derived(!s.self && s.needsWar && target && !target.atWar && !target.casusBelli)}
+									{const short = $derived(s.cost > treasury)}
 									<li class="min-w-0">
 										<label
 											title={s.blurb}

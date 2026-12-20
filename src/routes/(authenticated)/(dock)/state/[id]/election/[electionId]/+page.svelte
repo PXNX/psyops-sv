@@ -156,13 +156,13 @@
 
 			<div role="radiogroup" aria-label="Ballot">
 				{#each sortedParties as party, index (party.id)}
-					{@const votes = votesFor(party.id)}
-					{@const percentage = percentOf(party.id)}
-					{@const isUserVote = data.userVote === party.id}
-					{@const isSelected = selectedPartyId === party.id}
-					{@const hasEnoughMembers = party.memberCount >= 3}
-					{@const selectable = canVote && hasEnoughMembers && !data.userVote}
-					{@const marked = isUserVote || isSelected}
+					{const votes = $derived(votesFor(party.id))}
+					{const percentage = $derived(percentOf(party.id))}
+					{const isUserVote = $derived(data.userVote === party.id)}
+					{const isSelected = $derived(selectedPartyId === party.id)}
+					{const hasEnoughMembers = $derived(party.memberCount >= 3)}
+					{const selectable = $derived(canVote && hasEnoughMembers && !data.userVote)}
+					{const marked = $derived(isUserVote || isSelected)}
 					<div
 						class="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 border-b border-dashed border-line/20 last:border-0 transition-colors {isUserVote
 							? 'bg-positive-bg/10'

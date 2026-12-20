@@ -24,7 +24,7 @@
 {:else}
 	<ol class="relative border-l border-line/20 ml-2 space-y-3">
 		{#each battles as b (b.id)}
-			{@const won = b.status === "attacker_won" ? b.attacker : b.status === "defender_won" ? b.defender : null}
+			{const won = $derived(b.status === "attacker_won" ? b.attacker : b.status === "defender_won" ? b.defender : null)}
 			<li class="pl-4 relative">
 				<span
 					class="absolute -left-[5px] top-3 size-2.5 rounded-full {b.status === 'ongoing'

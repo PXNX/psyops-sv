@@ -111,8 +111,8 @@
 				{#if movers.length > 1}
 					<div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Movers">
 						{#each movers as m (m.name)}
-							{@const on = m.name === hero.name}
-							{@const pct = m.change24h ?? m.change7d}
+							{const on = $derived(m.name === hero.name)}
+							{const pct = $derived(m.change24h ?? m.change7d)}
 							<button
 								type="button"
 								role="tab"
@@ -163,7 +163,7 @@
 				<h2 class="section-title mb-2 px-1">{group.title}</h2>
 				<ul class="panel rounded-sm p-1.5">
 					{#each group.quotes as q, i (q.name)}
-						{@const price = q.ask ?? q.last}
+						{const price = $derived(q.ask ?? q.last)}
 						<li class="animate-rise-in" style="--rise-delay: {i * 35}ms">
 							<a
 								href={q.href ?? `/market/${q.name}`}

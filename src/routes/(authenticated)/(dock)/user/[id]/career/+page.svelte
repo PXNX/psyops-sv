@@ -242,7 +242,7 @@
 				<!-- Citations -->
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each data.career.medals as medal (medal.id)}
-						{@const info = medalInfo(medal.medalType)}
+						{const info = $derived(medalInfo(medal.medalType))}
 						<li class="panel-muted rounded-sm p-3 flex gap-3">
 							<div class="flex flex-col items-center shrink-0 w-11">
 								<span class="block h-3 w-full rounded-[1px] border border-black/40" style="background: {info.ribbon}"

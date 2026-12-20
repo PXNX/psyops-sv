@@ -1159,8 +1159,8 @@
 				{:else}
 					<ul class="space-y-2">
 						{#each activeWars as war}
-							{@const atk = polityById(world, war.attackerId)}
-							{@const def = polityById(world, war.defenderId)}
+							{const atk = $derived(polityById(world, war.attackerId))}
+							{const def = $derived(polityById(world, war.defenderId))}
 							<li class="flex flex-wrap items-center justify-between gap-2 text-sm">
 								<span>
 									<span style="color: {atk?.color}">{atk?.name}</span> vs
@@ -1182,8 +1182,8 @@
 		</div>
 	</section>
 	{#snippet leaderButton(leader: SeniorLeader, portrait: number)}
-		{@const person = leader.person}
-		{@const home = settlementById(world, person.settlementId)}
+		{const person = $derived(leader.person)}
+		{const home = $derived(settlementById(world, person.settlementId))}
 		<button
 			type="button"
 			class="panel-interactive flex w-full items-center gap-3 p-2.5 text-left"
@@ -1282,8 +1282,8 @@
 						aria-hidden="true"
 					>
 						{#each world.lastTrades as trade}
-							{@const from = settlementById(world, trade.fromId)}
-							{@const to = settlementById(world, trade.toId)}
+							{const from = $derived(settlementById(world, trade.fromId))}
+							{const to = $derived(settlementById(world, trade.toId))}
 							{#if from && to}
 								<line
 									x1={from.x}
@@ -1310,7 +1310,7 @@
 						{/each}
 					</svg>
 					{#each world.settlements as settlement}
-						{@const polity = polityById(world, settlement.polityId)}
+						{const polity = $derived(polityById(world, settlement.polityId))}
 						<button
 							type="button"
 							class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
@@ -1559,7 +1559,7 @@
 							</p>
 							<p class="mt-1 text-xs text-fg-muted">{selectedPolity.lawReason}</p>
 							{#if selectedRuler}
-								{@const ruler = selectedRuler}
+								{const ruler = $derived(selectedRuler)}
 								<p class="mt-1 text-xs text-fg-muted">
 									Council head:
 									<button
@@ -1648,9 +1648,9 @@
 				<h2 class="section-title"><BankIcon class="h-4 w-4" aria-hidden="true" /> Polities &amp; their councils</h2>
 				<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
 					{#each world.polities as polity}
-						{@const settlements = politySettlements(world, polity.id)}
-						{@const ruler = polity.rulerId ? personById(world, polity.rulerId) : undefined}
-						{@const wars = warsInvolving(world, polity.id)}
+						{const settlements = $derived(politySettlements(world, polity.id))}
+						{const ruler = $derived(polity.rulerId ? personById(world, polity.rulerId) : undefined)}
+						{const wars = $derived(warsInvolving(world, polity.id))}
 						<article class="panel-muted min-w-0 p-3">
 							<h3 class="flex items-center gap-2 text-base" style="color: {polity.color}">
 								<span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {polity.color}"
@@ -1735,9 +1735,9 @@
 				{/if}
 				<ul class="mt-2 space-y-2">
 					{#each [...world.wars].sort((a, b) => b.startedTick - a.startedTick).slice(0, 4) as war}
-						{@const atk = polityById(world, war.attackerId)}
-						{@const def = polityById(world, war.defenderId)}
-						{@const target = settlementById(world, war.targetSettlementId)}
+						{const atk = $derived(polityById(world, war.attackerId))}
+						{const def = $derived(polityById(world, war.defenderId))}
+						{const target = $derived(settlementById(world, war.targetSettlementId))}
 						<li class="panel-muted p-3 text-sm">
 							<div class="flex flex-wrap items-baseline justify-between gap-2">
 								<strong class="text-fg">
@@ -1819,8 +1819,8 @@
 				</p>
 				<ol class="mt-3 space-y-2">
 					{#each oligarchs as person}
-						{@const home = settlementById(world, person.settlementId)}
-						{@const polity = home ? polityById(world, home.polityId) : undefined}
+						{const home = $derived(settlementById(world, person.settlementId))}
+						{const polity = $derived(home ? polityById(world, home.polityId) : undefined)}
 						<li>
 							<button
 								type="button"
@@ -1916,10 +1916,12 @@
 				</p>
 				<ul class="mt-3 space-y-3">
 					{#each liveCompanies as company}
-						{@const owner = personById(world, company.ownerId)}
-						{@const home = settlementById(world, company.homeSettlementId)}
-						{@const polity = polityById(world, company.polityId)}
-						{@const bankLoans = company.kind === "bank" ? world.loans.filter((l) => l.bankId === company.id) : []}
+						{const owner = $derived(personById(world, company.ownerId))}
+						{const home = $derived(settlementById(world, company.homeSettlementId))}
+						{const polity = $derived(polityById(world, company.polityId))}
+						{const bankLoans = $derived(
+							company.kind === "bank" ? world.loans.filter((l) => l.bankId === company.id) : []
+						)}
 						<li class="panel-muted p-3">
 							<div class="flex flex-wrap items-baseline justify-between gap-2">
 								<span class="font-medium text-fg">
@@ -2027,7 +2029,7 @@
 				</label>
 				<ul class="mt-2 max-h-[420px] space-y-1 overflow-y-auto pr-1">
 					{#each filteredPeople as person}
-						{@const home = settlementById(world, person.settlementId)}
+						{const home = $derived(settlementById(world, person.settlementId))}
 						<li>
 							<button
 								type="button"
@@ -2059,8 +2061,8 @@
 			<div class="panel min-w-0 p-4 lg:col-span-8">
 				<h2 class="section-title"><BookIcon class="h-4 w-4" aria-hidden="true" /> A mind, audited</h2>
 				{#if selectedPerson}
-					{@const person = selectedPerson}
-					{@const home = settlementById(world, person.settlementId)}
+					{const person = $derived(selectedPerson)}
+					{const home = $derived(settlementById(world, person.settlementId))}
 					<div class="mt-3 flex flex-wrap items-start justify-between gap-3">
 						<span aria-hidden="true" class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
 							<CommanderPortrait seed={portraitSeed(person.id)} alive={person.alive} size={72} />
@@ -2129,7 +2131,7 @@
 								>
 								<tbody>
 									{#each personOptions as option}
-										{@const target = settlementById(world, option.settlementId)}
+										{const target = $derived(settlementById(world, option.settlementId))}
 										{#if target}
 											<tr
 												class="border-t border-line/10 {option.settlementId === person.settlementId
@@ -2159,7 +2161,7 @@
 								{#each Object.entries(person.relationships)
 									.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
 									.slice(0, 8) as [otherId, trust]}
-									{@const other = personById(world, otherId)}
+									{const other = $derived(personById(world, otherId))}
 									{#if other}
 										<li class="flex items-baseline justify-between gap-2">
 											<button
@@ -2350,8 +2352,8 @@
 							{/each}
 						</svg>
 						{#each viewSettlements as view}
-							{@const polity = polityById(world, view.polityId)}
-							{@const eventCount = viewEventCounts.get(view.settlement.id) ?? 0}
+							{const polity = $derived(polityById(world, view.polityId))}
+							{const eventCount = $derived(viewEventCounts.get(view.settlement.id) ?? 0)}
 							<button
 								type="button"
 								class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"

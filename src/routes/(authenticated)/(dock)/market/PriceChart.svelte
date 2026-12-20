@@ -150,7 +150,7 @@
 			{#if volume}
 				{#each points as p (p.t)}
 					{#if p.volume > 0}
-						{@const h = Math.max(1, (p.volume / maxVol) * volH)}
+						{const h = $derived(Math.max(1, (p.volume / maxVol) * volH))}
 						<rect
 							x={sx(p.t) - barW / 2}
 							y={height - PAD.bottom - h}

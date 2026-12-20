@@ -68,8 +68,8 @@
 
 <ul class="divide-y divide-line/15">
 	{#each sorted as r (r.id)}
-		{@const n = contacts(r)}
-		{@const open = openId === r.id}
+		{const n = $derived(contacts(r))}
+		{const open = $derived(openId === r.id)}
 		<li id="report-{r.id}">
 			<button
 				type="button"

@@ -184,7 +184,7 @@
 			</div>
 			<ul bind:this={list} id={listId} role="listbox" class="max-h-72 overflow-y-auto py-1">
 				{#each filtered as item, i (item.id)}
-					{@const isSelected = String(item.id) === value}
+					{const isSelected = $derived(String(item.id) === value)}
 					<li
 						id="{listId}-{item.id}"
 						role="option"

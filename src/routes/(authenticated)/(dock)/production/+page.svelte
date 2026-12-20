@@ -360,7 +360,7 @@
 					<fieldset class="grid grid-cols-3 sm:grid-cols-5 gap-2">
 						<legend class="sr-only">Product</legend>
 						{#each Object.keys(data.recipes) as product}
-							{@const selected = selectedProduct === product}
+							{const selected = $derived(selectedProduct === product)}
 							<label
 								class="press-spring cursor-pointer p-2.5 rounded-sm border text-center transition-colors {selected
 									? 'bg-primary/12 border-primary/55'
@@ -400,14 +400,16 @@
 					</div>
 
 					{#if data.recipes[selectedProduct]}
-						{@const recipe = data.recipes[selectedProduct]}
-						{@const costs = Object.fromEntries(
-							Object.entries(recipe.inputs).map(([resource, amount]) => [resource, amount * productionQuantity])
+						{const recipe = $derived(data.recipes[selectedProduct])}
+						{const costs = $derived(
+							Object.fromEntries(
+								Object.entries(recipe.inputs).map(([resource, amount]) => [resource, amount * productionQuantity])
+							)
 						)}
-						{@const availableResources = Object.fromEntries(
+						{const availableResources = $derived(Object.fromEntries(
 							// 0 when the stockpile has none, so every row reads "have / need".
 							Object.keys(recipe.inputs).map((resource) => [resource, resourceMap.get(resource) ?? 0])
-						)}
+						))}
 
 						<ResourceRequirements {costs} available={availableResources} />
 
@@ -477,7 +479,7 @@
 					<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1.5">{shelf.label}</p>
 					<div class="grid grid-cols-3 gap-1.5 pb-1.5 border-b-4 border-[#5a4a2a] shadow-[0_3px_0_rgba(0,0,0,0.45)]">
 						{#each shelf.items as item}
-							{@const quantity = shelf.map.get(item) || 0}
+							{const quantity = $derived(shelf.map.get(item) || 0)}
 							<a
 								href="/market/{item}"
 								title="{item} — market"

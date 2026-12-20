@@ -163,10 +163,10 @@
 							</thead>
 							<tbody>
 								{#each UNIT_CATEGORIES as c (c)}
-									{@const seen = f.categories.find((x) => x.category === c)}
-									{@const coverage = f.coverage[c] ?? 0}
-									{@const uncertain = coverage > 0 && (coverage < 0.35 || !!seen?.estimated)}
-									{@const types = typesIn(c)}
+									{const seen = $derived(f.categories.find((x) => x.category === c))}
+									{const coverage = $derived(f.coverage[c] ?? 0)}
+									{const uncertain = $derived(coverage > 0 && (coverage < 0.35 || !!seen?.estimated))}
+									{const types = $derived(typesIn(c))}
 									<tr class="border-b border-dashed border-line/25 last:border-0">
 										<td class="py-1.5 pr-3">
 											<span class="inline-flex items-center gap-2">

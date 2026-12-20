@@ -121,7 +121,7 @@
 													{/if}
 													<ul class="space-y-1.5">
 														{#each component.items as item}
-															{@const parts = highlight(item, query)}
+															{const parts = $derived(highlight(item, query))}
 															<li class="flex gap-2 text-sm leading-relaxed text-fg-soft">
 																<span class="mt-2 size-1 shrink-0 rounded-full bg-fg-faint"></span>
 																<span>

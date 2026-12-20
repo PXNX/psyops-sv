@@ -299,7 +299,7 @@
 
 				<div class="space-y-3">
 					{#each group.items as report (report.id)}
-						{@const TargetIcon = getTargetIcon(report.targetType)}
+						{const TargetIcon = $derived(getTargetIcon(report.targetType))}
 						<article class="panel rounded-sm p-4 sm:p-5">
 							<div class="flex items-start gap-3">
 								<div class="shrink-0">

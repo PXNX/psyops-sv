@@ -206,7 +206,7 @@
 			<div class="overflow-x-auto rounded-sm">
 				<ol class="min-w-[20rem]" aria-label="Richest players">
 					{#each rest as player, i (player.id)}
-						{@const rank = i + 4}
+						{const rank = $derived(i + 4)}
 						<li
 							class="group flex items-center gap-3 border-b border-line/10 px-3 py-2.5 last:border-0 sm:px-4 {player.id ===
 							data.viewerId

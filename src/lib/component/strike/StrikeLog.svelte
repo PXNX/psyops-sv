@@ -61,8 +61,8 @@
 {:else}
 	<ol class="divide-y divide-line/10">
 		{#each entries as e (e.id)}
-			{@const o = OUTCOME[e.outcome]}
-			{@const dmg = damageLine(e)}
+			{const o = $derived(OUTCOME[e.outcome])}
+			{const dmg = $derived(damageLine(e))}
 			<li class="py-2.5 first:pt-0 last:pb-0" id="strike-{e.id}">
 				<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 					<span class="data text-[11px] text-fg-muted">{dtg(e.createdAt)}</span>

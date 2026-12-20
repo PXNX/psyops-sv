@@ -85,7 +85,7 @@
 	{#if budget.programmes.length}
 		<div class="flex flex-wrap gap-2">
 			{#each budget.programmes as p (p.id)}
-				{@const def = REGIONAL_PROGRAMMES[p.kind as keyof typeof REGIONAL_PROGRAMMES]}
+				{const def = $derived(REGIONAL_PROGRAMMES[p.kind as keyof typeof REGIONAL_PROGRAMMES])}
 				<span class="rounded-sm bg-positive-bg/18 border border-positive/30 px-2 py-1 text-xs text-positive-fg">
 					{def?.icon}
 					{def?.name ?? p.kind} · +{p.opinion} opinion · {countdown(p.endsAt) ?? "ending"}
@@ -134,9 +134,9 @@
 		</h3>
 		<ul class="grid gap-2 sm:grid-cols-3">
 			{#each REGIONAL_PROGRAMME_KINDS as kind (kind)}
-				{@const p = REGIONAL_PROGRAMMES[kind]}
-				{@const isRunning = running.has(kind)}
-				{@const short = budget.balance < p.cost}
+				{const p = $derived(REGIONAL_PROGRAMMES[kind])}
+				{const isRunning = $derived(running.has(kind))}
+				{const short = $derived(budget.balance < p.cost)}
 				<li class="rounded-sm border border-line p-3 flex flex-col gap-2 min-w-0">
 					<div class="min-w-0">
 						<p class="text-sm font-bold">{p.icon} {p.name}</p>

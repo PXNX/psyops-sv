@@ -42,7 +42,7 @@
 </script>
 
 {#snippet achievementCard(item: AchievementProgress)}
-	{@const definition = achievementById(item.id)}
+	{const definition = $derived(achievementById(item.id))}
 	{#if definition}
 		<article
 			class="panel flex flex-col gap-2.5 rounded-sm p-3.5 {item.unlocked ? 'border-positive/25' : ''}"

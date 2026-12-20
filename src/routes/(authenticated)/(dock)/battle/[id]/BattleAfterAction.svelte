@@ -156,7 +156,7 @@
 			<div class="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Round momentum</div>
 			<div class="flex h-16 items-end gap-1 rounded-sm bg-surface-0/60 p-2">
 				{#each recentRounds as r (r.number)}
-					{@const swing = r.attackerDamage - r.defenderDamage}
+					{const swing = $derived(r.attackerDamage - r.defenderDamage)}
 					<div
 						class="group relative flex h-full flex-1 items-end"
 						title="Round {r.number}: {r.attackerDamage} / {r.defenderDamage}"

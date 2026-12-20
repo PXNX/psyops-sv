@@ -208,7 +208,7 @@
 					<h2 class="section-title">Your units</h2>
 					<ul class="mt-2 space-y-2">
 						{#each run.units.filter((unit) => unit.side === run.side) as unit (unit.id)}
-							{@const spec = scenarioUnitSpec(unit.kind)}
+							{const spec = $derived(scenarioUnitSpec(unit.kind))}
 							<li>
 								<button
 									type="button"
@@ -236,7 +236,7 @@
 
 				<!-- Selected unit -->
 				{#if selected}
-					{@const spec = scenarioUnitSpec(selected.kind)}
+					{const spec = $derived(scenarioUnitSpec(selected.kind))}
 					<section class="panel rounded-sm p-4 space-y-2">
 						<h2 class="section-title">{spec.icon} {spec.label}</h2>
 						<dl class="grid grid-cols-3 gap-2 text-center text-xs">

@@ -313,7 +313,7 @@
 					<span class="font-mono text-[10px] tabular-nums opacity-70">{entries.length}</span>
 				</button>
 				{#each presentKinds as kind (kind)}
-					{@const Icon = KIND[kind].icon}
+					{const Icon = $derived(KIND[kind].icon)}
 					<button
 						type="button"
 						class={chipClass(activeKind === kind)}
@@ -362,7 +362,7 @@
 								: ''}"
 						>
 							{#each group.entries as entry, i (entry.id)}
-								{@const Icon = KIND[entry.kind].icon}
+								{const Icon = $derived(KIND[entry.kind].icon)}
 								<li class="animate-rise-in relative pl-10 sm:pl-12" style="--rise-delay: {Math.min(i, 10) * 35}ms">
 									<span
 										class="absolute top-1 left-0 z-[1] grid size-8 place-items-center rounded-full ring-4 ring-surface-4 {TONE_NODE[

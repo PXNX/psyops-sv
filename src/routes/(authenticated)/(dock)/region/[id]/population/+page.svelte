@@ -159,7 +159,7 @@
 	{:else}
 		<ol class="panel rounded-sm divide-y divide-line/10">
 			{#each data.residents as resident, i (resident.userId)}
-				{@const isYou = resident.userId === data.currentUserId}
+				{const isYou = $derived(resident.userId === data.currentUserId)}
 				<li class="flex items-center gap-3 px-3 sm:px-4 py-2.5 {isYou ? 'bg-friendly/12' : ''}">
 					<span class="w-10 shrink-0 font-mono text-xs text-fg-muted/70 text-right">
 						{(data.currentPage - 1) * data.pageSize + i + 1}

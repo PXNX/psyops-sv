@@ -113,7 +113,7 @@
 
 		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{#each parts as part (part.label)}
-				{@const Icon = part.icon}
+				{const Icon = $derived(part.icon)}
 				<div class="panel-muted rounded-sm p-3">
 					<p class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<Icon class="size-3.5" />{part.label}

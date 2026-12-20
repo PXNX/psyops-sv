@@ -2014,8 +2014,8 @@
 							/>
 						{/each}
 						{#each airspaces as sector (sector.id)}
-							{@const hot = sector.id === hoverSector || sector.id === selectedSectorId}
-							{@const airTotal = sector.ownAirStrength + sector.enemyAirStrength}
+							{const hot = $derived(sector.id === hoverSector || sector.id === selectedSectorId)}
+							{const airTotal = $derived(sector.ownAirStrength + sector.enemyAirStrength)}
 							<g transform="translate({sector.x} {sector.y}) scale({k})">
 								<rect
 									x="-19"
@@ -2132,7 +2132,7 @@
 						<!-- Sea zones: HoI4-style command areas with clickable labels -->
 						<g pointer-events="none">
 							{#each seaZoneShapes as z (z.id)}
-								{@const assigned = assignedZoneIds.has(z.id)}
+								{const assigned = $derived(assignedZoneIds.has(z.id))}
 								<path
 									d={z.d}
 									fill={assigned ? "#fbbf24" : "none"}
@@ -2147,8 +2147,8 @@
 						</g>
 						<g class="sea-zone-labels">
 							{#each seaZoneShapes as z (z.id)}
-								{@const assigned = assignedZoneIds.has(z.id)}
-								{@const zoneFleetList = zoneFleets.get(z.id) ?? []}
+								{const assigned = $derived(assignedZoneIds.has(z.id))}
+								{const zoneFleetList = $derived(zoneFleets.get(z.id) ?? [])}
 								<g
 									transform="translate({z.x} {z.y}) scale({k})"
 									class="pointer-events-auto cursor-pointer"
@@ -2333,12 +2333,13 @@
 							</g>
 						{/each}
 						{#each shipMarkers as s (s.id)}
-							{@const side =
+							{const side = $derived(
 								s.stateId === data.sa?.side?.stateId || sideStates.has(s.stateId)
 									? "friend"
 									: data.sa?.enemyStateIds?.includes(s.stateId)
 										? "hostile"
-										: "unknown"}
+										: "unknown"
+							)}
 							<g
 								transform="translate({s.x} {s.y + 12 * k}) scale({k})"
 								class="pointer-events-auto cursor-pointer"
@@ -2708,7 +2709,7 @@
 					Coastal region →
 				</button>
 				{#if selectedEezHexKey}
-					{@const key = selectedEezHexKey}
+					{const key = $derived(selectedEezHexKey)}
 					<button
 						type="button"
 						class="text-[11px] text-primary-fg hover:underline"
@@ -2800,8 +2801,8 @@
 
 	<!-- Selected task force -->
 	{#if selectedFleet}
-		{@const crew = aggregateShipRank(
-			selectedFleet.ships.map((s) => s.experience).filter((xp): xp is number => xp != null)
+		{const crew = $derived(
+			aggregateShipRank(selectedFleet.ships.map((s) => s.experience).filter((xp): xp is number => xp != null))
 		)}
 		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
@@ -2876,7 +2877,7 @@
 				{#if data.canCommand}
 					<div class="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
 						{#each seaZoneIds() as id (id)}
-							{@const on = selectedFleet.sectors.includes(id)}
+							{const on = $derived(selectedFleet.sectors.includes(id))}
 							<form method="POST" action="?/toggleFleetSector" use:enhance={enhanceAction}>
 								<input type="hidden" name="fleetId" value={selectedFleet.id} />
 								<input type="hidden" name="sectorId" value={id} />
@@ -2909,10 +2910,10 @@
 
 	<!-- Selected sea zone -->
 	{#if selectedZone}
-		{@const own = forceHullStrength(selectedZone.own)}
-		{@const enemy = forceHullStrength(selectedZone.enemy)}
-		{@const zoneFleetList = zoneFleets.get(selectedZone.id) ?? []}
-		{@const freeFleets = (data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id))}
+		{const own = $derived(forceHullStrength(selectedZone.own))}
+		{const enemy = $derived(forceHullStrength(selectedZone.enemy))}
+		{const zoneFleetList = $derived(zoneFleets.get(selectedZone.id) ?? [])}
+		{const freeFleets = $derived((data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id)))}
 		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedZone.name}</h2>
@@ -3100,7 +3101,7 @@
 				<div class="mt-1 text-primary-fg">{selectedHexKeys.size} hexes selected for a fleet order</div>
 			{/if}
 			{#if selectedHexInfo.port}
-				{@const port = selectedHexInfo.port}
+				{const port = $derived(selectedHexInfo.port)}
 				<div class="mt-2 rounded-sm border border-line/20 p-1.5">
 					<div class="flex items-center justify-between gap-2">
 						<span class="font-medium">Port {port.name}</span>
@@ -3517,7 +3518,7 @@
 			{cursor ? `GRID ${Math.round(cursor.x)}/${Math.round(cursor.y)}` : ""}
 		</span>
 		{#if hoverSector}
-			{@const sector = airspaces.find((x) => x.id === hoverSector)}
+			{const sector = $derived(airspaces.find((x) => x.id === hoverSector))}
 			{#if sector}
 				<span class="hidden sm:inline" style:color={sector.hue}>
 					{sector.id} · {sector.regions.length} regions · {sector.airControl}% air · {sector.air} own / {sector.enemyAir}
@@ -3688,9 +3689,14 @@
 {/if}
 
 {#snippet sectorPanel(s: (typeof airspaces)[number])}
-	{@const tone = { contested: "amber", ours: "blue", hostile: "red", neutral: "neutral" } as const}
-	{@const label = { contested: "Contested", ours: "Our airspace", hostile: "Hostile airspace", neutral: "Neutral" }}
-	{@const sectorWings = wingsBySector.get(s.id) ?? []}
+	{const tone = $derived({ contested: "amber", ours: "blue", hostile: "red", neutral: "neutral" } as const)}
+	{const label = $derived({
+		contested: "Contested",
+		ours: "Our airspace",
+		hostile: "Hostile airspace",
+		neutral: "Neutral"
+	})}
+	{const sectorWings = $derived(wingsBySector.get(s.id) ?? [])}
 	<div class="flex items-start gap-3">
 		<span
 			class="grid size-10 shrink-0 place-items-center rounded-sm border font-mono text-sm font-semibold"
@@ -4003,7 +4009,7 @@
 						</div>
 						<div class="flex flex-wrap gap-2">
 							{#each UNIT_CATEGORIES as c}
-								{@const cat = selPicture.categories[c]}
+								{const cat = $derived(selPicture.categories[c])}
 								{#if !cat?.coverage}
 									<UnitBadge affiliation="unknown" size={18} title="{LABEL[c]}: not observed" />
 								{:else if cat.count}

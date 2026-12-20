@@ -77,9 +77,9 @@
 
 <ul class="divide-y divide-line/15">
 	{#each templates as t (t.id)}
-		{@const adjusted = adjustUnitIndustry(t, industry)}
-		{@const missing = shortfall(adjusted.template)}
-		{@const blockedHere = blockedByUnit[t.unitType] ?? ""}
+		{const adjusted = $derived(adjustUnitIndustry(t, industry))}
+		{const missing = $derived(shortfall(adjusted.template))}
+		{const blockedHere = $derived(blockedByUnit[t.unitType] ?? "")}
 		<li
 			class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 md:grid-cols-[auto_13rem_minmax(0,1fr)_auto]"
 		>

@@ -164,7 +164,7 @@
 									<p class="font-serif text-lg font-bold text-[#a3241b]">Entry refused</p>
 									<p class="text-sm text-[#7a5427] break-words">{visa.blockedReason}</p>
 								{:else if visa.hasActiveVisa && visa.activeVisa}
-									{@const daysLeft = getDaysRemaining(visa.activeVisa.expiresAt)}
+									{const daysLeft = $derived(getDaysRemaining(visa.activeVisa.expiresAt))}
 									<dl class="grid grid-cols-2 gap-x-4 gap-y-2 max-w-xs">
 										<div>
 											<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-[#7a5427]/55">Valid until</dt>

@@ -139,7 +139,7 @@
 							<OddsRing value={pic.confidence} size={52} label="Intel confidence" textClass="text-xs" />
 							<ul class="min-w-0 flex-1 space-y-1.5">
 								{#each UNIT_CATEGORIES as c (c)}
-									{@const cat = pic.categories[c]}
+									{const cat = $derived(pic.categories[c])}
 									<li class="flex items-center gap-2 text-sm">
 										{#if !cat || cat.coverage === 0}
 											<UnitBadge affiliation="unknown" size={18} />

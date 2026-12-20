@@ -433,7 +433,7 @@
 
 <BottomSheet bind:open={sheetOpen} title="Message">
 	{#if sheetFor}
-		{@const msg = sheetFor}
+		{const msg = $derived(sheetFor)}
 		<div class="space-y-1">
 			<ActionListItem icon={FluentCopy20Filled} tone="blue" title="Copy text" onclick={() => copyMessage(msg)} />
 			{#if !msg.isFromCurrentUser}
@@ -592,8 +592,8 @@
 											{/if}
 										</div>
 									{:else}
-										{@const msg = row.msg}
-										{@const emoji = isEmojiOnly(msg.content)}
+										{const msg = $derived(row.msg)}
+										{const emoji = $derived(isEmojiOnly(msg.content))}
 										<div
 											class="flex {row.mine ? 'justify-end' : 'justify-start'} {row.first
 												? 'mt-2'

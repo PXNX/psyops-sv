@@ -355,7 +355,7 @@
 					{:else}
 						<ul class="divide-y divide-dashed divide-line/15">
 							{#each data.candidates as candidate (candidate.userId)}
-								{@const isMyVote = data.myBlocLeaderVote === candidate.userId}
+								{const isMyVote = $derived(data.myBlocLeaderVote === candidate.userId)}
 								<li class="flex items-center gap-3 rounded-sm py-2" data-ballot>
 									<UserLink
 										size="sm"
@@ -458,7 +458,7 @@
 			<h2 class="section-title text-red-300">Expulsion votes</h2>
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each data.expulsions as expulsion (expulsion.id)}
-					{@const needed = Math.floor(expulsion.voters / 2) + 1}
+					{const needed = $derived(Math.floor(expulsion.voters / 2) + 1)}
 					<article out:vanish class="panel rounded-sm border-red-500/30 p-4 space-y-3" data-ballot>
 						<a href="/state/{expulsion.state.id}" class="group flex items-center gap-3">
 							<Logo
@@ -628,7 +628,7 @@
 								</span>
 							{/if}
 							{#if data.bloc.defenceSpendingGuideline != null}
-								{@const guideline = data.bloc.defenceSpendingGuideline}
+								{const guideline = $derived(data.bloc.defenceSpendingGuideline)}
 								<Badge
 									tone={state.defence.income > 0 && state.defence.percent >= guideline ? "green" : "amber"}
 									size="xs"

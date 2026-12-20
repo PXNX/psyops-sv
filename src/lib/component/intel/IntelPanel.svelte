@@ -65,7 +65,7 @@
 
 	<ul class="mt-3 space-y-1.5">
 		{#each INTEL_GROUPS as group (group)}
-			{@const value = level.groups[group]}
+			{const value = $derived(level.groups[group])}
 			<li
 				class="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2"
 				title="Sharpened by {GROUP_SOURCES[group]}."

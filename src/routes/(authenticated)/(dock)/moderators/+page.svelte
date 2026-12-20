@@ -259,7 +259,7 @@
 			{#if data.recentActions.length > 0}
 				<div class="divide-y divide-line/10">
 					{#each data.recentActions as action (action.type + action.id)}
-						{@const ActionIcon = getActionIcon(action.type)}
+						{const ActionIcon = $derived(getActionIcon(action.type))}
 						<a
 							href="/moderators/actions/{action.id}?type={action.type}"
 							class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 group"
@@ -296,7 +296,7 @@
 			</h2>
 			<div class="space-y-3">
 				{#each actionMix as row}
-					{@const rowShare = data.stats.actions ? Math.round((row.count / data.stats.actions) * 100) : 0}
+					{const rowShare = $derived(data.stats.actions ? Math.round((row.count / data.stats.actions) * 100) : 0)}
 					<div>
 						<div class="flex items-center justify-between gap-2 mb-1">
 							<span class="text-xs text-fg-soft truncate">{row.label}</span>

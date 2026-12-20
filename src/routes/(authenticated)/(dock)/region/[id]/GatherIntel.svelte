@@ -233,8 +233,8 @@
 			<fieldset class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 				<legend class="sr-only">Sensor</legend>
 				{#each cards as s (s.id)}
-					{@const PlatformIcon = s.drone ? IconDrone : IconSatellite}
-					{@const selected = chosen?.id === s.id}
+					{const PlatformIcon = $derived(s.drone ? IconDrone : IconSatellite)}
+					{const selected = $derived(chosen?.id === s.id)}
 					<label
 						class="group relative flex cursor-pointer flex-col gap-2.5 rounded-sm border p-3 transition-colors {selected
 							? 'border-primary/70 bg-primary/8'
@@ -385,7 +385,9 @@
 		<p class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">Outlook · next 12 hours</p>
 		<ol class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
 			{#each outlook as slot (slot.k)}
-				{@const Icon = slot.c.weather === "clear" ? (slot.c.night ? IconMoon : IconSun) : WEATHER_ICON[slot.c.weather]}
+				{const Icon = $derived(
+					slot.c.weather === "clear" ? (slot.c.night ? IconMoon : IconSun) : WEATHER_ICON[slot.c.weather]
+				)}
 				<li
 					class="flex flex-col items-center gap-1 rounded-sm border border-line/15 px-1 py-2 text-center {slot.c.night
 						? 'bg-surface-1'

@@ -44,8 +44,8 @@
 	{#if files.length}
 		<ul class="grid grid-cols-1 gap-2">
 			{#each files as file (file.id)}
-				{@const open = openFileId === file.id}
-				{@const groups = fileGroups(file.siteId)}
+				{const open = $derived(openFileId === file.id)}
+				{const groups = $derived(fileGroups(file.siteId))}
 				<li
 					class="min-w-0 rounded-sm border border-l-2 border-line/15 bg-surface-2 {CLASS_TONE[file.classification] ??
 						'border-l-warning'}"

@@ -28,7 +28,7 @@
 {#if rows.length}
 	<ol class="relative">
 		{#each shown as o, i (`${o.ours}-${o.id}`)}
-			{@const Icon = OP_ICON[o.kind]}
+			{const Icon = $derived(OP_ICON[o.kind])}
 			<li class="relative flex gap-3 pb-3 last:pb-0">
 				{#if i < shown.length - 1}
 					<span class="absolute top-8 bottom-0 left-[15px] w-px bg-line/20" aria-hidden="true"></span>

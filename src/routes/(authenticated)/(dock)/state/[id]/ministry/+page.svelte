@@ -166,7 +166,7 @@
 
 				<dl class="grid grid-cols-3 gap-1.5 sm:min-w-64">
 					{#each stats as stat (stat.label)}
-						{@const StatIcon = stat.icon}
+						{const StatIcon = $derived(stat.icon)}
 						<div class="panel-muted rounded-sm px-2.5 py-2">
 							<dt class="flex items-center gap-1 text-[9px] uppercase tracking-wide text-fg-muted">
 								<StatIcon class="size-3" />
@@ -216,7 +216,7 @@
 	<!-- Desk shortcuts: the whole cabinet at a glance, locked ones marked in place. -->
 	<nav class="flex gap-1.5 overflow-x-auto pb-1" aria-label="Ministry desks">
 		{#each data.offices as office (office.ministry)}
-			{@const Icon = ministryIcons[office.ministry] ?? FluentBuildingGovernment20Filled}
+			{const Icon = $derived(ministryIcons[office.ministry] ?? FluentBuildingGovernment20Filled)}
 			{#if office.canOpen}
 				<a
 					href="/state/{data.state.id}/ministry/{office.ministry}"
@@ -246,8 +246,8 @@
 		<!-- Ministries grouped under the portfolio that owns them. -->
 		<div class="space-y-4 lg:col-span-2">
 			{#each groups as group, groupIndex (group.portfolio)}
-				{@const PortfolioIcon = portfolioIcons[group.portfolio] ?? FluentBriefcase20Filled}
-				{@const groupFilled = group.offices.filter((office: any) => office.holder).length}
+				{const PortfolioIcon = $derived(portfolioIcons[group.portfolio] ?? FluentBriefcase20Filled)}
+				{const groupFilled = $derived(group.offices.filter((office: any) => office.holder).length)}
 				<section class="animate-rise-in" style="--rise-delay: {groupIndex * 60}ms">
 					<div class="mb-2 flex items-center justify-between gap-2">
 						<h2 class="section-title">
@@ -260,7 +260,7 @@
 					</div>
 					<div class="grid gap-2 sm:grid-cols-2">
 						{#each group.offices as office (office.ministry)}
-							{@const Icon = ministryIcons[office.ministry] ?? FluentBuildingGovernment20Filled}
+							{const Icon = $derived(ministryIcons[office.ministry] ?? FluentBuildingGovernment20Filled)}
 							<div
 								class="panel flex flex-col rounded-sm p-3 {office.canOpen
 									? 'transition-colors hover:border-primary/50'

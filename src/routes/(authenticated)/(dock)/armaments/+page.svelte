@@ -309,7 +309,7 @@
 			{#if data.trades.length}
 				<ol class="mt-3 max-h-[26rem] space-y-1 overflow-y-auto pr-1">
 					{#each data.trades as t (t.id)}
-						{@const Icon = GOOD_ICON[t.good as ArmamentGood]}
+						{const Icon = $derived(GOOD_ICON[t.good as ArmamentGood])}
 						<li class="flex min-w-0 items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-surface-3">
 							<Icon class="size-4 shrink-0 text-fg-faint" />
 							<span class="min-w-0 flex-1">
@@ -343,7 +343,7 @@
 			{#if data.licenceQueue.length}
 				<ul class="mt-3 grid gap-2 md:grid-cols-2">
 					{#each data.licenceQueue as o (o.id)}
-						{@const Icon = GOOD_ICON[o.good as ArmamentGood]}
+						{const Icon = $derived(GOOD_ICON[o.good as ArmamentGood])}
 						<li class="panel-muted flex min-w-0 flex-wrap items-center gap-3 rounded-sm p-3">
 							<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-primary/15 text-primary-fg">
 								<Icon class="size-5" />
@@ -429,7 +429,7 @@
 			{#if data.deliveries.length}
 				<ul class="mt-3 space-y-3">
 					{#each data.deliveries as d (d.id)}
-						{@const delivery = d as MarketDelivery}
+						{const delivery = $derived(d as MarketDelivery)}
 						<li class="min-w-0">
 							<div class="flex min-w-0 items-baseline gap-2">
 								<p class="min-w-0 flex-1 truncate text-sm text-fg">

@@ -116,7 +116,7 @@
 	</div>
 
 	{#if options.context}
-		{@const ctx = options.context}
+		{const ctx = $derived(options.context)}
 		<!-- What your side knows about the target -->
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-soft">
 			<Conditions {...ctx.conditions} />
@@ -149,7 +149,7 @@
 		<!-- Tier tabs -->
 		<div class="grid grid-cols-3 gap-1 rounded-sm border border-line/15 bg-surface-2 p-1" role="tablist">
 			{#each STRIKE_TIERS as t (t)}
-				{@const cd = options.tierCooldowns[t] ? countdown(options.tierCooldowns[t]!, now) : null}
+				{const cd = $derived(options.tierCooldowns[t] ? countdown(options.tierCooldowns[t]!, now) : null)}
 				<button
 					type="button"
 					role="tab"
@@ -172,7 +172,7 @@
 			<fieldset class="space-y-1.5">
 				<legend class="mb-1.5 text-[10px] uppercase tracking-wide text-fg-muted">Target</legend>
 				{#each tierTargets as id (id)}
-					{@const t = TARGETS[id]}
+					{const t = $derived(TARGETS[id])}
 					<label
 						class="flex cursor-pointer items-start gap-2 rounded-sm border px-3 py-2 transition-colors {target === id
 							? t.protected
@@ -203,8 +203,8 @@
 			<fieldset class="space-y-1.5">
 				<legend class="mb-1.5 text-[10px] uppercase tracking-wide text-fg-muted">Weapon</legend>
 				{#each tierWeapons as id (id)}
-					{@const w = WEAPONS[id]}
-					{@const o = weaponOption(id)}
+					{const w = $derived(WEAPONS[id])}
+					{const o = $derived(weaponOption(id))}
 					<label
 						class="flex items-start gap-2 rounded-sm border px-3 py-2 transition-colors {o?.reason
 							? 'cursor-not-allowed opacity-60 border-line/10 bg-surface-2'

@@ -611,7 +611,7 @@
 </PageContainer>
 
 {#snippet toggleRow(item: { key: NotifyKey; label: string; hint: string; icon: Component })}
-	{@const Icon = item.icon}
+	{const Icon = $derived(item.icon)}
 	<label class="group flex cursor-pointer items-center justify-between gap-4 py-2.5">
 		<span class="flex min-w-0 items-center gap-3">
 			<span

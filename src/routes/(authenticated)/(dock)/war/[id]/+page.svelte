@@ -139,8 +139,8 @@
 </svelte:head>
 
 {#snippet belligerent(side: Side)}
-	{@const s = main(side)}
-	{@const info = SIDE[side]}
+	{const s = $derived(main(side))}
+	{const info = $derived(SIDE[side])}
 	<div class="flex min-w-0 flex-1 flex-col rounded-sm border {info.ring} bg-surface-2/50 p-2.5 sm:p-3">
 		<a href="/state/{s?.id}" class="group flex min-w-0 flex-col items-center gap-2 text-center">
 			<Logo
@@ -184,8 +184,8 @@
 {/snippet}
 
 {#snippet battleRow(b: Battle)}
-	{@const won = b.status === "attacker_won" ? "attacker" : b.status === "defender_won" ? "defender" : null}
-	{@const destroyed = destroyedLevels(b)}
+	{const won = $derived(b.status === "attacker_won" ? "attacker" : b.status === "defender_won" ? "defender" : null)}
+	{const destroyed = $derived(destroyedLevels(b))}
 	<li>
 		<a href="/battle/{b.id}" class="panel-interactive flex items-start gap-3 rounded-sm p-3">
 			<img src={regionCoatUrl(b.regionId, 96)} alt="" class="size-10 shrink-0 object-contain" />
@@ -351,7 +351,7 @@
 
 			<div class="grid gap-2 sm:grid-cols-2">
 				{#each ["attacker", "defender"] as const as side (side)}
-					{@const info = SIDE[side]}
+					{const info = $derived(SIDE[side])}
 					<div class="panel-muted rounded-sm p-3">
 						<p class="text-[10px] uppercase tracking-wide {info.text}">{info.label}</p>
 						<p class="font-serif text-sm font-bold text-fg">

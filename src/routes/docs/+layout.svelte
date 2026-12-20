@@ -177,8 +177,8 @@
 							</div>
 							<div class="flex flex-col gap-0.5">
 								{#each group.items as doc (doc.slug)}
-									{@const active = page.url.pathname === `/docs/${doc.slug}`}
-									{@const hit = matchBySlug.get(doc.slug)}
+									{const active = $derived(page.url.pathname === `/docs/${doc.slug}`)}
+									{const hit = $derived(matchBySlug.get(doc.slug))}
 									<a
 										href={`/docs/${doc.slug}`}
 										class="rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active

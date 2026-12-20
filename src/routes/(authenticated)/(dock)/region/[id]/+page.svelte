@@ -433,7 +433,7 @@
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
 		<!-- Administration -->
 		{#if !isIndependent}
-			{@const underConstruction = data.buildings.filter((b) => b.isUnderConstruction)}
+			{const underConstruction = $derived(data.buildings.filter((b) => b.isUnderConstruction))}
 			<SectionCard>
 				<h2 class="section-title mb-3">Administration</h2>
 				<div class="space-y-3">
@@ -609,7 +609,7 @@
 			</div>
 		</a>
 	{:else if data.recentFailedBattle}
-		{@const cooldown = getCooldownRemaining(data.recentFailedBattle.cooldownEndsAt)}
+		{const cooldown = $derived(getCooldownRemaining(data.recentFailedBattle.cooldownEndsAt))}
 		{#if cooldown}
 			<div class="bg-primary/12 border border-primary/35 rounded-sm p-4 sm:p-5">
 				<div class="flex items-center gap-3">

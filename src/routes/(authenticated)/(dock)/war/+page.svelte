@@ -105,7 +105,7 @@
 {/snippet}
 
 {#snippet exhaustionBar(war: ActiveWar)}
-	{@const pct = exhaustionPct(war)}
+	{const pct = $derived(exhaustionPct(war))}
 	<div class="flex items-center gap-2">
 		<progress
 			class="progress-fill progress-glide h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {pct >
@@ -213,7 +213,7 @@
 {/snippet}
 
 {#snippet finishedRow(war: FinishedWar)}
-	{@const result = outcome(war)}
+	{const result = $derived(outcome(war))}
 	<li>
 		<a href="/war/{war.id}" class="panel-interactive flex items-center gap-3 rounded-sm p-3">
 			<div class="flex shrink-0 -space-x-2">

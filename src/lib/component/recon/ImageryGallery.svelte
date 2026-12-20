@@ -40,7 +40,7 @@
 {#if items.length}
 	<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 		{#each shown as it, i (it.input.reportId)}
-			{@const outcome = it.input.findings.outcome}
+			{const outcome = $derived(it.input.findings.outcome)}
 			<li class={captions ? "flex min-w-0 flex-col gap-1" : ""}>
 				<button
 					type="button"

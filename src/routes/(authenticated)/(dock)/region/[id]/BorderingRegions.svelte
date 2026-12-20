@@ -43,7 +43,7 @@
 		</h2>
 		<div class="grid gap-2 sm:grid-cols-2">
 			{#each [...borderingRegions].sort((a, b) => a.distanceKm - b.distanceKm) as borderRegion (borderRegion.id)}
-				{@const resources = resourcesOf(borderRegion.resources)}
+				{const resources = $derived(resourcesOf(borderRegion.resources))}
 				<a
 					href="/region/{borderRegion.id}"
 					class="group panel-interactive rounded-sm p-3 flex items-center gap-3 {borderRegion.underAttackByUs

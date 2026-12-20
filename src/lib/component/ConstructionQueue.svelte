@@ -23,7 +23,7 @@
 
 <ul class="grid gap-3 sm:grid-cols-2">
 	{#each items as item (item.id)}
-		{@const template = isBuildingType(item.type) ? BUILDING_TEMPLATES[item.type] : null}
+		{const template = $derived(isBuildingType(item.type) ? BUILDING_TEMPLATES[item.type] : null)}
 		<li class="panel-muted rounded-sm p-3 space-y-3 animate-rise-in">
 			<div class="flex items-center gap-3">
 				<div

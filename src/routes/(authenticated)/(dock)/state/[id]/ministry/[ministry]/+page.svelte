@@ -223,7 +223,7 @@
 		{#if data.tools.length}
 			<nav class="grid gap-2 sm:grid-cols-2" aria-label="{data.spec.label} tools">
 				{#each data.tools as tool (tool.href)}
-					{@const Icon = deskIcon(tool.href)}
+					{const Icon = $derived(deskIcon(tool.href))}
 					<a href={tool.href} class="panel-interactive group flex items-center gap-3 rounded-sm p-3">
 						<span class="flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface-6 text-primary-fg">
 							<Icon class="size-4" />
@@ -250,7 +250,7 @@
 		<h2 class="section-title mb-2"><FluentLink20Filled class="size-4 text-primary-fg" /> Related offices</h2>
 		<nav class="grid gap-2 sm:grid-cols-3" aria-label="Related state offices">
 			{#each related as link (link.href)}
-				{@const Icon = link.icon}
+				{const Icon = $derived(link.icon)}
 				<a href={link.href} class="panel-interactive group flex flex-col rounded-sm p-3">
 					<span class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<Icon class="size-3.5" />

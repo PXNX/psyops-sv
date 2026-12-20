@@ -231,7 +231,7 @@
 		{:else}
 			<ul class="panel divide-y divide-line/10 overflow-hidden rounded-sm">
 				{#each stats.topArticles as article, index (article.id)}
-					{@const viewsPct = maxArticleViews > 0 ? Math.max(2, (article.views / maxArticleViews) * 100) : 0}
+					{const viewsPct = $derived(maxArticleViews > 0 ? Math.max(2, (article.views / maxArticleViews) * 100) : 0)}
 					<li>
 						<a
 							href="/posts/{article.id}"

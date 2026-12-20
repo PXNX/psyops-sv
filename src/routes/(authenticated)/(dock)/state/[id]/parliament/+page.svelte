@@ -153,7 +153,7 @@
 
 	<!-- Election notice -->
 	{#if data.nextElection && electionPhase}
-		{@const isActive = electionPhase === "active"}
+		{const isActive = $derived(electionPhase === "active")}
 		<a
 			href="/state/{data.state.id}/election/{data.nextElection.id}"
 			class="group flex items-center gap-3 rounded-sm p-3 sm:p-4 border transition-colors {isActive
@@ -197,8 +197,8 @@
 				<!-- Seats per group; a row filters the chart and the member list. -->
 				<ul class="divide-y divide-line/10 border-y border-line/10">
 					{#each partyOrder as [key, count] (key)}
-						{@const party = partyOf(key)}
-						{@const active = selectedParty === key}
+						{const party = $derived(partyOf(key))}
+						{const active = $derived(selectedParty === key)}
 						<li>
 							<button
 								type="button"
@@ -225,7 +225,7 @@
 
 				<!-- Selected party card -->
 				{#if selectedParty && selectedParty !== "independent"}
-					{@const party = partyOf(selectedParty)}
+					{const party = $derived(partyOf(selectedParty))}
 					{#if party}
 						<a
 							href="/party/{selectedParty}"
@@ -253,8 +253,8 @@
 				<!-- Members -->
 				<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-4 border-t border-line/10">
 					{#each members as member (member.userId)}
-						{@const key = partyKeyOf(member)}
-						{@const party = partyOf(key)}
+						{const key = $derived(partyKeyOf(member))}
+						{const party = $derived(partyOf(key))}
 						<li class="flex items-center gap-2 min-w-0">
 							<span
 								class="w-1 self-stretch rounded-full shrink-0"
@@ -288,11 +288,13 @@
 					<EmptyState icon={FluentDocument20Filled} title="No bills before the house" />
 				{:else}
 					{#each data.proposals as proposal (proposal.id)}
-						{@const kind = billKinds[proposal.proposalType] ?? {
-							label: proposal.proposalType.replace(/_/g, " "),
-							tone: "neutral"
-						}}
-						{@const required = proposal.requiredMajority ?? 50}
+						{const kind = $derived(
+							billKinds[proposal.proposalType] ?? {
+								label: proposal.proposalType.replace(/_/g, " "),
+								tone: "neutral"
+							}
+						)}
+						{const required = $derived(proposal.requiredMajority ?? 50)}
 						<article bind:this={billEls[proposal.id]} class="panel rounded-sm overflow-hidden">
 							<!-- Bill heading -->
 							<div class="px-4 sm:px-5 pt-4 pb-3 border-b border-double border-line/25">

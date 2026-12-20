@@ -188,10 +188,10 @@
 	{:else}
 		<ol class="mt-4 space-y-3">
 			{#each displayed as proposal, i (proposal.id)}
-				{@const outcome = outcomeOf(proposal)}
-				{@const stamp = stamps[outcome]}
-				{@const shares = decidedShares(proposal)}
-				{@const msLeft = remaining(proposal)}
+				{const outcome = $derived(outcomeOf(proposal))}
+				{const stamp = $derived(stamps[outcome])}
+				{const shares = $derived(decidedShares(proposal))}
+				{const msLeft = $derived(remaining(proposal))}
 				<li class="panel relative overflow-hidden rounded-sm p-4 sm:p-5">
 					<!-- Status line: what kind of bill and how it stands -->
 					<div class="flex flex-wrap items-center gap-2 pr-24 sm:pr-32">

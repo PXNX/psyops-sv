@@ -546,8 +546,8 @@
 					{:else}
 						<div class="rise-stagger space-y-2">
 							{#each data.convoys as c (c.id)}
-								{@const p = convoyProgress(c.createdAt, c.travelHours)}
-								{@const arrived = p >= 1}
+								{const p = $derived(convoyProgress(c.createdAt, c.travelHours))}
+								{const arrived = $derived(p >= 1)}
 								<div
 									class="panel-muted animate-rise-in rounded-sm p-3 text-xs transition-colors duration-200 hover:border-line/30"
 								>

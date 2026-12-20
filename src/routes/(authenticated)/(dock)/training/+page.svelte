@@ -190,7 +190,7 @@
 			aria-label="Service branch"
 		>
 			{#each SERVICES as s (s.id)}
-				{@const count = s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id)}
+				{const count = $derived(s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id))}
 				<button
 					type="button"
 					role="tab"

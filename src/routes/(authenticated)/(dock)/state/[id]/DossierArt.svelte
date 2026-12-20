@@ -29,7 +29,7 @@
 		<circle r="44" stroke-opacity="0.25" />
 		<circle r="26" stroke-opacity="0.2" />
 		{#each Array(12) as _, i (i)}
-			{@const a = (i / 12) * Math.PI * 2}
+			{const a = $derived((i / 12) * Math.PI * 2)}
 			<line x1={Math.cos(a) * 52} y1={Math.sin(a) * 52} x2={Math.cos(a) * 62} y2={Math.sin(a) * 62} />
 		{/each}
 	</g>

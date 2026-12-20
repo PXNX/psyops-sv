@@ -17,7 +17,7 @@
 <nav aria-label="About pages" class="-mx-1 overflow-x-auto border-b border-line/15 px-1">
 	<ul class="flex w-max min-w-full items-center gap-5">
 		{#each items as item (item.href)}
-			{@const isActive = path === item.href}
+			{const isActive = $derived(path === item.href)}
 			<li>
 				<a
 					href={item.href}

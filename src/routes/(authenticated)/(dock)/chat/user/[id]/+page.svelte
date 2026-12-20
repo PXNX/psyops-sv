@@ -52,7 +52,7 @@
 		</EmptyState>
 	</PageContainer>
 {:else}
-	{@const other = data.otherUser}
+	{const other = $derived(data.otherUser)}
 
 	<BlockUserModal bind:open={blockOpen} userId={other.id} userName={other.name} onClose={() => {}} />
 

@@ -248,7 +248,7 @@
 
 				<div class="grid grid-cols-3 gap-2">
 					{#each factoryTypes as type (type.value)}
-						{@const selected = selectedFactoryType === type.value}
+						{const selected = $derived(selectedFactoryType === type.value)}
 						<button
 							type="button"
 							aria-pressed={selected}
@@ -279,8 +279,8 @@
 
 				<div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
 					{#each outputsByType[selectedFactoryType] as output (output)}
-						{@const minable = selectedFactoryType !== "mine" || canMine(output)}
-						{@const selected = selectedOutput === output}
+						{const minable = $derived(selectedFactoryType !== "mine" || canMine(output))}
+						{const selected = $derived(selectedOutput === output)}
 						<button
 							type="button"
 							aria-pressed={selected}

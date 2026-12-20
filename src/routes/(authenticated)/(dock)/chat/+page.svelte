@@ -103,7 +103,7 @@
 			{/snippet}
 			{#snippet globalPreview()}
 				{#if data.globalChat.lastMessage}
-					{@const last = data.globalChat.lastMessage}
+					{const last = $derived(data.globalChat.lastMessage)}
 					<span class="font-medium text-fg-soft">
 						{last.isFromCurrentUser
 							? "You"
@@ -127,7 +127,7 @@
 
 			<!-- Party -->
 			{#if data.partyChat}
-				{@const party = data.partyChat}
+				{const party = $derived(data.partyChat)}
 				{#snippet partyAvatar()}
 					<Logo
 						src={party.logo}

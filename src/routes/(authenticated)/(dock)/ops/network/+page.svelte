@@ -491,10 +491,10 @@
 									</h3>
 									<ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
 										{#each group.cells as asset (asset.id)}
-											{@const selected = selectedAsset?.id === asset.id}
-											{@const KindIcon = ASSET_ICON[asset.kind as AssetKind] ?? IconAgent}
-											{@const station = stationOf.get(asset.id) ?? null}
-											{@const status = cellStatus(asset)}
+											{const selected = $derived(selectedAsset?.id === asset.id)}
+											{const KindIcon = $derived(ASSET_ICON[asset.kind as AssetKind] ?? IconAgent)}
+											{const station = $derived(stationOf.get(asset.id) ?? null)}
+											{const status = $derived(cellStatus(asset))}
 											<li
 												class="flex flex-col rounded-sm border bg-surface-2 transition-colors {selected
 													? 'border-primary bg-primary/10'
@@ -565,7 +565,7 @@
 												{#if asset.traitIds.length}
 													<span class="flex flex-wrap gap-1 px-3 pb-2">
 														{#each asset.traitIds as traitId (traitId)}
-															{@const trait = SPY_TRAITS[traitId as keyof typeof SPY_TRAITS]}
+															{const trait = $derived(SPY_TRAITS[traitId as keyof typeof SPY_TRAITS])}
 															{#if trait?.rare}
 																<span title={trait.description} class="cursor-help">
 																	<Badge
@@ -657,8 +657,8 @@
 					{#if data.sites.length}
 						<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
 							{#each data.sites as site (site.id)}
-								{@const Icon = SITE_ICON[site.kind as SiteKind] ?? IconShield}
-								{@const open = openSiteId === site.id}
+								{const Icon = $derived(SITE_ICON[site.kind as SiteKind] ?? IconShield)}
+								{const open = $derived(openSiteId === site.id)}
 								<li class="min-w-0">
 									<button
 										type="button"
@@ -723,8 +723,8 @@
 
 						<!-- Site workspace -->
 						{#if chosenSite}
-							{@const site = chosenSite}
-							{@const Icon = SITE_ICON[site.kind as SiteKind] ?? IconShield}
+							{const site = $derived(chosenSite)}
+							{const Icon = $derived(SITE_ICON[site.kind as SiteKind] ?? IconShield)}
 							<div id="site-workspace" class="panel mt-3 overflow-hidden" transition:slide={{ duration: 160 }}>
 								<div
 									class="flex items-start gap-3 border-b border-line/15 bg-linear-to-br from-primary/15 to-transparent p-4"
@@ -771,10 +771,12 @@
 									<!-- Quick actions -->
 									<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
 										{#each ["probe", "camera", "files"] as const as kind (kind)}
-											{@const spec = INFILTRATION_ACTIONS[kind]}
-											{@const blocked = blockedFor(kind, site)}
-											{@const chance = oddsFor(kind, site)}
-											{@const ActIcon = kind === "probe" ? IconFingerprint : kind === "camera" ? IconCam : IconLock}
+											{const spec = $derived(INFILTRATION_ACTIONS[kind])}
+											{const blocked = $derived(blockedFor(kind, site))}
+											{const chance = $derived(oddsFor(kind, site))}
+											{const ActIcon = $derived(
+												kind === "probe" ? IconFingerprint : kind === "camera" ? IconCam : IconLock
+											)}
 											<form
 												method="POST"
 												action="?/act"
@@ -998,8 +1000,8 @@
 					<fieldset class="grid min-w-0 grid-cols-3 gap-1.5 px-4">
 						<legend class="sr-only">Asset type</legend>
 						{#each ASSET_KINDS as kind (kind)}
-							{@const spec = INFILTRATION_ASSETS[kind]}
-							{@const Icon = ASSET_ICON[kind]}
+							{const spec = $derived(INFILTRATION_ASSETS[kind])}
+							{const Icon = $derived(ASSET_ICON[kind])}
 							<label
 								title={spec.blurb}
 								class="group flex cursor-pointer flex-col items-center gap-1 rounded-sm border border-line/15 bg-surface-2 px-1 py-2.5 text-center transition-colors hover:border-line/40 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60"

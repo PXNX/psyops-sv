@@ -626,7 +626,7 @@
 			</div>
 			<div class="p-3 sm:p-4 space-y-2">
 				{#each data.activeWars as war (war.id)}
-					{@const exhaustionPct = Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100)}
+					{const exhaustionPct = $derived(Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100))}
 					<a
 						href="/war/{war.id}"
 						class="block panel-muted rounded-sm p-3 sm:p-4 hover:border-red-500/40 hover:bg-surface-9 transition-all group"

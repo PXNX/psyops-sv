@@ -122,7 +122,7 @@
 				</div>
 				<ul class="mt-3 space-y-2">
 					{#each breakdown as item (item.key)}
-						{@const width = (Math.abs(item.value) / maxAbs) * 50}
+						{const width = $derived((Math.abs(item.value) / maxAbs) * 50)}
 						<li class="grid grid-cols-[minmax(0,9.5rem)_1fr_3.5rem] items-center gap-3 text-sm">
 							<span class="truncate text-fg-body" title={item.label}>{item.label}</span>
 							<div class="relative h-2.5 rounded-full bg-surface-7/70" aria-hidden="true">
@@ -152,7 +152,7 @@
 			<h2 class="section-title">What feeds the score</h2>
 			<dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
 				{#each facts as fact (fact.label)}
-					{@const Icon = fact.icon}
+					{const Icon = $derived(fact.icon)}
 					<div class="panel-muted animate-rise-in rounded-sm p-3">
 						<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 							<Icon class="size-3.5" />

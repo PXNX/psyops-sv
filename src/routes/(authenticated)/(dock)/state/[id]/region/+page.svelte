@@ -91,7 +91,7 @@
 	{#if data.regions.length > 0}
 		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 rise-stagger">
 			{#each data.regions as region}
-				{@const resources = resourceChips.filter((chip) => region[chip.key])}
+				{const resources = $derived(resourceChips.filter((chip) => region[chip.key]))}
 				<a href="/region/{region.id}" class="group panel-interactive rounded-sm overflow-hidden">
 					<!-- Region Header -->
 					<div class="h-24 relative bg-surface-4/70 border-b border-line/10">

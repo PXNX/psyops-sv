@@ -34,13 +34,13 @@
 	<!-- the hemicycle, drawn as three tiers of dots -->
 	<g fill="var(--color-politics)" fill-opacity="0.55">
 		{#each Array(34) as _, i (i)}
-			{@const a = Math.PI - (i / 33) * Math.PI}
+			{const a = $derived(Math.PI - (i / 33) * Math.PI)}
 			<circle cx={260 + 104 * Math.cos(a)} cy={104 - 72 * Math.sin(a)} r="2.6" class="seat-a" style="--i:{i}" />
 		{/each}
 	</g>
 	<g fill="var(--color-primary)" fill-opacity="0.45">
 		{#each Array(24) as _, i (i)}
-			{@const a = Math.PI - (i / 23) * Math.PI}
+			{const a = $derived(Math.PI - (i / 23) * Math.PI)}
 			<circle cx={260 + 76 * Math.cos(a)} cy={104 - 52 * Math.sin(a)} r="2.4" class="seat-b" style="--i:{i}" />
 		{/each}
 	</g>

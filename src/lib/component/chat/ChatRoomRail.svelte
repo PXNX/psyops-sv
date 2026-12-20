@@ -101,8 +101,8 @@
 		{#if participants.length > 0}
 			<ul class="panel-muted mt-2 divide-y divide-line/10 overflow-hidden">
 				{#each participants as person (person.id)}
-					{@const presence = presenceClass(person.lastSeenAt)}
-					{@const seen = seenLabel(person.lastSeenAt)}
+					{const presence = $derived(presenceClass(person.lastSeenAt))}
+					{const seen = $derived(seenLabel(person.lastSeenAt))}
 					<li class="flex items-center gap-2 px-2.5 py-2">
 						<UserLink
 							id={person.id}

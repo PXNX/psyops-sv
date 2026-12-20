@@ -151,7 +151,7 @@
 		/>
 
 		{#if data.poll}
-			{@const poll = data.poll}
+			{const poll = $derived(data.poll)}
 			<section class="panel animate-soft-in mx-auto mt-8 max-w-[42rem] rounded-sm p-5">
 				<div class="flex items-center gap-2">
 					<h2 class="section-title text-base">{poll.question}</h2>
@@ -159,7 +159,7 @@
 				</div>
 				<div class="mt-3 space-y-2">
 					{#each poll.options as option, i}
-						{@const pct = poll.total ? Math.round(((poll.counts[i] ?? 0) / poll.total) * 100) : 0}
+						{const pct = $derived(poll.total ? Math.round(((poll.counts[i] ?? 0) / poll.total) * 100) : 0)}
 						<form
 							method="POST"
 							action="?/votePoll"

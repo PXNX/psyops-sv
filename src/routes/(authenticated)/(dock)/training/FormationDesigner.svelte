@@ -326,8 +326,8 @@
 						{#if templatesForKind.length}
 							<ul class="space-y-1.5">
 								{#each templatesForKind as template (template.id)}
-									{@const missing = missingFromTemplate(template.composition, members)}
-									{@const missingCount = Object.values(missing).reduce((sum, n) => sum + n, 0)}
+									{const missing = $derived(missingFromTemplate(template.composition, members))}
+									{const missingCount = $derived(Object.values(missing).reduce((sum, n) => sum + n, 0))}
 									<li class="rounded-sm border border-line/15 bg-surface-3/60 px-2.5 py-2">
 										<div class="flex items-start gap-2">
 											<div class="min-w-0 flex-1">

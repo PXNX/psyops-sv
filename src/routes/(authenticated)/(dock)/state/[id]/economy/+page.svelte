@@ -199,7 +199,7 @@
 		</h2>
 		<ul class="grid grid-cols-2 sm:grid-cols-3 gap-x-6">
 			{#each allResources as resource (resource)}
-				{@const quantity = resourceMap.get(resource) || 0}
+				{const quantity = $derived(resourceMap.get(resource) || 0)}
 				<li class="flex items-center gap-2 py-2 border-b border-dashed border-line/15 min-w-0">
 					<ResourceIcon name={resource} class="size-5 shrink-0" />
 					<span class="text-sm text-fg-soft truncate">{goodLabel(resource)}</span>

@@ -207,7 +207,7 @@
 			</h2>
 			<ul class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Building">
 				{#each data.buildings as item (item.type)}
-					{@const tooDear = item.cost > data.walletBalance}
+					{const tooDear = $derived(item.cost > data.walletBalance)}
 					<li class="min-w-0">
 						<label
 							class="group flex h-full cursor-pointer flex-col gap-2 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60"
@@ -474,8 +474,8 @@
 				<ol class="panel relative space-y-3 p-4">
 					<span class="absolute top-6 bottom-6 left-[1.9rem] w-px bg-line/15" aria-hidden="true"></span>
 					{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
-						{@const Icon = HISTORY_ICON[event.kind]}
-						{@const future = new Date(event.at).getTime() > data.now}
+						{const Icon = $derived(HISTORY_ICON[event.kind])}
+						{const future = $derived(new Date(event.at).getTime() > data.now)}
 						<li class="relative flex items-start gap-3" class:opacity-70={future}>
 							<span class="grid size-7 shrink-0 place-items-center rounded-full {HISTORY_TINT[event.kind]}">
 								<Icon class="size-4" />

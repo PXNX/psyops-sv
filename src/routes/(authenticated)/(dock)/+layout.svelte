@@ -229,7 +229,7 @@
 			aria-label="Main"
 		>
 			{#each navItems as item (item.href)}
-				{@const active = isActive(item.href)}
+				{const active = $derived(isActive(item.href))}
 				<a
 					href={item.href}
 					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active

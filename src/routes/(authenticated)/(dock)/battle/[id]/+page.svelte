@@ -181,7 +181,7 @@
 </svelte:head>
 
 {#snippet bar(value: number, max: number, tone: string)}
-	{@const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}
+	{const pct = $derived(max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0)}
 	<div class="h-2 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
 		<div
 			class="h-full rounded-full transition-[width] duration-700 ease-out progress-shine {tone}"
@@ -513,7 +513,7 @@
 		<section class="panel rounded-sm p-4 space-y-3" id="air-war">
 			<h2 class="section-title">Air war</h2>
 			{#if data.airWar.modifiers}
-				{@const mod = data.airWar.modifiers}
+				{const mod = $derived(data.airWar.modifiers)}
 				<div class="grid grid-cols-2 gap-3 text-xs">
 					{#each [{ name: data.attacker.name, side: "attacker" as const }, { name: data.defender.name, side: "defender" as const }] as s (s.side)}
 						<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2">
@@ -622,8 +622,8 @@
 					<!-- Formation cards: whole divisions and airgroups, plus lone units -->
 					<div class="grid gap-2 sm:grid-cols-2">
 						{#each data.me.deployable as f (f.key)}
-							{@const on = selected.has(f.key)}
-							{@const stance = selected.get(f.key)}
+							{const on = $derived(selected.has(f.key))}
+							{const stance = $derived(selected.get(f.key))}
 							<div
 								class="rounded-sm border transition-colors {on
 									? 'border-positive/60 bg-positive-bg/12'

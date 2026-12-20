@@ -154,8 +154,8 @@
 				class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 			>
 				{#each airSupport.units as unit}
-					{@const craft = AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT]}
-					{@const canFly = craft?.roles.includes(AIR_MISSIONS[airMissionKind].role) ?? false}
+					{const craft = $derived(AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT])}
+					{const canFly = $derived(craft?.roles.includes(AIR_MISSIONS[airMissionKind].role) ?? false)}
 					<option value={unit.id} disabled={!canFly}>
 						{craft?.label ?? unit.unitType} · {getRegionName(unit.regionId)} · {unit.fuel} fuel · {unit.experience}
 						exp{canFly ? "" : " · cannot fly this mission"}
@@ -269,7 +269,7 @@
 		{#if airGroups.length}
 			<ul class="space-y-1">
 				{#each airGroups as wing (wing.id)}
-					{@const where = wingAssignment(wing)}
+					{const where = $derived(wingAssignment(wing))}
 					<li class="flex items-center justify-between gap-2 text-[11px]">
 						<span class="min-w-0 flex-1 truncate text-fg-soft">{wing.name}</span>
 						{#if wing.airSectorId}

@@ -41,7 +41,7 @@
 
 		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{#each needs.supplies as supply (supply.key)}
-				{@const pct = Math.round(supply.sufficiency * 100)}
+				{const pct = $derived(Math.round(supply.sufficiency * 100))}
 				<div class="panel-muted rounded-sm p-2.5">
 					<div class="flex items-center gap-1.5">
 						<span class="text-sm" aria-hidden="true">{supply.icon}</span>

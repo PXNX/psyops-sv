@@ -284,10 +284,10 @@
 				<h3 class="section-title mt-4 mb-2"><IconTarget class="size-4" /> Mission</h3>
 				<div class="grid gap-2 sm:grid-cols-2">
 					{#each COMMANDO_MISSION_KINDS as kind (kind)}
-						{@const Icon = MISSION_ICON[kind]}
-						{@const s = COMMANDO_MISSIONS[kind]}
-						{@const o = oddsFor(kind)}
-						{@const selected = mission === kind}
+						{const Icon = $derived(MISSION_ICON[kind])}
+						{const s = $derived(COMMANDO_MISSIONS[kind])}
+						{const o = $derived(oddsFor(kind))}
+						{const selected = $derived(mission === kind)}
 						<button
 							type="button"
 							class="flex flex-col gap-2 rounded-sm border p-3 text-left transition-colors {selected
@@ -494,7 +494,7 @@
 					</div>
 				{/if}
 				{#if outcome}
-					{@const ok = outcome.success}
+					{const ok = $derived(outcome.success)}
 					<section class="panel p-4" aria-labelledby="outcome-title">
 						<div class="flex items-center justify-between gap-2">
 							<h2 id="outcome-title" class="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -556,9 +556,9 @@
 					</h2>
 					<ul class="mt-2 space-y-2">
 						{#each units as u (u.id)}
-							{@const Icon = teamIcon(u)}
-							{@const selected = String(u.id) === unitId}
-							{@const wait = u.readyAt ? countdown(u.readyAt, now) : null}
+							{const Icon = $derived(teamIcon(u))}
+							{const selected = $derived(String(u.id) === unitId)}
+							{const wait = $derived(u.readyAt ? countdown(u.readyAt, now) : null)}
 							<li>
 								<button
 									type="button"
@@ -615,8 +615,8 @@
 					</h2>
 					<ul class="mt-2 divide-y divide-line/15">
 						{#each history as h (h.id)}
-							{@const d = h.data}
-							{@const Icon = missionIcon(d.mission)}
+							{const d = $derived(h.data)}
+							{const Icon = $derived(missionIcon(d.mission))}
 							<li class="py-2.5">
 								<div class="flex items-start gap-2.5">
 									<span

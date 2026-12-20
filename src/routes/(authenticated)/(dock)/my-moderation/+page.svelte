@@ -209,7 +209,7 @@
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
 			{#each filters as filter}
-				{@const FilterIcon = filter.value === "all" ? FluentShield20Filled : getActionIcon(filter.value)}
+				{const FilterIcon = $derived(filter.value === "all" ? FluentShield20Filled : getActionIcon(filter.value))}
 				<button
 					type="button"
 					onclick={() => (activeType = filter.value)}
@@ -249,7 +249,7 @@
 				class="relative space-y-3 before:absolute before:left-[15px] before:top-4 before:bottom-4 before:w-px before:bg-line/15"
 			>
 				{#each visibleActions as action (action.type + action.id)}
-					{@const ActionIcon = getActionIcon(action.type)}
+					{const ActionIcon = $derived(getActionIcon(action.type))}
 					<li class="relative pl-10">
 						<span
 							class="absolute left-0 top-3.5 size-8 rounded-full flex items-center justify-center border border-line/15 {getDotClass(

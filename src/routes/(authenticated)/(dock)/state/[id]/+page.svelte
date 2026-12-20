@@ -487,7 +487,7 @@
 					{/if}
 
 					{#if data.nextElection && electionState}
-						{@const isActive = electionState === "active"}
+						{const isActive = $derived(electionState === "active")}
 						<a
 							href="/state/{data.state.id}/election/{data.nextElection.id}"
 							class="group flex items-center gap-3 rounded-sm p-3 border transition-colors {isActive
@@ -598,7 +598,7 @@
 				<section class="space-y-2">
 					<h2 class="section-title">At War</h2>
 					{#each data.activeWars as war (war.id)}
-						{@const opponent = war.isAttacker ? war.defender : war.attacker}
+						{const opponent = $derived(war.isAttacker ? war.defender : war.attacker)}
 						<a
 							href="/war/{war.id}"
 							class="group flex items-center gap-3 rounded-sm p-3 sm:p-4 transition-colors {war.isAttacker
@@ -662,19 +662,21 @@
 					<h2 class="section-title">Your Papers</h2>
 
 					{#if !data.visa.isResident}
-						{@const visaStamp = data.visa.blocVisaFree
-							? { label: "Visa free", sub: "Bloc member", cls: "border-positive/70 text-positive-fg" }
-							: !data.visa.visaRequired
-								? { label: "Open border", sub: "No visa needed", cls: "border-positive/70 text-positive-fg" }
-								: data.visa.hasActiveVisa && data.visa.activeVisa
-									? {
-											label: "Visa valid",
-											sub: `until ${formatDate(data.visa.activeVisa.expiresAt)}`,
-											cls: "border-friendly/70 text-friendly-fg"
-										}
-									: data.visa.blockedReason
-										? { label: "Denied", sub: data.visa.blockedReason, cls: "border-red-500/70 text-red-300" }
-										: null}
+						{const visaStamp = $derived(
+							data.visa.blocVisaFree
+								? { label: "Visa free", sub: "Bloc member", cls: "border-positive/70 text-positive-fg" }
+								: !data.visa.visaRequired
+									? { label: "Open border", sub: "No visa needed", cls: "border-positive/70 text-positive-fg" }
+									: data.visa.hasActiveVisa && data.visa.activeVisa
+										? {
+												label: "Visa valid",
+												sub: `until ${formatDate(data.visa.activeVisa.expiresAt)}`,
+												cls: "border-friendly/70 text-friendly-fg"
+											}
+										: data.visa.blockedReason
+											? { label: "Denied", sub: data.visa.blockedReason, cls: "border-red-500/70 text-red-300" }
+											: null
+						)}
 						<div class="flex items-center gap-3 flex-wrap">
 							<FluentBookCompass24Filled class="size-5 shrink-0 text-politics" />
 							<span class="text-sm text-fg-body mr-auto">Travel visa</span>

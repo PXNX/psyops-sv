@@ -927,7 +927,9 @@
 		{#if data.factories.length > 0}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 				{#each data.factories as factory (factory.id)}
-					{@const fill = factory.maxWorkers ? Math.min(100, (factory.workerCount / factory.maxWorkers) * 100) : 0}
+					{const fill = $derived(
+						factory.maxWorkers ? Math.min(100, (factory.workerCount / factory.maxWorkers) * 100) : 0
+					)}
 					<a href="/factory/{factory.id}" class="panel-interactive rounded-sm p-4 block group">
 						<div class="flex items-start gap-3">
 							<img

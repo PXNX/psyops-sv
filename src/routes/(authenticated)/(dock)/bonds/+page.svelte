@@ -223,8 +223,8 @@
 		{:else}
 			<ul class="space-y-2">
 				{#each data.bonds as bond (bond.id)}
-					{@const stateName = data.stateNames[bond.stateId]}
-					{@const progress = maturityProgress(bond)}
+					{const stateName = $derived(data.stateNames[bond.stateId])}
+					{const progress = $derived(maturityProgress(bond))}
 					<li class="paper animate-soft-in relative overflow-hidden rounded-sm p-4">
 						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div class="min-w-0">
