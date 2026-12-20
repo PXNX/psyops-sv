@@ -48,6 +48,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(chronicle): a polity that loses every town no longer keeps a president - the council seal is cleared at the monthly reckoning, so the record never shows an oligarch presiding over a state the map does not have
 - fix(nav): the phone dock is pinned to the viewport instead of riding the page flow, so no page or browser viewport quirk can scroll it away; the content area keeps clear of it and stops scroll chaining
 - fix(nav): the phone bottom bar lays out as a real flex column again - the dock items were never flex containers, so their icons and labels piled up inline instead of centering
 - fix(changelog): the changelog page actually shows the changelog - the markdown is bundled into the build instead of read from disk at runtime, which failed on serverless deployments and left the page claiming none was available
