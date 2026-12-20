@@ -6,7 +6,6 @@
 	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
 	import FluentMap from "~icons/fluent/map-24-regular";
 	import FluentNews from "~icons/fluent/news-24-regular";
-	import FluentChat from "~icons/fluent/chat-multiple-24-regular";
 	import FluentDataTrending from "~icons/fluent/data-trending-24-regular";
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
@@ -34,7 +33,6 @@
 		"/chronicle": FluentBook,
 		"/map": FluentMap,
 		"/posts": FluentNews,
-		"/chat": FluentChat,
 		"/market": FluentDataTrending
 	};
 	type NavItem = { href: string; icon: typeof FluentMap; label: string };
