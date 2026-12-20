@@ -141,7 +141,7 @@ Monthly: population taxes fill the treasury (goods sales add coin), and
 the polity buys ~1.5% of a month's consumption from its own settlements'
 granaries into a reserve. The council then picks an edict by score —
 release_grain, raise_taxes, cut_taxes, levy_militia, fortify, invest,
-balanced — with hysteresis (the incumbent edict needs a 25% margin to
+amnesty, balanced — with hysteresis (the incumbent edict needs a 25% margin to
 change). Scores read granaries, unrest, treasury, war and the ruler's
 traits; the chosen edict's reason is stored and shown in the UI.
 

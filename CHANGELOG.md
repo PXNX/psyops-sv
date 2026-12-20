@@ -10,6 +10,11 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(sim): the council can declare a month of amnesty - it cools unrest and steadies the towns at a cost to the treasury
+- feat(sim): a fire brigade law - where wildfires have burned, the crews hold the line and the harvest loses half as much to the flames
+- feat(sim): chroniclers can commission a monument - lasting infrastructure, a steadier town and a more legitimate council for one point of influence
+- feat(chronicle): press ? for a shortcut cheat-sheet, filter the event log by search or category chip, see when the next influence point arrives, and the world pauses itself while the tab is hidden
+- feat(site): stored Chronicle worlds can be deleted from the dashboard, with a confirmation step
 - feat(sim): locust swarms join the disasters - most likely in the plains, steppe and river valleys of Highsun and Harvest, they strip the granary and the soil and leave the fields thinner for the next season
 - feat(sim): two more standing laws - poor relief feeds the destitute out of the treasury and cools unrest, while road tolls charge the caravans and spend the take on the roads
 - feat(chronicle): the watcher drives the world from the keyboard (space plays or pauses, the arrows step a day, m/y a month or a year, +/- change speed), copies a seed link that reopens the exact world, and exports the settlement ledger and recorded history as CSV
