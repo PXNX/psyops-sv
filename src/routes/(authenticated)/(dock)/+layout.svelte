@@ -228,7 +228,7 @@
 				{const active = $derived(isActive(item.href))}
 				<a
 					href={item.href}
-					class="press-spring relative h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active
+					class="press-spring relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active
 						? 'text-primary-fg md:bg-primary/12'
 						: ''}"
 					title={item.label}
