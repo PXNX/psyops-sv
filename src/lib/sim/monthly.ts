@@ -605,7 +605,9 @@ function oligarchActions(world: World, rng: SeededRng): void {
 		// A human who has just taken the seal gets a season and a half before
 		// the chamber may outbid them - the same patience a new bot ruler gets
 		// from the hysteresis margin, made explicit for people.
-		const rulingSeat = ruler ? world.players.find((s) => s.alive && s.personId === ruler.id) : undefined;
+		const rulingSeat = ruler
+			? world.players.find((s) => s.alive && s.kind !== "bot" && s.personId === ruler.id)
+			: undefined;
 		const protectedRuler = Boolean(rulingSeat && world.tick - rulingSeat.officeSinceTick < RULER_GRACE_DAYS);
 		if (!ruler || !ruler.alive) {
 			polity.rulerId = top.id;

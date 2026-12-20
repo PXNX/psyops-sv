@@ -178,6 +178,13 @@ an estate, granary, loyal spears and beliefs) or adopts a living magnate,
 keeping their history. Bots keep scoring and acting for every other house and
 every office the player does not hold.
 
+Every oligarch holds a seat: a human's seat is `kind: "player"` and carries an
+account; the rest are `kind: "bot"` seats (`accountId: "bot:<personId>"`) the
+simulation drives. A person can take over any bot's magnate - the bot seat is
+handed over, not duplicated - and leaving hands the house back as a bot seat.
+Only human seats make a world shared or give a ruler's orders; bot seats are
+part of the world itself.
+
 - A seated oligarch replaces exactly one bot decision: their own monthly
   estate action (hoard, release, fund militia, speculate, build), chosen from
   the same menu the bot scores, through the same `applyOligarchAction` code.
@@ -189,9 +196,10 @@ every office the player does not hold.
 - Influence, popularity, purse, militia, succession, death and war apply to
   the player exactly as to the bots. A dead seat is retired; the account may
   take up an heir.
-- Worlds with seats are shared: the server owns the row, every action goes
-  through an optimistic revision check (`mutateWorld`), and several players
-  can hold seats in the same world while the background tick keeps it moving.
+- Worlds with human seats are shared: the server owns the row, every action
+  goes through an optimistic revision check (`mutateWorld`), and several
+  players can hold seats in the same world while the background tick keeps it
+  moving.
 
 ### Recorded history
 
@@ -243,4 +251,4 @@ is not part of the repo.
   formalising dynasties (heirs, claims) is the natural next system.
 - Trade is grain-only; timber/stone/ore/goods are stocks and coin
   sinks, not yet caravan cargo with their own prices.
-- Memory is in-browser (localStorage) plus export/import; worlds with player seats live in the server database (shared, revision-locked), while solo worlds keep the browser copy as the fast path.
+- Memory is in-browser (localStorage) plus export/import; worlds with human seats live in the server database (shared, revision-locked), while solo worlds keep the browser copy as the fast path.

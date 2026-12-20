@@ -153,12 +153,15 @@ export function avgFoodSecurity(world: World, polityId: string): number {
 
 /**
  * Extra military weight a polity gets from seated oligarchs' loyal militia:
- * a player's house fights with the same spears a bot's house does.
+ * a player's house fights with the same spears a bot's house does. Bot seats
+ * are left out on purpose - the simulation already counts their houses'
+ * levies in the settlement militia, and this only adds what a person's own
+ * loyal spears bring on top.
  */
 export function playerHouseStrength(world: World, polityId: string): number {
 	let total = 0;
 	for (const seat of world.players ?? []) {
-		if (!seat.alive) continue;
+		if (!seat.alive || seat.kind === "bot") continue;
 		const person = world.people.find((p) => p.id === seat.personId);
 		const home = person ? world.settlements.find((s) => s.id === person.settlementId) : undefined;
 		if (!person || home?.polityId !== polityId || !person.estate) continue;

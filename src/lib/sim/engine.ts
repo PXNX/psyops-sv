@@ -13,7 +13,7 @@ import { addEvent, capitalise, disasterFactor, killNotable, refreshDerived } fro
 import { grantInfluence } from "./interventions";
 import { hasLaw, sanitationLevel } from "./laws";
 import { runMonthly } from "./monthly";
-import { runPlayersDaily, runPlayersMonthly } from "./players";
+import { runPlayersDaily, runPlayersMonthly, ensureBotSeats } from "./players";
 import { SeededRng } from "./rng";
 import { emptyResearch, techLevel } from "./science";
 import {
@@ -616,6 +616,8 @@ export function deserializeWorld(json: string): World {
 	parsed.version = 6;
 	parsed.players ??= [];
 	parsed.counters.seat ??= 0;
+	// Saves written before bot seats existed only hold human seats.
+	for (const seat of parsed.players) seat.kind ??= "player";
 	for (const polity of parsed.polities) {
 		polity.research ??= emptyResearch();
 		for (const tech of Object.keys(emptyResearch()) as (keyof typeof polity.research)[]) {
@@ -665,5 +667,9 @@ export function deserializeWorld(json: string): World {
 	// older rows resume with a founding hand and a fresh season clock.
 	parsed.influence ??= INFLUENCE_START;
 	parsed.lastInfluenceTick ??= parsed.tick;
-	return parsed as World;
+	const world = parsed as World;
+	// Every oligarch holds a seat: older rows gain bot seats for the houses
+	// the simulation was already choosing for.
+	ensureBotSeats(world);
+	return world;
 }

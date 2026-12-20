@@ -8,6 +8,7 @@
 import { formatDate } from "./calendar";
 import { foundCompanies } from "./companies";
 import { foodPriceOf, foodSecurityOf, monthsOfFoodOf, relationKey } from "./derived";
+import { ensureBotSeats } from "./players";
 import { SeededRng } from "./rng";
 import { emptyResearch } from "./science";
 import {
@@ -452,6 +453,9 @@ export function createWorld(seed: string): World {
 			seat: 0
 		}
 	};
+
+	// Every oligarch is seated: the bots hold the houses no person speaks for.
+	ensureBotSeats(world);
 
 	record(
 		world,

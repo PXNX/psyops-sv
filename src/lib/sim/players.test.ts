@@ -5,6 +5,8 @@ import { militaryPower, stateHash } from "./derived";
 import {
 	applyPlayerAction,
 	daysUntilHouseAction,
+	hasHumanSeats,
+	isPlayerPerson,
 	joinWorld,
 	leaveWorld,
 	playerHoldsReins,
@@ -88,8 +90,37 @@ describe("player houses", () => {
 		const { world, seat } = joined("leave");
 		expect(leaveWorld(world, "user-1")).toBe(true);
 		expect(seatByAccount(world, "user-1")).toBeUndefined();
-		expect(seatOfPerson(world, seat.personId)).toBeUndefined();
+		const handedBack = seatOfPerson(world, seat.personId);
+		expect(handedBack?.kind).toBe("bot");
+		expect(handedBack?.accountId).toBe(`bot:${seat.personId}`);
 		expect(world.people.some((p) => p.id === seat.personId && p.alive)).toBe(true);
+	});
+
+	test("every oligarch starts bot-seated, and a person can take one over", () => {
+		const world = createWorld("bot-seats");
+		const oligarchs = world.people.filter((p) => p.alive && p.isOligarch);
+		const botSeats = world.players.filter((s) => s.alive && s.kind === "bot");
+		expect(botSeats.length).toBe(oligarchs.length);
+		expect(botSeats.every((s) => s.accountId.startsWith("bot:"))).toBe(true);
+		expect(hasHumanSeats(world)).toBe(false);
+
+		const target = botSeats[0];
+		const result = joinWorld(world, { accountId: "user-5", personId: target.personId });
+		expect(result.ok).toBe(true);
+		expect(hasHumanSeats(world)).toBe(true);
+		// The bot seat was handed over, not duplicated.
+		expect(world.players.some((s) => s.id === target.id)).toBe(false);
+		expect(seatOfPerson(world, target.personId)?.kind).toBe("player");
+
+		leaveWorld(world, "user-5");
+		expect(hasHumanSeats(world)).toBe(false);
+		expect(world.players.some((s) => s.kind === "bot" && s.personId === target.personId)).toBe(true);
+	});
+
+	test("a bot seat does not freeze the bot it represents", () => {
+		const world = createWorld("bot-acts");
+		const bot = world.players.find((s) => s.kind === "bot" && s.alive)!;
+		expect(isPlayerPerson(world, bot.personId)).toBe(false);
 	});
 });
 
@@ -182,7 +213,7 @@ describe("player rulers", () => {
 });
 
 describe("save migration for player seats", () => {
-	test("old worlds resume with an empty roster and a seat counter", () => {
+	test("old worlds resume with no human seats, bot seats and a seat counter", () => {
 		const world = createWorld("old-world");
 		const raw = JSON.parse(serializeWorld(world)) as Record<string, unknown>;
 		raw.version = 5;
@@ -190,8 +221,10 @@ describe("save migration for player seats", () => {
 		delete (raw.counters as Record<string, unknown>).seat;
 		const migrated = deserializeWorld(JSON.stringify(raw));
 		expect(migrated.version).toBe(6);
-		expect(migrated.players).toEqual([]);
 		expect(migrated.counters.seat).toBe(0);
+		expect(hasHumanSeats(migrated)).toBe(false);
+		expect(migrated.players.length).toBeGreaterThan(0);
+		expect(migrated.players.every((seat) => seat.kind === "bot")).toBe(true);
 		stepDays(migrated, 30);
 	});
 });

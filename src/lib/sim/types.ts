@@ -387,19 +387,29 @@ export interface HistoryEvent {
 }
 
 /**
- * A human player's seat inside the world. The seat speaks through a real
- * oligarch (personId): the same estate, purse, popularity and influence the
- * bots have, the same council succession, the same wars. The only thing the
- * player replaces is the bot's choice - which estate action to take, and, if
- * they hold the council seal, which edicts and laws to set. Bots keep every
- * office the player does not hold, so a world plays fine alone and several
- * players can hold seats in the same shared world.
+ * A seat inside the world. Every oligarch holds one: a human's seat speaks
+ * through a real account, a bot's through the simulation. The seat gives its
+ * holder the same estate, purse, popularity and influence, the same council
+ * succession, the same wars. What a human replaces is only the bot's choice -
+ * which estate action to take, and, if they hold the council seal, which
+ * edicts and laws to set. A human can take over a bot's magnate and hand it
+ * back; bots keep every office no person holds, so a world plays fine alone
+ * and several players can hold seats in the same shared world.
  */
 export type PlayerOfficeKind = "citizen" | "magnate" | "minister" | "ruler";
 
+/** Who drives a seat: a signed-in person, or the simulation itself. */
+export type SeatKind = "player" | "bot";
+
 export interface PlayerSeat {
 	id: string;
-	/** The signed-in account this seat belongs to. */
+	/**
+	 * "player" for a signed-in account, "bot" for a simulation-held seat.
+	 * Bot seats exist so every oligarch is represented by one seat model;
+	 * only player seats make a world shared or give a ruler's orders.
+	 */
+	kind: SeatKind;
+	/** The account behind the seat ("bot:<personId>" for a bot seat). */
 	accountId: string;
 	/** The notable the player speaks through. */
 	personId: string;

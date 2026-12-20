@@ -52,6 +52,20 @@ export function seatByAccount(world: World, accountId: string): PlayerSeat | und
 	return world.players.find((seat) => seat.accountId === accountId && seat.alive);
 }
 
+/** Living seats driven by people rather than the simulation. */
+export function humanSeats(world: World): PlayerSeat[] {
+	return world.players.filter((seat) => seat.alive && seat.kind !== "bot");
+}
+
+/**
+ * True when any person has ever held a seat here. Only human seats make a
+ * world shared; bot seats are part of the world itself. Dead human seats
+ * still count, so a shared world stays server-owned after its player dies.
+ */
+export function hasHumanSeats(world: World): boolean {
+	return world.players.some((seat) => seat.kind !== "bot");
+}
+
 export function seatById(world: World, seatId: string): PlayerSeat | undefined {
 	return world.players.find((seat) => seat.id === seatId);
 }
@@ -65,9 +79,9 @@ export function seatOfPerson(world: World, personId: string): PlayerSeat | undef
 	return world.players.find((seat) => seat.personId === personId && seat.alive);
 }
 
-/** True when the notable is a human player's character (bots must not choose for them). */
+/** True when the notable is spoken for by a person (bots must not choose for them). */
 export function isPlayerPerson(world: World, personId: string): boolean {
-	return world.players.some((seat) => seat.alive && seat.personId === personId);
+	return world.players.some((seat) => seat.alive && seat.kind !== "bot" && seat.personId === personId);
 }
 
 /** The office a seated person holds right now, read from the same functions bots use. */
@@ -85,11 +99,11 @@ export function seatOffice(world: World, seat: PlayerSeat): PlayerOfficeKind {
 	return person ? officeOf(world, person, polityById(world, seat.polityId)) : "citizen";
 }
 
-/** True when this polity's council seal is held by a human. */
+/** True when this polity's council seal is held by a person. */
 export function isPlayerRuler(world: World, polityId: string): boolean {
 	const polity = polityById(world, polityId);
 	if (!polity?.rulerId) return false;
-	return world.players.some((seat) => seat.alive && seat.personId === polity.rulerId);
+	return world.players.some((seat) => seat.alive && seat.kind !== "bot" && seat.personId === polity.rulerId);
 }
 
 /**
@@ -101,7 +115,8 @@ export function playerHoldsReins(world: World, polityId: string, window = RULER_
 	const polity = polityById(world, polityId);
 	if (!polity?.rulerId) return false;
 	return world.players.some(
-		(seat) => seat.alive && seat.personId === polity.rulerId && world.tick - seat.lastOrderTick < window
+		(seat) =>
+			seat.alive && seat.kind !== "bot" && seat.personId === polity.rulerId && world.tick - seat.lastOrderTick < window
 	);
 }
 
@@ -113,6 +128,47 @@ export function daysUntilHouseAction(world: World, seat: PlayerSeat): number {
 /** Days until this ruler may give another council order (0 = ready now). */
 export function daysUntilCouncilOrder(world: World, seat: PlayerSeat): number {
 	return Math.max(0, HOUSE_ACTION_DAYS - (world.tick - seat.lastCouncilTick));
+}
+
+/**
+ * Give every oligarch without a living seat a bot seat. The simulation
+ * already chooses for unseated houses; the seat only makes that explicit, so
+ * the roster shows the whole world and a person can take any magnate over.
+ * Called at world creation, on load and each monthly reckoning (heirs are
+ * promoted by the normal succession). Deterministic and RNG-free: ids and
+ * colours derive from the person alone. Dead bot seats are pruned here.
+ */
+export function ensureBotSeats(world: World): void {
+	world.players = world.players.filter((seat) => seat.alive || seat.kind !== "bot");
+	const seated = new Set(world.players.filter((seat) => seat.alive).map((seat) => seat.personId));
+	for (const [index, person] of world.people.entries()) {
+		if (!person.alive || !person.isOligarch || seated.has(person.id)) continue;
+		const home = settlementById(world, person.settlementId);
+		const polity = home ? polityById(world, home.polityId) : undefined;
+		if (!home || !polity) continue;
+		world.players.push({
+			id: `bot-${person.id}`,
+			kind: "bot",
+			accountId: `bot:${person.id}`,
+			personId: person.id,
+			name: person.name,
+			title: "Magnate",
+			bio: "",
+			color: SEAT_COLORS[index % SEAT_COLORS.length],
+			polityId: polity.id,
+			settlementId: home.id,
+			joinedTick: 0,
+			lastSeenTick: 0,
+			lastActionTick: 0,
+			lastOrderTick: 0,
+			lastCouncilTick: 0,
+			lastProclaimTick: 0,
+			office: officeOf(world, person, polity),
+			officeSinceTick: 0,
+			ordersIssued: 0,
+			alive: true
+		});
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -149,7 +205,11 @@ export function joinWorld(world: World, opts: JoinOptions): JoinResult {
 		person = personById(world, opts.personId);
 		if (!person || !person.alive) return { ok: false, error: "That magnate is no longer alive." };
 		if (!person.isOligarch) return { ok: false, error: "Only an oligarch's house can be taken up." };
-		if (seatOfPerson(world, person.id)) return { ok: false, error: "Another player already speaks for that magnate." };
+		const holder = seatOfPerson(world, person.id);
+		if (holder && holder.kind !== "bot") return { ok: false, error: "Another player already speaks for that magnate." };
+		// A bot's seat is handed over, not duplicated: the person keeps their
+		// estate and history, the simulation just stops choosing for them.
+		if (holder) world.players = world.players.filter((seat) => seat.id !== holder.id);
 	} else {
 		const settlement = opts.settlementId ? settlementById(world, opts.settlementId) : undefined;
 		if (!settlement) return { ok: false, error: "Pick a settlement to make your home." };
@@ -226,6 +286,7 @@ export function joinWorld(world: World, opts: JoinOptions): JoinResult {
 		: SEAT_COLORS[(world.counters.seat - 1) % SEAT_COLORS.length];
 	const seat: PlayerSeat = {
 		id: `seat${world.counters.seat}`,
+		kind: "player",
 		accountId: opts.accountId,
 		personId: person.id,
 		name: opts.name?.trim().slice(0, 40) || person.name,
@@ -275,6 +336,8 @@ export function leaveWorld(world: World, accountId: string): boolean {
 			{ personId: person.id, settlementId: seat.settlementId, polityId: seat.polityId }
 		);
 	}
+	// The house goes back to the bots' keeping, with a bot seat again.
+	ensureBotSeats(world);
 	return true;
 }
 
@@ -567,6 +630,9 @@ export function runPlayersDaily(world: World): void {
 		const person = personById(world, seat.personId);
 		if (!person || !person.alive) {
 			seat.alive = false;
+			// A bot seat is just the simulation's bookkeeping; its death is
+			// already chronicled by the world. Only a person's seat is an event.
+			if (seat.kind === "bot") continue;
 			addEvent(
 				world,
 				"politics",
@@ -580,6 +646,8 @@ export function runPlayersDaily(world: World): void {
 
 /** Monthly: the seat's office and grace clock follow the polity the bots read too. */
 export function runPlayersMonthly(world: World): void {
+	// Heirs promoted since the last reckoning get their bot seat here.
+	ensureBotSeats(world);
 	for (const seat of world.players) {
 		if (!seat.alive) continue;
 		const person = personById(world, seat.personId);
@@ -593,7 +661,7 @@ export function runPlayersMonthly(world: World): void {
 		if (office !== seat.office) {
 			seat.office = office;
 			seat.officeSinceTick = world.tick;
-			if (office === "minister") {
+			if (office === "minister" && seat.kind !== "bot") {
 				addEvent(
 					world,
 					"politics",
