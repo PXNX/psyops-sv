@@ -707,6 +707,31 @@
 		</div>
 	</SectionCard>
 
+	<!-- Chronicle worlds stored on the server, one row per seed. -->
+	{#if data.chronicleWorlds.length > 0}
+		<SectionCard>
+			<div class="mb-3 flex items-center justify-between gap-2">
+				<h2 class="section-title"><FluentBook20Filled class="size-4" /> Chronicle worlds</h2>
+				<a href="/chronicle" class="text-xs text-fg-muted hover:text-fg">Open the Chronicle</a>
+			</div>
+			<ul class="divide-y divide-line/10">
+				{#each data.chronicleWorlds as world (world.seed)}
+					<li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
+						<a
+							href="/chronicle?seed={encodeURIComponent(world.seed)}"
+							class="font-mono text-sm text-fg-soft hover:text-primary-hover"
+						>
+							{world.seed}
+						</a>
+						<span class="text-xs text-fg-muted">
+							Year {Math.floor(world.tick / 360) + 1} · tick {world.tick.toLocaleString()} · saved {timeAgo(world.updatedAt)}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</SectionCard>
+	{/if}
+
 	<!-- The dock is deliberately short; every other section is listed here. -->
 	<SectionCard>
 		<h2 class="section-title mb-3"><FluentGrid20Filled class="size-4" /> All sections</h2>

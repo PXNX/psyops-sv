@@ -272,6 +272,17 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		}));
 	})();
 
+	// --- The Chronicle's stored worlds: a cross-link between the two halves.
+	// Best effort: the dashboard must render even when the table is missing.
+	const chronicleWorldsPromise = (async () => {
+		try {
+			const { listWorlds } = await import("#lib/server/worlds.js");
+			return (await listWorlds(db)).slice(0, 3);
+		} catch {
+			return [];
+		}
+	})();
+
 	const globalConflictPromise = Promise.all([
 		db.select({ value: count() }).from(wars).where(eq(wars.status, "active")),
 		db.select({ value: count() }).from(battles).where(eq(battles.status, "ongoing")),
@@ -294,6 +305,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 			leafletsPromise,
 			globalConflictPromise
 		]);
+	const chronicleWorlds = await chronicleWorldsPromise;
 
 	return {
 		account: {
@@ -312,6 +324,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		ongoingBattles,
 		activeWars,
 		leaflets,
+		chronicleWorlds,
 		birthdayInfo,
 		globalConflict,
 		personal: {
