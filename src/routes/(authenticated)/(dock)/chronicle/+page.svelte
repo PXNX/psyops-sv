@@ -1911,7 +1911,11 @@
 							{/each}
 						</ul>
 						{#if !group.president && group.ministers.length === 0}
-							<p class="mt-2 text-sm text-fg-faint">No living leadership — the council governs by custom.</p>
+							<p class="mt-2 text-sm text-fg-faint">
+								{politySettlements(world, group.polity.id).length === 0
+									? "No towns left - the council is dissolved."
+									: "No living leadership - the council governs by custom."}
+							</p>
 						{/if}
 					</div>
 				{/each}
@@ -1968,6 +1972,11 @@
 										.join(" · ")}{/if}
 							</p>
 							<p class="mt-1 text-xs text-fg-faint">{polity.lawReason}</p>
+							{#if settlements.length === 0}
+								<p class="mt-1 text-xs font-medium text-error">
+									Every town has been lost - the council holds no state.
+								</p>
+							{/if}
 							{#if ruler}
 								<p class="mt-1 text-xs text-fg-muted">
 									Head:
