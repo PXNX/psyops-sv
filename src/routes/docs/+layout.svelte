@@ -8,6 +8,7 @@
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
 	import FluentNavigation20Regular from "~icons/fluent/navigation-20-regular";
 	import FluentHome20Regular from "~icons/fluent/home-20-regular";
+	import FluentBookQuestion from "~icons/fluent/book-question-mark-24-regular";
 	import DocToc from "#lib/component/docs/DocToc.svelte";
 	import { IconButton } from "#lib/component/ui/index.js";
 	import { searchDocs } from "#lib/utils/docs-search.js";
@@ -209,6 +210,15 @@
 							</button>
 						</div>
 					{/if}
+					<!-- The glossary is reference material rather than a guide, so it
+					     sits beside the docs nav instead of the dock. -->
+					<a
+						href="/glossary"
+						class="flex items-center gap-2 rounded-sm border-l-2 border-transparent px-3 py-2 text-sm text-fg-dim transition-colors hover:bg-surface-9 hover:text-fg"
+					>
+						<FluentBookQuestion class="size-4 shrink-0" />
+						<span>Glossary</span>
+					</a>
 				</nav>
 			</div>
 		</aside>
