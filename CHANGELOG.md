@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- feat(party): the party page shows a member preview and a party-at-a-glance card, and the roster gains role filters, inline officer actions and a "You" marker
 - feat(site): settings is a two-column page with a sticky section index, and the notification switches are grouped by area with proper icons instead of one long emoji list
 - feat(map): the map opens on the world in land mode, the desktop view tools are now a slim icon rail matching the layer rail, and on phones both rails collapse into one compact button cluster plus a layers sheet
 - feat(site): 22 achievements track your progress as a player - a Milestones card and a Next steps list on the dashboard point to what to do next, and a dedicated achievements page shows everything earned and still open
