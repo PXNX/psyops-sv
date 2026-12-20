@@ -11,6 +11,7 @@
 	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentBook from "~icons/fluent/book-24-regular";
+	import FluentBookQuestion from "~icons/fluent/book-question-mark-24-regular";
 	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
 	import FluentSearch from "~icons/fluent/search-20-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
@@ -47,6 +48,7 @@
 			label: s.label,
 			icon: DOCK_ICONS[s.href] ?? FluentMap
 		})),
+		{ href: "/glossary", icon: FluentBookQuestion, label: "Glossary" },
 		{ href: profileHref, icon: FluentContactCard, label: "Profile" }
 	]);
 
