@@ -317,7 +317,12 @@
 	<SectionCard>
 		<div class="mb-3 flex items-center justify-between gap-3">
 			<h2 class="section-title"><FluentTrophy20Filled class="size-4" /> Milestones</h2>
-			<Button href="/user/{data.account.id}/career#achievements" variant="ghost" size="sm" iconRight={FluentArrowRight20Filled}>
+			<Button
+				href="/user/{data.account.id}/career#achievements"
+				variant="ghost"
+				size="sm"
+				iconRight={FluentArrowRight20Filled}
+			>
 				All achievements
 			</Button>
 		</div>
@@ -385,7 +390,7 @@
 			{#if data.userLocation}
 				<a
 					href="/region/{data.userLocation.regionId}"
-					class="text-xs text-fg-body/70 hover:text-primary-hover transition-colors flex items-center gap-1"
+					class="tap-target text-xs text-fg-body/70 hover:text-primary-hover transition-colors flex items-center gap-1"
 				>
 					Region details <FluentArrowRight20Filled class="size-3" />
 				</a>
@@ -635,7 +640,9 @@
 							<!-- Attacker -->
 							<div class="flex items-center gap-2 flex-1 min-w-0 justify-end text-right">
 								<div class="min-w-0">
-									<div class="text-sm font-bold text-fg group-hover:text-primary-hover transition-colors truncate">
+									<div
+										class="text-sm font-bold text-fg group-hover:text-primary-hover transition-colors line-clamp-2 break-words"
+									>
 										{war.attacker.name}
 									</div>
 									{#if war.attackerBloc}
@@ -665,7 +672,9 @@
 									placeholderGradient="from-friendly to-friendly-bg"
 								/>
 								<div class="min-w-0">
-									<div class="text-sm font-bold text-fg group-hover:text-primary-hover transition-colors truncate">
+									<div
+										class="text-sm font-bold text-fg group-hover:text-primary-hover transition-colors line-clamp-2 break-words"
+									>
 										{war.defender.name}
 									</div>
 									{#if war.defenderBloc}
@@ -768,7 +777,12 @@
 			<Button href="/posts/new" variant="subtle" icon={FluentEdit20Filled} class="justify-start">Write a Post</Button>
 			<Button href="/market" variant="subtle" icon={FluentMoney20Filled} class="justify-start">Market</Button>
 			<Button href="/chat" variant="subtle" icon={FluentPeople20Filled} class="justify-start">Chat</Button>
-			<Button href="/user/{data.account.id}/career#achievements" variant="subtle" icon={FluentTrophy20Filled} class="justify-start">
+			<Button
+				href="/user/{data.account.id}/career#achievements"
+				variant="subtle"
+				icon={FluentTrophy20Filled}
+				class="justify-start"
+			>
 				Achievements
 			</Button>
 			<Button href="/my-moderation" variant="subtle" icon={FluentHistory20Filled} class="justify-start">

@@ -167,7 +167,7 @@
 	<header
 		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-line/15 bg-surface-2 px-3 [padding-top:env(safe-area-inset-top)] md:px-4"
 	>
-		<a href="/" class="flex min-w-0 items-center gap-2">
+		<a href="/" class="tap-target flex min-w-0 items-center gap-2">
 			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
 			<span class="text-sm font-semibold tracking-[0.3em] text-fg">PSYOPS</span>
 			<span class="hidden text-fg-faint sm:inline">/</span>

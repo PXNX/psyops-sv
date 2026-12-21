@@ -848,7 +848,7 @@
 		@apply mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/10 pt-1.5;
 	}
 	.room-topic {
-		@apply min-w-0 flex-1 truncate text-xs text-fg-muted;
+		@apply min-w-0 flex-1 text-xs text-fg-muted line-clamp-2 sm:line-clamp-1;
 	}
 	.room-chips {
 		@apply flex flex-wrap items-center gap-1.5;
@@ -859,8 +859,8 @@
 
 	.room-scroll {
 		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklab, var(--color-primary) 20%, transparent) transparent;
+		/* The console's steel scrollbar; no thin width, which is hard to grab. */
+		scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 	}
 
 	/* Day separator: a thin rule with the date in monospace caps. */
