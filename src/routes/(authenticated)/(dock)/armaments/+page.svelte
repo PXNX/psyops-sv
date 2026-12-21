@@ -280,8 +280,10 @@
 						<li class="flex min-w-0 items-center gap-3 py-2">
 							<span class="data w-16 shrink-0 text-sm text-fg">{money(o.pricePerUnit)}</span>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-xs text-fg">{units(o.quantity)} × · {o.sellerName}</span>
-								<span class="block truncate text-[10px] text-fg-faint">
+								<span class="block text-xs text-fg line-clamp-2 break-words"
+									>{units(o.quantity)} × · {o.sellerName}</span
+								>
+								<span class="block text-[10px] text-fg-faint line-clamp-2 break-words">
 									{o.sellerStateName}{o.targetName ? ` → ${o.targetName}` : ""} · {GRADE_LABEL[
 										conditionGrade(o.condition)
 									]}
@@ -313,11 +315,11 @@
 						<li class="flex min-w-0 items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-surface-3">
 							<Icon class="size-4 shrink-0 text-fg-faint" />
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-xs text-fg">
+								<span class="block text-xs text-fg line-clamp-2 break-words">
 									{units(t.quantity)}
 									{profile(t.good).label.toLowerCase()} @ <span class="data">{money(t.pricePerUnit)}</span>
 								</span>
-								<span class="block truncate text-[10px] text-fg-faint">
+								<span class="block text-[10px] text-fg-faint line-clamp-2 break-words">
 									{t.from} → {t.to} · {ago(t.createdAt, now)}
 								</span>
 							</span>
@@ -359,7 +361,7 @@
 									)}
 								</p>
 							</div>
-							<div class="flex gap-1.5">
+							<div class="flex basis-full justify-end gap-1.5 sm:basis-auto">
 								<form method="POST" action="?/approve" use:enhance={submit()}>
 									<input type="hidden" name="listingId" value={o.id} />
 									<Button type="submit" size="xs" variant="primary" icon={IconCheck}>Grant</Button>
@@ -432,7 +434,7 @@
 						{const delivery = $derived(d as MarketDelivery)}
 						<li class="min-w-0">
 							<div class="flex min-w-0 items-baseline gap-2">
-								<p class="min-w-0 flex-1 truncate text-sm text-fg">
+								<p class="min-w-0 flex-1 text-sm text-fg line-clamp-2 break-words">
 									{units(delivery.quantity)}
 									{profile(delivery.good).label.toLowerCase()}
 									<span class="text-[11px] text-fg-faint">from {delivery.from}</span>

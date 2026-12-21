@@ -615,7 +615,7 @@
 					{#each data.targets as post (post.id)}
 						{const holder = $derived(commanderName(post.commanderId))}
 						<li class="flex flex-wrap items-center gap-2 py-2">
-							<span class="min-w-0 flex-1 truncate text-sm text-fg">{post.name}</span>
+							<span class="min-w-0 w-full truncate text-sm text-fg sm:w-auto sm:flex-1">{post.name}</span>
 							<Badge tone="neutral" size="xs">{post.kind}</Badge>
 							<span class="flex items-center gap-1.5 text-[10px] text-fg-muted">
 								<span class="inline-flex h-1 w-14 overflow-hidden rounded-full bg-surface-0">

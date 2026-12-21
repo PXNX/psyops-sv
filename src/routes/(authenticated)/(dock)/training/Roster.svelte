@@ -219,7 +219,7 @@
 				</div>
 			{/if}
 
-			<div class="flex items-center justify-end gap-1">
+			<div class="order-last col-span-full flex items-center justify-end gap-1 md:order-none md:col-span-1">
 				{#if unit.isTraining}
 					<Badge tone="amber" size="xs">Training</Badge>
 				{:else if unit.isExercising}
