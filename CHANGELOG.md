@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(site): long names wrap instead of being cut on the profile's state line, the war history and the market cards
 - fix(a11y): one main heading per page on the map, the DM page and the profile subpages
 - fix(site): the dashboard's war cards wrap state names instead of cutting them, the chat topic wraps on phones, small header and region links get a proper touch target, and the chat scroller uses the console's steel scrollbar instead of a thin tinted one
 
