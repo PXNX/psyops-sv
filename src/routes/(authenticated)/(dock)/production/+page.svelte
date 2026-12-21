@@ -375,7 +375,11 @@
 									class="sr-only"
 								/>
 								<ResourceIcon name={product} class="size-8 mx-auto mb-1" />
-								<span class="block text-xs font-medium truncate {selected ? 'text-primary-fg' : 'text-fg-muted'}">
+								<span
+									class="block text-xs font-medium leading-tight line-clamp-2 break-words {selected
+										? 'text-primary-fg'
+										: 'text-fg-muted'}"
+								>
 									{goodLabel(product)}
 								</span>
 								<span class="block text-[10px] font-mono text-fg-muted">{productMap.get(product) || 0} in stock</span>
