@@ -459,7 +459,7 @@
 				<dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-2.5 border-t border-line/15 px-4 py-3 text-[15px]">
 					<div class="min-w-0">
 						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Citizenship</dt>
-						<dd class="truncate border-b border-dotted border-line/40 pb-0.5 font-mono">
+						<dd class="min-w-0 border-b border-dotted border-line/40 pb-0.5 font-mono">
 							{#if data.citizenship}
 								<a href="/state/{data.citizenship.id}" class="group inline-flex max-w-full items-center gap-1.5">
 									<Logo
@@ -468,7 +468,7 @@
 										class="size-5! rounded-[2px]! shrink-0"
 										placeholderIcon={FluentFlag20Filled}
 									/>
-									<span class="truncate text-fg-body group-hover:text-fg group-hover:underline">
+									<span class="line-clamp-2 break-words text-fg-body group-hover:text-fg group-hover:underline">
 										{data.citizenship.name}
 									</span>
 								</a>

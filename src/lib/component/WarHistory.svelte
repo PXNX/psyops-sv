@@ -45,7 +45,7 @@
 							/>{/if}</span
 					>
 					<div class="min-w-0 flex-1">
-						<p class="text-sm font-semibold text-fg truncate">
+						<p class="text-sm font-semibold text-fg line-clamp-2 break-words">
 							{war.side === "attacker" ? "Against" : "Defending against"}
 							{opponent.name}
 						</p>

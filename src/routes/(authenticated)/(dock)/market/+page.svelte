@@ -180,11 +180,11 @@
 								</span>
 								<span class="min-w-0 flex-1">
 									<span
-										class="block text-sm font-semibold capitalize text-fg group-hover:text-primary-fg transition-colors truncate"
+										class="block text-sm font-semibold capitalize text-fg group-hover:text-primary-fg transition-colors line-clamp-2 break-words"
 									>
 										{goodLabel(q.label ?? q.name)}
 									</span>
-									<span class="block text-xs text-fg-muted truncate">
+									<span class="block text-xs text-fg-muted">
 										{#if q.held}<span class="font-mono text-fg-soft">
 												<span use:countUp={{ value: q.held, format: (n) => Math.round(n).toLocaleString() }}>
 													{q.held.toLocaleString()}

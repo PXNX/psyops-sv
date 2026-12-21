@@ -674,7 +674,7 @@
 									></span>
 									{war.isAttacker ? "Attacking" : "Defending against"}
 								</p>
-								<p class="text-sm font-bold text-fg truncate">{opponent.name}</p>
+								<p class="text-sm font-bold text-fg line-clamp-2 break-words">{opponent.name}</p>
 							</div>
 							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-fg" />
 						</a>
