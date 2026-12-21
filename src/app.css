@@ -912,6 +912,13 @@
 	@apply font-mono tabular-nums;
 }
 
+/* Dense readouts (the chronicle ledgers) that were written against a
+   `data2` name; same figures, no size change so their own text-* classes
+   still decide the scale. */
+@utility data2 {
+	@apply font-mono tabular-nums;
+}
+
 /* Scrollbars: steel thumb on a recessed track, in both themes.
    scrollbar-color inherits, so one rule styles every scroller. The thumb is a
    balanced mix so it clears 3:1 against the track in dark and light;
