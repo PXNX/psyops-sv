@@ -208,10 +208,10 @@
 							href={item.href}
 							class="group inline-flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs transition-colors
 								{item.tone === 'red'
-								? 'border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/15'
+								? 'border-red-500/30 bg-red-500/10 text-error hover:bg-red-500/15'
 								: item.tone === 'amber'
-									? 'border-primary/30 bg-primary/10 text-primary-soft hover:bg-primary/15'
-									: 'border-friendly/30 bg-friendly/10 text-friendly-hi hover:bg-friendly/15'}"
+									? 'border-primary/30 bg-primary/10 text-primary-fg hover:bg-primary/15'
+									: 'border-friendly/30 bg-friendly/10 text-friendly-fg hover:bg-friendly/15'}"
 						>
 							<span
 								class="size-1.5 shrink-0 rounded-full {item.tone === 'red'

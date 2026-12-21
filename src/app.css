@@ -115,6 +115,16 @@
 	--color-orange-300: #9a3412;
 	--color-cyan-300: #155e75;
 	--color-pink-300: #9d174d;
+	/* daisyUI's light-theme block declares these too, but @theme's derived
+	   values win the cascade, so the intended light inks are re-declared
+	   here (unlayered, after @theme) to actually apply. */
+	--color-primary-fg: #0550ae;
+	--color-primary-hover: #093d80;
+	--color-friendly-fg: #0550ae;
+	--color-friendly-hi: #0550ae;
+	--color-positive-fg: #1a7f37;
+	--color-politics-fg: #4a32a6;
+	--color-error: #cf222e;
 }
 
 @theme {
