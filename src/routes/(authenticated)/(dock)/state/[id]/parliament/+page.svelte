@@ -557,7 +557,7 @@
 				<header class="border-b-[3px] border-double border-line/50 pb-2 text-center">
 					<p class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</p>
 					<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
-						House of {data.state.name} · Sitting of {formatDate(sitting)}
+						House of {data.state.name} · Sitting of {data.proposals[0] ? formatDate(data.proposals[0].createdAt) : "—"}
 					</p>
 				</header>
 				<table class="mt-2 w-full text-sm">

@@ -111,7 +111,7 @@
 
 	const accountNo = $derived(String(data.account?.id ?? "unknown").toUpperCase());
 	const accountNoShort = $derived(accountNo.length > 10 ? accountNo.slice(-10) : accountNo);
-	const holderName = $derived(data.profile?.name ?? data.account?.profile?.name ?? "Account holder");
+	const holderName = $derived(data.profile?.name ?? "Account holder");
 	const periodEnd = $derived(new Date());
 	const periodStart = $derived(new Date(periodEnd.getTime() - 30 * 86_400_000));
 	// A printed serial for the sheet's footer, derived from the account and page.
