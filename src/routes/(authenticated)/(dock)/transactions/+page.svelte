@@ -1,5 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/transactions/+page.svelte -->
-<!-- The wallet as a bank statement: summary, then dated entries with debit/credit and running balance. -->
+<!-- The wallet as a bank statement: masthead, entries with debit/credit and
+     running balance, then the totals footer. -->
 <script lang="ts">
 	import type { PageData } from "./$types";
 	import FluentArrowTrendingLines20Filled from "~icons/fluent/arrow-trending-lines-20-filled";
@@ -93,45 +94,173 @@
 		}
 		return groups;
 	});
+
+	// The statement runs newest first, so the page's oldest entry carries the
+	// opening balance and its newest entry is the closing balance.
+	const openingBalance = $derived.by(() => {
+		const oldest = filteredTransactions.at(-1);
+		return oldest ? oldest.balanceAfter - oldest.amount : data.analytics.currentBalance;
+	});
+	const closingBalance = $derived(filteredTransactions[0]?.balanceAfter ?? data.analytics.currentBalance);
+	const pageCredits = $derived(
+		filteredTransactions.filter((tx) => tx.amount > 0).reduce((sum, tx) => sum + tx.amount, 0)
+	);
+	const pageDebits = $derived(
+		filteredTransactions.filter((tx) => tx.amount < 0).reduce((sum, tx) => sum + Math.abs(tx.amount), 0)
+	);
+
+	const accountNo = $derived(String(data.account?.id ?? "unknown").toUpperCase());
+	const accountNoShort = $derived(accountNo.length > 10 ? accountNo.slice(-10) : accountNo);
+	const holderName = $derived(data.profile?.name ?? "Account holder");
+	const periodEnd = $derived(new Date());
+	const periodStart = $derived(new Date(periodEnd.getTime() - 30 * 86_400_000));
 </script>
 
-<svelte:head>
-	<title>Transactions</title>
-</svelte:head>
-
 <PageContainer maxWidth="4xl">
-	<PageHeader documentTitle={false} title="Statement of Account" icon={FluentArrowTrendingLines20Filled} />
+	<PageHeader title="Statement of Account" icon={FluentArrowTrendingLines20Filled} />
 
-	<!-- Statement summary -->
-	<section class="panel rounded-sm overflow-hidden">
-		<div
-			class="flex items-center gap-2 px-4 py-2 border-b border-line/15 bg-surface-0/50 text-[10px] uppercase tracking-[0.25em] text-fg-muted"
-		>
-			<span>Current account</span>
-			<span class="ml-auto font-mono normal-case tracking-normal">Last 30 days</span>
-		</div>
-		<div class="p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
-			<div>
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Closing balance</p>
-				<p class="text-3xl font-bold font-mono text-fg animate-tick">
-					{formatCurrency(data.analytics.currentBalance)}
+	<!-- Statement: the entries as a printed bank statement. -->
+	<section class="paper statement rounded-sm p-4 sm:p-5">
+		<!-- Masthead -->
+		<header class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink/70 pb-3">
+			<div class="min-w-0">
+				<p class="font-serif text-2xl font-bold leading-none">Statement of Account</p>
+				<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+					PsyOps Treasury · Current Account
 				</p>
 			</div>
-			<dl class="flex gap-5 font-mono text-sm">
-				<div>
-					<dt class="text-[10px] font-sans text-fg-muted uppercase tracking-wide">Credits</dt>
-					<dd class="font-bold text-positive-fg">+{formatCurrency(data.analytics.totalIncome)}</dd>
-				</div>
-				<div>
-					<dt class="text-[10px] font-sans text-fg-muted uppercase tracking-wide">Debits</dt>
-					<dd class="font-bold text-red-300">-{formatCurrency(data.analytics.totalExpenses)}</dd>
-				</div>
-			</dl>
+			<div class="font-mono text-[10px] uppercase leading-relaxed tracking-wide opacity-80">
+				<p class="opacity-60">Statement period</p>
+				<p class="font-bold">{dtgDate(periodStart)} – {dtgDate(periodEnd)}</p>
+				<p class="opacity-60">
+					Page {data.pagination.currentPage} of {Math.max(1, data.pagination.totalPages)}
+				</p>
+			</div>
+		</header>
+
+		<dl class="mt-3 grid gap-x-4 gap-y-2 text-[11px] sm:grid-cols-3">
+			<div class="min-w-0">
+				<dt class="uppercase tracking-wide opacity-55">Account holder</dt>
+				<dd class="mt-0.5">
+					<UserLink id={data.account?.id} name={holderName} size="xs" />
+				</dd>
+			</div>
+			<div class="min-w-0">
+				<dt class="uppercase tracking-wide opacity-55">Account no.</dt>
+				<dd class="data mt-0.5 truncate font-bold" title={accountNo}>ACCT {accountNoShort}</dd>
+			</div>
+			<div class="min-w-0">
+				<dt class="uppercase tracking-wide opacity-55">Statement date</dt>
+				<dd class="data mt-0.5 font-bold">{dtgDate(periodEnd)}</dd>
+			</div>
+		</dl>
+
+		<!-- Balance brought forward -->
+		<div class="mt-4 flex items-baseline justify-between gap-3 border-y border-ink/25 py-1.5 font-mono text-xs">
+			<span class="uppercase tracking-wide opacity-60">Balance brought forward</span>
+			<span class="font-bold tabular-nums">{formatCurrency(openingBalance)}</span>
 		</div>
 
-		<!-- Breakdown by category: tap to filter -->
-		{#if incomeCategories.length > 0 || expenseCategories.length > 0}
-			<div class="grid sm:grid-cols-2 border-t border-line/10 sm:divide-x divide-line/10">
+		{#if groupedTransactions.length === 0}
+			<div class="py-10 text-center">
+				<p class="font-mono text-sm opacity-60">— no entries —</p>
+				{#if activeFilter}
+					<Button type="button" variant="secondary" size="sm" class="mt-3" onclick={() => (activeFilter = null)}>
+						Clear filter
+					</Button>
+				{/if}
+			</div>
+		{:else}
+			<!-- Column heads (wider screens) -->
+			<div
+				class="hidden sm:grid grid-cols-[3.5rem_1fr_7.5rem_7.5rem] gap-3 border-b border-ink/25 px-1 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] opacity-55"
+			>
+				<span>Time</span>
+				<span>Particulars</span>
+				<span class="text-right">Amount</span>
+				<span class="text-right">Balance</span>
+			</div>
+			{#each groupedTransactions as group (group.day)}
+				<div
+					class="flex items-baseline justify-between gap-2 border-b border-ink/30 px-1 pb-1 pt-3 font-serif text-sm font-bold"
+				>
+					<span>{group.label}</span>
+					<span class="font-mono text-[9px] font-normal uppercase tracking-[0.16em] opacity-50">
+						{group.transactions.length} entr{group.transactions.length === 1 ? "y" : "ies"}
+					</span>
+				</div>
+				{#each group.transactions as tx (tx.id)}
+					<div
+						class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-b border-ink/10 px-1 py-2 items-center transition-colors hover:bg-ink/5 sm:grid-cols-[3.5rem_1fr_7.5rem_7.5rem]"
+					>
+						<span class="data hidden text-[10px] opacity-55 sm:block">{formatTime(tx.createdAt)}</span>
+						<div class="min-w-0">
+							<p class="truncate text-sm">{typeLabels[tx.type] || tx.type}</p>
+							<div class="flex min-w-0 items-center gap-1.5 text-[11px] opacity-65">
+								<span class="data shrink-0 sm:hidden">{formatTime(tx.createdAt)}</span>
+								{#if tx.relatedUser && tx.entity.href?.startsWith("/user/")}
+									<UserLink id={tx.relatedUser.id} name={tx.relatedUser.name} avatar={tx.entity.avatarUrl} size="xs" />
+								{:else if tx.entity.name}
+									{#if tx.entity.href}
+										<a href={tx.entity.href} class="truncate transition-colors hover:underline">
+											{tx.entity.name}
+										</a>
+									{:else}
+										<span class="truncate">{tx.entity.name}</span>
+									{/if}
+								{/if}
+							</div>
+						</div>
+						<p class="data text-right text-sm font-bold whitespace-nowrap {tx.isIncome ? 'credit' : 'debit'}">
+							{tx.isIncome ? "+" : ""}{formatCurrency(tx.amount)}
+						</p>
+						<p
+							class="data col-span-2 -mt-0.5 text-right text-[10px] opacity-60 whitespace-nowrap sm:col-span-1 sm:mt-0"
+						>
+							{formatCurrency(tx.balanceAfter)}
+						</p>
+					</div>
+				{/each}
+			{/each}
+		{/if}
+
+		<!-- Totals, closed with a double rule -->
+		<footer class="mt-4 flex justify-end">
+			<div class="w-full max-w-sm space-y-1 font-mono text-xs">
+				<div class="flex justify-between gap-4">
+					<span class="opacity-60">Opening balance</span>
+					<span class="tabular-nums">{formatCurrency(openingBalance)}</span>
+				</div>
+				<div class="flex justify-between gap-4">
+					<span class="opacity-60">Credits</span>
+					<span class="credit tabular-nums">+{formatCurrency(pageCredits)}</span>
+				</div>
+				<div class="flex justify-between gap-4">
+					<span class="opacity-60">Debits</span>
+					<span class="debit tabular-nums">-{formatCurrency(pageDebits)}</span>
+				</div>
+				<div class="flex justify-between gap-4 border-t border-ink/35 pt-1">
+					<span class="opacity-60">Net movement</span>
+					<span class="tabular-nums">{formatCurrency(pageCredits - pageDebits)}</span>
+				</div>
+				<div class="flex justify-between gap-4 border-t-[3px] border-double border-ink/70 pt-1 text-sm">
+					<span class="uppercase tracking-wide">Closing balance</span>
+					<span class="font-bold tabular-nums">{formatCurrency(closingBalance)}</span>
+				</div>
+			</div>
+		</footer>
+	</section>
+
+	<!-- Activity by category: the statement's index, and the filter -->
+	{#if incomeCategories.length > 0 || expenseCategories.length > 0}
+		<section class="panel rounded-sm overflow-hidden">
+			<div
+				class="flex items-center gap-2 border-b border-line/15 bg-surface-0/50 px-4 py-2 text-[10px] uppercase tracking-[0.25em] text-fg-muted"
+			>
+				<span>Activity by category</span>
+				<span class="ml-auto font-mono normal-case tracking-normal">Last 30 days</span>
+			</div>
+			<div class="grid sm:grid-cols-2 sm:divide-x divide-line/10">
 				{#each [{ cats: incomeCategories, income: true }, { cats: expenseCategories, income: false }] as col}
 					{#if col.cats.length > 0}
 						<ul class="px-3 py-2 space-y-0.5">
@@ -161,100 +290,27 @@
 					{/if}
 				{/each}
 			</div>
-		{/if}
-	</section>
+		</section>
+	{/if}
 
-	<!-- Entries -->
-	<section class="space-y-2">
-		<div class="flex items-center justify-between gap-2 px-1">
-			<h2 class="section-title">Entries</h2>
-			<div class="flex items-center gap-2">
-				{#if activeFilter}
-					<Button
-						type="button"
-						variant="ghost"
-						size="xs"
-						icon={FluentFilterDismiss20Filled}
-						onclick={() => (activeFilter = null)}
-					>
-						{typeLabels[activeFilter] || activeFilter}
-					</Button>
-				{/if}
-				<span class="text-xs font-mono text-fg-muted">{filteredTransactions.length}/{data.pagination.totalCount}</span>
-			</div>
-		</div>
-
-		{#if groupedTransactions.length === 0}
-			<div class="panel-muted rounded-sm p-10 text-center">
-				<p class="font-mono text-sm text-fg-muted">— no entries —</p>
-				{#if activeFilter}
-					<Button type="button" variant="secondary" size="sm" class="mt-3" onclick={() => (activeFilter = null)}>
-						Clear filter
-					</Button>
-				{/if}
-			</div>
-		{:else}
-			<div class="panel rounded-sm overflow-hidden">
-				<!-- Column heads (wider screens) -->
-				<div
-					class="hidden sm:grid grid-cols-[3.5rem_1fr_7.5rem_7.5rem] gap-3 px-4 py-2 bg-surface-0/60 text-[10px] uppercase tracking-wide text-fg-muted"
+	<!-- Entry register controls -->
+	<div class="flex items-center justify-between gap-2 px-1">
+		<h2 class="section-title">Entries</h2>
+		<div class="flex items-center gap-2">
+			{#if activeFilter}
+				<Button
+					type="button"
+					variant="ghost"
+					size="xs"
+					icon={FluentFilterDismiss20Filled}
+					onclick={() => (activeFilter = null)}
 				>
-					<span>Time</span>
-					<span>Particulars</span>
-					<span class="text-right">Amount</span>
-					<span class="text-right">Balance</span>
-				</div>
-				{#each groupedTransactions as group (group.day)}
-					<div
-						class="px-4 py-1.5 border-t border-line/15 bg-surface-4/80 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-fg/80"
-					>
-						{group.label}
-					</div>
-					{#each group.transactions as tx (tx.id)}
-						<div
-							class="grid grid-cols-[1fr_auto] sm:grid-cols-[3.5rem_1fr_7.5rem_7.5rem] gap-x-3 gap-y-0.5 px-4 py-2.5 border-t border-line/8 hover:bg-surface-9/60 transition-colors items-center"
-						>
-							<span class="hidden sm:block font-mono text-[11px] text-fg-muted">{formatTime(tx.createdAt)}</span>
-							<div class="min-w-0">
-								<p class="text-sm text-fg-body truncate">{typeLabels[tx.type] || tx.type}</p>
-								<div class="text-xs text-fg-muted flex items-center gap-1.5 min-w-0">
-									<span class="sm:hidden font-mono shrink-0">{formatTime(tx.createdAt)}</span>
-									{#if tx.relatedUser && tx.entity.href?.startsWith("/user/")}
-										<UserLink
-											id={tx.relatedUser.id}
-											name={tx.relatedUser.name}
-											avatar={tx.entity.avatarUrl}
-											size="xs"
-										/>
-									{:else if tx.entity.name}
-										{#if tx.entity.href}
-											<a href={tx.entity.href} class="truncate hover:text-primary-hover transition-colors">
-												{tx.entity.name}
-											</a>
-										{:else}
-											<span class="truncate">{tx.entity.name}</span>
-										{/if}
-									{/if}
-								</div>
-							</div>
-							<p
-								class="text-right font-mono text-sm font-bold whitespace-nowrap {tx.isIncome
-									? 'text-positive-fg'
-									: 'text-red-300'}"
-							>
-								{tx.isIncome ? "+" : ""}{formatCurrency(tx.amount)}
-							</p>
-							<p
-								class="col-span-2 sm:col-span-1 text-right font-mono text-[11px] text-fg-muted whitespace-nowrap -mt-0.5 sm:mt-0"
-							>
-								{formatCurrency(tx.balanceAfter)}
-							</p>
-						</div>
-					{/each}
-				{/each}
-			</div>
-		{/if}
-	</section>
+					{typeLabels[activeFilter] || activeFilter}
+				</Button>
+			{/if}
+			<span class="font-mono text-xs text-fg-muted">{filteredTransactions.length}/{data.pagination.totalCount}</span>
+		</div>
+	</div>
 
 	<!-- Pagination -->
 	{#if data.pagination.totalPages > 1}
@@ -303,3 +359,14 @@
 		</nav>
 	{/if}
 </PageContainer>
+
+<style>
+	/* Printed statement: credits and debits stay legible as ink on paper,
+	   not as the console's saturated signal colours. */
+	.statement .credit {
+		color: color-mix(in oklab, var(--color-positive) 62%, var(--color-ink));
+	}
+	.statement .debit {
+		color: color-mix(in oklab, var(--color-hostile) 68%, var(--color-ink));
+	}
+</style>

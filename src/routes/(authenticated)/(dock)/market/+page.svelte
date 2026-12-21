@@ -8,7 +8,7 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
-	import { Button } from "#lib/component/ui/index.js";
+	import { Button, buttonClass } from "#lib/component/ui/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import PriceChart from "./PriceChart.svelte";
 	import Sparkline from "./Sparkline.svelte";
@@ -40,6 +40,20 @@
 
 	const all = $derived(data.groups.flatMap((g) => g.quotes));
 
+	// Ticker tape: every quoted line with a price, name and move.
+	const tape = $derived(
+		all
+			.map((q) => ({
+				key: q.name,
+				name: goodLabel(q.label ?? q.name),
+				price: q.ask ?? q.last,
+				change: q.change24h ?? q.change7d,
+				href: q.href ?? `/market/${q.name}`
+			}))
+			.filter((t) => t.price !== null)
+			.slice(0, 28)
+	);
+
 	// Ranked by the size of the 24h move; items that only moved over the week follow.
 	const movers = $derived(
 		all
@@ -69,16 +83,55 @@
 <PageContainer maxWidth="6xl">
 	<PageHeader title="Market">
 		{#snippet actions()}
-			<div class="panel-muted rounded-sm px-3 py-2 text-right">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Cash</p>
-				<p class="text-sm sm:text-base font-bold text-fg font-mono">
-					$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
-						{data.wallet.balance.toLocaleString()}
-					</span>
-				</p>
+			<div class="flex flex-wrap justify-end gap-2">
+				<div class="panel-muted rounded-sm px-3 py-2 text-right">
+					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Cash</p>
+					<p class="text-sm sm:text-base font-bold text-fg font-mono">
+						$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
+							{data.wallet.balance.toLocaleString()}
+						</span>
+					</p>
+				</div>
+				<div class="panel-muted rounded-sm px-3 py-2 text-right">
+					<p class="flex items-center justify-end gap-1.5 text-[10px] text-fg-muted uppercase tracking-wide">
+						<span class="size-1.5 rounded-full bg-positive" aria-hidden="true"></span> Exchange open
+					</p>
+					<p class="data mt-0.5 text-xs font-bold text-fg-soft">Last update {dtgTime(data.now)}Z</p>
+					<p class="data text-[9px] uppercase tracking-wide text-fg-faint">{dtgDate(data.now)}</p>
+				</div>
 			</div>
 		{/snippet}
 	</PageHeader>
+
+	<!-- Ticker tape: the board's last prices, running under the masthead. -->
+	{#if tape.length}
+		<div class="ticker overflow-hidden border-y border-line/15 bg-surface-0/50" aria-label="Market ticker">
+			<div class="ticker-track flex w-max items-center gap-5 py-1.5 pr-5">
+				{#each [tape, tape] as copy, copyIndex (copyIndex)}
+					<div
+						class="flex items-center gap-5 {copyIndex === 1 ? 'ticker-dup' : ''}"
+						aria-hidden={copyIndex === 1 ? "true" : undefined}
+					>
+						{#each copy as t (t.key)}
+							<a
+								href={t.href}
+								class="ticker-item group flex shrink-0 items-baseline gap-2 font-mono text-[11px] tabular-nums"
+								tabindex={copyIndex === 1 ? -1 : undefined}
+							>
+								<span class="text-[10px] uppercase tracking-wide text-fg-muted group-hover:text-fg">{t.name}</span>
+								<span class="font-bold text-fg">{money(t.price ?? 0)}</span>
+								{#if t.change !== null}
+									<span class={t.change >= 0 ? "text-positive" : "text-hostile"}>
+										{t.change >= 0 ? "▲" : "▼"}{Math.abs(t.change).toFixed(1)}%
+									</span>
+								{/if}
+							</a>
+						{/each}
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
 
 	{#if hero}
 		<section class="panel rounded-sm overflow-hidden">
@@ -117,9 +170,11 @@
 								type="button"
 								role="tab"
 								aria-selected={on}
-								class="tap-target press-spring flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {on
-									? 'border-primary/40 bg-primary/15 text-primary-fg'
-									: 'border-white/10 bg-white/[0.03] text-fg-soft hover:border-white/20 hover:text-fg'}"
+								class={buttonClass({
+									variant: on ? "soft-amber" : "subtle",
+									size: "sm",
+									class: "gap-1.5"
+								})}
 								onclick={() => {
 									picked = m.name;
 									hover = null;
@@ -160,52 +215,51 @@
 	<div class="grid gap-x-5 gap-y-6 lg:grid-cols-2 items-start">
 		{#each data.groups as group}
 			<section class="min-w-0">
-				<h2 class="section-title mb-2 px-1">{group.title}</h2>
-				<ul class="panel rounded-sm p-1.5">
+				<!-- Exchange rule: group name over a double rule, column heads at the right -->
+				<div class="mb-1 flex items-baseline justify-between gap-2 border-b-2 border-double border-line/25 px-1 pb-1">
+					<h2 class="text-[10px] font-bold uppercase tracking-[0.2em] text-fg-muted">{group.title}</h2>
+					<span class="data text-[9px] uppercase tracking-[0.18em] text-fg-faint">Last · Chg</span>
+				</div>
+				<ul class="panel divide-y divide-line/10 rounded-sm px-2 py-0.5">
 					{#each group.quotes as q, i (q.name)}
 						{const price = $derived(q.ask ?? q.last)}
 						<li class="animate-rise-in" style="--rise-delay: {i * 35}ms">
 							<a
 								href={q.href ?? `/market/${q.name}`}
-								class="group press-spring flex items-center gap-3 rounded-sm px-2.5 py-2.5 hover:bg-white/[0.04] transition-colors"
-								style="--press-scale: 0.985"
+								class="group press-spring flex items-baseline gap-2 py-1.5"
+								style="--press-scale: 0.995"
 							>
 								<span
-									class="size-10 shrink-0 flex items-center justify-center rounded-sm bg-white/[0.04] border border-white/10 transition-colors group-hover:border-primary/45"
+									class="size-6 shrink-0 self-center flex items-center justify-center rounded-sm border border-line/10 bg-surface-3 transition-colors group-hover:border-primary/45"
 								>
-									{#if q.kind === "stock"}<span class="text-xl">📈</span>{:else}<ResourceIcon
+									{#if q.kind === "stock"}<span class="text-sm">📈</span>{:else}<ResourceIcon
 											name={q.name}
-											class="size-6"
+											class="size-4"
 										/>{/if}
 								</span>
-								<span class="min-w-0 flex-1">
+								<span class="min-w-0">
 									<span
-										class="block text-sm font-semibold capitalize text-fg group-hover:text-primary-fg transition-colors line-clamp-2 break-words"
+										class="block truncate text-sm font-medium capitalize text-fg transition-colors group-hover:text-primary-fg"
 									>
 										{goodLabel(q.label ?? q.name)}
 									</span>
-									<span class="block text-xs text-fg-muted">
-										{#if q.held}<span class="font-mono text-fg-soft">
-												<span use:countUp={{ value: q.held, format: (n) => Math.round(n).toLocaleString() }}>
-													{q.held.toLocaleString()}
-												</span>
-											</span> held{/if}
+									<span class="block text-[10px] text-fg-faint">
+										{#if q.held}<span class="data text-fg-soft">{q.held.toLocaleString()}</span> held{/if}
 										{#if q.held && q.unitsOnOffer}·{/if}
-										{#if q.unitsOnOffer}<span class="font-mono">
-												<span use:countUp={{ value: q.unitsOnOffer, format: (n) => Math.round(n).toLocaleString() }}>
-													{q.unitsOnOffer.toLocaleString()}
-												</span>
-											</span> on offer{/if}
+										{#if q.unitsOnOffer}<span class="data">{q.unitsOnOffer.toLocaleString()}</span> offered{/if}
 										{#if !q.held && !q.unitsOnOffer}No asks{/if}
 									</span>
 								</span>
-								<Sparkline prices={q.week.map((p) => p.price)} class="h-8 w-14 sm:w-24 shrink-0" />
-								<span class="w-[5.5rem] shrink-0 text-right">
+								<!-- Dot leader runs to the fixed price column -->
+								<span class="mb-1 min-w-4 flex-1 self-end border-b border-dotted border-line/25" aria-hidden="true"
+								></span>
+								<Sparkline prices={q.week.map((p) => p.price)} class="h-6 w-14 self-center shrink-0" />
+								<span class="w-20 shrink-0 text-right">
 									{#if price !== null}
 										<span class="block font-mono text-sm font-bold tabular-nums text-fg">{money(price)}</span>
 										{#if q.change24h !== null}
 											<span
-												class="block font-mono text-xs tabular-nums {q.change24h >= 0
+												class="block font-mono text-[10px] tabular-nums {q.change24h >= 0
 													? 'text-positive'
 													: 'text-hostile'}"
 											>
@@ -213,7 +267,7 @@
 												{Math.abs(q.change24h).toFixed(1)}%
 											</span>
 										{:else if q.ask !== null}
-											<span class="block text-[11px] text-fg-muted">ask</span>
+											<span class="block text-[9px] uppercase tracking-wide text-fg-muted">ask</span>
 										{/if}
 									{:else}
 										<span class="text-xs text-fg-muted">—</span>
@@ -383,3 +437,30 @@
 		{/if}
 	</section>
 </PageContainer>
+
+<style>
+	/* Ticker tape: two identical runs, sliding by half the track for a seamless loop. */
+	.ticker-track {
+		animation: ticker-run 52s linear infinite;
+	}
+	.ticker:hover .ticker-track,
+	.ticker:focus-within .ticker-track {
+		animation-play-state: paused;
+	}
+	@keyframes ticker-run {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ticker {
+			overflow-x: auto;
+		}
+		.ticker-track {
+			animation: none;
+		}
+		.ticker-dup {
+			display: none;
+		}
+	}
+</style>

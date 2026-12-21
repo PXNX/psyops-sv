@@ -1,6 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/bonds/+page.svelte -->
-<!-- The lending desk: treasury bonds as certificates, with their coupons,
-     next payment date and the running interest already earned. -->
+<!-- The lending desk: treasury bonds as bearer certificates, with their coupon
+     stubs, next payment date and the running interest already earned. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -8,7 +8,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Button } from "#lib/component/ui/index.js";
 	import { dtgDate } from "#lib/utils/dtg.js";
 	import FluentReceiptMoney20Filled from "~icons/fluent/receipt-money-20-filled";
 	import FluentArrowTrendingLines20Filled from "~icons/fluent/arrow-trending-lines-20-filled";
@@ -52,9 +52,29 @@
 		return Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
 	}
 
-	const statusTone = { active: "green", matured: "blue", redeemed: "neutral" } as const;
-	const gradeTone = (grade: string) =>
-		["AAA", "AA", "A"].includes(grade) ? "green" : grade.startsWith("B") ? "red" : "amber";
+	/** The next three coupon stubs of an active certificate, dated forward from nextCouponAt. */
+	function couponStubs(bond: (typeof data.bonds)[number]): { at: number; amount: number }[] {
+		if (bond.status !== "active" || !bond.nextCouponAt) return [];
+		const period = data.config.COUPON_PERIOD_DAYS * 86_400_000;
+		const end = dayMs(bond.maturesAt);
+		const stubs: { at: number; amount: number }[] = [];
+		let at = dayMs(bond.nextCouponAt);
+		for (let i = 0; i < 3 && at <= end; i++, at += period) stubs.push({ at, amount: bond.nextCoupon });
+		return stubs;
+	}
+
+	const gradeInk = (grade: string) =>
+		["AAA", "AA", "A"].includes(grade)
+			? "text-positive-fg"
+			: grade.startsWith("B")
+				? "text-hostile-fg"
+				: "text-primary-fg";
+	const stampInk = (status: string) => {
+		if (status === "active") return "var(--color-positive-bg)";
+		if (status === "matured") return "var(--color-friendly-bg)";
+		return "color-mix(in oklab, var(--color-ink) 55%, transparent)";
+	};
+	const certNo = (id: number) => String(id).padStart(5, "0");
 </script>
 
 <svelte:head>
@@ -106,12 +126,12 @@
 		</div>
 	</section>
 
-	<!-- Primary market -->
+	<!-- Primary market: offerings read as short prospectuses -->
 	<section class="panel mt-3 rounded-sm p-4">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Primary market</h2>
-			<span class="text-xs text-fg-muted">
-				{data.offerings.length} offering{data.offerings.length === 1 ? "" : "s"} open
+			<span class="data text-[11px] text-fg-muted">
+				{data.offerings.length} OFFERING{data.offerings.length === 1 ? "" : "S"} OPEN
 			</span>
 		</div>
 		<p class="mt-1 mb-3 text-xs text-fg-muted">
@@ -146,25 +166,44 @@
 							class="panel-muted group relative block cursor-pointer rounded-sm p-3 transition-colors has-[:checked]:border has-[:checked]:border-primary/45 has-[:checked]:bg-primary/8 hover:border-line/40"
 						>
 							<input type="radio" name="offeringId" value={offering.id} checked={i === 0} class="sr-only" />
+
+							<!-- Prospectus head -->
 							<div class="flex items-start justify-between gap-2">
 								<div class="min-w-0">
-									<p class="truncate text-sm font-semibold text-fg">{offering.stateName}</p>
-									<p class="text-[11px] text-fg-muted">
-										{offering.issuerName ? `handed out by ${offering.issuerName}` : "official offering"}
+									<p class="truncate font-serif text-base font-semibold text-fg">{offering.stateName}</p>
+									<p class="text-[10px] uppercase tracking-wide text-fg-muted">
+										{offering.issuerName ? `Issuer · ${offering.issuerName}` : "Official offering"}
 									</p>
 								</div>
+								<span
+									class="stamp shrink-0 text-[9px]"
+									style="--stamp-tilt: -6deg; --color-stamp: var(--color-primary-fg); mix-blend-mode: normal"
+								>
+									Subscription open
+								</span>
+							</div>
+
+							<!-- The headline terms: coupon and rating -->
+							<div class="mt-3 flex items-end justify-between gap-2 border-y border-dashed border-line/20 py-2">
+								<div>
+									<p class="text-[9px] uppercase tracking-[0.18em] text-fg-muted">Coupon p.a.</p>
+									<p class="data text-2xl font-bold leading-none text-primary-fg">{offering.risk.ratePercent}%</p>
+								</div>
 								<div class="text-right">
-									<p class="font-mono text-lg font-bold text-primary-fg">{offering.risk.ratePercent}%</p>
-									<Badge tone={gradeTone(offering.risk.grade)} size="xs">{offering.risk.grade}</Badge>
+									<p class="text-[9px] uppercase tracking-[0.18em] text-fg-muted">Rating</p>
+									<p class="font-serif text-3xl font-bold leading-none {gradeInk(offering.risk.grade)}">
+										{offering.risk.grade}
+									</p>
 								</div>
 							</div>
+
 							<div class="mt-2 h-1 overflow-hidden rounded-full bg-line/20" aria-hidden="true">
 								<div
 									class="h-full rounded-full bg-primary/60"
 									style="width: {Math.max(2, (offering.remaining / Math.max(1, offering.principal)) * 100)}%"
 								></div>
 							</div>
-							<div class="mt-1 flex items-center justify-between font-mono text-[11px] text-fg-muted">
+							<div class="mt-1 flex items-center justify-between font-mono text-[10px] text-fg-muted">
 								<span>{money(offering.remaining)} left of {money(offering.principal)}</span>
 								<span>risk {offering.risk.score}/100</span>
 							</div>
@@ -221,50 +260,83 @@
 		{#if !data.bonds.length}
 			<EmptyState title="No bonds yet" subtitle="Buy a bond above to start earning coupons." />
 		{:else}
-			<ul class="space-y-2">
+			<ul class="space-y-3">
 				{#each data.bonds as bond (bond.id)}
 					{const stateName = $derived(data.stateNames[bond.stateId])}
 					{const progress = $derived(maturityProgress(bond))}
-					<li class="paper animate-soft-in relative overflow-hidden rounded-sm p-4">
-						<div class="flex flex-wrap items-start justify-between gap-3">
-							<div class="min-w-0">
-								<p class="font-mono text-[10px] tracking-[0.2em] uppercase">
-									State bond no. {String(bond.id).padStart(5, "0")}
-								</p>
-								<p class="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">
-									<a href="/state/{bond.stateId}" class="truncate hover:underline">
-										{stateName ?? "Loan to the state"}
-									</a>
-									<Badge tone={statusTone[bond.status as keyof typeof statusTone] ?? "neutral"} size="xs">
+					{const stubs = $derived(couponStubs(bond))}
+					<li class="paper animate-soft-in relative overflow-hidden rounded-sm">
+						<!-- Certificate frame -->
+						<div class="m-2 border border-ink/30 p-4 pb-3">
+							<div class="flex flex-wrap items-start justify-between gap-3">
+								<div class="min-w-0">
+									<p class="font-serif text-xl font-bold leading-none">State Bond</p>
+									<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.24em] opacity-70">
+										Certificate no. {certNo(bond.id)}
+									</p>
+									<p class="mt-1.5 text-sm font-semibold">
+										<a href="/state/{bond.stateId}" class="truncate hover:underline">
+											{stateName ?? "Loan to the state"}
+										</a>
+									</p>
+									<p class="text-[10px] uppercase tracking-wide opacity-60">Bearer certificate · payable to holder</p>
+								</div>
+								<div class="flex flex-col items-end gap-1.5">
+									<span class="stamp animate-stamp" style="--stamp-tilt: -7deg; --color-stamp: {stampInk(bond.status)}">
 										{bond.status}
-									</Badge>
-								</p>
-								<p class="text-xs opacity-70">
-									Issued {dtgDate(bond.purchasedAt)} · matures {dtgDate(bond.maturesAt)}
-								</p>
+									</span>
+									<div class="text-right">
+										<p class="font-mono text-xl font-bold">{money(bond.principal)}</p>
+										<p class="font-mono text-[10px] opacity-70">{bond.couponRatePercent}% annual coupon</p>
+									</div>
+								</div>
 							</div>
-							<div class="text-right">
-								<p class="font-mono text-xl font-bold">{money(bond.principal)}</p>
-								<p class="font-mono text-xs">{bond.couponRatePercent}% annual coupon</p>
-							</div>
-						</div>
 
-						<div class="mt-3">
-							<div class="flex items-center justify-between font-mono text-[10px] uppercase opacity-60">
-								<span>Term</span>
-								<span>{Math.round(progress)}%</span>
+							<!-- Coupon stub strip: perforated edge, next three coupons -->
+							<div class="mt-3 flex items-stretch border-t border-dashed border-ink/35">
+								{#if stubs.length}
+									{#each stubs as stub, i (stub.at)}
+										<div class="flex-1 border-r border-dashed border-ink/35 px-2 py-1.5 last:border-r-0">
+											<p class="text-[8px] uppercase tracking-[0.16em] opacity-55">Coupon {i + 1}</p>
+											<p class="font-mono text-xs font-bold">{money(stub.amount)}</p>
+											<p class="font-mono text-[10px] opacity-70">{dtgDate(stub.at)}</p>
+										</div>
+									{/each}
+								{:else}
+									<div class="flex-1 px-2 py-1.5">
+										<p class="text-[8px] uppercase tracking-[0.16em] opacity-55">Coupon stubs</p>
+										<p class="font-mono text-xs">Settled · {money(bond.earned)} paid</p>
+									</div>
+								{/if}
 							</div>
-							<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/15" aria-hidden="true">
-								<div class="h-full rounded-full bg-ink/50" style="width: {progress}%"></div>
-							</div>
-						</div>
 
-						<div class="mt-3 grid gap-2 border-t border-ink/20 pt-3 text-xs sm:grid-cols-2">
-							<p>
-								Interest earned
-								<span class="block font-mono font-bold">{money(bond.earned)}</span>
-							</p>
-							<div class="sm:text-right">
+							<!-- Term progress -->
+							<div class="mt-3">
+								<div class="flex items-center justify-between font-mono text-[10px] uppercase opacity-60">
+									<span>Term · issued {dtgDate(bond.purchasedAt)}</span>
+									<span>{Math.round(progress)}% · matures {dtgDate(bond.maturesAt)}</span>
+								</div>
+								<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/15" aria-hidden="true">
+									<div class="h-full rounded-full bg-ink/50" style="width: {progress}%"></div>
+								</div>
+							</div>
+
+							<!-- Registrar line -->
+							<div class="mt-4 flex items-end justify-between gap-3">
+								<div class="min-w-0 flex-1 border-t border-ink/50 pt-1">
+									<p class="font-serif text-[11px] italic opacity-70">Treasury Registrar</p>
+								</div>
+								<div class="shrink-0 text-right font-mono text-[10px] opacity-60">
+									<p>Interest earned</p>
+									<p class="font-bold">{money(bond.earned)}</p>
+								</div>
+							</div>
+
+							<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/20 pt-2">
+								<p class="font-mono text-[10px] uppercase tracking-wide opacity-60">
+									{#if bond.status === "active"}Redeemable early at face value · future coupons forfeited
+									{:else}Certificate closed{/if}
+								</p>
 								{#if bond.status === "active"}
 									<form
 										method="POST"
@@ -278,7 +350,7 @@
 										<Button type="submit" variant="secondary" size="sm">Redeem early</Button>
 									</form>
 								{:else}
-									<span class="font-mono tracking-wide uppercase">{bond.status}</span>
+									<span class="font-mono text-[10px] tracking-wide uppercase opacity-70">{bond.status}</span>
 								{/if}
 							</div>
 						</div>

@@ -11,6 +11,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import FluentProduction20Filled from "~icons/fluent/production-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
+	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentFactory20Filled from "~icons/fluent/building-factory-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
@@ -22,7 +23,6 @@
 	import FluentImageOff20Filled from "~icons/fluent/image-off-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentPlay20Filled from "~icons/fluent/play-20-filled";
-	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -102,6 +102,15 @@
 	);
 	const clockOut = $derived(clockIn ? new Date(clockIn.getTime() + SHIFT_DURATION) : null);
 
+	// Punch card: the 8-hour shift is one of three per day, numbered from clock-in.
+	const shiftNo = $derived(clockIn ? Math.floor(clockIn.getUTCHours() / 8) + 1 : 0);
+	const shiftName = $derived(shiftNo === 1 ? "Day" : shiftNo === 2 ? "Swing" : shiftNo === 3 ? "Night" : "Off");
+	const PUNCH_SLOTS = 8;
+	const punchedSlots = $derived(Math.round(((jobStatus?.progress ?? 0) / 100) * PUNCH_SLOTS));
+	const workOrderNo = $derived(
+		`WO-${selectedProduct.slice(0, 3).toUpperCase()}-${String(productionQuantity).padStart(3, "0")}`
+	);
+
 	const betterWageFactory = $derived.by(() => {
 		if (!data.currentJob) return null;
 		const currentWage = data.currentJob.wage;
@@ -170,20 +179,37 @@
 						{/if}
 					</div>
 
-					<div
-						class="mt-4 grid grid-cols-3 panel-muted rounded-sm font-mono text-center divide-x divide-dashed divide-line/20"
-					>
-						<div class="py-2.5">
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted font-sans">In</p>
-							<p class="text-sm sm:text-base text-fg">{hhmm(clockIn)}</p>
+					<!-- Punch card -->
+					<div class="panel-muted mt-4 overflow-hidden rounded-sm">
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-line/25 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted"
+						>
+							<span>Shift {String(shiftNo).padStart(2, "0")} · {shiftName}</span>
+							<span>Card {String(data.currentJob.factoryId).padStart(4, "0")}-{String(shiftNo).padStart(2, "0")}</span>
 						</div>
-						<div class="py-2.5">
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted font-sans">Out</p>
-							<p class="text-sm sm:text-base text-fg">{hhmm(clockOut)}</p>
+						<div class="grid grid-cols-3 divide-x divide-dashed divide-line/20 text-center font-mono">
+							<div class="py-2.5">
+								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">In</p>
+								<p class="text-sm text-fg sm:text-base">{hhmm(clockIn)}</p>
+							</div>
+							<div class="py-2.5">
+								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">Out</p>
+								<p class="text-sm text-fg sm:text-base">{hhmm(clockOut)}</p>
+							</div>
+							<div class="py-2.5">
+								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">Rate</p>
+								<p class="text-sm text-positive-fg sm:text-base">{data.currentJob.wage.toLocaleString()}</p>
+							</div>
 						</div>
-						<div class="py-2.5">
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted font-sans">Rate</p>
-							<p class="text-sm sm:text-base text-positive-fg">{data.currentJob.wage.toLocaleString()}</p>
+						<!-- Punched holes: one per hour of the shift -->
+						<div class="flex items-center gap-1 border-t border-dashed border-line/25 px-3 py-2" aria-hidden="true">
+							{#each Array.from({ length: PUNCH_SLOTS }) as _, i}
+								<span
+									class="h-2.5 flex-1 rounded-full border {i < punchedSlots
+										? 'border-fg-muted/40 bg-fg/50'
+										: 'border-line/20 bg-surface-0'}"
+								></span>
+							{/each}
 						</div>
 					</div>
 
@@ -353,9 +379,23 @@
 							else toastResult(result);
 						};
 					}}
-					class="panel rounded-sm p-5 space-y-5"
+					class="paper rounded-sm p-4 sm:p-5 space-y-4"
 				>
-					<h2 class="section-title">Workbench</h2>
+					<!-- Work order head -->
+					<div class="flex items-start justify-between gap-3 border-b-2 border-double border-ink/40 pb-2">
+						<div class="min-w-0">
+							<p class="font-mono text-[9px] uppercase tracking-[0.22em] opacity-60">Workshop · Work order</p>
+							<p class="font-mono text-sm font-bold">{workOrderNo}</p>
+						</div>
+						<span
+							class="stamp animate-stamp shrink-0"
+							style="--stamp-tilt: -6deg; --color-stamp: {canProduce
+								? 'var(--color-positive-bg)'
+								: 'var(--color-stamp)'}"
+						>
+							{canProduce ? "Approved" : "Material hold"}
+						</span>
+					</div>
 
 					<fieldset class="grid grid-cols-3 sm:grid-cols-5 gap-2">
 						<legend class="sr-only">Product</legend>
@@ -415,13 +455,41 @@
 							Object.keys(recipe.inputs).map((resource) => [resource, resourceMap.get(resource) ?? 0])
 						))}
 
-						<ResourceRequirements {costs} available={availableResources} />
+						<!-- Bill of materials: what the bench has against what the order takes -->
+						<div>
+							<div
+								class="flex items-baseline justify-between gap-2 border-b border-ink/30 pb-1 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60"
+							>
+								<span>Bill of materials</span>
+								<span>Have / Need</span>
+							</div>
+							<ul class="divide-y divide-dashed divide-ink/20 font-mono text-xs">
+								{#each Object.entries(costs) as [resource, need] (resource)}
+									{const have = $derived(availableResources[resource] ?? 0)}
+									<li class="flex items-center gap-2 py-1">
+										<ResourceIcon name={resource} class="size-4 shrink-0" />
+										<span class="min-w-0 flex-1 truncate">{goodLabel(resource)}</span>
+										<span
+											class="tabular-nums {have >= need ? 'font-semibold' : 'font-bold'}"
+											style={have >= need ? "" : "color: var(--color-stamp)"}
+										>
+											{have} / {need}
+										</span>
+										{#if have >= need}
+											<FluentCheckmark20Filled class="size-3.5 shrink-0" style="color: var(--color-positive-bg)" />
+										{:else}
+											<FluentDismiss20Filled class="size-3.5 shrink-0" style="color: var(--color-stamp)" />
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						</div>
 
-						<p class="flex items-center justify-between text-sm">
-							<span class="flex items-center gap-1.5 text-fg-muted">
-								<FluentClock20Filled class="size-4" /> Takes
+						<p class="flex items-center justify-between border-t border-dashed border-ink/30 pt-1.5 text-sm">
+							<span class="flex items-center gap-1.5 opacity-60">
+								<FluentClock20Filled class="size-4" /> Run time
 							</span>
-							<span class="font-bold text-fg font-mono">
+							<span class="font-mono font-bold">
 								{Math.floor((recipe.duration * productionQuantity) / 60)} min
 							</span>
 						</p>
@@ -481,7 +549,7 @@
 			{#each [{ label: "Raw materials", items: RAW, map: resourceMap }, { label: "Goods", items: GOODS, map: productMap }] as shelf}
 				<div>
 					<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1.5">{shelf.label}</p>
-					<div class="grid grid-cols-3 gap-1.5 pb-1.5 border-b-4 border-[#5a4a2a] shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+					<div class="grid grid-cols-3 gap-1.5 pb-1.5 border-b-4 border-line/25">
 						{#each shelf.items as item}
 							{const quantity = $derived(shelf.map.get(item) || 0)}
 							<a

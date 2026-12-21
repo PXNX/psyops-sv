@@ -63,6 +63,13 @@
 		data.shares ? Math.round((data.shares.founderLockedShares / data.shares.totalShares) * 1000) / 10 : 0
 	);
 	const today = formatDate(new Date());
+	const holderName = $derived(data.account?.profile?.name ?? data.profile?.name ?? "Registered shareholder");
+	const certNo = $derived(
+		`SC-${String(data.company.id).padStart(4, "0")}-${String(data.account?.id ?? "0000")
+			.replace(/[^a-zA-Z0-9]/g, "")
+			.slice(-4)
+			.toUpperCase()}`
+	);
 
 	// The trade a company is known for, read off the types of its works.
 	const sector = $derived(companySector(data.factories.map((f) => f.factoryType)));
@@ -401,37 +408,60 @@
 				<span class="text-xs text-fg-muted">as of {today}</span>
 			</div>
 
-			<div class="grid sm:grid-cols-2 sm:gap-8 font-mono text-sm">
+			<div class="mt-3 grid gap-x-8 gap-y-4 font-mono text-sm sm:grid-cols-2">
+				<!-- Assets -->
 				<div>
-					<h3 class="mt-3 mb-1 font-sans text-[10px] uppercase tracking-wide text-fg-muted">Paid in</h3>
-					<div class="flex justify-between py-1.5 border-b border-dashed border-line/15">
-						<span class="font-sans text-fg-soft">Capital deposited</span>
-						<span class="text-positive-fg">{money(data.budget.totalDeposited)}</span>
+					<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">Assets</h3>
+					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+						<span class="font-sans text-fg-soft">Cash at bank</span>
+						{#key data.budget.balance}
+							<span class="text-fg animate-tick">{money(data.budget.balance)}</span>
+						{/key}
 					</div>
-					<div class="flex justify-between py-1.5 border-b border-dashed border-line/15">
-						<span class="font-sans text-fg-soft">Wages &amp; costs paid</span>
-						<span class="text-red-300">−{money(data.budget.totalSpent)}</span>
+					<div
+						class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
+					>
+						<span>Total assets</span>
+						<span>{money(data.budget.balance)}</span>
 					</div>
 				</div>
+				<!-- Liabilities and equity -->
 				<div>
-					<h3 class="mt-3 mb-1 font-sans text-[10px] uppercase tracking-wide text-fg-muted">Running costs</h3>
-					<div class="flex justify-between py-1.5 border-b border-dashed border-line/15">
-						<span class="font-sans text-fg-soft">Wage bill per shift</span>
-						<span class="text-fg-body">{money(data.totalWageCost)}</span>
+					<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">Liabilities &amp; equity</h3>
+					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+						<span class="font-sans text-fg-soft">Share capital · paid in</span>
+						<span class="text-positive-fg">{money(data.budget.totalDeposited)}</span>
 					</div>
-					<div class="flex justify-between py-1.5 border-b border-dashed border-line/15">
-						<span class="font-sans text-fg-soft">Shifts covered</span>
-						<span class="text-fg-body">{data.totalWageCost > 0 ? data.shiftsAffordable : "—"}</span>
+					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+						<span class="font-sans text-fg-soft">Retained earnings</span>
+						<span class={data.budget.balance - data.budget.totalDeposited >= 0 ? "text-fg-body" : "text-red-300"}>
+							{money(data.budget.balance - data.budget.totalDeposited)}
+						</span>
+					</div>
+					<div
+						class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
+					>
+						<span>Total liabilities &amp; equity</span>
+						<span>{money(data.budget.balance)}</span>
 					</div>
 				</div>
 			</div>
 
-			<div class="mt-3 pt-2 border-t-2 border-double border-line/40 flex items-baseline justify-between gap-3">
-				<span class="text-xs uppercase tracking-wide text-fg-muted">Cash at bank</span>
-				{#key data.budget.balance}
-					<span class="font-mono text-2xl font-bold text-fg animate-tick">{money(data.budget.balance)}</span>
-				{/key}
-			</div>
+			<!-- Memorandum: the running figures behind the sheet -->
+			<dl class="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+					<dt class="text-fg-muted">Wages &amp; costs paid</dt>
+					<dd class="font-mono text-fg-body">{money(data.budget.totalSpent)}</dd>
+				</div>
+				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+					<dt class="text-fg-muted">Wage bill / shift</dt>
+					<dd class="font-mono text-fg-body">{money(data.totalWageCost)}</dd>
+				</div>
+				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+					<dt class="text-fg-muted">Shifts covered</dt>
+					<dd class="font-mono text-fg-body">{data.totalWageCost > 0 ? data.shiftsAffordable : "—"}</dd>
+				</div>
+			</dl>
 
 			<div class="mt-5 grid sm:grid-cols-2 gap-3">
 				<form
@@ -635,16 +665,67 @@
 				</div>
 
 				{#if data.myHolding > 0}
-					<div class="panel-muted rounded-sm border-primary/30 p-3">
-						<h3 class="mb-2 text-[10px] uppercase tracking-wide text-primary-fg">Your stake</h3>
-						<p class="font-mono text-2xl font-bold leading-none text-fg">{data.myHolding.toLocaleString()}</p>
-						<p class="mt-1 text-xs text-fg-muted">shares · {myPercent}% of the issued capital</p>
-						{#if myValue !== null}
-							<p class="mt-1 text-xs text-fg-muted">
-								Worth <span class="font-mono font-semibold text-positive-fg">${money(myValue)}</span>
-								at the current quote
-							</p>
-						{/if}
+					<div class="paper relative overflow-hidden rounded-sm p-2.5">
+						<!-- Ornate frame: double rule with corner fleurons -->
+						<div class="relative border-2 border-double border-ink/45 px-3 py-2.5">
+							{#each ["left-1 top-0.5", "right-1 top-0.5", "left-1 bottom-0.5 rotate-180", "right-1 bottom-0.5 rotate-180"] as corner (corner)}
+								<span
+									class="pointer-events-none absolute {corner} font-serif text-[10px] text-ink/40"
+									aria-hidden="true">❧</span
+								>
+							{/each}
+
+							<div class="flex items-start justify-between gap-2">
+								<div class="min-w-0">
+									<p class="font-serif text-base font-bold leading-none">Share Certificate</p>
+									<p class="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60">
+										No. {certNo}
+									</p>
+								</div>
+								<span
+									class="stamp shrink-0 text-[9px]"
+									style="--stamp-tilt: -7deg; --color-stamp: var(--color-positive-bg)"
+								>
+									Registered
+								</span>
+							</div>
+
+							<dl class="mt-2 space-y-1 font-mono text-[10px]">
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide opacity-55">Holder</dt>
+									<dd class="truncate font-bold">{holderName}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide opacity-55">Company</dt>
+									<dd class="truncate">{data.company.name}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide opacity-55">Shares</dt>
+									<dd class="font-bold">{data.myHolding.toLocaleString()}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide opacity-55">Holding</dt>
+									<dd>{myPercent}% of issued capital</dd>
+								</div>
+								{#if myValue !== null}
+									<div class="flex justify-between gap-2">
+										<dt class="shrink-0 uppercase tracking-wide opacity-55">Value at quote</dt>
+										<dd>${money(myValue)}</dd>
+									</div>
+								{/if}
+							</dl>
+
+							<div class="mt-3 flex items-end justify-between gap-3">
+								<div class="min-w-0 flex-1">
+									<p class="border-t border-ink/45 pt-0.5 font-serif text-[9px] italic opacity-65">
+										Registrar signature
+									</p>
+								</div>
+								<p class="shrink-0 font-mono text-[8px] uppercase tracking-wide opacity-50">
+									{data.shares.totalShares.toLocaleString()} issued
+								</p>
+							</div>
+						</div>
 					</div>
 				{/if}
 			</div>

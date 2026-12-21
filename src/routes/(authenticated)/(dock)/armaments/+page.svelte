@@ -22,8 +22,9 @@
 	import ShipmentProgress from "./ShipmentProgress.svelte";
 	import StatBars from "./StatBars.svelte";
 	import { GOOD_ICON } from "./icons.js";
-	import { GRADE_LABEL, ROUTE, money, units, ago } from "./view.js";
-	import type { ArmsProfile, MarketDelivery, MarketGood, MarketOffer } from "./view.js";
+	import { GRADE_LABEL, ROUTE, money, units } from "./view.js";
+	import type { ArmsProfile, MarketDelivery, MarketGood, MarketOffer, MarketTrade } from "./view.js";
+	import { dtgDate, dtgTime } from "#lib/utils/dtg.js";
 	import IconShield from "~icons/fluent/shield-20-regular";
 	import IconWallet from "~icons/fluent/wallet-20-regular";
 	import IconBox from "~icons/fluent/box-multiple-20-regular";
@@ -33,7 +34,6 @@
 	import IconHistory from "~icons/fluent/history-20-regular";
 	import IconTag from "~icons/fluent/tag-20-regular";
 	import IconCart from "~icons/fluent/shopping-bag-20-regular";
-	import IconCheck from "~icons/fluent/checkmark-circle-20-regular";
 	import IconUndo from "~icons/fluent/arrow-undo-20-regular";
 	import IconDismiss from "~icons/fluent/dismiss-20-regular";
 	import IconScales from "~icons/fluent/scales-20-regular";
@@ -80,6 +80,28 @@
 	);
 	const book = $derived(offersOf(activeBookGood));
 	const bookMeta = $derived(goods.find((g) => g.good === activeBookGood)!);
+
+	// Cumulative depth: the units on offer from the best ask down to each row.
+	const bookDepth = $derived.by(() => {
+		let cumulative = 0;
+		return book.map((o) => {
+			cumulative += o.quantity;
+			return { ...o, cumulative };
+		});
+	});
+
+	// Trade tape: newest first, with the move against the previous price of the
+	// same good and the last price carried forward per instrument.
+	const tradeTape = $derived.by(() => {
+		const last = new Map<string, number>();
+		const rows = [...(data.trades as MarketTrade[])].reverse().map((t) => {
+			const previous = last.get(t.good) ?? null;
+			const delta = previous === null ? null : t.pricePerUnit - previous;
+			last.set(t.good, t.pricePerUnit);
+			return { ...t, previous, delta, running: t.pricePerUnit };
+		});
+		return rows.reverse();
+	});
 
 	// ── Trade drawer ──────────────────────────────────────────────────────
 	let dialog: HTMLDialogElement | undefined = $state();
@@ -275,29 +297,43 @@
 				/>
 			</div>
 			{#if book.length}
-				<ul class="mt-2 divide-y divide-line/10">
-					{#each book as o (o.id)}
-						<li class="flex min-w-0 items-center gap-3 py-2">
-							<span class="data w-16 shrink-0 text-sm text-fg">{money(o.pricePerUnit)}</span>
-							<span class="min-w-0 flex-1">
-								<span class="block text-xs text-fg line-clamp-2 break-words"
-									>{units(o.quantity)} × · {o.sellerName}</span
-								>
-								<span class="block text-[10px] text-fg-faint line-clamp-2 break-words">
-									{o.sellerStateName}{o.targetName ? ` → ${o.targetName}` : ""} · {GRADE_LABEL[
+				<!-- Depth ladder: asks stacked from the best price down -->
+				<div
+					class="mt-2 hidden grid-cols-[4.5rem_4rem_1fr_4rem_auto] items-center gap-2 border-b border-line/15 px-1 pb-1 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint sm:grid"
+				>
+					<span class="text-hostile-fg">Ask</span>
+					<span class="text-right">Size</span>
+					<span>Counterparty</span>
+					<span class="text-right">Depth</span>
+					<span></span>
+				</div>
+				<ul class="divide-y divide-line/10">
+					{#each bookDepth as o (o.id)}
+						<li class="flex min-w-0 items-center gap-3 py-2 sm:grid sm:grid-cols-[4.5rem_4rem_1fr_4rem_auto] sm:gap-2">
+							<span class="data w-16 shrink-0 text-sm font-bold text-hostile-fg sm:w-auto">
+								{money(o.pricePerUnit)}
+							</span>
+							<span class="data hidden text-right text-[11px] text-fg-muted sm:block">{units(o.quantity)}</span>
+							<span class="min-w-0 flex-1 sm:flex-none">
+								<span class="block truncate text-xs text-fg">{o.sellerName}</span>
+								<span class="block truncate text-[10px] text-fg-faint">
+									{units(o.quantity)} × · {o.sellerStateName}{o.targetName ? ` → ${o.targetName}` : ""} · {GRADE_LABEL[
 										conditionGrade(o.condition)
 									]}
 								</span>
 							</span>
-							<ConditionRing condition={o.condition} />
-							<Badge tone={ROUTE[o.route].tone} size="xs">{ROUTE[o.route].label}</Badge>
-							<Button
-								size="xs"
-								variant={o.blocker ? "ghost" : "secondary"}
-								onclick={() => openDrawer(o.good, "buy", o.id)}
-							>
-								{o.blocker ? "View" : "Trade"}
-							</Button>
+							<span class="data hidden text-right text-[11px] text-fg-soft sm:block">{units(o.cumulative)}</span>
+							<span class="col-span-full flex items-center justify-end gap-2 sm:col-span-1">
+								<ConditionRing condition={o.condition} />
+								<Badge tone={ROUTE[o.route].tone} size="xs">{ROUTE[o.route].label}</Badge>
+								<Button
+									size="xs"
+									variant={o.blocker ? "ghost" : "secondary"}
+									onclick={() => openDrawer(o.good, "buy", o.id)}
+								>
+									{o.blocker ? "View" : "Trade"}
+								</Button>
+							</span>
 						</li>
 					{/each}
 				</ul>
@@ -307,25 +343,53 @@
 		</section>
 
 		<section class="panel min-w-0 rounded-sm p-4 lg:col-span-2">
-			<h2 class="section-title flex items-center gap-1.5"><IconHistory class="size-4" /> Recent trades</h2>
-			{#if data.trades.length}
-				<ol class="mt-3 max-h-[26rem] space-y-1 overflow-y-auto pr-1">
-					{#each data.trades as t (t.id)}
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="section-title flex items-center gap-1.5"><IconHistory class="size-4" /> Recent trades</h2>
+				<span class="data text-[9px] uppercase tracking-[0.18em] text-fg-faint">Live tape</span>
+			</div>
+			{#if tradeTape.length}
+				<div
+					class="mt-2 grid grid-cols-[3rem_1fr_2.5rem_4.5rem_4.5rem] gap-2 border-b border-line/15 px-1 pb-1 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-faint"
+				>
+					<span>Time</span>
+					<span>Instrument</span>
+					<span class="text-right">Qty</span>
+					<span class="text-right">Last</span>
+					<span class="text-right">Δ</span>
+				</div>
+				<ol class="max-h-[26rem] overflow-y-auto font-mono">
+					{#each tradeTape as t, i (t.id)}
 						{const Icon = $derived(GOOD_ICON[t.good as ArmamentGood])}
-						<li class="flex min-w-0 items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-surface-3">
-							<Icon class="size-4 shrink-0 text-fg-faint" />
-							<span class="min-w-0 flex-1">
-								<span class="block text-xs text-fg line-clamp-2 break-words">
-									{units(t.quantity)}
-									{profile(t.good).label.toLowerCase()} @ <span class="data">{money(t.pricePerUnit)}</span>
-								</span>
-								<span class="block text-[10px] text-fg-faint line-clamp-2 break-words">
-									{t.from} → {t.to} · {ago(t.createdAt, now)}
-								</span>
+						{const dir = $derived(t.previous === null ? 0 : Math.sign(t.pricePerUnit - t.previous))}
+						<li
+							class="grid grid-cols-[3rem_1fr_2.5rem_4.5rem_4.5rem] items-center gap-2 px-1 py-1 text-[11px] tabular-nums {i %
+							2
+								? 'bg-surface-2/50'
+								: ''}"
+							title="{dtgDate(t.createdAt)} · {t.from} → {t.to}"
+						>
+							<span class="text-fg-muted">{dtgTime(t.createdAt)}</span>
+							<span class="flex min-w-0 items-center gap-1">
+								<Icon class="size-3.5 shrink-0 text-fg-faint" />
+								<span class="truncate text-fg">{profile(t.good).label}</span>
 							</span>
-							<Badge tone={ROUTE[t.route as ArmsRoute]?.tone ?? "neutral"} size="xs">
-								{ROUTE[t.route as ArmsRoute]?.label ?? t.route}
-							</Badge>
+							<span class="text-right text-fg-muted">{units(t.quantity)}</span>
+							<span
+								class="text-right font-bold {dir > 0 ? 'text-positive-fg' : dir < 0 ? 'text-hostile-fg' : 'text-fg'}"
+							>
+								{money(t.pricePerUnit)}
+							</span>
+							<span
+								class="text-right text-[10px] {dir > 0 ? 'text-positive' : dir < 0 ? 'text-hostile' : 'text-fg-muted'}"
+							>
+								{#if t.previous === null}
+									OPEN
+								{:else if dir === 0}
+									=
+								{:else}
+									{dir > 0 ? "▲" : "▼"}{money(Math.abs(t.pricePerUnit - t.previous))}
+								{/if}
+							</span>
 						</li>
 					{/each}
 				</ol>
@@ -346,30 +410,83 @@
 				<ul class="mt-3 grid gap-2 md:grid-cols-2">
 					{#each data.licenceQueue as o (o.id)}
 						{const Icon = $derived(GOOD_ICON[o.good as ArmamentGood])}
-						<li class="panel-muted flex min-w-0 flex-wrap items-center gap-3 rounded-sm p-3">
-							<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-primary/15 text-primary-fg">
-								<Icon class="size-5" />
-							</span>
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-semibold text-fg">
-									{units(o.quantity)}
-									{profile(o.good).label.toLowerCase()} → {o.targetName}
-								</p>
-								<p class="data truncate text-[11px] text-fg-muted">
-									{o.sellerName} · {money(o.pricePerUnit)}/unit · levy {money(
-										(o.quantity * o.pricePerUnit * data.rules.exportTax) / 100
-									)}
-								</p>
+						{const levy = $derived((o.quantity * o.pricePerUnit * data.rules.exportTax) / 100)}
+						<li class="relative overflow-hidden rounded-sm border border-line/20 bg-surface-2/60 p-3">
+							<!-- Docket head -->
+							<div class="flex items-start justify-between gap-2 border-b border-dashed border-line/25 pb-1.5">
+								<div class="min-w-0">
+									<p class="font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">Export licence · Form 7</p>
+									<p class="mt-0.5 font-mono text-xs font-bold text-fg">
+										APPL. {String(o.id).padStart(5, "0")}
+									</p>
+								</div>
+								<span
+									class="stamp shrink-0 text-[9px]"
+									style="--stamp-tilt: -5deg; --color-stamp: var(--color-primary-fg); mix-blend-mode: normal"
+								>
+									Pending
+								</span>
 							</div>
-							<div class="flex basis-full justify-end gap-1.5 sm:basis-auto">
-								<form method="POST" action="?/approve" use:enhance={submit()}>
-									<input type="hidden" name="listingId" value={o.id} />
-									<Button type="submit" size="xs" variant="primary" icon={IconCheck}>Grant</Button>
-								</form>
-								<form method="POST" action="?/reject" use:enhance={submit()}>
-									<input type="hidden" name="listingId" value={o.id} />
-									<Button type="submit" size="xs" variant="ghost">Refuse</Button>
-								</form>
+
+							<!-- Docket particulars -->
+							<dl class="mt-2 space-y-1 font-mono text-[10px]">
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Applicant</dt>
+									<dd class="truncate text-fg">{o.sellerName}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Consignee</dt>
+									<dd class="truncate text-fg">{o.targetName}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Goods</dt>
+									<dd class="flex min-w-0 items-center gap-1 text-fg">
+										<Icon class="size-3 shrink-0" />
+										<span class="truncate">{units(o.quantity)} × {profile(o.good).label.toLowerCase()}</span>
+									</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Unit price</dt>
+									<dd class="text-fg">{money(o.pricePerUnit)}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Export levy</dt>
+									<dd class="text-fg">{money(levy)}</dd>
+								</div>
+							</dl>
+
+							<!-- Signature line and the decision stamps -->
+							<div class="mt-2 flex items-end justify-between gap-3 border-t border-dashed border-line/25 pt-2">
+								<div class="min-w-0 flex-1">
+									<p class="truncate font-serif text-[11px] italic text-fg-muted">
+										{data.authority === "president" ? "President" : "Defence minister"}
+									</p>
+									<p class="border-t border-line/40 pt-0.5 text-[8px] uppercase tracking-[0.18em] text-fg-faint">
+										Licensing officer
+									</p>
+								</div>
+								<div class="flex shrink-0 gap-1.5">
+									<form method="POST" action="?/approve" use:enhance={submit()}>
+										<input type="hidden" name="listingId" value={o.id} />
+										<button
+											type="submit"
+											class="stamp cursor-pointer transition-opacity hover:opacity-100"
+											style="--stamp-tilt: -4deg; --color-stamp: var(--color-positive-fg); mix-blend-mode: normal"
+										>
+											Grant
+										</button>
+									</form>
+									<form method="POST" action="?/reject" use:enhance={submit()}>
+										<input type="hidden" name="listingId" value={o.id} />
+										<button
+											type="submit"
+											class="stamp cursor-pointer transition-opacity hover:opacity-100"
+											style="--stamp-tilt: 4deg; --color-stamp: var(--color-hostile-fg); mix-blend-mode: normal"
+										>
+											Refuse
+										</button>
+									</form>
+								</div>
 							</div>
 						</li>
 					{/each}
@@ -401,11 +518,26 @@
 								</p>
 							</div>
 							{#if !o.licensed}
-								<Badge tone="amber" size="xs">Licence pending</Badge>
+								<span
+									class="stamp shrink-0"
+									style="--stamp-tilt: -5deg; --color-stamp: var(--color-primary-fg); mix-blend-mode: normal"
+								>
+									Pending
+								</span>
 							{:else if o.exportLicence}
-								<Badge tone="green" size="xs">Licensed</Badge>
+								<span
+									class="stamp shrink-0"
+									style="--stamp-tilt: -5deg; --color-stamp: var(--color-positive-fg); mix-blend-mode: normal"
+								>
+									Granted
+								</span>
 							{:else}
-								<Badge tone="green" size="xs">Live</Badge>
+								<span
+									class="stamp shrink-0"
+									style="--stamp-tilt: -5deg; --color-stamp: var(--color-fg-muted); mix-blend-mode: normal"
+								>
+									Live
+								</span>
 							{/if}
 							{#if !o.exportLicence || !o.licensed}
 								<form method="POST" action="?/withdraw" use:enhance={submit()}>
