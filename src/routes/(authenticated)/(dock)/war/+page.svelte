@@ -74,7 +74,8 @@
 		return h > 0 ? `${h}h ${m}m` : `${m}m`;
 	}
 
-	const exhaustionPct = (war: ActiveWar) => Math.min(100, (war.exhaustion / war.exhaustionLimit) * 100);
+	const exhaustionPct = (war: ActiveWar) => Math.max(0, Math.min(100, war.exhaustion));
+	const nearExhaustion = (war: ActiveWar) => war.exhaustion >= war.exhaustionLimit * 0.8;
 
 	const DRAW_LABELS: Record<string, string> = {
 		exhaustion: "White peace",
@@ -106,25 +107,63 @@
 
 {#snippet exhaustionBar(war: ActiveWar)}
 	{const pct = $derived(exhaustionPct(war))}
-	<div class="flex items-center gap-2">
-		<progress
-			class="progress-fill progress-glide h-1.5 flex-1 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {pct >
-			80
-				? 'progress-fill-hostile'
-				: 'progress-fill-calm'}"
-			value={pct}
-			max={100}
-			aria-label="War exhaustion"
-		></progress>
-		<span class="shrink-0 font-mono text-[10px] {pct > 80 ? 'text-hostile-fg' : 'text-fg-muted'}">
-			{war.exhaustion}%
-		</span>
+	{const near = $derived(nearExhaustion(war))}
+	<div>
+		<div
+			class="flex items-baseline justify-between gap-2 font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase"
+		>
+			<span>Exhaustion</span>
+			<span class={near ? "text-hostile-fg" : "text-fg-muted"}>
+				{war.exhaustion} / {war.exhaustionLimit} · white peace
+			</span>
+		</div>
+		<div class="relative mt-1 h-1.5">
+			<progress
+				class="progress-fill progress-glide h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {near
+					? 'progress-fill-hostile'
+					: 'progress-fill-calm'}"
+				value={pct}
+				max={100}
+				aria-label="War exhaustion {war.exhaustion} of {war.exhaustionLimit}"
+			></progress>
+			<span
+				class="pointer-events-none absolute -inset-y-0.5 w-px bg-fg/70"
+				style:left="{Math.min(100, war.exhaustionLimit)}%"
+				title="White peace at {war.exhaustionLimit}"
+				aria-hidden="true"
+			></span>
+		</div>
 	</div>
 {/snippet}
 
 {#snippet warCard(war: ActiveWar)}
+	{const sectors = $derived(Math.min(war.fronts, 18))}
+	{const live = $derived(Math.min(war.ongoingBattles, sectors))}
 	<li>
-		<a href="/war/{war.id}" class="panel-interactive group block space-y-2.5 rounded-sm p-3 sm:p-4">
+		<a
+			href="/war/{war.id}"
+			class="panel-interactive group relative block space-y-2.5 rounded-sm p-3 pt-4 sm:p-4 sm:pt-5"
+		>
+			<!-- Pinned dispatch: tape and a pin head at the corners -->
+			<span
+				class="pointer-events-none absolute -top-1.5 left-6 h-3 w-12 -rotate-2 border border-line/20 bg-surface-8/80 shadow-sm"
+				aria-hidden="true"
+			></span>
+			<span
+				class="pointer-events-none absolute -top-1 right-6 size-2.5 rounded-full border border-line/30 bg-surface-8 shadow"
+				aria-hidden="true"
+			></span>
+
+			<div
+				class="flex items-center justify-between gap-2 border-b border-dashed border-line/15 pb-1.5 font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase"
+			>
+				<span class="flex items-center gap-1.5">
+					<FluentFlag20Filled class="size-3 text-hostile" />
+					War No. {String(war.id).padStart(4, "0")}
+				</span>
+				<span class="data">T+{duration(war.declaredAt)}</span>
+			</div>
+
 			<div class="flex items-center gap-2 sm:gap-4">
 				<div class="flex min-w-0 flex-1 items-center gap-2">
 					<Logo
@@ -149,7 +188,7 @@
 
 				<div class="flex shrink-0 flex-col items-center gap-0.5">
 					<span class="font-serif text-xs italic text-fg-muted">vs</span>
-					<span class="font-mono text-[10px] text-fg-faint">{duration(war.declaredAt)}</span>
+					<span class="font-mono text-[9px] text-fg-faint">{war.fronts} front{war.fronts === 1 ? "" : "s"}</span>
 				</div>
 
 				<div class="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
@@ -174,22 +213,48 @@
 				</div>
 			</div>
 
+			<!-- Front strip: sectors as ticks, live battles as blinking dots, attack direction -->
+			<div class="flex items-center gap-2" aria-label="{war.fronts} front sectors, {war.ongoingBattles} battles live">
+				<span class="shrink-0 font-mono text-[9px] tracking-[0.14em] text-hostile-fg uppercase">ATK</span>
+				<span class="relative flex h-4 flex-1 items-end justify-between gap-px border-x border-line/20 px-1 pb-0.5">
+					{#if war.fronts}
+						{#each Array(sectors) as _, i (i)}
+							<span class="relative w-px {i < live ? 'bg-hostile/70' : 'bg-line/30'}" style="height: 60%">
+								{#if i < live}
+									<span
+										class="absolute -top-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-hostile motion-safe:animate-pulse"
+									></span>
+								{/if}
+							</span>
+						{/each}
+						{#if war.fronts > sectors}
+							<span class="absolute -top-1 right-0 font-mono text-[8px] text-fg-faint">+{war.fronts - sectors}</span>
+						{/if}
+					{:else}
+						<span class="h-px flex-1 self-center border-t border-dashed border-line/25"></span>
+						<span class="self-center font-mono text-[8px] text-fg-faint uppercase">no front</span>
+					{/if}
+				</span>
+				<span class="shrink-0 font-mono text-[9px] tracking-[0.14em] text-friendly-fg uppercase">DEF</span>
+				<span class="shrink-0 text-[10px] text-fg-faint" aria-hidden="true">→</span>
+			</div>
+
 			<div class="grid grid-cols-3 gap-1.5 border-y border-line/10 py-2 text-center">
 				<div>
-					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Fronts</p>
-					<p class="font-mono text-sm font-bold text-fg">{war.fronts}</p>
+					<p class="font-mono text-[9px] uppercase tracking-wide text-fg-muted">Fronts</p>
+					<p class="data text-sm font-bold text-fg">{war.fronts}</p>
 				</div>
 				<div>
-					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Battle score</p>
-					<p class="font-mono text-sm font-bold">
+					<p class="font-mono text-[9px] uppercase tracking-wide text-fg-muted">Battle score</p>
+					<p class="data text-sm font-bold">
 						<span class="text-hostile-fg">{war.attackerWon}</span>
 						<span class="text-fg-faint"> : </span>
 						<span class="text-positive-fg">{war.defenderWon}</span>
 					</p>
 				</div>
 				<div>
-					<p class="text-[9px] uppercase tracking-wide text-fg-muted">Engagements</p>
-					<p class="font-mono text-sm font-bold text-fg">{war.battles}</p>
+					<p class="font-mono text-[9px] uppercase tracking-wide text-fg-muted">Engagements</p>
+					<p class="data text-sm font-bold text-fg">{war.battles}</p>
 				</div>
 			</div>
 
@@ -198,14 +263,11 @@
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted">
 				{@render stanceBadge(war.mySide)}
 				{#if war.ongoingBattles}
-					<span class="flex items-center gap-1 text-hostile-fg">
-						<span class="size-1.5 animate-pulse rounded-full bg-hostile"></span>
-						{war.ongoingBattles} live
-					</span>
+					<span class="text-hostile-fg">{war.ongoingBattles} live</span>
 				{/if}
 				<span class="ml-auto flex items-center gap-1">
 					Last activity
-					<span class="font-mono text-fg-soft">{formatDateTime(war.lastActivity)}</span>
+					<span class="data text-fg-soft">{formatDateTime(war.lastActivity)}</span>
 				</span>
 			</div>
 		</a>
@@ -263,30 +325,45 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Active wars</p>
-			<p class="font-mono text-2xl font-bold text-fg">{data.stats.active}</p>
+	<!-- Tally board -->
+	<section class="panel overflow-hidden rounded-sm" aria-label="War room tally">
+		<div
+			class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+		>
+			<span>Tally board · J3</span>
+			<span class="data">{new Date(now).toISOString().slice(0, 10)}</span>
 		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Yours</p>
-			<p class="font-mono text-2xl font-bold {data.stats.mine ? 'text-hostile-fg' : 'text-fg'}">{data.stats.mine}</p>
+		<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-4 [&>*]:bg-surface-4">
+			<div class="px-3 py-2.5">
+				<p class="font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">01 · Active wars</p>
+				<p class="data mt-0.5 text-2xl font-bold leading-none text-fg">{data.stats.active}</p>
+				<p class="mt-1 text-[10px] text-fg-muted">across all theatres</p>
+			</div>
+			<div class="px-3 py-2.5">
+				<p class="font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">02 · Yours</p>
+				<p class="data mt-0.5 text-2xl font-bold leading-none {data.stats.mine ? 'text-hostile-fg' : 'text-fg'}">
+					{data.stats.mine}
+				</p>
+				<p class="mt-1 text-[10px] text-fg-muted">of {data.stats.active} involving you</p>
+			</div>
+			<div class="px-3 py-2.5">
+				<p class="flex items-center gap-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
+					03 · Battles raging
+					{#if data.stats.ongoingBattles}<FluentFire20Filled class="size-3 text-hostile" />{/if}
+				</p>
+				<p class="data mt-0.5 text-2xl font-bold leading-none text-fg">{data.stats.ongoingBattles}</p>
+				<p class="mt-1 text-[10px] text-fg-muted">live engagements</p>
+			</div>
+			<div class="px-3 py-2.5">
+				<p class="flex items-center gap-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
+					04 · Front sectors
+					{#if data.stats.fronts}<FluentTarget20Regular class="size-3 text-fg-muted" />{/if}
+				</p>
+				<p class="data mt-0.5 text-2xl font-bold leading-none text-fg">{data.stats.fronts}</p>
+				<p class="mt-1 text-[10px] text-fg-muted">contested sectors</p>
+			</div>
 		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Battles raging</p>
-			<p class="flex items-center gap-1.5 font-mono text-2xl font-bold text-fg">
-				{#if data.stats.ongoingBattles}<FluentFire20Filled class="size-5 text-hostile" />{/if}
-				{data.stats.ongoingBattles}
-			</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] uppercase tracking-wide text-fg-muted">Front sectors</p>
-			<p class="flex items-center gap-1.5 font-mono text-2xl font-bold text-fg">
-				{#if data.stats.fronts}<FluentTarget20Regular class="size-5 text-fg-muted" />{/if}
-				{data.stats.fronts}
-			</p>
-		</div>
-	</div>
+	</section>
 
 	{#if data.activeWars.length === 0 && data.finishedWars.length === 0}
 		<EmptyState

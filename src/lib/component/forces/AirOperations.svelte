@@ -123,6 +123,27 @@
 			await update();
 			toastResult(result);
 		};
+
+	// Clock for the sortie log's ETA.
+	let now = $state(Date.now());
+	$effect(() => {
+		const t = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(t);
+	});
+	const eta = (m: Mission) => {
+		if (!m.completesAt) return m.status === "completed" ? "landed" : "—";
+		const ms = new Date(m.completesAt).getTime() - now;
+		if (ms <= 0) return m.status === "cancelled" ? "aborted" : "landed";
+		const h = Math.floor(ms / 3_600_000);
+		const min = Math.ceil((ms % 3_600_000) / 60_000);
+		return h ? `ETA ${h}h ${min}m` : `ETA ${min}m`;
+	};
+	const statusLamp = (status: string) =>
+		status === "in_progress"
+			? "bg-primary motion-safe:animate-pulse"
+			: status === "cancelled"
+				? "bg-hostile"
+				: "bg-positive";
 </script>
 
 {#if airbases.length === 0}
@@ -148,77 +169,123 @@
 			class="mt-3 space-y-2"
 			onfocusin={() => window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "air-panel-open" }))}
 		>
-			<select
-				name="unitId"
-				bind:value={airUnitId}
-				class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-			>
-				{#each airSupport.units as unit}
-					{const craft = $derived(AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT])}
-					{const canFly = $derived(craft?.roles.includes(AIR_MISSIONS[airMissionKind].role) ?? false)}
-					<option value={unit.id} disabled={!canFly}>
-						{craft?.label ?? unit.unitType} · {getRegionName(unit.regionId)} · {unit.fuel} fuel · {unit.experience}
-						exp{canFly ? "" : " · cannot fly this mission"}
-					</option>
-				{/each}
-			</select>
-			<select
-				name="kind"
-				bind:value={airMissionKind}
+			<!-- Squadron -->
+			<label class="block">
+				<span class="mb-1 block text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase">Squadron</span>
+				<select name="unitId" bind:value={airUnitId} class="field-control w-full rounded-sm px-2 py-1 text-xs">
+					{#each airSupport.units as unit}
+						{const craft = $derived(AIRCRAFT[unit.unitType as keyof typeof AIRCRAFT])}
+						{const canFly = $derived(craft?.roles.includes(AIR_MISSIONS[airMissionKind].role) ?? false)}
+						<option value={unit.id} disabled={!canFly}>
+							{craft?.label ?? unit.unitType} · {getRegionName(unit.regionId)} · {unit.fuel} fuel · {unit.experience}
+							exp{canFly ? "" : " · cannot fly this mission"}
+						</option>
+					{/each}
+				</select>
+			</label>
+
+			<!-- Sortie-type board -->
+			<fieldset
+				class="min-w-0"
 				data-tutorial="air-kind"
-				class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
 				onchange={() => window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "air-kind-changed" }))}
 			>
-				{#each AIR_MISSION_IDS as kind}
-					<option value={kind}>{AIR_MISSIONS[kind].label}</option>
-				{/each}
-			</select>
-			{#if mission.target !== "hex"}
-				<SearchSelect
-					name="targetRegionId"
-					items={targetItems}
-					bind:value={airTargetRegion}
-					showId
-					placeholder="Target region…"
-					searchPlaceholder="Search regions…"
-					empty="No regions found."
-				/>
-			{:else}
-				<div class="flex items-center gap-2 text-xs">
-					<span class="text-fg-muted">Target hex</span>
-					<input
-						type="number"
-						name="q"
-						bind:value={hexQ}
-						class="w-20 rounded border border-line/30 bg-surface-2 px-2 py-1"
-					/>
-					<input
-						type="number"
-						name="r"
-						bind:value={hexR}
-						class="w-20 rounded border border-line/30 bg-surface-2 px-2 py-1"
-					/>
+				<legend class="mb-1 text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase">Sortie type</legend>
+				<div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
+					{#each AIR_MISSION_IDS as kind (kind)}
+						<label
+							class="flex cursor-pointer flex-col gap-0.5 rounded-sm border px-2 py-1.5 transition-colors {airMissionKind ===
+							kind
+								? 'border-primary/60 bg-primary/12 text-primary-fg'
+								: 'border-line/20 bg-surface-1/40 text-fg-muted hover:border-line/40 hover:text-fg'}"
+						>
+							<input
+								type="radio"
+								name="kind"
+								value={kind}
+								checked={airMissionKind === kind}
+								onchange={() => (airMissionKind = kind)}
+								class="sr-only"
+							/>
+							<span class="truncate text-[11px] font-medium leading-tight">{AIR_MISSIONS[kind].label}</span>
+							<span class="data text-[9px] text-fg-faint">
+								{AIR_MISSIONS[kind].durationHours}h · {AIR_MISSIONS[kind].fuelCost} fuel
+							</span>
+						</label>
+					{/each}
 				</div>
-			{/if}
-			{#if unit && spec}
-				<p class="text-[11px] text-fg-muted" data-testid="air-range">
-					{#if base}
-						Based at {getRegionName(base.regionId)} · reaches {spec.rangeHexes} hexes{#if verdict?.distance != null}
-							· target {verdict.distance} hexes away{/if}
-					{:else}
-						Not stationed at an airbase · reaches {spec.rangeHexes} hexes once based
-					{/if}
+			</fieldset>
+
+			<!-- Target with range readout -->
+			<div class="panel-muted space-y-1.5 rounded-sm p-2.5">
+				<div class="flex items-baseline justify-between gap-2 text-[10px] tracking-[0.14em] text-fg-faint uppercase">
+					<span>Target</span>
+					<span class="data tracking-normal normal-case text-fg-muted">
+						{verdict?.distance != null ? `${verdict.distance} / ${spec?.rangeHexes ?? "?"} hex` : "no fix"}
+					</span>
+				</div>
+				{#if mission.target !== "hex"}
+					<SearchSelect
+						name="targetRegionId"
+						items={targetItems}
+						bind:value={airTargetRegion}
+						showId
+						placeholder="Target region…"
+						searchPlaceholder="Search regions…"
+						empty="No regions found."
+					/>
+				{:else}
+					<div class="flex flex-wrap items-center gap-2 text-xs">
+						<label class="flex items-center gap-1 text-fg-muted">
+							Q
+							<input
+								type="number"
+								name="q"
+								bind:value={hexQ}
+								class="field-control w-16 rounded-sm px-1.5 py-1 text-xs"
+							/>
+						</label>
+						<label class="flex items-center gap-1 text-fg-muted">
+							R
+							<input
+								type="number"
+								name="r"
+								bind:value={hexR}
+								class="field-control w-16 rounded-sm px-1.5 py-1 text-xs"
+							/>
+						</label>
+					</div>
+				{/if}
+				<progress
+					class="progress-fill progress-glide block h-1 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {verdict &&
+					!verdict.ok
+						? 'progress-fill-hostile'
+						: 'progress-fill-calm'}"
+					value={Math.min(verdict?.distance ?? 0, spec?.rangeHexes ?? 1)}
+					max={spec?.rangeHexes ?? 1}
+					aria-label="Target range"
+				></progress>
+				{#if unit && spec}
+					<p class="text-[10px] text-fg-muted" data-testid="air-range">
+						{#if base}
+							Based at {getRegionName(base.regionId)} · reaches {spec.rangeHexes} hexes{#if verdict?.distance != null}
+								· target {verdict.distance} hexes away{/if}
+						{:else}
+							Not stationed at an airbase · reaches {spec.rangeHexes} hexes once based
+						{/if}
+					</p>
+				{/if}
+				{#if verdict && !verdict.ok}
+					<p class="text-[11px] text-error" role="status">{verdict.reason}</p>
+				{/if}
+			</div>
+
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<p class="min-w-0 flex-1 text-[11px] text-fg-muted">
+					{mission.blurb} · {mission.fuelCost} fuel · ~{mission.durationHours}h
 				</p>
-			{/if}
-			{#if verdict && !verdict.ok}
-				<p class="text-[11px] text-error" role="status">{verdict.reason}</p>
-			{/if}
-			<p class="text-[11px] text-fg-muted">
-				{AIR_MISSIONS[airMissionKind].blurb} · {AIR_MISSIONS[airMissionKind].fuelCost} fuel · ~{AIR_MISSIONS[
-					airMissionKind
-				].durationHours}h
-			</p>
-			<Button type="submit" size="sm" disabled={!verdict?.ok}>Launch mission</Button>
+				<Button type="submit" size="sm" disabled={!verdict?.ok}>Launch mission</Button>
+			</div>
 		</form>
 		{#if unit}
 			<form
@@ -250,14 +317,27 @@
 	{/if}
 {/if}
 {#if airMissions.length}
-	<ul class="mt-3 space-y-1 border-t border-line/15 pt-2 text-[11px]">
-		{#each airMissions as mission}
-			<li class="flex justify-between gap-2">
-				<span>{AIR_MISSIONS[mission.kind as keyof typeof AIR_MISSIONS]?.label ?? mission.kind}</span>
-				<span class="text-fg-muted">{mission.status}</span>
-			</li>
-		{/each}
-	</ul>
+	<div class="mt-3 border-t border-line/15 pt-2">
+		<p class="text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase">Sortie log</p>
+		<ul class="mt-1 space-y-0.5 text-[11px]">
+			{#each airMissions as mission}
+				<li
+					class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line/10 py-1 last:border-0"
+				>
+					<span class="size-1.5 rounded-full {statusLamp(mission.status)}" aria-hidden="true"></span>
+					<span class="min-w-0">
+						<span class="block truncate text-fg-soft">
+							{AIR_MISSIONS[mission.kind as keyof typeof AIR_MISSIONS]?.label ?? mission.kind}
+						</span>
+						<span class="block text-[9px] tracking-wide text-fg-faint uppercase"
+							>{mission.status.replace(/_/g, " ")}</span
+						>
+					</span>
+					<span class="data shrink-0 text-[10px] text-fg-muted">{eta(mission)}</span>
+				</li>
+			{/each}
+		</ul>
+	</div>
 {/if}
 
 {#if canCommand}
@@ -331,11 +411,7 @@
 
 			{#if deployMode === "sector"}
 				<form method="POST" action="?/assignAirSector" use:enhance={enhanceForm} class="space-y-1.5">
-					<select
-						name="wingId"
-						bind:value={deployWing}
-						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-					>
+					<select name="wingId" bind:value={deployWing} class="field-control w-full rounded-sm px-2 py-1 text-xs">
 						{#each airGroups as wing (wing.id)}
 							<option value={wing.id}>{wing.name}</option>
 						{/each}
@@ -354,11 +430,7 @@
 				</form>
 			{:else if divisionItems.length}
 				<form method="POST" action="?/assignAirSupport" use:enhance={enhanceForm} class="space-y-1.5">
-					<select
-						name="wingId"
-						bind:value={deployWing}
-						class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-					>
+					<select name="wingId" bind:value={deployWing} class="field-control w-full rounded-sm px-2 py-1 text-xs">
 						{#each airGroups as wing (wing.id)}
 							<option value={wing.id}>{wing.name}</option>
 						{/each}

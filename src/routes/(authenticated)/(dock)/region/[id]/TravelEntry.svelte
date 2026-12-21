@@ -89,6 +89,9 @@
 	const visaFee = $derived(visa.settings ? Number(visa.settings.visaCost) : 0);
 	const visaTax = $derived(visa.settings ? Math.floor((visaFee * visa.settings.visaTaxRate) / 100) : 0);
 	const canAfford = $derived(!travelInfo || walletBalance >= travelInfo.cost);
+	// A stable seat for the boarding pass, derived from the destination.
+	const SEATS = ["A", "B", "C", "D", "E", "F"] as const;
+	const seat = $derived(`${(regionId % 24) + 1}${SEATS[regionId % SEATS.length] ?? "A"}`);
 
 	// The rule for getting in, in a few words.
 	const entryRule = $derived(
@@ -313,26 +316,56 @@
 {#if showTravel && travelInfo}
 	<Modal bind:open={showTravelSheet} title="Book Travel" size="default">
 		<div class="space-y-4">
-			<div class="flex rounded-sm overflow-hidden border border-line/25 bg-surface-2">
-				<div class="flex-1 min-w-0 p-4">
-					<p class="text-[9px] uppercase tracking-[0.25em] text-fg-muted">Ticket · To</p>
-					<p class="font-serif text-xl font-bold text-fg truncate">{regionName}</p>
-					<dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
+			<!-- Boarding pass: the ticket proper and its stub -->
+			<div class="flex overflow-hidden rounded-sm border border-line/25 bg-surface-2">
+				<div class="min-w-0 flex-1 p-4">
+					<div class="flex flex-wrap items-baseline justify-between gap-x-2">
+						<p class="text-[9px] tracking-[0.25em] text-fg-muted uppercase">Boarding pass · To</p>
+						<p class="font-mono text-[9px] text-fg-faint">No. {String(regionId).padStart(5, "0")}</p>
+					</div>
+					<p class="truncate font-serif text-xl font-bold text-fg">{regionName}</p>
+					<p class="font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase">
+						{stateName ?? "Unclaimed territory"}
+					</p>
+					<dl class="mt-3 grid grid-cols-3 gap-2 border-t border-dashed border-line/25 pt-2 font-mono text-[10px]">
 						<div>
-							<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Duration</dt>
-							<dd class="font-mono text-fg-body">{travelInfo.timeHours} h</dd>
+							<dt class="text-[8px] tracking-[0.2em] text-fg-muted uppercase">Seat</dt>
+							<dd class="text-fg-body">{seat}</dd>
 						</div>
 						<div>
-							<dt class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Distance</dt>
-							<dd class="font-mono text-fg-body">{travelInfo.distanceKm} km</dd>
+							<dt class="text-[8px] tracking-[0.2em] text-fg-muted uppercase">Gate</dt>
+							<dd class="text-fg-body">{String(regionId).padStart(2, "0")}</dd>
+						</div>
+						<div>
+							<dt class="text-[8px] tracking-[0.2em] text-fg-muted uppercase">Date</dt>
+							<dd class="text-fg-body">{formatDate(new Date())}</dd>
+						</div>
+					</dl>
+					<dl class="mt-2 space-y-0.5 font-mono text-[10px]">
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">Duration</dt>
+							<dd class="text-fg-body">{travelInfo.timeHours} h</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-fg-muted">Distance</dt>
+							<dd class="text-fg-body">{travelInfo.distanceKm} km</dd>
+						</div>
+						<div class="flex justify-between gap-2 border-t border-dashed border-line/25 pt-0.5 text-xs font-bold">
+							<dt>Fare</dt>
+							<dd>${travelInfo.cost.toLocaleString()}</dd>
 						</div>
 					</dl>
 				</div>
-				<div
-					class="w-24 shrink-0 border-l-2 border-dashed border-line/25 p-3 flex flex-col items-center justify-center"
-				>
-					<p class="text-[9px] uppercase tracking-[0.2em] text-fg-muted">Fare</p>
-					<p class="font-mono text-lg font-bold text-primary-fg">${travelInfo.cost.toLocaleString()}</p>
+				<!-- Perforated stub -->
+				<div class="relative w-24 shrink-0 border-l-2 border-dashed border-line/25 p-3">
+					<span class="absolute -top-2 left-1/2 size-4 -translate-x-1/2 rounded-full bg-surface-4"></span>
+					<span class="absolute -bottom-2 left-1/2 size-4 -translate-x-1/2 rounded-full bg-surface-4"></span>
+					<div class="flex h-full flex-col items-center justify-between gap-2">
+						<p class="text-[9px] tracking-[0.2em] text-fg-muted uppercase">Fare</p>
+						<p class="font-mono text-lg font-bold text-primary-fg">${travelInfo.cost.toLocaleString()}</p>
+						<span class="barcode h-8 w-full" aria-hidden="true"></span>
+						<p class="font-mono text-[8px] tracking-[0.14em] text-fg-faint uppercase">{seat}</p>
+					</div>
 				</div>
 			</div>
 
@@ -424,3 +457,16 @@
 		</div>
 	</Modal>
 {/if}
+
+<style>
+	/* The stub's barcode: a repeating ink pattern, themable in both modes. */
+	.barcode {
+		background-image: repeating-linear-gradient(
+			90deg,
+			color-mix(in oklab, var(--color-fg) 55%, transparent) 0 1px,
+			transparent 1px 3px,
+			color-mix(in oklab, var(--color-fg) 55%, transparent) 3px 5px,
+			transparent 5px 6px
+		);
+	}
+</style>

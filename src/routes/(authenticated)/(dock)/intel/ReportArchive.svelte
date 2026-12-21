@@ -67,26 +67,41 @@
 </div>
 
 <ul class="divide-y divide-line/15">
+	<li
+		class="hidden grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_5rem_3.5rem_1rem] gap-x-3 px-1 pt-1 pb-1.5 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase sm:grid"
+		aria-hidden="true"
+	>
+		<span>Report no.</span>
+		<span class="border-l border-line/10 pl-2">Region</span>
+		<span class="border-l border-line/10 pl-2">Sensor</span>
+		<span class="border-l border-line/10 pl-2">Contacts</span>
+		<span class="border-l border-line/10 pl-2 text-right">Age</span>
+		<span></span>
+	</li>
 	{#each sorted as r (r.id)}
 		{const n = $derived(contacts(r))}
 		{const open = $derived(openId === r.id)}
 		<li id="report-{r.id}">
 			<button
 				type="button"
-				class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-l-2 px-1 py-2.5 text-left transition-colors hover:bg-surface-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_5rem_7rem_3.5rem_1rem] {open
+				class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-l-2 px-1 py-2.5 text-left transition-colors hover:bg-surface-5 sm:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_5rem_3.5rem_1rem] {open
 					? 'border-primary bg-surface-5'
 					: 'border-transparent'} {r.fresh ? '' : 'text-fg-muted'}"
 				aria-expanded={open}
 				aria-controls="intrep-{r.id}"
 				onclick={() => toggle(r.id)}
 			>
-				<span class="data text-[11px] {r.fresh ? 'text-primary-fg' : 'text-fg-faint'}">{sensorShort(r.sensor)}</span>
-				<span class="min-w-0">
+				<span class="data text-[10px] {r.fresh ? 'text-primary-fg' : 'text-fg-faint'}">{reportNo(r.id)}</span>
+				<span class="min-w-0 sm:border-l sm:border-line/10 sm:pl-2">
 					<span class="block truncate text-sm font-medium {r.fresh ? 'text-fg' : 'text-fg-soft'}">{r.region.name}</span>
-					<span class="block truncate text-[11px] text-fg-faint sm:hidden">{reportNo(r.id)} · {ago(r.observedAt)}</span>
+					<span class="block truncate font-mono text-[10px] text-fg-faint sm:hidden">
+						{sensorShort(r.sensor)} · {ago(r.observedAt)}
+					</span>
 				</span>
-				<span class="data hidden text-[11px] text-fg-faint sm:block">{reportNo(r.id).replace("INTREP ", "#")}</span>
-				<span class="flex items-center justify-end gap-1.5 text-xs">
+				<span class="data hidden text-[10px] text-fg-soft sm:block sm:border-l sm:border-line/10 sm:pl-2">
+					{sensorShort(r.sensor)}
+				</span>
+				<span class="flex items-center justify-end gap-1.5 text-xs sm:border-l sm:border-line/10 sm:pl-2">
 					{#if r.findings.outcome === "intercepted"}
 						<span class="font-mono text-[10px] tracking-wide text-hostile-fg uppercase">Platform lost</span>
 					{:else if r.findings.outcome === "obscured"}
@@ -99,7 +114,9 @@
 						<span class="text-fg-faint">Nothing seen</span>
 					{/if}
 				</span>
-				<span class="data hidden text-right text-xs sm:block">{ageLabel(r.observedAt, now)}</span>
+				<span class="data hidden text-right text-[10px] sm:block sm:border-l sm:border-line/10 sm:pl-2">
+					{ageLabel(r.observedAt, now)}
+				</span>
 				<IconChevron
 					class="hidden size-4 text-fg-faint transition-transform sm:block {open ? 'rotate-180' : ''}"
 					aria-hidden="true"

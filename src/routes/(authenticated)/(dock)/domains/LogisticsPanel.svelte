@@ -149,28 +149,38 @@
 		{/if}
 
 		{#if p.convoys.length}
-			<div class="overflow-x-auto pt-4">
-				<table class="w-full text-left text-xs">
-					<caption class="section-title mb-2">Recent convoys</caption>
-					<thead class="text-fg-faint">
-						<tr>
-							<th class="py-1 pr-3 font-medium">Route</th>
-							<th class="py-1 pr-3 text-right font-medium">Cargo</th>
-							<th class="py-1 pr-3 text-right font-medium">Risk</th>
-							<th class="py-1 font-medium">Outcome</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-line/10">
-						{#each p.convoys.slice(0, 5) as c (c.id)}
-							<tr>
-								<td class="max-w-0 truncate py-1.5 pr-3 text-fg-soft sm:max-w-none">{c.origin} → {c.target}</td>
-								<td class="data py-1.5 pr-3 text-right">{c.cargo}</td>
-								<td class="data py-1.5 pr-3 text-right">{c.interceptionChance}%</td>
-								<td class="py-1.5"><Badge tone={outcomeTone(c.outcome)} size="xs">{humanize(c.outcome)}</Badge></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+			<div class="pt-4">
+				<p class="section-title mb-2">Recent convoys</p>
+				<ul class="space-y-1.5">
+					{#each p.convoys.slice(0, 5) as c (c.id)}
+						<li class="panel-muted rounded-sm px-2.5 py-2 text-xs">
+							<!-- Route line: origin → target with the cargo on the wire -->
+							<div class="flex items-center gap-2">
+								<span class="max-w-24 truncate text-fg-soft" title={c.origin}>{c.origin}</span>
+								<span class="relative flex h-3 min-w-10 flex-1 items-center" aria-hidden="true">
+									<span class="absolute inset-x-0 top-1/2 border-t border-dashed border-line/40"></span>
+									<span class="absolute top-1/2 left-0 size-1 -translate-y-1/2 rounded-full bg-fg-faint"></span>
+									<span class="absolute top-1/2 right-0 -translate-y-1/2 font-mono text-[8px] text-fg-faint">▶</span>
+									<span class="relative mx-auto bg-surface-2 px-1 font-mono text-[9px] text-fg-muted">
+										{c.cargo}
+									</span>
+								</span>
+								<span class="max-w-24 truncate text-right text-fg-soft" title={c.target}>{c.target}</span>
+							</div>
+							<div
+								class="mt-1 flex items-center justify-between font-mono text-[9px] tracking-wide text-fg-faint uppercase"
+							>
+								<span>
+									Risk
+									<span class={c.interceptionChance > 30 ? "text-hostile-fg" : "text-fg-soft"}>
+										{c.interceptionChance}%
+									</span>
+								</span>
+								<Badge tone={outcomeTone(c.outcome)} size="xs">{humanize(c.outcome)}</Badge>
+							</div>
+						</li>
+					{/each}
+				</ul>
 			</div>
 		{/if}
 	</div>

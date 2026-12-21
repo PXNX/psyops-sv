@@ -36,6 +36,32 @@
 
 	const sat = $derived(SATELLITE_KINDS[satKind]);
 	const op = $derived(SPACE_OPS[opKind]);
+
+	// Constellation plot: satellites arranged on rings by orbit, LEO innermost.
+	const ORBIT_RINGS = ["leo", "meo", "geo"] as const;
+	const constellation = $derived.by(() => {
+		const byOrbit = new Map<string, typeof p.satellites>();
+		for (const s of p.satellites) {
+			const key = s.orbit ?? "leo";
+			const list = byOrbit.get(key);
+			if (list) list.push(s);
+			else byOrbit.set(key, [s]);
+		}
+		return ORBIT_RINGS.filter((o) => byOrbit.has(o)).map((orbit, ring) => {
+			const radius = 26 + ring * 21;
+			const sats = byOrbit.get(orbit)!;
+			return {
+				orbit,
+				label: ORBIT_LABEL[orbit as Orbit] ?? orbit,
+				radius,
+				sats: sats.map((s, i) => {
+					const a = (i / sats.length) * Math.PI * 2 - Math.PI / 2;
+					return { ...s, x: 100 + Math.cos(a) * radius, y: 100 + Math.sin(a) * radius };
+				})
+			};
+		});
+	});
+	const damaged = (s: { health: number }) => s.health < 100;
 	const opCosts = $derived<Record<string, number>>(
 		op.durationHours > 0 ? { cost: op.cost, durationHours: op.durationHours } : { cost: op.cost }
 	);
@@ -117,6 +143,70 @@
 		</div>
 
 		{#if p.satellites.length}
+			<!-- Constellation plot -->
+			<div class="flex items-center gap-4 py-4">
+				<svg viewBox="0 0 200 200" class="size-40 shrink-0" role="img" aria-label="Satellite constellation by orbit">
+					<!-- Home planet -->
+					<circle cx="100" cy="100" r="12" fill="var(--color-surface-8)" stroke="var(--color-line)" stroke-opacity="0.3"
+					></circle>
+					<path
+						d="M92 94 Q100 98 108 94 M92 100 Q100 104 108 100 M94 106 Q100 109 106 106"
+						fill="none"
+						stroke="var(--color-fg-muted)"
+						stroke-width="0.8"
+						stroke-linecap="round"
+					></path>
+					{#each constellation as ring (ring.orbit)}
+						<circle
+							cx="100"
+							cy="100"
+							r={ring.radius}
+							fill="none"
+							stroke="var(--color-line)"
+							stroke-opacity="0.18"
+							stroke-dasharray="2 3"
+						></circle>
+						{#each ring.sats as s (s.id)}
+							<g class={damaged(s) ? "motion-safe:animate-pulse" : ""}>
+								<line
+									x1={s.x}
+									y1={s.y}
+									x2={100 + (s.x - 100) * 0.82}
+									y2={100 + (s.y - 100) * 0.82}
+									stroke="var(--color-line)"
+									stroke-opacity="0.12"
+								></line>
+								<rect
+									x={s.x - 2.5}
+									y={s.y - 2.5}
+									width="5"
+									height="5"
+									fill={damaged(s) ? "var(--color-hostile)" : "var(--color-primary)"}
+									stroke="var(--color-surface-1)"
+									stroke-width="0.5"
+								></rect>
+							</g>
+						{/each}
+					{/each}
+				</svg>
+				<div class="min-w-0 flex-1 space-y-1.5 text-xs text-fg-muted">
+					<p class="section-title text-[10px]">Orbits</p>
+					{#each constellation as ring (ring.orbit)}
+						<p class="flex items-center gap-2">
+							<span class="inline-block size-2 shrink-0 rounded-full border border-line/40"></span>
+							<span class="min-w-0 flex-1 truncate">{ring.label}</span>
+							<span class="data text-fg-soft">{ring.sats.length}</span>
+							{#if ring.sats.some(damaged)}
+								<span class="shrink-0 text-[10px] text-hostile-fg">damaged</span>
+							{/if}
+						</p>
+					{/each}
+					<p class="font-mono text-[9px] tracking-[0.1em] text-fg-faint uppercase">
+						Blue operational · red damaged or lost
+					</p>
+				</div>
+			</div>
+
 			<div class="overflow-x-auto py-4">
 				<table class="w-full text-left text-xs">
 					<caption class="section-title mb-2">In orbit</caption>

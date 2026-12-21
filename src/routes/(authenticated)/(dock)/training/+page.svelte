@@ -16,7 +16,9 @@
 	import FluentWrench20Regular from "~icons/fluent/wrench-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import { AIRCRAFT_IDS, DOMAIN_UNITS, POPULATION_FLOOR, militaryIndustryGate } from "#lib/config/index.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import { regionCoatUrl } from "#lib/utils/formatting.js";
 	import NavyConsole from "#lib/component/forces/NavyConsole.svelte";
 	import AirOperations from "#lib/component/forces/AirOperations.svelte";
 	import Tutorial from "#lib/component/Tutorial.svelte";
@@ -175,37 +177,57 @@
 
 <PageContainer maxWidth="7xl">
 	<FormError message={form?.error} />
-	<!-- Header -->
-	<header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-		<div class="min-w-0">
-			<p class="section-title">J3 · Order of battle</p>
-			<h1 class="mt-1 text-2xl font-semibold text-heading">Forces</h1>
-			<p class="mt-0.5 text-sm text-fg-muted">
-				{data.residence.stateName ?? "Independent region"} · raise, drill and organise your army, navy and air arm
-			</p>
-		</div>
-		<div
-			class="flex shrink-0 rounded-md border border-line/20 bg-surface-2 p-0.5"
-			role="tablist"
-			aria-label="Service branch"
-		>
-			{#each SERVICES as s (s.id)}
-				{const count = $derived(s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id))}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={view === s.id}
-					class="press-spring flex flex-1 items-center justify-center gap-1.5 rounded-[5px] px-3 py-1.5 text-sm transition-colors {view ===
-					s.id
-						? 'bg-primary/18 font-medium text-primary-fg'
-						: 'text-fg-muted hover:text-fg'}"
-					onclick={() => setView(s.id)}
+	<!-- HQ letterhead -->
+	<header class="paper relative overflow-hidden rounded-sm px-4 py-3 sm:px-5">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div class="flex min-w-0 items-center gap-3">
+				<span
+					class="grid size-14 shrink-0 place-items-center rounded-full border-2 border-double border-line/40"
+					title="State seal · {data.residence.stateName ?? 'Independent region'}"
 				>
-					<s.icon class="size-4" />
-					{s.label}
-					<span class="data text-[10px] opacity-70">{count}</span>
-				</button>
-			{/each}
+					<img src={regionCoatUrl(data.residence.regionId, 96)} alt="" class="size-9 object-contain" />
+				</span>
+				<div class="min-w-0">
+					<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">General staff · J3</p>
+					<h1 class="mt-0.5 font-serif text-2xl leading-none font-bold text-fg sm:text-3xl">Order of battle</h1>
+					<p class="mt-1 text-xs text-fg-muted">
+						{data.residence.stateName ?? "Independent region"} · armed forces of the state
+					</p>
+				</div>
+			</div>
+			<div class="flex shrink-0 flex-col items-end gap-1">
+				<span class="stamp" style="--stamp-tilt: 3deg">Forces command</span>
+				<p class="data text-[10px] tracking-[0.12em] text-fg-muted">DTG {dtg(now)}</p>
+				<p class="font-mono text-[9px] tracking-[0.22em] text-fg-muted uppercase">Secret // J3</p>
+			</div>
+		</div>
+		<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line/35 pt-2">
+			<div
+				class="flex min-w-0 rounded-md border border-line/20 bg-surface-2/60 p-0.5"
+				role="tablist"
+				aria-label="Service branch"
+			>
+				{#each SERVICES as s (s.id)}
+					{const count = $derived(s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id))}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={view === s.id}
+						class="press-spring flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors {view ===
+						s.id
+							? 'bg-primary/18 font-medium text-primary-fg'
+							: 'text-fg-muted hover:text-fg'}"
+						onclick={() => setView(s.id)}
+					>
+						<s.icon class="size-4" />
+						{s.label}
+						<span class="data text-[10px] opacity-70">{count}</span>
+					</button>
+				{/each}
+			</div>
+			<p class="hidden font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase sm:block">
+				Ref · FRC-{String(data.residence.regionId).padStart(3, "0")}
+			</p>
 		</div>
 	</header>
 

@@ -183,6 +183,19 @@
 	const fleetCrew = (fleetId: number) =>
 		aggregateShipRank(myShips.filter((s) => s.fleetId === fleetId).map((s) => s.experience));
 	const selectedShip = $derived(data.ships.find((s) => s.id === selectedShipId) ?? null);
+	/** Bridge watch: what the hull is doing right now, as a lamp and a word. */
+	const watch = $derived.by(() => {
+		if (!selectedShip) return null;
+		if (selectedShip.status === "moving") return { label: "Under way", lamp: "bg-primary", text: "text-primary-fg" };
+		if (selectedShip.status === "repairing") return { label: "In dockyard", lamp: "bg-warning", text: "text-warning" };
+		if (selectedPort) return { label: "Alongside", lamp: "bg-positive", text: "text-positive-fg" };
+		return { label: "On station", lamp: "bg-positive", text: "text-positive-fg" };
+	});
+	/** Condition gauge colour: calm, strained, critical. */
+	const gaugeTone = (value: number, max: number) => {
+		const p = pct(value, max);
+		return p < 30 ? "progress-fill-danger" : p < 60 ? "progress-fill-hostile" : "progress-fill-calm";
+	};
 	// Ships sail only as far as their fuel carries them; a route is at least
 	// the straight hex distance, so beyond that the order would be refused.
 	const moveOutOfRange = $derived.by(() => {
@@ -275,7 +288,7 @@
 
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
 			<!-- ── Hex selection (the grid itself lives on /map) ────────────── -->
-			<section class="min-w-0 rounded-lg border border-line/20 bg-surface-2 p-3" data-tutorial="navy-hex">
+			<section class="panel min-w-0 rounded-sm p-3" data-tutorial="navy-hex">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<h2 class="text-sm font-semibold text-heading">Hexes with contacts</h2>
 					<a href="/map" class="text-xs text-primary-fg hover:underline">Open the hex map →</a>
@@ -306,8 +319,9 @@
 			<!-- ── Side panels ───────────────────────────────────────────────── -->
 			<div class="space-y-4">
 				<!-- Selected hex -->
-				<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-					<h2 class="text-sm font-semibold text-heading">
+				<section class="panel rounded-sm p-3">
+					<h2 class="section-title">
+						<FluentMap class="size-3.5" />
 						Hex {selectedHex ? `${selectedHex.q},${selectedHex.r}` : "—"}
 					</h2>
 					{#if selectedPort}
@@ -364,7 +378,7 @@
 							action="?/buildPort"
 							use:enhance={enhanceForm}
 							data-tutorial="build-port"
-							class="mt-2 space-y-2"
+							class="panel-muted mt-2 space-y-2 rounded-sm p-2.5"
 						>
 							<p class="text-xs text-fg-muted">
 								Establish a port in the EEZ of one of your coastal regions (one per region).
@@ -374,13 +388,9 @@
 								required
 								maxlength="100"
 								placeholder="Port name"
-								class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-sm"
+								class="field-control w-full rounded-sm px-2 py-1 text-sm"
 							/>
-							<select
-								name="regionId"
-								required
-								class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-							>
+							<select name="regionId" required class="field-control w-full rounded-sm px-2 py-1 text-xs">
 								{#each data.portCandidates as region}
 									<option value={region.id}>{region.label}</option>
 								{/each}
@@ -416,8 +426,8 @@
 				<!-- Sea reconnaissance -->
 				{#if selectedHex}
 					{const reading = $derived(data.seaIntel[hexKey(selectedHex)])}
-					<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-						<h2 class="text-sm font-semibold text-heading">Sea intel · {selectedHex.q},{selectedHex.r}</h2>
+					<section class="panel rounded-sm p-3">
+						<h2 class="section-title">Sea intel · {selectedHex.q},{selectedHex.r}</h2>
 						{#if reading}
 							<div class="mt-1 text-[11px] text-fg-muted">
 								{reading.sensor} sweep · {Object.entries(reading.contacts)
@@ -439,11 +449,7 @@
 							<input type="hidden" name="r" value={selectedHex.r} />
 							<label class="text-xs">
 								Sensor
-								<select
-									name="sensor"
-									bind:value={seaSensor}
-									class="mt-1 rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-								>
+								<select name="sensor" bind:value={seaSensor} class="field-control mt-1 rounded-sm px-2 py-1 text-xs">
 									{#each data.seaSensors as sensor}
 										<option value={sensor.id} disabled={!!sensor.cooldownEndsAt}>
 											{sensor.label}{sensor.cooldownEndsAt ? " · cooling down" : ""}
@@ -458,8 +464,8 @@
 
 				<!-- In Forces, air missions belong to the Aviation tab. -->
 				{#if !embedded}
-					<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-						<h2 class="text-sm font-semibold text-heading">Air operations</h2>
+					<section class="panel rounded-sm p-3">
+						<h2 class="section-title">Air operations</h2>
 						<AirOperations
 							airSupport={data.airSupport}
 							airMissions={data.airMissions}
@@ -471,224 +477,283 @@
 					</section>
 				{/if}
 
-				<!-- Selected ship -->
+				<!-- Selected ship: the bridge card -->
 				{#if selectedShip && selectedShip.stateId === data.myStateId}
 					{const shipDef = $derived(def(selectedShip.shipClass))}
-					<section class="rounded-lg border border-primary/30 bg-surface-1 p-3">
-						<div class="flex items-center justify-between">
-							<h2 class="text-sm font-semibold text-heading">{selectedShip.name}</h2>
-							<Badge tone={selectedShip.status === "sunk" ? "red" : "green"}>{selectedShip.status}</Badge>
-						</div>
-						<div class="mt-1 text-xs text-fg-muted">{shipDef?.role}</div>
-						{#if (data.jamming[selectedShip.id]?.strength ?? 0) > 0}
-							{const jam = $derived(data.jamming[selectedShip.id])}
-							<div
-								class="mt-2 rounded border border-purple-500/40 bg-purple-500/10 px-2 py-1.5 text-[11px] text-purple-300"
+					<section class="panel overflow-hidden rounded-sm" aria-labelledby="bridge-{selectedShip.id}">
+						<header class="flex items-center gap-2 border-b border-line/15 bg-surface-5/60 px-3 py-2">
+							<span
+								class="grid size-5 shrink-0 place-items-center rounded-full border border-primary/40 text-primary-fg"
 							>
-								GNSS jamming {jam!.strength} · slower steaming, less accurate weapons
-								<div class="text-purple-300/70">
-									Sources: {jam!.sources.map((s) => `${s.domain} #${s.id}`).join(", ")}
-								</div>
-							</div>
-						{/if}
-						<div class="mt-2 space-y-2 text-xs">
-							<div>
-								<div class="flex justify-between">
-									<span>Hull</span><span>{selectedShip.health}/{shipDef?.hp}</span>
-								</div>
-								<div class="h-1.5 rounded bg-surface-4">
-									<div
-										class="h-full rounded bg-positive"
-										style="width:{pct(selectedShip.health, shipDef?.hp ?? 1)}%"
-									></div>
-								</div>
-							</div>
-							<div>
-								<div class="flex justify-between">
-									<span>Fuel</span><span>
-										{selectedShip.fuel}/{shipDef?.fuelCapacity} · range {shipDef
-											? shipReachHexes(shipDef, selectedShip.fuel)
-											: 0} hexes
-									</span>
-								</div>
-								<div class="h-1.5 rounded bg-surface-4">
-									<div
-										class="h-full rounded bg-sky-400"
-										style="width:{pct(selectedShip.fuel, shipDef?.fuelCapacity ?? 1)}%"
-									></div>
-								</div>
-							</div>
-							{#if shipDef?.cargo.kind}
-								<div>
-									Cargo: {selectedShip.cargoType ?? "empty"}
-									{selectedShip.cargoAmount}/{shipDef.cargo.capacity}
-								</div>
-							{/if}
-							{#if shipDef?.weapons.length}
-								<div class="text-fg-muted">
-									Weapons: {shipDef.weapons.map((w) => FLEET_WEAPONS[w].label).join(", ")}
-								</div>
-							{/if}
-						</div>
-						<ShipRankMeter
-							experience={selectedShip.experience}
-							kills={selectedShip.kills}
-							class="mt-2 border-t border-line/15 pt-2"
-						/>
-						{#if data.canCommand && selectedShip.status !== "sunk"}
-							<div class="mt-3 flex flex-wrap gap-2">
-								<form
-									method="POST"
-									action="?/moveShip"
-									use:enhance={enhanceForm}
-									class="flex flex-wrap items-end gap-1"
+								<EmojiAnchor class="size-3" />
+							</span>
+							<h2 id="bridge-{selectedShip.id}" class="min-w-0 flex-1 truncate text-sm font-semibold text-heading">
+								{selectedShip.name}
+							</h2>
+							<Badge tone={selectedShip.status === "sunk" ? "red" : "green"}>{selectedShip.status}</Badge>
+						</header>
+						<div class="space-y-3 p-3">
+							<!-- Class plaque -->
+							<div class="flex items-center gap-2.5">
+								<span
+									class="grid size-10 shrink-0 place-items-center border border-line/30 bg-surface-2 font-mono text-sm font-bold tracking-wide text-primary-fg"
 								>
-									<input type="hidden" name="shipId" value={selectedShip.id} />
-									<label class="text-[11px] text-fg-muted">
-										To Q
-										<input
-											type="number"
-											name="q"
-											min={HEX_BOUNDS.minQ}
-											max={HEX_BOUNDS.maxQ}
-											bind:value={moveQ}
-											class="mt-1 w-16 rounded border border-line/30 bg-surface-2 px-1 py-1 text-xs"
-										/>
-									</label>
-									<label class="text-[11px] text-fg-muted">
-										R
-										<input
-											type="number"
-											name="r"
-											min={HEX_BOUNDS.minR}
-											max={HEX_BOUNDS.maxR}
-											bind:value={moveR}
-											class="mt-1 w-16 rounded border border-line/30 bg-surface-2 px-1 py-1 text-xs"
-										/>
-									</label>
-									<Button type="submit" size="sm" disabled={selectedShip.status === "repairing" || moveOutOfRange}>
-										Move
-									</Button>
-								</form>
-								{#if selectedShip.status === "moving"}
-									<form method="POST" action="?/stopShip" use:enhance={enhanceForm}>
-										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">Hold</Button>
-									</form>
+									{shipDef?.short ?? "??"}
+								</span>
+								<div class="min-w-0">
+									<p class="truncate text-sm font-semibold text-fg">{shipDef?.label ?? selectedShip.shipClass}</p>
+									<p class="truncate text-[11px] text-fg-muted">{shipDef?.role}</p>
+									<p class="data text-[10px] tracking-[0.16em] text-fg-faint uppercase">
+										Hull #{selectedShip.id} · {shipDef?.category ?? "unknown"}
+									</p>
+								</div>
+							</div>
+
+							<!-- Watch -->
+							<div
+								class="panel-muted flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm px-2.5 py-1.5 text-[11px]"
+							>
+								<span class="flex items-center gap-1.5 {watch?.text}">
+									<span class="size-1.5 rounded-full {watch?.lamp}"></span>
+									Watch · {watch?.label}
+								</span>
+								<span class="data text-fg-faint">HEX {selectedShip.q},{selectedShip.r}</span>
+							</div>
+
+							{#if (data.jamming[selectedShip.id]?.strength ?? 0) > 0}
+								{const jam = $derived(data.jamming[selectedShip.id])}
+								<div
+									class="rounded-sm border border-politics/30 bg-politics-bg/15 px-2 py-1.5 text-[11px] text-politics-fg"
+								>
+									GNSS jamming {jam!.strength} · slower steaming, less accurate weapons
+									<div class="opacity-70">
+										Sources: {jam!.sources.map((s) => `${s.domain} #${s.id}`).join(", ")}
+									</div>
+								</div>
+							{/if}
+
+							<!-- Hull and fuel -->
+							<div class="space-y-2.5 text-xs">
+								<div>
+									<div class="flex items-baseline justify-between gap-2">
+										<span class="text-[10px] uppercase tracking-wide text-fg-muted">Hull</span>
+										<span class="data text-fg-soft">{selectedShip.health} / {shipDef?.hp ?? "—"}</span>
+									</div>
+									<progress
+										class="progress-fill progress-glide mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {gaugeTone(
+											selectedShip.health,
+											shipDef?.hp ?? 1
+										)}"
+										value={pct(selectedShip.health, shipDef?.hp ?? 1)}
+										max={100}
+										aria-label="Hull integrity"
+									></progress>
+								</div>
+								<div>
+									<div class="flex items-baseline justify-between gap-2">
+										<span class="text-[10px] uppercase tracking-wide text-fg-muted">Fuel</span>
+										<span class="data text-fg-soft">
+											{selectedShip.fuel} / {shipDef?.fuelCapacity ?? "—"} · range {shipDef
+												? shipReachHexes(shipDef, selectedShip.fuel)
+												: 0} hexes
+										</span>
+									</div>
+									<progress
+										class="progress-fill progress-glide mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10 {gaugeTone(
+											selectedShip.fuel,
+											shipDef?.fuelCapacity ?? 1
+										)}"
+										value={pct(selectedShip.fuel, shipDef?.fuelCapacity ?? 1)}
+										max={100}
+										aria-label="Fuel aboard"
+									></progress>
+								</div>
+								{#if shipDef?.cargo.kind}
+									<div class="flex items-center justify-between gap-2 text-[11px] text-fg-muted">
+										<span>Cargo hold</span>
+										<span class="data text-fg-soft">
+											{selectedShip.cargoType ?? "empty"}
+											{selectedShip.cargoAmount}/{shipDef.cargo.capacity}
+										</span>
+									</div>
 								{/if}
-								{#if selectedPort && selectedPort.stateId === data.myStateId}
-									<form method="POST" action="?/refuelShip" use:enhance={enhanceForm}>
+							</div>
+
+							<!-- Weapons -->
+							{#if shipDef?.weapons.length}
+								<div>
+									<p class="text-[10px] uppercase tracking-wide text-fg-muted">Armament</p>
+									<ul class="mt-1 grid grid-cols-2 gap-1">
+										{#each shipDef.weapons as weapon (weapon)}
+											{const w = FLEET_WEAPONS[weapon]}
+											<li class="panel-muted flex items-center justify-between gap-1 rounded-sm px-2 py-1 text-[10px]">
+												<span class="truncate text-fg-soft">{w.label}</span>
+												<span class="data shrink-0 text-fg-faint">R{w.range}·D{w.damage}</span>
+											</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+							<ShipRankMeter
+								experience={selectedShip.experience}
+								kills={selectedShip.kills}
+								class="mt-2 border-t border-line/15 pt-2"
+							/>
+							{#if data.canCommand && selectedShip.status !== "sunk"}
+								<div class="mt-3 flex flex-wrap gap-2">
+									<form
+										method="POST"
+										action="?/moveShip"
+										use:enhance={enhanceForm}
+										class="flex flex-wrap items-end gap-1"
+									>
 										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">Refuel</Button>
-									</form>
-								{/if}
-								{#if selectedDock && selectedDock.stateId === data.myStateId && selectedShip.health < (shipDef?.hp ?? 0)}
-									<form method="POST" action="?/repairShip" use:enhance={enhanceForm}>
-										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">Repair</Button>
-									</form>
-								{/if}
-								{#if shipDef?.minelayer && selectedShip.status === "idle"}
-									<form method="POST" action="?/layMines" use:enhance={enhanceForm}>
-										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">Lay mines</Button>
-									</form>
-								{/if}
-								{#if shipDef?.minesweeper && selectedShip.status === "idle" && minesAt(selectedShip).some((m) => m.stateId !== data.myStateId)}
-									<form method="POST" action="?/sweepMines" use:enhance={enhanceForm}>
-										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">Sweep mines</Button>
-									</form>
-								{/if}
-								{#if selectedShip.fleetId}
-									<form method="POST" action="?/setFlagship" use:enhance={enhanceForm}>
-										<input type="hidden" name="fleetId" value={selectedShip.fleetId} />
-										<input type="hidden" name="shipId" value={selectedShip.id} />
-										<Button type="submit" size="sm" variant="ghost">
-											{data.fleets.find((f) => f.id === selectedShip.fleetId)?.flagshipId === selectedShip.id
-												? "Flagship ★"
-												: "Set flagship"}
+										<label class="text-[11px] text-fg-muted">
+											To Q
+											<input
+												type="number"
+												name="q"
+												min={HEX_BOUNDS.minQ}
+												max={HEX_BOUNDS.maxQ}
+												bind:value={moveQ}
+												class="field-control mt-1 w-16 rounded-sm px-1 py-1 text-xs"
+											/>
+										</label>
+										<label class="text-[11px] text-fg-muted">
+											R
+											<input
+												type="number"
+												name="r"
+												min={HEX_BOUNDS.minR}
+												max={HEX_BOUNDS.maxR}
+												bind:value={moveR}
+												class="field-control mt-1 w-16 rounded-sm px-1 py-1 text-xs"
+											/>
+										</label>
+										<Button type="submit" size="sm" disabled={selectedShip.status === "repairing" || moveOutOfRange}>
+											Move
 										</Button>
 									</form>
+									{#if selectedShip.status === "moving"}
+										<form method="POST" action="?/stopShip" use:enhance={enhanceForm}>
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">Hold</Button>
+										</form>
+									{/if}
+									{#if selectedPort && selectedPort.stateId === data.myStateId}
+										<form method="POST" action="?/refuelShip" use:enhance={enhanceForm}>
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">Refuel</Button>
+										</form>
+									{/if}
+									{#if selectedDock && selectedDock.stateId === data.myStateId && selectedShip.health < (shipDef?.hp ?? 0)}
+										<form method="POST" action="?/repairShip" use:enhance={enhanceForm}>
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">Repair</Button>
+										</form>
+									{/if}
+									{#if shipDef?.minelayer && selectedShip.status === "idle"}
+										<form method="POST" action="?/layMines" use:enhance={enhanceForm}>
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">Lay mines</Button>
+										</form>
+									{/if}
+									{#if shipDef?.minesweeper && selectedShip.status === "idle" && minesAt(selectedShip).some((m) => m.stateId !== data.myStateId)}
+										<form method="POST" action="?/sweepMines" use:enhance={enhanceForm}>
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">Sweep mines</Button>
+										</form>
+									{/if}
+									{#if selectedShip.fleetId}
+										<form method="POST" action="?/setFlagship" use:enhance={enhanceForm}>
+											<input type="hidden" name="fleetId" value={selectedShip.fleetId} />
+											<input type="hidden" name="shipId" value={selectedShip.id} />
+											<Button type="submit" size="sm" variant="ghost">
+												{data.fleets.find((f) => f.id === selectedShip.fleetId)?.flagshipId === selectedShip.id
+													? "Flagship ★"
+													: "Set flagship"}
+											</Button>
+										</form>
+									{/if}
+								</div>
+								{#if moveOutOfRange && shipDef}
+									<p class="mt-2 text-[11px] text-error" role="status">
+										Out of range: that hex is {hexDistance(selectedShip, { q: Number(moveQ), r: Number(moveR) })} hexes away,
+										the fuel aboard carries {shipReachHexes(shipDef, selectedShip.fuel)}. Refuel at a port first.
+									</p>
 								{/if}
-							</div>
-							{#if moveOutOfRange && shipDef}
-								<p class="mt-2 text-[11px] text-error" role="status">
-									Out of range: that hex is {hexDistance(selectedShip, { q: Number(moveQ), r: Number(moveR) })} hexes away,
-									the fuel aboard carries {shipReachHexes(shipDef, selectedShip.fuel)}. Refuel at a port first.
-								</p>
-							{/if}
-							<div class="mt-2 grid gap-2 sm:grid-cols-2">
-								<ResourceRequirements
-									title="Move · per hex"
-									compact
-									costs={{ fuel: shipDef?.fuelPerHex ?? 0 }}
-									available={{}}
-								/>
-								{#if selectedDock && selectedDock.stateId === data.myStateId && selectedShip.health < (shipDef?.hp ?? 0)}
-									<ResourceRequirements title="Repair" compact costs={repairCosts} available={{}} />
-								{/if}
-								{#if shipDef?.minelayer && selectedShip.status === "idle"}
-									<ResourceRequirements title="Lay mines" compact costs={mineCosts} available={{}} />
-								{/if}
-								{#if shipDef?.minesweeper && selectedShip.status === "idle"}
+								<div class="mt-2 grid gap-2 sm:grid-cols-2">
 									<ResourceRequirements
-										title="Sweep mines"
+										title="Move · per hex"
 										compact
-										costs={{ fuel: MINESWEEPING.fuelCost }}
+										costs={{ fuel: shipDef?.fuelPerHex ?? 0 }}
 										available={{}}
 									/>
+									{#if selectedDock && selectedDock.stateId === data.myStateId && selectedShip.health < (shipDef?.hp ?? 0)}
+										<ResourceRequirements title="Repair" compact costs={repairCosts} available={{}} />
+									{/if}
+									{#if shipDef?.minelayer && selectedShip.status === "idle"}
+										<ResourceRequirements title="Lay mines" compact costs={mineCosts} available={{}} />
+									{/if}
+									{#if shipDef?.minesweeper && selectedShip.status === "idle"}
+										<ResourceRequirements
+											title="Sweep mines"
+											compact
+											costs={{ fuel: MINESWEEPING.fuelCost }}
+											available={{}}
+										/>
+									{/if}
+								</div>
+								{#if shipDef?.cargo.kind && selectedPort && selectedPort.stateId === data.myStateId}
+									<form
+										method="POST"
+										action="?/cargo"
+										use:enhance={enhanceForm}
+										class="panel-muted mt-3 flex flex-wrap items-end gap-2 rounded-sm p-2.5"
+									>
+										<input type="hidden" name="shipId" value={selectedShip.id} />
+										<input type="hidden" name="portId" value={selectedPort.id} />
+										<label class="text-xs">
+											Goods
+											<input
+												name="resource"
+												bind:value={cargoResource}
+												class="field-control mt-1 w-24 rounded-sm px-2 py-1 text-xs"
+											/>
+										</label>
+										<label class="text-xs">
+											Amount
+											<input
+												name="amount"
+												type="number"
+												min="1"
+												bind:value={cargoAmount}
+												class="field-control mt-1 w-20 rounded-sm px-2 py-1 text-xs"
+											/>
+										</label>
+										<label class="text-xs">
+											Action
+											<select
+												name="direction"
+												bind:value={cargoDirection}
+												class="field-control mt-1 rounded-sm px-2 py-1 text-xs"
+											>
+												<option value="load">Load</option>
+												<option value="unload">Unload</option>
+											</select>
+										</label>
+										<Button type="submit" size="sm" variant="ghost">Go</Button>
+									</form>
 								{/if}
-							</div>
-							{#if shipDef?.cargo.kind && selectedPort && selectedPort.stateId === data.myStateId}
-								<form
-									method="POST"
-									action="?/cargo"
-									use:enhance={enhanceForm}
-									class="mt-3 flex flex-wrap items-end gap-2 border-t border-line/15 pt-3"
-								>
-									<input type="hidden" name="shipId" value={selectedShip.id} />
-									<input type="hidden" name="portId" value={selectedPort.id} />
-									<label class="text-xs">
-										Goods
-										<input
-											name="resource"
-											bind:value={cargoResource}
-											class="mt-1 w-24 rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-										/>
-									</label>
-									<label class="text-xs">
-										Amount
-										<input
-											name="amount"
-											type="number"
-											min="1"
-											bind:value={cargoAmount}
-											class="mt-1 w-20 rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-										/>
-									</label>
-									<label class="text-xs">
-										Action
-										<select
-											name="direction"
-											bind:value={cargoDirection}
-											class="mt-1 rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-										>
-											<option value="load">Load</option>
-											<option value="unload">Unload</option>
-										</select>
-									</label>
-									<Button type="submit" size="sm" variant="ghost">Go</Button>
-								</form>
 							{/if}
-						{/if}
+						</div>
 					</section>
 				{/if}
 
 				<!-- Dock orders -->
 				{#if data.canCommand && myDocks.length}
-					<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-						<h2 class="text-sm font-semibold text-heading">Shipyard</h2>
+					<section class="panel rounded-sm p-3">
+						<h2 class="section-title">Shipyard</h2>
 						<form
 							method="POST"
 							action="?/orderShip"
@@ -696,11 +761,7 @@
 							data-tutorial="shipyard"
 							class="mt-2 space-y-2"
 						>
-							<select
-								name="dockId"
-								bind:value={orderDockId}
-								class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
-							>
+							<select name="dockId" bind:value={orderDockId} class="field-control w-full rounded-sm px-2 py-1 text-xs">
 								{#each myDocks as dock}
 									<option value={dock.id}>Dock L{dock.level} · hex {dock.q},{dock.r}</option>
 								{/each}
@@ -708,7 +769,7 @@
 							<select
 								name="shipClass"
 								bind:value={orderClass}
-								class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+								class="field-control w-full rounded-sm px-2 py-1 text-xs"
 							>
 								{#each SHIP_CATEGORIES as category}
 									<optgroup label={SHIP_CATEGORY_LABEL[category]}>
@@ -736,16 +797,16 @@
 
 		<!-- ── Below the map: fleet, queues and log ─────────────────────────── -->
 		<div class="mt-4 grid gap-4 lg:grid-cols-3">
-			<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-				<h2 class="text-sm font-semibold text-heading">
-					Fleets <span class="text-fg-muted">({data.fleets.length})</span>
+			<section class="panel rounded-sm p-3">
+				<h2 class="section-title">
+					Fleets <span class="font-normal text-fg-muted">({data.fleets.length})</span>
 				</h2>
 				{#each data.fleets as fleet (fleet.id)}
 					{const officer = $derived(data.officers.find((o) => o.id === fleet.commanderId))}
 					{const crew = $derived(fleetCrew(fleet.id))}
 					{const doctrine = $derived(fleetDoctrine(fleet.doctrine))}
 					{const flagship = $derived(myShips.find((s) => s.id === fleet.flagshipId))}
-					<div class="soft-lift mt-2 rounded-sm border border-line/20 p-2">
+					<div class="panel-muted soft-lift mt-2 rounded-sm p-2">
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 flex-1 truncate text-xs font-medium">{fleet.name}</span>
 							<span class="text-[10px] text-fg-muted">
@@ -772,7 +833,7 @@
 								<input type="hidden" name="fleetId" value={fleet.id} />
 								<select
 									name="doctrine"
-									class="min-w-0 flex-1 rounded border border-line/30 bg-surface-2 px-1 py-1 text-[11px]"
+									class="field-control min-w-0 flex-1 rounded-sm px-1 py-1 text-[11px]"
 									aria-label="Fleet doctrine"
 								>
 									{#each FLEET_DOCTRINE_IDS as id (id)}
@@ -829,10 +890,7 @@
 							>
 								<input type="hidden" name="kind" value="fleet" />
 								<input type="hidden" name="id" value={fleet.id} />
-								<select
-									name="commanderId"
-									class="min-w-0 flex-1 rounded border border-line/30 bg-surface-2 px-1 py-1 text-[11px]"
-								>
+								<select name="commanderId" class="field-control min-w-0 flex-1 rounded-sm px-1 py-1 text-[11px]">
 									<option value="">No commander</option>
 									{#each data.officers.filter((o) => o.alive) as o (o.id)}
 										<option value={o.id} selected={o.id === fleet.commanderId}>{o.name}</option>
@@ -859,9 +917,9 @@
 							required
 							maxlength="100"
 							placeholder="New fleet name"
-							class="w-full rounded border border-line/30 bg-surface-2 px-2 py-1 text-xs"
+							class="field-control w-full rounded-sm px-2 py-1 text-xs"
 						/>
-						<div class="max-h-20 space-y-0.5 overflow-y-auto rounded border border-line/20 p-1">
+						<div class="panel-muted max-h-20 space-y-0.5 overflow-y-auto rounded-sm p-1">
 							{#each myShips.filter((s) => !s.fleetId) as ship (ship.id)}
 								<label class="flex items-center gap-1 text-[11px]">
 									<input type="checkbox" name="shipIds" value={ship.id} />
@@ -883,9 +941,9 @@
 							<li>
 								<button
 									type="button"
-									class="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-surface-3 {selectedShipId ===
+									class="flex w-full items-center justify-between rounded-sm px-2 py-1 text-left transition-colors hover:bg-surface-5 {selectedShipId ===
 									ship.id
-										? 'bg-surface-3'
+										? 'bg-surface-5 text-fg'
 										: ''}"
 									aria-current={selectedShipId === ship.id ? "true" : undefined}
 									onclick={() => selectShip(ship)}
@@ -906,8 +964,8 @@
 				{/if}
 			</section>
 
-			<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-				<h2 class="flex items-center gap-1.5 text-sm font-semibold text-heading">
+			<section class="panel rounded-sm p-3">
+				<h2 class="section-title">
 					<FluentClock class="size-4" />Dock queue
 				</h2>
 				{#if data.queue.length === 0}
@@ -924,12 +982,12 @@
 									<span class="text-fg-muted">{item.status} · {timeLeft(item.completesAt)}</span>
 								</div>
 								{#if item.status === "building"}
-									<div class="mt-1 h-1 rounded bg-surface-4">
-										<div
-											class="progress-shine h-full rounded bg-primary transition-all duration-500"
-											style="width:{progress(item)}%"
-										></div>
-									</div>
+									<progress
+										class="progress-fill progress-sheen progress-fill-calm mt-1 block h-1 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+										value={progress(item)}
+										max={100}
+										aria-label="Construction progress"
+									></progress>
 								{/if}
 								{#if data.canCommand && item.stateId === data.myStateId && item.status === "queued"}
 									<form method="POST" action="?/cancelJob" use:enhance={enhanceForm} class="mt-1">
@@ -943,8 +1001,8 @@
 				{/if}
 			</section>
 
-			<section class="rounded-lg border border-line/20 bg-surface-1 p-3">
-				<h2 class="text-sm font-semibold text-heading">Sea log</h2>
+			<section class="panel rounded-sm p-3">
+				<h2 class="section-title">Sea log</h2>
 				{#if data.events.length === 0}
 					<p class="mt-2 text-xs text-fg-muted">No fleet activity yet.</p>
 				{:else}

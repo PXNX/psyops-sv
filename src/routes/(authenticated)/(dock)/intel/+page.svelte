@@ -13,6 +13,7 @@
 	import { toImageryInput } from "#lib/utils/sensor-image.js";
 	import { SENSORS, type SensorId } from "#lib/config/index.js";
 	import { countdown } from "#lib/utils/military.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { countUp } from "#lib/utils/count-up.js";
 	import IconRadar from "~icons/fluent/radar-20-regular";
 	import IconEye from "~icons/fluent/eye-20-regular";
@@ -82,6 +83,14 @@
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
+	<!-- Classification banner -->
+	<div
+		class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-y border-line/15 bg-surface-2/60 px-3 py-1 font-mono text-[9px] tracking-[0.2em] text-fg-muted uppercase"
+	>
+		<span class="font-bold text-hostile-fg">Secret // J2</span>
+		<span class="data">DTG {dtg(now)}</span>
+		<span class="hidden sm:inline">Directorate of intelligence · eyes only</span>
+	</div>
 	<PageHeader
 		documentTitle={false}
 		kicker="J2 · Intelligence"

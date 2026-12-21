@@ -310,12 +310,12 @@
 								<span class="text-fg-soft">Cadet course</span>
 								<span class="font-mono text-primary-fg">{timeLeft(course.completesAt)}</span>
 							</div>
-							<div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
-								<div
-									class="h-full rounded-full bg-gradient-to-r from-primary to-friendly transition-[width] duration-700"
-									style:width="{courseProgress(course)}%"
-								></div>
-							</div>
+							<progress
+								class="progress-fill progress-glide progress-fill-calm mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+								value={courseProgress(course)}
+								max={100}
+								aria-label="Cadet course progress"
+							></progress>
 						</li>
 					{/each}
 				</ul>
@@ -399,12 +399,12 @@
 										{/if}
 									</span>
 								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10">
-									<div
-										class="h-full rounded-full bg-gradient-to-r from-primary to-friendly transition-[width] duration-700"
-										style:width="{officer.promotion.percent}%"
-									></div>
-								</div>
+								<progress
+									class="progress-fill progress-glide progress-fill-calm h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+									value={officer.promotion.percent}
+									max={100}
+									aria-label="Promotion progress"
+								></progress>
 								<p class="mt-1 text-[10px] text-fg-faint">
 									{officer.progress.level >= COMMANDER_MAX_LEVEL
 										? "Maximum experience reached."

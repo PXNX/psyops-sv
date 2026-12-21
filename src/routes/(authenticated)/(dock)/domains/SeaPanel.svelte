@@ -79,15 +79,39 @@
 				<ul class="space-y-1.5">
 					{#each p.blockades as b (b.id)}
 						<li class="flex items-center gap-3 rounded-sm border border-warning/20 bg-warning/5 px-3 py-2">
+							<!-- Encirclement: strength arc around the port glyph -->
+							<span class="relative grid size-12 shrink-0 place-items-center" title="Blockade strength {b.strength}%">
+								<svg viewBox="0 0 36 36" class="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+									<circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-surface-8)" stroke-width="2.5"
+									></circle>
+									<circle
+										cx="18"
+										cy="18"
+										r="11.5"
+										fill="none"
+										stroke="var(--color-warning)"
+										stroke-opacity="0.35"
+										stroke-width="1"
+										stroke-dasharray="2 2.5"
+									></circle>
+									<circle
+										cx="18"
+										cy="18"
+										r="15"
+										fill="none"
+										stroke="var(--color-warning)"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										stroke-dasharray="{Math.min(100, b.strength) * 0.942} 94.2"
+									></circle>
+								</svg>
+								<FluentVehicleShip20Regular class="relative size-4 text-warning" />
+							</span>
 							<span class="min-w-0 flex-1 truncate text-xs font-medium text-fg">{b.blockader}</span>
-							<div class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-surface-0">
-								<div
-									class="h-full rounded-full bg-warning transition-[width] duration-700 ease-out"
-									style:width="{Math.min(100, b.strength)}%"
-								></div>
-							</div>
-							<span class="data w-9 shrink-0 text-right text-[11px] text-warning">{b.strength}%</span>
-							<span class="w-14 shrink-0 text-right text-[10px] text-fg-muted">{hoursLeft(b.expiresAt)}h left</span>
+							<span class="data shrink-0 text-right text-[11px] text-warning">{b.strength}%</span>
+							<span class="w-14 shrink-0 text-right font-mono text-[10px] text-fg-muted">
+								{hoursLeft(b.expiresAt)}h left
+							</span>
 						</li>
 					{/each}
 				</ul>

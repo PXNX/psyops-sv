@@ -6,6 +6,7 @@
 	import { enhance } from "$app/forms";
 	import { onMount } from "svelte";
 	import { formatDateTime, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -232,11 +233,18 @@
 
 	<!-- Dispatch header -->
 	<article class="panel relative overflow-hidden rounded-sm animate-rise-in {active ? 'border-hostile/20' : ''}">
-		<div
-			class="flex items-center justify-between gap-3 border-b border-line/15 bg-surface-4/70 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
-		>
-			<h1>Situation report</h1>
-			<span class="font-mono">War No. {data.war.id}</span>
+		<div class="border-b border-line/15 bg-surface-4/70 px-4 py-2">
+			<div class="flex items-center justify-between gap-3 text-[10px] tracking-[0.2em] text-fg-muted uppercase">
+				<h1>Situation report</h1>
+				<span class="font-mono">War No. {String(data.war.id).padStart(4, "0")}</span>
+			</div>
+			<div
+				class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-dashed border-line/15 pt-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase"
+			>
+				<span class="text-hostile-fg">Secret // J3</span>
+				<span>DTG {dtg(data.war.lastActivity)}</span>
+				<span class="hidden sm:inline">Class · no foreign dissemination</span>
+			</div>
 		</div>
 
 		<div class="space-y-4 p-4 sm:p-5">
@@ -387,27 +395,39 @@
 			{#if data.frontLine.length === 0}
 				<p class="text-sm text-fg-muted">No shared border. Nothing to attack yet.</p>
 			{:else}
-				<div class="grid grid-cols-2 gap-2 rise-stagger sm:grid-cols-3">
-					{#each data.frontLine as r (r.regionId)}
-						<a
-							href={r.battleId ? `/battle/${r.battleId}` : `/region/${r.regionId}`}
-							class="panel-interactive flex items-center gap-2.5 rounded-sm p-2.5 {r.battleId
-								? 'border-hostile/40 bg-hostile/5'
-								: ''}"
-						>
-							<img src={regionCoatUrl(r.regionId, 80)} alt="" class="size-9 shrink-0 object-contain" />
-							<div class="min-w-0">
-								<p class="truncate text-sm font-semibold text-fg">{getRegionName(r.regionId)}</p>
-								{#if r.battleId}
-									<p class="flex items-center gap-1 text-[11px] text-hostile-fg">
-										<span class="size-1.5 animate-pulse rounded-full bg-hostile"></span>Under fire
-									</p>
-								{:else}
-									<p class="truncate text-[11px] text-fg-muted">{r.stateName}</p>
-								{/if}
-							</div>
-						</a>
-					{/each}
+				<!-- Sector map strip: sectors in border order, coats, side colour, under-fire hatching -->
+				<div class="strip-scroll -mx-1 overflow-x-auto px-1 pb-1">
+					<ol class="flex min-w-max items-stretch gap-px" aria-label="Front line sectors along the shared border">
+						{#each data.frontLine as r, i (r.regionId)}
+							{@const side = data.defender.bloc?.color ?? "var(--color-friendly)"}
+							<li class="relative">
+								<a
+									href={r.battleId ? `/battle/${r.battleId}` : `/region/${r.regionId}`}
+									class="group relative flex h-24 w-24 flex-col items-center justify-between overflow-hidden rounded-sm border border-line/20 bg-surface-4 px-1.5 py-1.5 text-center transition-colors hover:border-primary/50"
+									title="{getRegionName(r.regionId)} · {r.stateName}{r.battleId ? ' · under fire' : ''}"
+								>
+									<span class="absolute inset-x-0 top-0 h-1" style:background={side}></span>
+									<span class="mt-1 font-mono text-[8px] tracking-[0.14em] text-fg-faint uppercase">
+										S-{String(i + 1).padStart(2, "0")}
+									</span>
+									<img src={regionCoatUrl(r.regionId, 80)} alt="" class="my-0.5 size-9 object-contain" />
+									<span class="w-full truncate text-[9px] text-fg-muted">{getRegionName(r.regionId)}</span>
+									{#if r.battleId}
+										<span class="sector-hatch pointer-events-none absolute inset-0" aria-hidden="true"></span>
+										<span
+											class="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-hostile motion-safe:animate-pulse"
+											aria-hidden="true"
+										></span>
+										<span class="sr-only">Under fire</span>
+									{/if}
+								</a>
+							</li>
+						{/each}
+					</ol>
+				</div>
+				<div class="flex items-center justify-between font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">
+					<span>{data.attacker.states[0]?.name ?? "Attacker"} line →</span>
+					<span>{data.frontLine.length} sectors · {underFire} under fire</span>
 				</div>
 				{#if data.me.canAttack}
 					<p class="text-[11px] text-fg-muted">Attack from a bordering region of yours.</p>
@@ -701,3 +721,24 @@
 		See the front on the map <FluentArrowRight20Filled class="size-3" />
 	</a>
 </PageContainer>
+
+<style>
+	/* The front strip scrolls sideways on narrow screens without a visible bar. */
+	.strip-scroll {
+		scrollbar-width: thin;
+	}
+	/* Under-fire hatching across a sector cell: diagonal hazard stripes. */
+	.sector-hatch {
+		background-image: repeating-linear-gradient(
+			-45deg,
+			color-mix(in oklab, var(--color-hostile) 30%, transparent) 0 4px,
+			transparent 4px 8px
+		);
+		mix-blend-mode: screen;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sector-hatch {
+			opacity: 0.8;
+		}
+	}
+</style>

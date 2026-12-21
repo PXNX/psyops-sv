@@ -105,9 +105,46 @@
 	const avgStr = (members: Unit[]) =>
 		members.length ? Math.round(members.reduce((s, u) => s + u.health, 0) / members.length) : null;
 	const statsOf = (group: Group) => formationStatsFor(group, allGroups, units, officers, templates);
+
+	/** Distinct unit types inside this tree, for the symbol legend. */
+	const legendTypes = $derived.by(() => {
+		const groupIds = new Set(groups.map((g) => g.id));
+		const seen = new Map<string, number>();
+		for (const u of units) {
+			if (u.groupId == null || !groupIds.has(u.groupId)) continue;
+			seen.set(u.unitType, (seen.get(u.unitType) ?? 0) + 1);
+		}
+		return [...seen.entries()]
+			.map(([type, count]) => ({ type, count, label: unitLabel(type) }))
+			.sort((a, b) => a.label.localeCompare(b.label));
+	});
+	// Echelon of the elements under a formation: battalions in a division,
+	// squadrons in an airgroup.
+	const memberEchelon = $derived(kind === "division" ? { mark: "II", role: "BN" } : { mark: "I", role: "SQN" });
 </script>
 
 <div bind:this={root} class="space-y-3">
+	<!-- Echelon and unit-type legend -->
+	{#if legendTypes.length}
+		<div
+			class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line/15 py-1.5 text-[10px] text-fg-muted"
+			aria-label="Unit-type legend"
+		>
+			<span class="font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase">Legend</span>
+			{#each legendTypes as item (item.type)}
+				<span class="flex items-center gap-1">
+					<ForceSymbol unitType={item.type} size={16} title={item.label} />
+					<span class="truncate">{item.label}</span>
+					<span class="data text-fg-faint">×{item.count}</span>
+				</span>
+			{/each}
+			<span class="ml-auto hidden font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase sm:inline">
+				{echelon}
+				{kind === "division" ? "division" : "wing"} · {memberEchelon.mark}
+				{memberEchelon.role}
+			</span>
+		</div>
+	{/if}
 	{#if commands.length === 0}
 		<p class="rounded-sm border border-dashed border-line/25 px-4 py-5 text-center text-sm text-fg-muted">
 			No {noun}s yet.
@@ -147,7 +184,17 @@
 					>
 						<!-- Formation -->
 						<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-							<ForceSymbol unitType={null} {echelon} size={26} title="{group.name} ({noun})" />
+							<span
+								class="flex w-8 shrink-0 flex-col items-center self-stretch border-r border-line/20 pr-1.5 font-mono leading-none"
+								title="Echelon {echelon}: {kind === 'division' ? 'division' : 'airgroup'}"
+								aria-hidden="true"
+							>
+								<span class="text-[12px] font-bold text-fg-soft">{echelon}</span>
+								<span class="mt-0.5 text-[7px] tracking-[0.08em] text-fg-faint uppercase">
+									{kind === "division" ? "DIV" : "WING"}
+								</span>
+							</span>
+							<ForceSymbol unitType={null} size={26} title="{group.name} ({noun})" />
 							<span class="font-semibold text-fg">{group.name}</span>
 							<Badge tone="neutral" size="xs">
 								{members.length}
@@ -284,6 +331,15 @@
 									<li
 										class="group relative flex items-center gap-2 py-1 pl-5 before:absolute before:left-0 before:top-1/2 before:h-px before:w-4 before:bg-line/20"
 									>
+										<span
+											class="flex w-7 shrink-0 flex-col items-center border-r border-line/20 pr-1 font-mono leading-none"
+											aria-hidden="true"
+										>
+											<span class="text-[9px] text-fg-muted">{memberEchelon.mark}</span>
+											<span class="mt-0.5 text-[6px] tracking-[0.06em] text-fg-faint uppercase">
+												{memberEchelon.role}
+											</span>
+										</span>
 										<ForceSymbol unitType={unit.unitType} size={18} title={unitLabel(unit.unitType)} />
 										<span class="min-w-0 truncate text-[13px] text-fg-body">{unit.name}</span>
 										<span class="hidden truncate text-[11px] text-fg-faint sm:inline">{unitLabel(unit.unitType)}</span>

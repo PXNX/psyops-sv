@@ -35,6 +35,7 @@
 
 	import { Button, Badge, SearchSelect } from "#lib/component/ui/index.js";
 	import { formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { BUILDING_TEMPLATES, VALID_BUILDING_TYPES as BUILDING_ORDER } from "#lib/config/index.js";
 	import BorderingRegions from "./BorderingRegions.svelte";
 	import BattleHistory from "#lib/component/BattleHistory.svelte";
@@ -229,9 +230,18 @@
 		class="panel rounded-sm overflow-hidden {data.ongoingBattle ? 'alarm-outline' : ''}"
 		style={data.rulingPartyColor ? `border-top: 3px solid ${data.rulingPartyColor};` : undefined}
 	>
-		<div class="relative h-64 sm:h-80 bg-black">
+		<!-- Gazetteer plate: number and DTG on the top rule -->
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-line/15 bg-surface-4/70 px-3 py-1 font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase"
+		>
+			<span>Gazetteer · plate {String(data.region.id).padStart(3, "0")}</span>
+			<span class="data">DTG {dtg(now)}</span>
+			<span class="hidden sm:inline">{heroInput.sensor === "sat_eo" ? "Satellite" : "UAV"} frame</span>
+		</div>
+		<div class="relative h-64 bg-black sm:h-80">
 			<SensorImage input={heroInput} variant="bare" fit="cover" class="absolute inset-0 !h-full" />
 			<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10"></div>
+			<span class="pointer-events-none absolute inset-2 border border-white/10" aria-hidden="true"></span>
 			<span
 				class="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] tracking-wide text-positive-fg"
 				title="A live view of the ground: terrain, coast, settlements, today's weather and daylight. Units only show up through recon."
@@ -315,6 +325,19 @@
 					</span>
 				</a>
 			{/each}
+		</div>
+		<!-- Plate caption: coordinates, sky and local clock -->
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/15 px-3 py-1.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase"
+		>
+			<span>
+				Fig. 1 · {TERRAIN_LABEL[scenery.terrain] ?? scenery.terrain} · {(scenery.lat ?? 0).toFixed(2)}, {(
+					scenery.lon ?? 0
+				).toFixed(2)}
+			</span>
+			<span>
+				{WEATHER_LABEL[conditions.weather]} · {conditions.night ? "night" : "day"} · {clock} local
+			</span>
 		</div>
 	</article>
 
@@ -584,28 +607,42 @@
 	{#if data.ongoingBattle}
 		<a
 			href="/battle/{data.ongoingBattle.id}"
-			class="block bg-red-600/10 border border-red-500/30 rounded-sm p-4 sm:p-5 hover:border-red-400/50 transition-all group"
+			class="group relative block overflow-hidden rounded-sm border border-hostile/40 bg-surface-4 p-4 transition-colors hover:border-hostile/70 sm:p-5"
 		>
+			<span
+				class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/60 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
+				style="--stamp-tilt: -6deg"
+			>
+				Engaged
+			</span>
 			<div class="flex items-center gap-4">
-				<div
-					class="size-12 flex-shrink-0 bg-red-600/15 rounded-sm border border-red-500/30 flex items-center justify-center"
+				<span
+					class="grid size-12 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
 				>
-					<span class="text-2xl">⚔️</span>
-				</div>
-				<div class="flex-1 min-w-0">
-					<div class="flex items-center gap-2 mb-1">
-						<div class="size-2 bg-red-500 rounded-full animate-pulse"></div>
-						<span class="text-xs text-red-300 uppercase tracking-widest font-bold">Battle in Progress</span>
+					<FluentFire20Filled class="size-6" />
+				</span>
+				<div class="min-w-0 flex-1">
+					<div class="mb-1 flex items-center gap-2">
+						<span class="size-2 rounded-full bg-hostile motion-safe:animate-pulse"></span>
+						<span class="font-mono text-[10px] font-bold tracking-[0.18em] text-hostile-fg uppercase">
+							Battle in progress
+						</span>
 					</div>
-					<div class="text-sm text-fg-soft">
-						<span class="text-red-300 font-bold">{data.ongoingBattle.attackerState.name}</span>
-						<span class="text-fg-muted"> → </span>
-						<span class="text-friendly-fg font-bold">
-							{data.ongoingBattle.defenderState?.name || data.region.stateName}
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+						<span class="flex items-center gap-1.5">
+							<FluentFlag20Filled class="size-3.5 text-hostile" />
+							<span class="font-bold text-hostile-fg">{data.ongoingBattle.attackerState.name}</span>
+						</span>
+						<span class="text-fg-muted" aria-hidden="true">→</span>
+						<span class="flex items-center gap-1.5">
+							<FluentFlag20Filled class="size-3.5 text-friendly" />
+							<span class="font-bold text-friendly-fg">
+								{data.ongoingBattle.defenderState?.name || data.region.stateName}
+							</span>
 						</span>
 					</div>
 				</div>
-				<span class="text-fg-muted group-hover:text-red-300 transition-colors">→</span>
+				<span class="text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true">→</span>
 			</div>
 		</a>
 	{:else if data.recentFailedBattle}
@@ -633,25 +670,40 @@
 			{#each data.activeWars as war}
 				<a
 					href="/war/{war.id}"
-					class="flex items-center gap-3 bg-red-600/10 border border-red-500/30 rounded-sm p-4 hover:border-red-400/50 transition-all group"
+					class="group relative block overflow-hidden rounded-sm border border-hostile/30 bg-surface-4 p-4 transition-colors hover:border-hostile/60"
 				>
-					<div
-						class="size-10 bg-red-600/15 rounded-sm border border-red-500/30 flex items-center justify-center flex-shrink-0"
+					<span
+						class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/50 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
+						style="--stamp-tilt: 5deg"
 					>
-						<FluentFire20Filled class="size-5 text-red-400" />
-					</div>
-					<div class="flex-1 min-w-0">
-						<div class="flex items-center gap-2 mb-0.5">
-							<div class="size-1.5 bg-red-500 rounded-full animate-pulse"></div>
-							<span class="text-[10px] text-red-300 uppercase tracking-widest">Active War</span>
+						At war
+					</span>
+					<div class="flex items-center gap-3">
+						<span
+							class="grid size-10 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
+						>
+							<FluentFire20Filled class="size-5" />
+						</span>
+						<div class="min-w-0 flex-1">
+							<div class="mb-0.5 flex items-center gap-2">
+								<span class="size-1.5 rounded-full bg-hostile motion-safe:animate-pulse"></span>
+								<span class="font-mono text-[10px] tracking-[0.18em] text-hostile-fg uppercase">Active war</span>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+								<span class="flex items-center gap-1.5">
+									<FluentFlag20Filled class="size-3.5 text-hostile" />
+									<span class="font-bold text-hostile-fg">{war.attacker.name}</span>
+								</span>
+								<span class="mx-1 text-fg-muted">vs</span>
+								<span class="flex items-center gap-1.5">
+									<FluentFlag20Filled class="size-3.5 text-friendly" />
+									<span class="font-bold text-friendly-fg">{war.defender.name}</span>
+								</span>
+							</div>
 						</div>
-						<div class="text-sm text-fg-soft">
-							<span class="font-bold text-red-300">{war.attacker.name}</span>
-							<span class="text-fg-muted mx-1">vs</span>
-							<span class="font-bold text-friendly-fg">{war.defender.name}</span>
-						</div>
+						<span class="text-sm text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true">→</span
+						>
 					</div>
-					<span class="text-fg-muted group-hover:text-red-300 transition-colors text-sm">→</span>
 				</a>
 			{/each}
 		</div>
