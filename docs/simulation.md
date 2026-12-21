@@ -201,6 +201,27 @@ part of the world itself.
   players can hold seats in the same world while the background tick keeps it
   moving.
 
+### Serving the real world: the bridge
+
+The Chronicle is not only its own world - a real state can be linked to one of
+its polities, and the simulation then speaks for that state's civilians:
+
+- `chronicle_links` maps a state to `(worldSeed, polityId)`: one source per
+  state, one state per polity. Links are written by
+  `scripts/link-chronicle-state.ts`, never by the browser.
+- `polityMood` (`sim/mood.ts`) turns the polity's observable state into a
+  0-100 civilian mood with its influence factors: council legitimacy, street
+  unrest, granaries, war, taxes and the ruler's standing.
+- The `chronicle-tick` cron advances stored worlds and then refreshes one
+  `state_moods` snapshot per linked state, so pages read a small row instead of
+  deserializing a world.
+- Regime stability counts that mood as one capped factor
+  (`CHRONICLE_WEIGHT`, `CHRONICLE_CAP`), next to opinion, war crimes, wages and
+  the rest.
+- The state page shows the linked polity's mood breakdown and its seated
+  council - bot seats and human seats - with each oligarch's company, court
+  party and temperament.
+
 ### Recorded history
 
 Threshold crossings are chronicled with date, category, actors and a
