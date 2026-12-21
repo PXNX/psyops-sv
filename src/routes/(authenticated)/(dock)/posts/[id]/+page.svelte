@@ -12,7 +12,7 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import ShareButton from "#lib/component/ShareButton.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
-	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
+	import { Button, IconButton } from "#lib/component/ui/index.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
 	import { stamp } from "#lib/component/press/time.js";
@@ -62,6 +62,11 @@
 			.trim()
 			.substring(0, 200)
 	);
+
+	// Folio: the volume follows the paper (or the wire), the issue is the article.
+	const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+	const volume = $derived(data.article.newspaperId ? ROMAN[(data.article.newspaperId - 1) % ROMAN.length] : "IV");
+	const issueNumber = $derived(String(data.article.id).padStart(4, "0"));
 </script>
 
 <svelte:head>
@@ -107,35 +112,50 @@
 	<article class="paper rounded-sm px-5 py-6 sm:px-10 sm:py-10">
 		<header class="mx-auto max-w-[42rem]">
 			<!-- Masthead -->
-			{#if data.article.newspaperId && data.article.newspaperName}
-				<a
-					href="/newspaper/{data.article.newspaperId}"
-					class="group flex items-center gap-2 pb-3 mb-5 border-b-2 border-ink/25 min-w-0"
-				>
-					<Logo
-						src={data.article.newspaperLogo}
-						alt=""
-						class="size-6 shrink-0 rounded-sm"
-						placeholderIcon={MdiNewspaper}
-						placeholderGradient="from-surface-6 to-surface-6"
-					/>
-					<span
-						class="text-xs font-semibold uppercase tracking-wide text-friendly group-hover:text-friendly-fg transition-colors truncate"
-					>
-						{data.article.newspaperName}
-					</span>
-				</a>
-			{/if}
+			<div class="flex min-w-0 items-center gap-2 pb-2">
+				{#if data.article.newspaperId && data.article.newspaperName}
+					<a href="/newspaper/{data.article.newspaperId}" class="group flex min-w-0 items-center gap-2">
+						<Logo
+							src={data.article.newspaperLogo}
+							alt=""
+							class="size-5 shrink-0"
+							placeholderIcon={MdiNewspaper}
+							placeholderGradient="from-surface-6 to-surface-6"
+						/>
+						<span
+							class="text-xs font-semibold uppercase tracking-[0.16em] text-ink-link transition-colors group-hover:text-fg truncate"
+						>
+							{data.article.newspaperName}
+						</span>
+					</a>
+				{:else}
+					<span class="font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted">The PsyOps Wire</span>
+				{/if}
+				<span class="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
+					Printed edition
+				</span>
+			</div>
 
-			<p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
-				Printed edition · {dtgDate(data.article.createdAt)}
-			</p>
-			<h1 class="mt-1 font-serif text-[2rem] sm:text-[2.75rem] leading-[1.12] text-fg break-words">
+			<!-- Folio -->
+			<div
+				class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-y-[3px] border-double border-ink/30 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+			>
+				<span>Vol. {volume}</span>
+				<span aria-hidden="true">·</span>
+				<span>No. {issueNumber}</span>
+				<span aria-hidden="true">·</span>
+				<time datetime={new Date(data.article.createdAt).toISOString()}>
+					{dtgDate(data.article.createdAt)}
+				</time>
+				<span class="ml-auto hidden sm:inline">Final edition · UTC</span>
+			</div>
+
+			<h1 class="mt-5 font-serif text-[2rem] sm:text-[2.75rem] leading-[1.12] text-fg break-words">
 				{data.article.title}
 			</h1>
 
 			<!-- Byline -->
-			<div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+			<div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink/15 pt-3">
 				<UserLink id={data.article.authorId} name={data.article.authorName} avatar={data.article.authorLogo} />
 				<span class="ml-auto font-mono text-xs text-fg-muted">
 					<time datetime={new Date(data.article.createdAt).toISOString()}>{stamp(data.article.createdAt)}</time>
@@ -144,20 +164,41 @@
 			</div>
 		</header>
 
-		<SafeHtml
-			html={data.article.content}
-			flavour={data.article.flavour}
-			class="article-content drop-cap mx-auto mt-8 max-w-[42rem] text-[1.0625rem] text-fg-body break-words [&_a]:text-ink-link [&_a]:underline [&_a]:underline-offset-2 [&_h1]:text-fg [&_h2]:text-fg [&_h3]:text-fg [&_h1]:font-serif [&_h2]:font-serif [&_h3]:font-serif [&_h1]:text-3xl [&_h2]:text-2xl [&_h3]:text-xl [&_hr]:my-8 [&_hr]:border-ink/20"
-		/>
+		<div class="mx-auto mt-8 max-w-[42rem] sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-6">
+			<!-- Margin rail: the thin column rule beside the body -->
+			<aside
+				class="hidden sm:flex sm:flex-col sm:items-center sm:gap-3 sm:border-r sm:border-ink/20 sm:pr-3"
+				aria-hidden="true"
+			>
+				<span class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted [writing-mode:vertical-rl]">
+					The PsyOps Wire
+				</span>
+				<span class="mt-auto font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
+					{data.article.minutes} min
+				</span>
+			</aside>
+
+			<SafeHtml
+				html={data.article.content}
+				flavour={data.article.flavour}
+				class="article-content drop-cap min-w-0 text-[1.0625rem] text-fg-body break-words [&_a]:text-ink-link [&_a]:underline [&_a]:underline-offset-2 [&_h1]:text-fg [&_h2]:text-fg [&_h3]:text-fg [&_h1]:font-serif [&_h2]:font-serif [&_h3]:font-serif [&_h1]:text-3xl [&_h2]:text-2xl [&_h3]:text-xl [&_hr]:my-8 [&_hr]:border-ink/20"
+			/>
+		</div>
 
 		{#if data.poll}
 			{const poll = $derived(data.poll)}
-			<section class="panel animate-soft-in mx-auto mt-8 max-w-[42rem] rounded-sm p-5">
-				<div class="flex items-center gap-2">
-					<h2 class="section-title text-base">{poll.question}</h2>
-					<Badge tone="blue" size="xs">poll</Badge>
+			<!-- Printed ballot: square boxes, mono tallies, the count in the footer -->
+			<section class="animate-soft-in mx-auto mt-8 max-w-[42rem] border-2 border-ink/40 p-4 sm:p-5">
+				<div class="flex items-center justify-between gap-3 border-b border-ink/30 pb-2">
+					<h2 class="font-mono text-[10px] font-bold uppercase tracking-[0.24em]">Official ballot</h2>
+					<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+						{poll.closed ? "Polls closed" : "Mark one box"}
+					</span>
 				</div>
-				<div class="mt-3 space-y-2">
+
+				<p class="mt-3 font-serif text-xl leading-snug text-fg">{poll.question}</p>
+
+				<div class="mt-3 divide-y divide-ink/15 border-y border-ink/15">
 					{#each poll.options as option, i}
 						{const pct = $derived(poll.total ? Math.round(((poll.counts[i] ?? 0) / poll.total) * 100) : 0)}
 						<form
@@ -174,23 +215,40 @@
 							<button
 								type="submit"
 								disabled={poll.closed}
-								class="relative w-full overflow-hidden rounded-sm border px-3 py-2 text-left text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 {poll.myVote ===
+								class="relative flex w-full items-center gap-3 overflow-hidden px-1 py-2.5 text-left text-sm transition-colors disabled:pointer-events-none disabled:opacity-50 {poll.myVote ===
 								i
-									? 'border-primary/60 bg-primary/12 text-primary-fg'
-									: 'border-line/25 bg-surface-2 hover:border-primary/40'}"
+									? 'font-semibold text-fg'
+									: 'hover:bg-ink/5'}"
 							>
-								<span class="absolute inset-y-0 left-0 bg-primary/10 transition-all duration-500" style="width:{pct}%"
+								<span
+									class="absolute inset-y-0 left-0 bg-ink/[0.07] transition-all duration-500 motion-reduce:transition-none"
+									style="width:{pct}%"
 								></span>
-								<span class="relative flex items-center justify-between gap-2">
-									<span>{option}</span><span class="font-mono text-xs text-fg-muted">
-										{pct}% · {poll.counts[i] ?? 0}
-									</span>
+								<span
+									class="relative grid size-4 shrink-0 place-items-center border border-ink/60 font-mono text-[11px] leading-none"
+									aria-hidden="true"
+								>
+									{poll.myVote === i ? "✕" : ""}
+								</span>
+								<span class="relative min-w-0 flex-1 break-words">{option}</span>
+								<span class="relative shrink-0 font-mono text-[11px] tabular-nums text-fg-muted">
+									{poll.counts[i] ?? 0} · {pct}%
 								</span>
 							</button>
 						</form>
 					{/each}
 				</div>
-				<p class="mt-2 text-[11px] text-fg-muted">{poll.total} votes{poll.closed ? " · closed" : ""}</p>
+
+				<p
+					class="mt-2 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"
+				>
+					<span>{poll.total} ballots cast</span>
+					{#if poll.myVote != null}
+						<span class="truncate">Marked</span>
+					{:else}
+						<span>{poll.closed ? "" : "No mark yet"}</span>
+					{/if}
+				</p>
 			</section>
 		{/if}
 
@@ -204,11 +262,11 @@
 				aria-pressed={hasUpvoted}
 				aria-label={hasUpvoted ? "Remove like" : "Like"}
 				class="press-spring tap-target inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40 {hasUpvoted
-					? 'bg-red-600/15 border-red-500/35 text-red-200'
-					: 'border-ink/25 text-fg-body hover:border-red-500/35 hover:text-red-200'}"
+					? 'bg-red-600/15 border-red-500/35 text-[var(--color-stamp)]'
+					: 'border-ink/25 text-fg-body hover:border-red-500/35 hover:text-[var(--color-stamp)]'}"
 			>
 				{#if hasUpvoted}
-					<FluentHeart20Filled class="size-4 text-red-400" />
+					<FluentHeart20Filled class="size-4 text-[var(--color-stamp)]" />
 				{:else}
 					<FluentHeart20Regular class="size-4" />
 				{/if}
@@ -217,12 +275,15 @@
 			<span class="text-sm text-fg-muted">{upvoteCount === 1 ? "like" : "likes"}</span>
 		</footer>
 
-		<!-- Reader comments -->
-		<section class="mx-auto mt-8 max-w-[42rem] space-y-4">
-			<div class="flex items-center gap-2">
-				<h2 class="section-title text-base">Comments</h2>
-				<Badge tone="neutral" size="xs">{data.comments.length}</Badge>
+		<!-- Letters to the editor -->
+		<section class="mx-auto mt-10 max-w-[42rem]">
+			<div class="flex items-baseline gap-2 border-b-2 border-ink/30 pb-1">
+				<h2 class="font-serif text-xl text-fg">Letters to the editor</h2>
+				<span class="ml-auto font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
+					{data.comments.length} on file
+				</span>
 			</div>
+
 			<form
 				method="POST"
 				action="?/addComment"
@@ -231,17 +292,24 @@
 						toastResult(result);
 						await update();
 					}}
-				class="space-y-2"
+				class="mt-3"
 			>
+				<label for="letter-body" class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
+					Write a letter
+				</label>
 				<textarea
+					id="letter-body"
 					name="content"
 					rows="3"
 					maxlength="2000"
 					required
-					placeholder="Add a comment…"
-					class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
-				<Button type="submit" size="sm" variant="secondary">Post comment</Button>
+					placeholder="The editor welcomes your view…"
+					class="field-control mt-1 w-full rounded-sm px-3 py-2 font-serif text-[15px]"></textarea>
+				<div class="mt-2 flex justify-end">
+					<Button type="submit" size="sm" variant="secondary">Submit letter</Button>
+				</div>
 			</form>
+
 			<CommentThread comments={data.comments} articleId={data.article.id} />
 		</section>
 	</article>

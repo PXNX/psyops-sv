@@ -24,7 +24,6 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
-	import Badge from "#lib/component/ui/Badge.svelte";
 
 	const { data, form } = $props();
 
@@ -74,6 +73,9 @@
 	);
 
 	const unreadCount = $derived(data.counts.unread);
+
+	// The telegraph blank counts the message as the receiver will pay for it.
+	const telegramWords = $derived(broadcastContent.trim() ? broadcastContent.trim().split(/\s+/).length : 0);
 
 	const typeLabel: Record<string, string> = {
 		state_broadcast: "State broadcast",
@@ -227,43 +229,58 @@
 								</span>
 							{/if}
 						</h3>
-						<ul class="panel rounded-sm divide-y divide-line/10 overflow-hidden">
+						<ul class="divide-y divide-line/10 border-y border-line/15">
 							{#each group.messages as message (message.id)}
 								<li>
 									<details class="group" ontoggle={(e) => onOpen(e, message.id, message.isRead)}>
 										<summary
-											class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-7 transition-colors"
+											class="flex cursor-pointer list-none items-start gap-3 px-2 py-3 transition-colors hover:bg-fg/[0.03] {message.isRead
+												? ''
+												: 'bg-fg/[0.02]'}"
 										>
-											<span
-												class={[
-													"size-2 shrink-0 rounded-full",
-													message.isRead ? "bg-transparent" : "bg-primary shadow-[0_0_6px_var(--color-primary)]"
-												]}
-												aria-hidden="true"
-											></span>
+											<!-- Wax seal for unread mail -->
+											<span class="mt-0.5 grid w-5 shrink-0 place-items-center" aria-hidden="true">
+												{#if message.isRead}
+													<span class="size-1.5 rounded-full border border-line/40"></span>
+												{:else}
+													<span class="seal"></span>
+												{/if}
+											</span>
 											<span class="min-w-0 flex-1">
-												<span
-													class={["block truncate text-sm", message.isRead ? "text-fg-soft" : "font-semibold text-fg"]}
-												>
-													{message.subject}
+												<span class="flex items-baseline gap-2">
+													<span
+														class="min-w-0 flex-1 truncate text-sm {message.isRead
+															? 'text-fg-soft'
+															: 'font-semibold text-fg'}"
+													>
+														{message.subject}
+													</span>
+													<time
+														class="shrink-0 font-mono text-[10px] tabular-nums text-fg-muted"
+														datetime={new Date(message.sentAt).toISOString()}
+													>
+														{formatDateTime(message.sentAt)}
+													</time>
 												</span>
-												<span class="block truncate text-xs text-fg-muted">
-													{typeLabel[message.messageType] ?? "Notice"}{#if message.sender?.profile?.name}
-														· {message.sender.profile.name}{/if}
+												<span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+													<span class="type-stamp {message.isRead ? '' : 'type-stamp--live'}">
+														{typeLabel[message.messageType] ?? "Notice"}
+													</span>
+													{#if message.sender?.profile?.name}
+														<span class="truncate text-[11px] text-fg-muted">
+															from {message.sender.profile.name}
+														</span>
+													{/if}
+													{#if !message.isRead}<span class="sr-only">Unread</span>{/if}
 												</span>
 											</span>
-											<time
-												class="shrink-0 text-[11px] text-fg-muted data"
-												datetime={new Date(message.sentAt).toISOString()}
-											>
-												{formatDateTime(message.sentAt)}
-											</time>
-											{#if !message.isRead}<span class="sr-only">Unread</span>{/if}
 										</summary>
-										<div class="px-4 pb-4 pl-9 text-sm leading-relaxed text-fg-soft whitespace-pre-wrap break-words">
-											{message.content}
+										<div
+											class="border-t border-dashed border-line/10 px-4 pb-4 pl-10 font-serif text-[15px] leading-relaxed text-fg-soft whitespace-pre-wrap break-words"
+										>
+											<div class="pt-2">{message.content}</div>
 											{#if message.href}
-												<div class="mt-3 whitespace-normal">
+												<div class="mt-3 whitespace-normal font-sans">
 													<Button href={message.href} variant="subtle" size="xs">
 														{message.messageType === "state_broadcast" ? "Open state page" : "Open party page"}
 													</Button>
@@ -299,26 +316,34 @@
 					No orders yet. Broadcasts from your state, party and bloc arrive here.
 				</p>
 			{:else}
-				<ul class="space-y-2">
+				<ul class="space-y-3">
 					{#each orders as order (order.id)}
 						{const meta = $derived(orderMeta[order.broadcastType])}
-						<li class={["rounded-sm border-l-4 bg-surface-2 px-4 py-3", meta.accent, !order.isActive && "opacity-70"]}>
-							<div class="flex items-center gap-2">
-								<meta.icon class="size-4 shrink-0 {meta.text}" />
-								<span class="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.2em] {meta.text}">
-									{meta.label}{order.scopeName ? ` · ${order.scopeName}` : ""}
-								</span>
-								<span class="ml-auto shrink-0">
-									{#if order.isActive}<Badge tone="amber">Active</Badge>{:else}<Badge tone="neutral">
-											Revoked
-										</Badge>{/if}
-								</span>
-							</div>
-							<h3 class="mt-1.5 font-bold text-fg break-words">{order.title}</h3>
-							<p class="mt-1 text-sm text-fg-soft whitespace-pre-wrap break-words">{order.content}</p>
-							<p class="mt-2 font-mono text-xs text-fg-muted">
-								{order.issuerName ?? "Unknown"} · {formatDateTime(order.createdAt)}
-							</p>
+						<li>
+							<!-- A dispatch slip: paper stock, typed header, stamped status -->
+							<article class="paper relative overflow-hidden rounded-[2px] px-4 py-3">
+								<div
+									class="flex items-center gap-2 border-b border-ink/25 pb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+								>
+									<meta.icon class="size-3.5 shrink-0" />
+									<span class="min-w-0 truncate">
+										Dispatch · {meta.label}{order.scopeName ? ` · ${order.scopeName}` : ""}
+									</span>
+									<span class="ml-auto shrink-0">No. {String(order.id).padStart(4, "0")}</span>
+								</div>
+								<h3 class="mt-2 font-serif text-lg leading-snug text-fg break-words">{order.title}</h3>
+								<p class="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-fg-soft break-words">
+									{order.content}
+								</p>
+								<div class="mt-2 flex flex-wrap items-end gap-2 border-t border-dashed border-ink/25 pt-1.5">
+									<span class="min-w-0 flex-1 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+										Issued by {order.issuerName ?? "Unknown"} · {formatDateTime(order.createdAt)}
+									</span>
+									<span class="stamp shrink-0 {order.isActive ? 'dispatch-live' : 'dispatch-revoked'}">
+										{order.isActive ? "Active" : "Revoked"}
+									</span>
+								</div>
+							</article>
 						</li>
 					{/each}
 				</ul>
@@ -368,17 +393,23 @@
 		{/each}
 
 		<!-- Telegram blank -->
-		<section class="panel rounded-sm overflow-hidden animate-rise-in" style:--rise-delay="80ms">
+		<section
+			class="paper relative overflow-hidden rounded-sm animate-rise-in"
+			style:--rise-delay="80ms"
+			aria-labelledby="telegram-blank"
+		>
 			<div
-				class="px-4 py-2 border-b border-line/15 bg-surface-0/50 font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted"
+				class="flex items-center gap-2 border-b-2 border-ink/60 px-4 py-2 font-mono text-[9px] font-bold uppercase tracking-[0.26em] text-fg"
 			>
-				New telegram
+				<FluentMegaphone20Filled class="size-4 shrink-0" />
+				<h3 id="telegram-blank" class="min-w-0 truncate">PsyOps Telegraph Office</h3>
+				<span class="ml-auto shrink-0 font-normal tracking-[0.16em] text-fg-muted">Form 42-B</span>
 			</div>
 
 			<form
 				method="POST"
 				action="?/{actionByType[broadcastType]}"
-				class="p-4 sm:p-5 space-y-4"
+				class="telegram-form"
 				use:enhance={() => {
 					isSubmitting = true;
 					return async ({ result, update }) => {
@@ -395,97 +426,116 @@
 					};
 				}}
 			>
-				{#if availableTypes.length > 1}
-					<div>
-						<span class="field-label">To</span>
-						<div class="flex flex-wrap gap-2">
-							{#if data.canBroadcastState}
-								<Button
-									type="button"
-									grow
-									size="sm"
-									variant={broadcastType === "state" ? "soft-purple" : "subtle"}
-									icon={FluentBuildingGovernment20Filled}
-									onclick={() => (broadcastType = "state")}
-								>
-									State
-								</Button>
-							{/if}
-							{#if data.canBroadcastParty}
-								<Button
-									type="button"
-									grow
-									size="sm"
-									variant={broadcastType === "party" ? "soft-emerald" : "subtle"}
-									icon={FluentPeople20Filled}
-									onclick={() => (broadcastType = "party")}
-								>
-									Party
-								</Button>
-							{/if}
-							{#if data.canBroadcastBloc}
-								<Button
-									type="button"
-									grow
-									size="sm"
-									variant={broadcastType === "bloc" ? "soft-blue" : "subtle"}
-									icon={FluentFlag20Filled}
-									onclick={() => (broadcastType = "bloc")}
-								>
-									Bloc
-								</Button>
-							{/if}
-						</div>
+				<!-- To -->
+				<div class="telegram-row">
+					<span class="telegram-label">To</span>
+					<div class="min-w-0 flex-1 px-3 py-1.5">
+						{#if availableTypes.length > 1}
+							<div class="flex flex-wrap gap-1.5" role="group" aria-label="Recipients">
+								{#if data.canBroadcastState}
+									<button
+										type="button"
+										class="telegram-check"
+										aria-pressed={broadcastType === "state"}
+										disabled={isSubmitting}
+										onclick={() => (broadcastType = "state")}
+									>
+										<FluentBuildingGovernment20Filled class="size-3" /> State
+									</button>
+								{/if}
+								{#if data.canBroadcastParty}
+									<button
+										type="button"
+										class="telegram-check"
+										aria-pressed={broadcastType === "party"}
+										disabled={isSubmitting}
+										onclick={() => (broadcastType = "party")}
+									>
+										<FluentPeople20Filled class="size-3" /> Party
+									</button>
+								{/if}
+								{#if data.canBroadcastBloc}
+									<button
+										type="button"
+										class="telegram-check"
+										aria-pressed={broadcastType === "bloc"}
+										disabled={isSubmitting}
+										onclick={() => (broadcastType = "bloc")}
+									>
+										<FluentFlag20Filled class="size-3" /> Bloc
+									</button>
+								{/if}
+							</div>
+						{:else}
+							<span class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-body">
+								{recipients[broadcastType]}
+							</span>
+						{/if}
 					</div>
-				{:else}
-					<p class="text-xs font-mono uppercase tracking-[0.2em] text-fg-muted">To: {recipients[broadcastType]}</p>
-				{/if}
+				</div>
 
-				<div>
-					<label class="field-label" for="broadcast-subject">Subject</label>
+				<!-- Subject -->
+				<div class="telegram-row">
+					<label class="telegram-label" for="broadcast-subject">Subject</label>
 					<input
 						id="broadcast-subject"
 						type="text"
 						name="subject"
 						bind:value={broadcastSubject}
 						maxlength="200"
-						class="field-control w-full rounded-sm px-3 py-2.5 font-mono"
+						class="telegram-input"
+						placeholder="Subject of the dispatch"
 						required
 						disabled={isSubmitting}
 					/>
 				</div>
 
-				<div>
-					<label class="field-label" for="broadcast-content">Message</label>
+				<!-- Message body on ruled paper -->
+				<div class="telegram-row items-start">
+					<label class="telegram-label pt-2" for="broadcast-content">Message</label>
 					<textarea
 						id="broadcast-content"
 						name="content"
 						bind:value={broadcastContent}
 						rows="7"
 						maxlength="2000"
-						class="field-control w-full rounded-sm px-3 py-2.5 font-mono"
+						class="telegram-body"
+						placeholder="Type the dispatch. Plain words, no ciphers."
 						required
 						disabled={isSubmitting}></textarea>
-					<p class="field-hint font-mono text-right">{broadcastContent.length}/2000</p>
+				</div>
+
+				<!-- Operator and tally -->
+				<div
+					class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink/25 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"
+				>
+					<span>Operator: console</span>
+					<span class="ml-auto">{telegramWords} words · {broadcastContent.length}/2000</span>
 				</div>
 
 				{#if form?.error}
-					<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
+					<div
+						class="mx-3 mt-3 flex items-center gap-3 border border-[var(--color-stamp)]/40 bg-[var(--color-stamp)]/5 px-3 py-2 text-[var(--color-stamp)]"
+					>
 						<FluentWarning20Filled class="size-5 shrink-0" />
-						<p class="text-sm">{form.error}</p>
+						<p class="font-mono text-xs">{form.error}</p>
 					</div>
 				{/if}
 
-				<Button
-					type="submit"
-					variant="primary"
-					block
-					icon={FluentSend20Filled}
-					loading={isSubmitting}
-					disabled={isSubmitting || !broadcastSubject || !broadcastContent}
-				>
-					Send telegram
-				</Button>
+				<div class="flex flex-wrap items-center gap-3 px-3 py-2">
+					<span class="font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">Charges collect</span>
+					<Button
+						type="submit"
+						variant="primary"
+						size="sm"
+						class="ml-auto"
+						icon={FluentSend20Filled}
+						loading={isSubmitting}
+						disabled={isSubmitting || !broadcastSubject || !broadcastContent}
+					>
+						Transmit
+					</Button>
+				</div>
 			</form>
 		</section>
 	{/if}
@@ -505,5 +555,131 @@
 	}
 	.telegram-sender :global(a:hover span) {
 		color: #8a5a00;
+	}
+
+	/* Unread mail: a small wax seal instead of a dot. */
+	.seal {
+		position: relative;
+		display: block;
+		width: 0.85rem;
+		height: 0.85rem;
+		border-radius: 46% 54% 52% 48% / 52% 45% 55% 48%;
+		background: color-mix(in oklab, var(--color-primary) 78%, var(--color-base-100));
+		box-shadow:
+			inset 0 0 0 2px color-mix(in oklab, var(--color-primary) 45%, transparent),
+			0 0 6px color-mix(in oklab, var(--color-primary) 35%, transparent);
+	}
+	.seal::after {
+		content: "";
+		position: absolute;
+		inset: 3px;
+		border-radius: 50%;
+		border: 1px solid rgb(255 255 255 / 0.4);
+	}
+
+	/* Rubber-stamped notice type on each envelope. */
+	.type-stamp {
+		display: inline-block;
+		border: 1px solid color-mix(in oklab, var(--color-fg-muted) 55%, transparent);
+		padding: 0 0.3rem;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		line-height: 1.5;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--color-fg-muted);
+		transform: rotate(-1.5deg);
+		transform-origin: left center;
+	}
+	.type-stamp--live {
+		color: var(--color-primary-fg);
+		border-color: color-mix(in oklab, var(--color-primary) 55%, transparent);
+	}
+
+	/* Dispatch slips: ink stamps on paper. */
+	.dispatch-live {
+		--stamp-tilt: -4deg;
+	}
+	.dispatch-revoked {
+		--stamp-tilt: 3deg;
+		opacity: 0.5;
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+	}
+
+	/* Telegraph blank: a printed form, ruled for handwriting. */
+	.telegram-form {
+		font-family: var(--font-mono);
+	}
+	.telegram-row {
+		display: flex;
+		align-items: center;
+		border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 25%, transparent);
+	}
+	.telegram-label {
+		display: flex;
+		width: 4.75rem;
+		flex: none;
+		align-self: stretch;
+		align-items: center;
+		border-right: 1px solid color-mix(in oklab, var(--color-ink) 25%, transparent);
+		padding: 0 0.75rem;
+		font-size: 9px;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: color-mix(in oklab, var(--color-ink) 65%, var(--color-paper));
+	}
+	.telegram-input {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		padding: 0.5rem 0.75rem;
+		font: inherit;
+		font-size: 0.8rem;
+		color: var(--color-ink);
+		outline: none;
+	}
+	.telegram-input::placeholder,
+	.telegram-body::placeholder {
+		color: color-mix(in oklab, var(--color-ink) 40%, var(--color-paper));
+	}
+	.telegram-input:focus,
+	.telegram-body:focus {
+		background: rgb(0 0 0 / 0.03);
+	}
+	.telegram-body {
+		width: 100%;
+		resize: vertical;
+		border: 0;
+		background: repeating-linear-gradient(180deg, transparent 0 23px, rgb(34 37 44 / 0.1) 23px 24px);
+		background-attachment: local;
+		padding: 0.25rem 0.75rem;
+		font: inherit;
+		font-size: 0.8rem;
+		line-height: 24px;
+		color: var(--color-ink);
+		outline: none;
+	}
+	.telegram-check {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		border: 1px solid color-mix(in oklab, var(--color-ink) 40%, transparent);
+		padding: 0.1rem 0.45rem;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: color-mix(in oklab, var(--color-ink) 70%, var(--color-paper));
+		transition:
+			background-color 150ms ease,
+			color 150ms ease;
+	}
+	.telegram-check[aria-pressed="true"] {
+		background: var(--color-ink);
+		color: var(--color-paper);
+	}
+	.telegram-check:disabled {
+		opacity: 0.5;
 	}
 </style>

@@ -1,15 +1,16 @@
 <!-- src/lib/component/press/PostFeed.svelte -->
-<!-- The reading feed behind /posts and /posts/subscribed: tabs, search and
-     an endless column of article cards (later pages come from /posts/feed). -->
+<!-- The reading feed behind /posts and /posts/subscribed: a front-page
+     masthead, the edition finder, and the stories set as a lead plus ruled
+     columns (later pages come from /posts/feed). -->
 <script lang="ts">
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import PageContainer from "#lib/component/PageContainer.svelte";
-	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button, IconButton } from "#lib/component/ui/index.js";
+	import { dtgDate } from "#lib/utils/dtg.js";
 	import ArticleCard, { type CardArticle } from "./ArticleCard.svelte";
 
 	interface Props {
@@ -49,6 +50,12 @@
 				a.newspaperName?.toLowerCase().includes(query)
 		);
 	});
+
+	// The edition is dated by its newest dispatch (UTC), so server and browser
+	// print the same date and it never goes stale while the page is open.
+	const latestArticle = $derived(data.articles[0]);
+	const editionDate = $derived(latestArticle ? dtgDate(latestArticle.createdAt) : null);
+	const searching = $derived(!!searchQuery.trim());
 
 	async function loadMore() {
 		if (isLoading || !nextCursor) return;
@@ -98,48 +105,74 @@
 </svelte:head>
 
 <PageContainer maxWidth="3xl">
-	<PageHeader documentTitle={false} title="Posts" {subtitle}>
-		{#snippet actions()}
-			<IconButton href="/moderators" icon={FluentShield20Filled} label="Moderators" variant="secondary" />
-			<IconButton href="/newspaper" icon={MdiNewspaper} label="Newspapers" variant="secondary" />
-			<Button variant="primary" href="/posts/new" icon={FluentAdd20Filled}>Write</Button>
-		{/snippet}
-	</PageHeader>
-
-	<div class="flex flex-col sm:flex-row sm:items-center gap-3 animate-rise-in">
-		<nav
-			class="flex self-start rounded-sm border border-line/15 overflow-hidden divide-x divide-line/10"
-			aria-label="Feed"
+	<!-- Masthead -->
+	<header class="animate-rise-in">
+		<div
+			class="flex items-center gap-3 border-b border-line/15 pb-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted"
 		>
-			{#each tabs as tab (tab.href)}
-				<a
-					href={tab.href}
-					aria-current={tab.active ? "page" : undefined}
-					class="tap-target px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors {tab.active
-						? 'bg-friendly-bg/20 text-friendly-fg'
-						: 'text-fg-muted hover:text-fg hover:bg-fg/5'}"
-				>
-					{tab.label}
-				</a>
-			{/each}
-		</nav>
-
-		<div class="relative flex-1">
-			<FluentSearch20Filled
-				class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4.5 text-fg-muted pointer-events-none"
-			/>
-			<input
-				class="field-control w-full rounded-sm pl-10 pr-4 py-2 text-sm"
-				placeholder="Search headlines, writers, papers"
-				type="search"
-				aria-label="Search posts"
-				bind:value={searchQuery}
-			/>
+			<span class="shrink-0">PsyOps Press Bureau</span>
+			<span class="mx-auto hidden truncate md:inline">All the dispatches fit to transmit</span>
+			<span class="ml-auto shrink-0 md:ml-0">{editionDate ?? "Wire service"} · UTC</span>
 		</div>
-	</div>
+
+		<div class="py-4 text-center sm:py-5">
+			<h1 class="font-serif text-[2.4rem] leading-none tracking-tight text-heading sm:text-6xl">The PsyOps Wire</h1>
+			<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.3em] text-fg-muted">
+				{subscribed ? "Subscriber edition" : "Late edition"}{#if editionDate}
+					· {editionDate}{/if}
+				· English
+			</p>
+		</div>
+
+		<div class="border-y-[3px] border-double border-line/25">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-1.5">
+				<nav class="flex items-center gap-4" aria-label="Feed">
+					{#each tabs as tab (tab.href)}
+						<a
+							href={tab.href}
+							aria-current={tab.active ? "page" : undefined}
+							class="tap-target font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors {tab.active
+								? 'text-fg underline decoration-2 underline-offset-4'
+								: 'text-fg-muted hover:text-fg'}"
+						>
+							{tab.label}
+						</a>
+					{/each}
+				</nav>
+				<span class="hidden h-3 w-px bg-line/20 sm:block" aria-hidden="true"></span>
+				<span class="hidden truncate font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint sm:inline">
+					{subtitle}
+				</span>
+				<div class="ml-auto flex items-center gap-1.5">
+					<IconButton href="/moderators" icon={FluentShield20Filled} label="Moderators" variant="secondary" size="sm" />
+					<IconButton href="/newspaper" icon={MdiNewspaper} label="Newspapers" variant="secondary" size="sm" />
+					<Button variant="primary" size="xs" href="/posts/new" icon={FluentAdd20Filled}>Write</Button>
+				</div>
+			</div>
+		</div>
+
+		<!-- In this edition: the feed's find field -->
+		<div class="mt-3 flex items-center gap-2">
+			<label for="edition-find" class="shrink-0 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted">
+				In this edition
+			</label>
+			<div class="relative min-w-0 flex-1 sm:max-w-xs">
+				<FluentSearch20Filled
+					class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-muted"
+				/>
+				<input
+					id="edition-find"
+					class="field-control w-full rounded-sm py-1.5 pl-8 pr-3 text-xs"
+					placeholder="Find a story, writer or paper"
+					type="search"
+					bind:value={searchQuery}
+				/>
+			</div>
+		</div>
+	</header>
 
 	{#if filteredArticles.length === 0}
-		{#if searchQuery.trim()}
+		{#if searching}
 			<EmptyState icon={FluentSearch20Filled} title="Nothing matches “{searchQuery.trim()}”" />
 		{:else if subscribed}
 			<EmptyState icon={MdiNewspaper} title="No posts from your newspapers yet">
@@ -154,28 +187,49 @@
 				{/snippet}
 			</EmptyState>
 		{/if}
-	{:else}
+	{:else if searching}
 		<section class="space-y-3">
-			<div class="flex items-center justify-between gap-2">
-				<h2 class="section-title">
-					{searchQuery.trim() ? "Search results" : subscribed ? "From papers you follow" : "Latest dispatches"}
-				</h2>
-				<span class="font-mono text-xs text-fg-muted">{filteredArticles.length}</span>
+			<div class="flex items-center gap-3">
+				<h2 class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">Search results</h2>
+				<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
+				<span class="font-mono text-[10px] text-fg-muted">{filteredArticles.length}</span>
 			</div>
-			<div class="flex flex-col gap-2 rise-stagger">
-				{#each filteredArticles as article, i (article.id)}
-					<ArticleCard {article} liked={liked.has(article.id)} lead={i === 0 && !searchQuery.trim()} />
+			<div class="edition-grid">
+				{#each filteredArticles as article (article.id)}
+					<ArticleCard {article} liked={liked.has(article.id)} variant="column" />
 				{/each}
 			</div>
 		</section>
+	{:else}
+		<section>
+			<div class="flex items-center gap-3">
+				<h2 class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">
+					{subscribed ? "From papers you follow" : "Front page"}
+				</h2>
+				<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
+				<span class="font-mono text-[10px] text-fg-muted">{filteredArticles.length}</span>
+			</div>
 
-		{#if nextCursor && !searchQuery.trim()}
+			<div class="mt-4">
+				<ArticleCard article={filteredArticles[0]} liked={liked.has(filteredArticles[0].id)} variant="lead" />
+			</div>
+
+			{#if filteredArticles.length > 1}
+				<div class="edition-grid mt-6">
+					{#each filteredArticles.slice(1) as article (article.id)}
+						<ArticleCard {article} liked={liked.has(article.id)} variant="column" />
+					{/each}
+				</div>
+			{/if}
+		</section>
+
+		{#if nextCursor}
 			<div {@attach whenVisible} class="flex justify-center py-6" aria-live="polite">
 				{#if loadFailed}
 					<Button variant="secondary" size="sm" onclick={loadMore}>Try again</Button>
 				{:else if isLoading}
 					<div
-						class="size-5 rounded-full border-2 border-line/20 border-t-friendly animate-spin"
+						class="size-5 animate-spin rounded-full border-2 border-line/20 border-t-friendly"
 						role="status"
 						aria-label="Loading"
 					></div>
@@ -184,3 +238,29 @@
 		{/if}
 	{/if}
 </PageContainer>
+
+<style>
+	/* Two printed columns on wide screens, split by one vertical rule. */
+	.edition-grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		column-gap: 2rem;
+		row-gap: 1rem;
+	}
+	@media (min-width: 640px) {
+		.edition-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.edition-grid::before {
+			content: "";
+			position: absolute;
+			inset-block: 0;
+			left: 50%;
+			width: 1px;
+			background: var(--color-line);
+			opacity: 0.15;
+			pointer-events: none;
+		}
+	}
+</style>

@@ -17,6 +17,7 @@
 	canModerate={data.canModerate}
 	sendAction="?/send"
 	allowBlock
+	log
 	placeholder="Message #global"
 	emptyIcon={FluentEarth20Filled}
 	emptyText="The global channel is quiet"
@@ -38,7 +39,7 @@
 		</div>
 		<div class="min-w-0 leading-tight">
 			<h1 class="truncate font-sans text-[15px] font-semibold text-fg">#global</h1>
-			<p class="truncate font-mono text-[11px] tracking-wide text-fg-muted uppercase">Open channel · EN</p>
+			<p class="truncate font-mono text-[11px] tracking-wide text-fg-muted uppercase">Public traffic · EN</p>
 		</div>
 	{/snippet}
 </ChatRoom>

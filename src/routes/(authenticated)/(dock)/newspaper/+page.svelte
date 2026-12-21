@@ -3,13 +3,9 @@
 <script lang="ts">
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
-	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentNews20Filled from "~icons/fluent/news-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
-	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
-	import FluentPeopleTeam20Filled from "~icons/fluent/people-team-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import Logo from "#lib/component/Logo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -62,36 +58,19 @@
 	</PageHeader>
 
 	{#if data.newspapers.length > 0}
-		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-			<div class="panel-muted rounded-sm p-3 min-w-0">
-				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
-					<FluentNews20Filled class="size-3.5 shrink-0 text-friendly" />
-					<span class="truncate">Papers</span>
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{data.newspapers.length}</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3 min-w-0">
-				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
-					<FluentPeople20Filled class="size-3.5 shrink-0 text-positive" />
-					<span class="truncate">Readers</span>
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{totalReaders.toLocaleString()}</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3 min-w-0">
-				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
-					<FluentDocument20Filled class="size-3.5 shrink-0 text-primary-fg" />
-					<span class="truncate">Stories</span>
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{totalStories.toLocaleString()}</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3 min-w-0">
-				<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
-					<FluentCheckmark20Filled class="size-3.5 shrink-0 text-primary-fg" />
-					<span class="truncate">Yours</span>
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{owned.length}</dd>
-			</div>
-		</dl>
+		<!-- The stand line: every figure, set as one small-caps line -->
+		<p
+			class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line/15 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted"
+		>
+			<span>Papers <b class="font-bold text-fg">{data.newspapers.length}</b></span>
+			<span aria-hidden="true" class="text-fg-faint">·</span>
+			<span>Readers <b class="font-bold text-fg">{totalReaders.toLocaleString()}</b></span>
+			<span aria-hidden="true" class="text-fg-faint">·</span>
+			<span>Stories <b class="font-bold text-fg">{totalStories.toLocaleString()}</b></span>
+			<span aria-hidden="true" class="text-fg-faint">·</span>
+			<span>Yours <b class="font-bold text-fg">{owned.length}</b></span>
+			<span class="ml-auto hidden sm:inline">The PsyOps Press · all editions</span>
+		</p>
 	{/if}
 
 	{#if data.newspapers.length > 0}
@@ -168,69 +147,83 @@
 					href="/newspaper/{newspaper.id}"
 					class="group panel-interactive flex h-full min-w-0 flex-col overflow-hidden rounded-sm"
 				>
-					<div class="flex items-start gap-3 p-3 sm:p-4">
-						<Logo
-							src={newspaper.logo}
-							alt=""
-							class="size-12 shrink-0 rounded-sm border border-line/15 sm:size-14"
-							placeholderIcon={MdiNewspaper}
-							placeholderGradient="from-surface-6 to-surface-6"
-						/>
-						<div class="min-w-0 flex-1">
-							<div class="flex flex-wrap items-center gap-1.5">
-								<h3
-									class="min-w-0 truncate font-serif text-lg leading-tight text-fg transition-colors group-hover:text-primary-fg"
-								>
-									{newspaper.name}
-								</h3>
-								{#if newspaper.rank}
-									<Badge tone={rankTone[newspaper.rank]} size="xs">{rankLabel[newspaper.rank]}</Badge>
-								{/if}
-								{#if newspaper.subscribed && !newspaper.rank}
-									<Badge tone="green" size="xs" icon={FluentCheckmark20Filled}>Subscribed</Badge>
-								{/if}
-							</div>
-							<p class="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-muted">
-								<FluentPeopleTeam20Filled class="size-3.5 shrink-0" />
-								<span class="truncate">
-									{newspaper.editor ? `Edited by ${newspaper.editor}` : "Independent desk"}
-								</span>
-							</p>
-							{#if newspaper.background}
-								<p class="mt-1.5 line-clamp-2 text-sm leading-snug text-fg-soft">{newspaper.background}</p>
-							{/if}
-						</div>
-					</div>
-
-					<div class="mt-auto grid grid-cols-3 divide-x divide-line/10 border-t border-line/10 text-center">
-						<div class="px-2 py-2 min-w-0">
-							<p class="font-mono text-sm text-fg">{newspaper.subscriberCount.toLocaleString()}</p>
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Readers</p>
-						</div>
-						<div class="px-2 py-2 min-w-0">
-							<p class="font-mono text-sm text-fg">{newspaper.articleCount.toLocaleString()}</p>
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Stories</p>
-						</div>
-						<div class="px-2 py-2 min-w-0">
-							<p class="font-mono text-sm text-fg">{newspaper.staffCount}</p>
-							<p class="text-[10px] uppercase tracking-wide text-fg-muted">Staff</p>
-						</div>
-					</div>
-
+					<!-- Folio strip -->
 					<div
-						class="flex items-center justify-between gap-2 border-t border-line/10 px-3 py-2 text-[11px] text-fg-muted"
+						class="flex items-center justify-between gap-2 border-b border-line/10 px-3 py-1 font-mono text-[8px] uppercase tracking-[0.18em] text-fg-muted"
 					>
-						<span class="inline-flex min-w-0 items-center gap-1.5">
-							<FluentHistory20Filled class="size-3.5 shrink-0" />
-							<span class="truncate">Founded {formatDate(newspaper.foundedAt)}</span>
-						</span>
-						{#if newspaper.latestAt && newspaper.latestTitle}
-							<span class="shrink-0 font-mono" title={newspaper.latestTitle}>
-								{formatDate(newspaper.latestAt)}
+						<span class="truncate">Founded {formatDate(newspaper.foundedAt)}</span>
+						<span class="shrink-0">No. {String(newspaper.id).padStart(4, "0")}</span>
+					</div>
+
+					<!-- Miniature masthead -->
+					<div class="px-3 pt-3 text-center">
+						<p class="font-mono text-[7px] uppercase tracking-[0.3em] text-fg-muted">The PsyOps Press</p>
+						<div class="mt-1.5 flex items-center justify-center gap-2">
+							<Logo
+								src={newspaper.logo}
+								alt=""
+								class="size-7 shrink-0"
+								placeholderIcon={MdiNewspaper}
+								placeholderGradient="from-surface-6 to-surface-6"
+							/>
+							<h3
+								class="min-w-0 truncate font-serif text-xl leading-none text-fg transition-colors group-hover:text-primary-fg"
+							>
+								{newspaper.name}
+							</h3>
+						</div>
+						<div
+							class="mt-2 border-y-[3px] border-double border-line/25 py-0.5 font-mono text-[8px] uppercase tracking-[0.16em] text-fg-muted"
+						>
+							{newspaper.latestAt ? `Edition of ${formatDate(newspaper.latestAt)}` : "Awaiting first edition"}
+						</div>
+						<div
+							class="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 font-mono text-[8px] uppercase tracking-[0.12em] text-fg-muted"
+						>
+							{#if newspaper.rank}
+								<Badge tone={rankTone[newspaper.rank]} size="xs">{rankLabel[newspaper.rank]}</Badge>
+							{:else if newspaper.subscribed}
+								<Badge tone="green" size="xs" icon={FluentCheckmark20Filled}>Subscribed</Badge>
+							{/if}
+							<span class="min-w-0 truncate">
+								{newspaper.editor ? `Ed. ${newspaper.editor}` : "Independent desk"}
 							</span>
-						{:else}
-							<span class="shrink-0 font-mono">No issues yet</span>
-						{/if}
+						</div>
+					</div>
+
+					<!-- Headline and tiny column lines -->
+					{#if newspaper.latestTitle}
+						<p class="mt-2 line-clamp-2 px-3 font-serif text-sm leading-snug text-fg-soft">
+							{newspaper.latestTitle}
+						</p>
+					{:else if newspaper.background}
+						<p class="mt-2 line-clamp-2 px-3 font-serif text-xs italic leading-snug text-fg-muted">
+							{newspaper.background}
+						</p>
+					{/if}
+					<div class="mt-2 grid grid-cols-2 gap-2 px-3 pb-2.5" aria-hidden="true">
+						<div class="space-y-1">
+							<div class="h-1.5 w-5/6 bg-line/25"></div>
+							<div class="h-0.5 w-full bg-line/15"></div>
+							<div class="h-0.5 w-full bg-line/15"></div>
+							<div class="h-0.5 w-3/4 bg-line/15"></div>
+						</div>
+						<div class="space-y-1 border-l border-line/15 pl-2">
+							<div class="h-0.5 w-full bg-line/15"></div>
+							<div class="h-0.5 w-5/6 bg-line/15"></div>
+							<div class="h-1.5 w-2/3 bg-line/25"></div>
+							<div class="h-0.5 w-full bg-line/15"></div>
+						</div>
+					</div>
+
+					<!-- Stand line -->
+					<div
+						class="mt-auto flex items-center gap-2 border-t border-line/10 px-3 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-fg-muted"
+					>
+						<span class="truncate">
+							{newspaper.subscriberCount.toLocaleString()} readers · {newspaper.articleCount.toLocaleString()}
+							stories · {newspaper.staffCount} staff
+						</span>
 					</div>
 				</a>
 			</li>

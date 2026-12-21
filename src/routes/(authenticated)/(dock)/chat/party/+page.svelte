@@ -59,9 +59,7 @@
 					>
 						#{party.name}
 					</h1>
-					<p class="truncate font-mono text-[11px] tracking-wide text-fg-muted uppercase">
-						Party channel · Members only
-					</p>
+					<p class="truncate font-mono text-[11px] tracking-wide text-fg-muted uppercase">Party traffic</p>
 				</div>
 			</a>
 		{/snippet}

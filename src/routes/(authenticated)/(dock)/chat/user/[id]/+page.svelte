@@ -125,7 +125,7 @@
 					name={other.name}
 					avatar={settings.loadImages ? other.logo : null}
 					party={{ abbreviation: other.partyAbbreviation, color: other.partyColor }}
-					subtitle={data.isBlocked ? "Blocked" : "Direct line"}
+					subtitle={data.isBlocked ? "Blocked" : "One-to-one"}
 					size="md"
 					class="min-w-0"
 				/>

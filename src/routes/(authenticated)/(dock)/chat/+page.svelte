@@ -44,6 +44,7 @@
 </script>
 
 {#snippet row(opts: {
+	line: number;
 	href: string;
 	name: string;
 	unread: boolean;
@@ -61,6 +62,12 @@
 		]}
 		aria-label={opts.name}
 	>
+		<!-- Signal lamp: lit while the line carries unread traffic -->
+		<span class="lamp {opts.unread ? 'lamp-on' : ''}" aria-hidden="true"></span>
+		{#if opts.unread}<span class="sr-only">Unread</span>{/if}
+		<span class="w-5 shrink-0 text-right font-mono text-[10px] tabular-nums text-fg-muted">
+			{String(opts.line).padStart(2, "0")}
+		</span>
 		{@render opts.avatar()}
 		<div class="min-w-0 flex-1">
 			<div class="flex items-baseline gap-2">
@@ -77,9 +84,6 @@
 				<p class="min-w-0 flex-1 truncate text-sm {opts.unread ? 'text-fg-body' : 'text-fg-muted'}">
 					{@render opts.preview()}
 				</p>
-				{#if opts.unread}
-					<span class="size-2.5 shrink-0 rounded-full bg-[var(--color-primary-hi)]" aria-label="Unread"></span>
-				{/if}
 			</div>
 		</div>
 	</a>
@@ -124,6 +128,7 @@
 				{/if}
 			{/snippet}
 			{@render row({
+				line: 1,
 				href: "/chat/global",
 				name: "Global channel",
 				unread: isUnread("global", data.globalChat.lastMessage),
@@ -159,6 +164,7 @@
 					{/if}
 				{/snippet}
 				{@render row({
+					line: 2,
 					href: "/chat/party",
 					name: `${party.name} channel`,
 					unread: isUnread(`party:${party.partyId}`, party.lastMessage),
@@ -172,6 +178,8 @@
 					href="/party"
 					class="group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]"
 				>
+					<span class="lamp" aria-hidden="true"></span>
+					<span class="w-5 shrink-0 text-right font-mono text-[10px] tabular-nums text-fg-muted">02</span>
 					<div
 						class="flex size-11 shrink-0 items-center justify-center rounded-sm border border-[var(--color-primary-hi)]/35 bg-[var(--color-primary-hi)]/12 text-primary-fg"
 					>
@@ -203,7 +211,7 @@
 			</EmptyState>
 		{:else}
 			<div class="panel divide-y divide-line/10 overflow-hidden rounded-sm rise-stagger">
-				{#each data.directChats as chat (chat.otherUserId)}
+				{#each data.directChats as chat, i (chat.otherUserId)}
 					{#snippet avatar()}
 						<Logo
 							src={settings.loadImages ? chat.otherUserLogo : null}
@@ -227,6 +235,7 @@
 						{chat.lastMessage.content}
 					{/snippet}
 					{@render row({
+						line: i + 1,
 						href: `/chat/user/${chat.otherUserId}`,
 						name: chat.otherUserName,
 						unread: !chat.isBlocked && isUnread(`user:${chat.otherUserId}`, chat.lastMessage),
@@ -241,3 +250,21 @@
 		{/if}
 	</section>
 </PageContainer>
+
+<style>
+	/* Switchboard lamps: unlit for quiet lines, lit for unread traffic. */
+	.lamp {
+		display: inline-block;
+		width: 0.5rem;
+		height: 0.5rem;
+		flex: none;
+		border-radius: 999px;
+		border: 1px solid color-mix(in oklab, var(--color-fg-muted) 45%, transparent);
+		background: transparent;
+	}
+	.lamp-on {
+		background: var(--color-primary);
+		border-color: var(--color-primary);
+		box-shadow: 0 0 7px color-mix(in oklab, var(--color-primary) 70%, transparent);
+	}
+</style>

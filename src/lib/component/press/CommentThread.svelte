@@ -1,4 +1,5 @@
-<!-- One comment with its replies. Replies nest until a sensible depth. -->
+<!-- One letter to the editor with its replies. Replies nest as indented
+     margin notes until a sensible depth. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
@@ -70,43 +71,54 @@
 	}
 </script>
 
-{#snippet node(comment: CommentNode)}
-	<article id="comment-{comment.id}" class="panel animate-soft-in rounded-sm p-3 text-sm">
-		<div class="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+{#snippet node(comment: CommentNode, depth: number)}
+	<article
+		id="comment-{comment.id}"
+		class="letter animate-soft-in {depth > 0
+			? 'ml-4 border-l border-ink/20 pl-3 sm:ml-8 sm:pl-4'
+			: 'border-b border-ink/15 pb-4'}"
+	>
+		<div
+			class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted"
+		>
 			<UserLink id={comment.authorId} name={comment.authorName ?? "Reader"} size="xs" plain />
-			<span>· {stamp(comment.createdAt)}</span>
-			<div class="ml-auto">
-				<IconButton
-					icon={FluentMore20Filled}
-					label="Comment options"
-					size="xs"
-					shape="square"
-					variant="ghost"
-					onclick={() => {
-						sheetComment = comment;
-						sheetOpen = true;
-						violationType = "";
-						description = "";
-					}}
-				/>
-			</div>
+			<span aria-hidden="true">·</span>
+			<span>{stamp(comment.createdAt)}</span>
+			<span class="ml-auto shrink-0">No. {comment.id}</span>
+			<IconButton
+				icon={FluentMore20Filled}
+				label="Comment options"
+				size="xs"
+				shape="square"
+				variant="ghost"
+				onclick={() => {
+					sheetComment = comment;
+					sheetOpen = true;
+					violationType = "";
+					description = "";
+				}}
+			/>
 		</div>
-		<p class="mt-2 whitespace-pre-wrap text-fg-body">{comment.content}</p>
-		<div class="mt-2 flex items-center gap-2">
+
+		<p class="mt-1.5 whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-fg-body">
+			{comment.content}
+		</p>
+
+		<div class="mt-1.5 flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
 			<form method="POST" action="?/commentVote" use:enhance={enhanceToast}>
 				<input type="hidden" name="commentId" value={comment.id} />
 				<button
 					type="submit"
-					class="press-spring rounded-sm border px-2 py-1 text-xs {comment.hasVoted
-						? 'border-primary/50 bg-primary/12 text-primary-fg'
-						: 'border-line/25 text-fg-muted hover:border-primary/40'}"
+					class="press-spring inline-flex items-center gap-1 border px-1.5 py-0.5 transition-colors {comment.hasVoted
+						? 'border-ink/50 bg-ink/10 text-fg'
+						: 'border-ink/25 hover:border-ink/45 hover:text-fg'}"
 				>
 					▲ {comment.votes}
 				</button>
 			</form>
 			<button
 				type="button"
-				class="text-xs text-fg-muted hover:text-primary-fg"
+				class="transition-colors hover:text-fg"
 				onclick={() => (replyingTo = replyingTo === comment.id ? null : comment.id)}>Reply</button
 			>
 		</div>
@@ -116,7 +128,7 @@
 				method="POST"
 				action="?/addComment"
 				use:enhance={enhanceToast}
-				class="mt-2 flex gap-2 border-l-2 border-primary/30 pl-2"
+				class="mt-2 flex gap-2 border-l border-ink/25 pl-3"
 			>
 				<input type="hidden" name="parentId" value={comment.id} />
 				<input
@@ -124,16 +136,16 @@
 					required
 					maxlength="2000"
 					placeholder="Write a reply…"
-					class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
+					class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 font-serif text-xs"
 				/>
 				<Button type="submit" size="xs">Reply</Button>
 			</form>
 		{/if}
 
 		{#if comment.replies?.length}
-			<div class="mt-2 space-y-2 border-l-2 border-line/20 pl-3">
+			<div class="mt-3 space-y-3">
 				{#each comment.replies as reply (reply.id)}
-					{@render node(reply)}
+					{@render node(reply, depth + 1)}
 				{/each}
 			</div>
 		{/if}
@@ -141,11 +153,11 @@
 {/snippet}
 
 {#if comments.length === 0}
-	<p class="text-sm text-fg-muted">No comments yet. Start the conversation.</p>
+	<p class="mt-3 font-serif text-sm italic text-fg-muted">The editor has received no letters yet.</p>
 {:else}
-	<div class="space-y-2">
+	<div class="mt-4 space-y-4">
 		{#each tree as comment (comment.id)}
-			{@render node(comment)}
+			{@render node(comment, 0)}
 		{/each}
 	</div>
 {/if}

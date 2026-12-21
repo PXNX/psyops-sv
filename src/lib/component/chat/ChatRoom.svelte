@@ -81,6 +81,8 @@
 		headerActions?: Snippet;
 		/** Replaces the composer, e.g. when the conversation is blocked. */
 		locked?: Snippet;
+		/** Set the channel like a signal log instead of chat bubbles (the global wire). */
+		log?: boolean;
 	}
 
 	let {
@@ -102,11 +104,20 @@
 		links = [],
 		header,
 		headerActions,
-		locked
+		locked,
+		log = false
 	}: Props = $props();
 
 	const MAX_LENGTH = 500;
 	const GROUP_GAP_MS = 5 * 60_000;
+
+	// The station plate above the channel: its call sign and how it runs.
+	const station = $derived.by(() => {
+		const [kind, id] = conversation.split(":");
+		if (kind === "party") return { call: `PTY-${String(id ?? "0").padStart(3, "0")}`, status: "Members only" };
+		if (kind === "user") return { call: "DIRECT LINE", status: "Private line" };
+		return { call: "GLOBAL", status: "Open channel" };
+	});
 
 	// ---- Sending, with the message shown straight away -------------------------
 	type Pending = ChatMessage & { key: string; realId: number | null };
@@ -123,6 +134,7 @@
 	const hidden = new SvelteSet<number>();
 
 	const canSend = $derived(draft.trim().length > 0 && draft.length <= MAX_LENGTH);
+	const draftWords = $derived(draft.trim() ? draft.trim().split(/\s+/).length : 0);
 
 	// ---- Room identity, people and activity --------------------------------------
 	let sendError = $state<string | null>(null);
@@ -250,7 +262,8 @@
 			if (newDay) rows.push({ kind: "day", key: `d${day}`, label: dayLabel(msg.sentAt) });
 			const first = !sameRun(prev, msg);
 			const last = !sameRun(all[i + 1], msg) || dayKey(all[i + 1].sentAt) !== day;
-			if (first && showSenders && !msg.isFromCurrentUser) rows.push({ kind: "sender", key: `s${msg.key}`, msg });
+			if (first && showSenders && !msg.isFromCurrentUser && !log)
+				rows.push({ kind: "sender", key: `s${msg.key}`, msg });
 			rows.push({
 				kind: "msg",
 				key: msg.key,
@@ -504,6 +517,15 @@
 			<!-- Header -->
 			<header class="shrink-0 px-3 pt-2 md:pt-3">
 				<div class="room-bar panel mx-auto w-full max-w-3xl py-1.5 pr-2 pl-1">
+					<!-- Station plate -->
+					<div class="station-plate">
+						<span class="station-call">{station.call}</span>
+						<span class="station-status">
+							<span class="station-lamp" aria-hidden="true"></span>
+							{station.status}
+						</span>
+						<span class="ml-auto">UTC</span>
+					</div>
 					<div class="flex items-center gap-2">
 						<IconButton icon={FluentArrowLeft20Filled} label="Back to messages" href="/chat" size="sm" />
 						<div class="flex min-w-0 flex-1 items-center gap-3">
@@ -599,11 +621,20 @@
 										{const msg = $derived(row.msg)}
 										{const emoji = $derived(isEmojiOnly(msg.content))}
 										<div
-											class="flex {row.mine ? 'justify-end' : 'justify-start'} {row.first
-												? 'mt-2'
-												: 'mt-0.5'} {showSenders && !row.mine ? 'pl-10' : ''}"
+											class={log
+												? `log-row ${row.mine ? "log-mine" : ""}`
+												: `flex ${row.mine ? "justify-end" : "justify-start"} ${row.first ? "mt-2" : "mt-0.5"} ${showSenders && !row.mine ? "pl-10" : ""}`}
 										>
-											{#if !showSenders && !row.mine}
+											{#if log}
+												<time class="log-time" datetime={new Date(msg.sentAt).toISOString()}>
+													{clockTime(msg.sentAt)}
+												</time>
+												<span class="log-sender" title={msg.senderName}>
+													{row.mine ? "YOU" : msg.senderName}{#if msg.senderPersona}
+														· BOT{/if}{#if msg.isLeader}
+														· LEADER{/if}
+												</span>
+											{:else if !showSenders && !row.mine}
 												<div class="mr-1.5 flex w-6 shrink-0 items-end justify-center pb-0.5">
 													{#if row.last}
 														<a
@@ -639,9 +670,9 @@
 														openSheet(msg);
 													}
 												}}
-												class="bubble {emoji ? 'emoji' : row.mine ? 'mine' : 'theirs'} {row.first
-													? 'first'
-													: ''} {row.last ? 'last' : ''} {row.optimistic ? 'sending' : ''}"
+												class={log
+													? "log-body"
+													: `bubble ${emoji ? "emoji" : row.mine ? "mine" : "theirs"} ${row.first ? "first" : ""} ${row.last ? "last" : ""} ${row.optimistic ? "sending" : ""}`}
 											>
 												{#if emoji}
 													<span class="text-3xl leading-tight">{msg.content}</span>
@@ -673,7 +704,9 @@
 												{#each linkify(msg.content).filter((part) => part.link && /^\/(posts|user|region|state|bloc|party)\//.test(part.text)) as part, i (i)}
 													<LinkPreview href={part.text} />
 												{/each}
-												<span class="stamp" title={fullTime(msg.sentAt)}>{stamp(msg.sentAt)}</span>
+												{#if !log}
+													<span class="stamp" title={fullTime(msg.sentAt)}>{stamp(msg.sentAt)}</span>
+												{/if}
 											</div>
 										</div>
 									{/if}
@@ -761,44 +794,55 @@
 							}}
 							class="composer"
 						>
-							<textarea
-								bind:this={textarea}
-								bind:value={draft}
-								name="content"
-								rows="1"
-								maxlength={MAX_LENGTH}
-								{placeholder}
-								aria-label="Message"
-								autocomplete="off"
-								enterkeyhint="send"
-								oninput={() => (sendError = null)}
-								onkeydown={onKeydown}
-								class="composer-input"></textarea>
-							<span
-								class={[
-									"composer-count",
-									{
-										warn: draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH,
-										over: draft.length >= MAX_LENGTH
-									}
-								]}
-								aria-hidden="true"
-							>
-								{draft.length}/{MAX_LENGTH}
-							</span>
-							<IconButton
-								type="submit"
-								icon={FluentSend20Filled}
-								label="Send"
-								variant={canSend ? "primary" : "subtle"}
-								disabled={!canSend || sending}
-								loading={sending}
-								class="send shrink-0"
-							/>
+							<div class="composer-head">
+								<span>Telegraph blank</span>
+								<span class="ml-auto">{station.call}</span>
+								<span
+									class={[
+										"composer-count",
+										{
+											warn: draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH,
+											over: draft.length >= MAX_LENGTH
+										}
+									]}
+									aria-hidden="true"
+								>
+									{draft.length}/{MAX_LENGTH}
+								</span>
+							</div>
+							<div class="composer-body">
+								<textarea
+									bind:this={textarea}
+									bind:value={draft}
+									name="content"
+									rows="1"
+									maxlength={MAX_LENGTH}
+									{placeholder}
+									aria-label="Message"
+									autocomplete="off"
+									enterkeyhint="send"
+									oninput={() => (sendError = null)}
+									onkeydown={onKeydown}
+									class="composer-input"></textarea>
+							</div>
+							<div class="composer-foot">
+								<span>{draftWords} {draftWords === 1 ? "word" : "words"}</span>
+								<span aria-hidden="true" class="text-fg-faint">·</span>
+								<span class="hidden sm:inline">Enter to transmit</span>
+								<Button
+									type="submit"
+									size="sm"
+									variant={canSend ? "primary" : "subtle"}
+									disabled={!canSend || sending}
+									loading={sending}
+									icon={FluentSend20Filled}
+									class="ml-auto"
+								>
+									Transmit
+								</Button>
+							</div>
 						</form>
 						<p class="composer-hint">
-							<span><kbd class="kbd-hint">Enter</kbd> to send</span>
-							<span class="text-fg-faint">·</span>
 							<span><kbd class="kbd-hint">Shift</kbd> + <kbd class="kbd-hint">Enter</kbd> for a new line</span>
 						</p>
 					{/if}
@@ -855,6 +899,53 @@
 	}
 	.room-chip {
 		@apply inline-flex items-center gap-1 rounded-sm border border-line/10 bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-fg-muted uppercase;
+	}
+
+	/* Station plate: the channel's call sign and how it runs. */
+	.station-plate {
+		@apply mb-1 flex items-center gap-2 border-b border-line/10 px-1.5 pb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted;
+	}
+	.station-call {
+		@apply shrink-0 border border-line/25 bg-surface-2 px-1.5 py-0.5 text-fg-body;
+	}
+	.station-status {
+		@apply inline-flex min-w-0 items-center gap-1.5 truncate;
+	}
+	.station-lamp {
+		@apply size-1.5 shrink-0 rounded-full bg-positive;
+		box-shadow: 0 0 6px var(--color-positive);
+	}
+
+	/* Global wire as a signal log: time gutter, mono sender, flat body. */
+	.log-row {
+		@apply grid items-baseline gap-x-3 border-b border-line/10 py-1 font-mono;
+		grid-template-columns: 3.25rem 6.5rem minmax(0, 1fr);
+	}
+	.log-time {
+		@apply text-[10px] tabular-nums text-fg-faint;
+	}
+	.log-sender {
+		@apply truncate text-[10px] uppercase tracking-[0.12em] text-fg-muted;
+	}
+	.log-body {
+		@apply min-w-0 cursor-pointer text-[13px] leading-relaxed text-fg-body outline-none;
+	}
+	.log-body:focus-visible {
+		@apply ring-1 ring-[var(--color-primary-hi)];
+	}
+	.log-body .link-in-bubble {
+		@apply text-primary-fg;
+	}
+	.log-mine {
+		@apply bg-primary/5;
+	}
+	.log-mine .log-sender {
+		@apply text-primary-fg;
+	}
+	@media (max-width: 640px) {
+		.log-row {
+			grid-template-columns: 2.5rem 4.5rem minmax(0, 1fr);
+		}
 	}
 
 	.room-scroll {
@@ -951,16 +1042,29 @@
 	}
 
 	.composer {
-		@apply flex items-end gap-2 rounded-sm border border-line/15 bg-surface-3 py-1 pr-1 pl-3 transition-colors duration-150;
+		@apply rounded-sm border border-line/15 bg-surface-3 transition-colors duration-150;
 	}
 	.composer:focus-within {
 		@apply border-[var(--color-primary-hi)]/70;
 	}
+	.composer-head,
+	.composer-foot {
+		@apply flex items-center gap-2 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted;
+	}
+	.composer-head {
+		@apply border-b border-dashed border-line/15;
+	}
+	.composer-foot {
+		@apply border-t border-dashed border-line/15;
+	}
+	.composer-body {
+		@apply px-3;
+	}
 	.composer-input {
-		@apply max-h-40 min-h-10 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-base leading-6 text-fg shadow-none placeholder:text-fg-muted/70 focus:ring-0 focus:outline-none [field-sizing:content];
+		@apply max-h-40 min-h-10 w-full resize-none border-0 bg-transparent px-0 py-2 font-mono text-sm leading-6 text-fg shadow-none placeholder:text-fg-muted/70 focus:ring-0 focus:outline-none [field-sizing:content];
 	}
 	.composer-count {
-		@apply self-center font-mono text-[11px] tabular-nums text-fg-faint select-none;
+		@apply font-mono text-[10px] tabular-nums text-fg-faint select-none;
 	}
 	.composer-count.warn {
 		@apply text-primary-fg;
