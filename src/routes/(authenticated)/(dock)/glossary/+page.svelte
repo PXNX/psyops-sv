@@ -70,6 +70,20 @@
 		subtitle="The game's vocabulary in plain words - search it, filter by area, or jump straight to a term."
 	/>
 
+	<!-- Alphabet index: the manual's edge tabs -->
+	{#if groups.length > 0}
+		<nav aria-label="Glossary letters" class="flex flex-wrap gap-1">
+			{#each groups as group (group.letter)}
+				<a
+					href="#glossary-letter-{group.letter}"
+					class="flex size-8 items-center justify-center rounded-sm border border-line/15 bg-surface-2 font-serif text-sm text-fg-muted transition-colors hover:border-line/30 hover:text-fg"
+				>
+					{group.letter}
+				</a>
+			{/each}
+		</nav>
+	{/if}
+
 	<div class="paper relative space-y-3 rounded-sm border-t-2 border-t-hostile/60 p-4 sm:p-5">
 		<div class="flex items-baseline justify-between gap-3 border-b border-line/25 pb-2">
 			<p class="font-mono text-[10px] tracking-[0.26em] text-fg-muted uppercase">Subject index · Glossary</p>

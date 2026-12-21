@@ -654,6 +654,18 @@
 						/>
 					{/if}
 				</div>
+
+				<!-- Cover footer: classification and the file's barcode -->
+				<div class="flex items-center justify-between gap-3 border-t border-line/20 px-4 py-1.5">
+					<span class="font-mono text-[9px] tracking-[0.22em] text-fg-faint uppercase">
+						Restricted · not for circulation
+					</span>
+					<span class="flex h-4 items-end gap-[2px]" aria-hidden="true">
+						{#each Array(20) as _, i}
+							<span class="block w-[2px] bg-fg-faint" style="height: {[10, 16, 8, 14, 12, 6][i % 6]}px"></span>
+						{/each}
+					</span>
+				</div>
 			</article>
 		</div>
 
@@ -774,125 +786,141 @@
 			</section>
 		{/if}
 
-		<!-- Holdings: companies and newspapers -->
+		<!-- Inserts: holdings and press book, filed behind the cover sheet -->
 		{#if companies.length > 0 || newspapers.length > 0 || data.isOwnProfile}
-			<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-				{#if companies.length > 0 || data.isOwnProfile}
-					<section class="panel rounded-sm overflow-hidden">
-						<header class="flex items-center justify-between border-b border-line/15 px-4 py-2.5">
-							<h2 class="section-title">Companies</h2>
-							<span class="font-mono text-xs text-fg-muted">{companies.length}</span>
-						</header>
-						{#if data.organizations.returns.length > 0}
-							<div class="grid grid-cols-2 divide-x divide-line/15 border-b border-line/15">
-								<div class="px-4 py-2.5">
-									<p class="text-[10px] uppercase tracking-wide text-fg-muted">Total return</p>
-									<p
-										class="font-mono text-sm font-bold {data.organizations.returns.reduce((s, r) => s + r.gain, 0) >= 0
-											? 'text-positive-fg'
-											: 'text-hostile-fg'}"
-									>
-										${data.organizations.returns.reduce((s, r) => s + r.gain, 0).toLocaleString()}
-									</p>
+			<div class="mt-5">
+				<div class="mb-2 flex items-center gap-3 font-mono text-[9px] tracking-[0.28em] text-fg-faint uppercase">
+					<span class="h-px flex-1 bg-line/15"></span>
+					Inserts
+					<span class="h-px flex-1 bg-line/15"></span>
+				</div>
+				<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+					{#if companies.length > 0 || data.isOwnProfile}
+						<section class="panel rounded-sm overflow-hidden">
+							<header class="flex items-center justify-between border-b border-line/15 px-4 py-2.5">
+								<div class="flex items-baseline gap-2">
+									<span class="font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase">Insert A</span>
+									<h2 class="section-title">Holdings</h2>
 								</div>
-								<div class="px-4 py-2.5">
-									<p class="text-[10px] uppercase tracking-wide text-fg-muted">Dividends received</p>
-									<p class="font-mono text-sm font-bold text-fg">
-										${data.organizations.returns.reduce((s, r) => s + r.dividends, 0).toLocaleString()}
-									</p>
-								</div>
-							</div>
-						{/if}
-						{#if companies.length > 0}
-							<ul class="divide-y divide-line/15">
-								{#each visibleCompanies as company (company.id)}
-									<li>
-										<ProfileItem
-											href="/company/{company.id}"
-											logo={company.logo}
-											logoAlt={company.name}
-											placeholderIcon={FluentBuilding20Filled}
-											title={company.name}
-											subtitle={company.marketValue !== null
-												? `Listed · value ${money(company.marketValue)}${company.roiPercent !== null ? ` · ROI ${company.roiPercent >= 0 ? "+" : ""}${company.roiPercent}%` : ""}`
-												: `Private · founded ${formatDate(company.foundedAt)}`}
+								<span class="font-mono text-xs text-fg-muted">{companies.length}</span>
+							</header>
+							{#if data.organizations.returns.length > 0}
+								<div class="grid grid-cols-2 divide-x divide-line/15 border-b border-line/15">
+									<div class="px-4 py-2.5">
+										<p class="text-[10px] uppercase tracking-wide text-fg-muted">Total return</p>
+										<p
+											class="font-mono text-sm font-bold {data.organizations.returns.reduce((s, r) => s + r.gain, 0) >=
+											0
+												? 'text-positive-fg'
+												: 'text-hostile-fg'}"
 										>
-											{#snippet aside()}
-												{#if company.sharePrice !== null}
-													<p class="font-mono text-sm text-fg">{money(company.sharePrice)}</p>
-													<p class="text-[10px] uppercase tracking-wide text-fg-muted">per share</p>
-												{:else}
-													<p class="font-mono text-sm text-fg">{company.factoryCount}</p>
-													<p class="text-[10px] uppercase tracking-wide text-fg-muted">
-														{company.factoryCount === 1 ? "factory" : "factories"}
-													</p>
-												{/if}
-											{/snippet}
-										</ProfileItem>
-									</li>
-								{/each}
-							</ul>
-							{#if companies.length > LIST_PREVIEW}
-								{@render showAllToggle(
-									showAllCompanies,
-									companies.length,
-									() => (showAllCompanies = !showAllCompanies)
-								)}
+											${data.organizations.returns.reduce((s, r) => s + r.gain, 0).toLocaleString()}
+										</p>
+									</div>
+									<div class="px-4 py-2.5">
+										<p class="text-[10px] uppercase tracking-wide text-fg-muted">Dividends received</p>
+										<p class="font-mono text-sm font-bold text-fg">
+											${data.organizations.returns.reduce((s, r) => s + r.dividends, 0).toLocaleString()}
+										</p>
+									</div>
+								</div>
 							{/if}
-						{:else}
-							<div class="p-4">
-								<Button href="/company/create" variant="secondary" size="sm" block icon={FluentAdd20Filled}>
-									Found a Company
-								</Button>
-							</div>
-						{/if}
-					</section>
-				{/if}
+							{#if companies.length > 0}
+								<ul class="divide-y divide-line/15">
+									{#each visibleCompanies as company (company.id)}
+										<li>
+											<ProfileItem
+												href="/company/{company.id}"
+												logo={company.logo}
+												logoAlt={company.name}
+												placeholderIcon={FluentBuilding20Filled}
+												title={company.name}
+												subtitle={company.marketValue !== null
+													? `Listed · value ${money(company.marketValue)}${company.roiPercent !== null ? ` · ROI ${company.roiPercent >= 0 ? "+" : ""}${company.roiPercent}%` : ""}`
+													: `Private · founded ${formatDate(company.foundedAt)}`}
+											>
+												{#snippet aside()}
+													{#if company.sharePrice !== null}
+														<p class="font-mono text-sm text-fg">{money(company.sharePrice)}</p>
+														<p class="text-[10px] uppercase tracking-wide text-fg-muted">per share</p>
+													{:else}
+														<p class="font-mono text-sm text-fg">{company.factoryCount}</p>
+														<p class="text-[10px] uppercase tracking-wide text-fg-muted">
+															{company.factoryCount === 1 ? "factory" : "factories"}
+														</p>
+													{/if}
+												{/snippet}
+											</ProfileItem>
+										</li>
+									{/each}
+								</ul>
+								{#if companies.length > LIST_PREVIEW}
+									{@render showAllToggle(
+										showAllCompanies,
+										companies.length,
+										() => (showAllCompanies = !showAllCompanies)
+									)}
+								{/if}
+							{:else}
+								<div class="p-4">
+									<Button href="/company/create" variant="secondary" size="sm" block icon={FluentAdd20Filled}>
+										Found a Company
+									</Button>
+								</div>
+							{/if}
+						</section>
+					{/if}
 
-				{#if newspapers.length > 0 || data.isOwnProfile}
-					<section class="panel rounded-sm overflow-hidden">
-						<header class="flex items-center justify-between border-b border-line/15 px-4 py-2.5">
-							<h2 class="section-title">Newspapers</h2>
-							<span class="font-mono text-xs text-fg-muted">{newspapers.length}</span>
-						</header>
-						{#if newspapers.length > 0}
-							<ul class="divide-y divide-line/15">
-								{#each visibleNewspapers as newspaper (newspaper.newspaperId)}
-									<li>
-										<ProfileItem
-											href="/newspaper/{newspaper.newspaperId}"
-											logo={newspaper.logo}
-											logoAlt={newspaper.name}
-											placeholderIcon={MdiNewspaperVariant}
-											title={newspaper.name}
-											subtitle="{rankNames[newspaper.rank] ?? newspaper.rank} · since {formatDate(newspaper.joinedAt)}"
-										>
-											{#snippet aside()}
-												<p class="font-mono text-sm text-fg">{compactNumber(newspaper.subscribers)}</p>
-												<p class="text-[10px] uppercase tracking-wide text-fg-muted">
-													subscriber{newspaper.subscribers === 1 ? "" : "s"}
-												</p>
-											{/snippet}
-										</ProfileItem>
-									</li>
-								{/each}
-							</ul>
-							{#if newspapers.length > LIST_PREVIEW}
-								{@render showAllToggle(
-									showAllNewspapers,
-									newspapers.length,
-									() => (showAllNewspapers = !showAllNewspapers)
-								)}
+					{#if newspapers.length > 0 || data.isOwnProfile}
+						<section class="panel rounded-sm overflow-hidden">
+							<header class="flex items-center justify-between border-b border-line/15 px-4 py-2.5">
+								<div class="flex items-baseline gap-2">
+									<span class="font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase">Insert B</span>
+									<h2 class="section-title">Press book</h2>
+								</div>
+								<span class="font-mono text-xs text-fg-muted">{newspapers.length}</span>
+							</header>
+							{#if newspapers.length > 0}
+								<ul class="divide-y divide-line/15">
+									{#each visibleNewspapers as newspaper (newspaper.newspaperId)}
+										<li>
+											<ProfileItem
+												href="/newspaper/{newspaper.newspaperId}"
+												logo={newspaper.logo}
+												logoAlt={newspaper.name}
+												placeholderIcon={MdiNewspaperVariant}
+												title={newspaper.name}
+												subtitle="{rankNames[newspaper.rank] ?? newspaper.rank} · since {formatDate(
+													newspaper.joinedAt
+												)}"
+											>
+												{#snippet aside()}
+													<p class="font-mono text-sm text-fg">{compactNumber(newspaper.subscribers)}</p>
+													<p class="text-[10px] uppercase tracking-wide text-fg-muted">
+														subscriber{newspaper.subscribers === 1 ? "" : "s"}
+													</p>
+												{/snippet}
+											</ProfileItem>
+										</li>
+									{/each}
+								</ul>
+								{#if newspapers.length > LIST_PREVIEW}
+									{@render showAllToggle(
+										showAllNewspapers,
+										newspapers.length,
+										() => (showAllNewspapers = !showAllNewspapers)
+									)}
+								{/if}
+							{:else}
+								<div class="p-4">
+									<Button href="/newspaper/create" variant="secondary" size="sm" block icon={FluentAdd20Filled}>
+										Start a Newspaper
+									</Button>
+								</div>
 							{/if}
-						{:else}
-							<div class="p-4">
-								<Button href="/newspaper/create" variant="secondary" size="sm" block icon={FluentAdd20Filled}>
-									Start a Newspaper
-								</Button>
-							</div>
-						{/if}
-					</section>
-				{/if}
+						</section>
+					{/if}
+				</div>
 			</div>
 		{/if}
 	</PageContainer>

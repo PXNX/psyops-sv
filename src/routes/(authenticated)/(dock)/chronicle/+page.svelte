@@ -2669,67 +2669,99 @@
 				</div>
 
 				<div class="lg:col-span-7">
-					<div
-						class="relative aspect-[10/8] w-full overflow-hidden rounded-sm border border-line/15 bg-surface-2 sm:aspect-[10/7]"
-					>
-						<svg
-							class="absolute inset-0 h-full w-full"
-							viewBox="0 0 100 100"
-							preserveAspectRatio="none"
-							aria-hidden="true"
-						>
-							{#each viewWarLines as line}
-								<line
-									x1={line.ax}
-									y1={line.ay}
-									x2={line.bx}
-									y2={line.by}
-									stroke="#e0655a"
-									stroke-opacity="0.85"
-									stroke-width="0.7"
-								/>
-							{/each}
-						</svg>
-						{#each viewSettlements as view}
-							{const polity = $derived(polityById(world, view.polityId))}
-							{const eventCount = $derived(viewEventCounts.get(view.settlement.id) ?? 0)}
-							<button
-								type="button"
-								class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
-								style="left: {view.settlement.x}%; top: {view.settlement.y}%"
-								aria-label={`Inspect ${view.settlement.name} as of ${formatDate(viewTick)}, population ${fmt(view.population)}`}
-								aria-pressed={view.settlement.id === selectedSettlementId}
-								onclick={() => selectSettlement(view.settlement.id)}
-								title={`${view.settlement.name} — ${fmt(view.population)} souls, ${polity?.name ?? "unclaimed"}${eventCount > 0 ? `, ${eventCount} recent events` : ""}`}
+					<!-- Atlas plate: the map as a printed survey sheet. -->
+					<figure class="paper rounded-sm p-3 sm:p-4">
+						<figcaption class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/30 pb-2">
+							<span class="font-serif text-lg leading-none">
+								Plate {toRoman(Math.floor(viewTick / 360) + 1)} · The marches
+							</span>
+							<span class="font-mono text-[10px] tracking-[0.16em] text-fg-muted uppercase">
+								{formatDate(viewTick)}
+							</span>
+						</figcaption>
+						<div class="relative mt-2 aspect-[10/8] w-full overflow-hidden border border-line/40 sm:aspect-[10/7]">
+							<svg
+								class="absolute inset-0 h-full w-full"
+								viewBox="0 0 100 100"
+								preserveAspectRatio="none"
+								aria-hidden="true"
 							>
-								<span class="relative">
-									<span
-										class="block rounded-full border-2 border-black/40 shadow"
-										style="background: {polity?.color ?? '#888'}; width: {Math.max(
-											10,
-											Math.min(26, 8 + view.population / 320)
-										)}px; height: {Math.max(10, Math.min(26, 8 + view.population / 320))}px"
-									></span>
-									{#if eventCount > 0}
-										<span
-											class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold text-black"
-											>{eventCount}</span
-										>
-									{/if}
-								</span>
-								<span
-									class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs"
+								{#each viewWarLines as line}
+									<line
+										x1={line.ax}
+										y1={line.ay}
+										x2={line.bx}
+										y2={line.by}
+										stroke="#e0655a"
+										stroke-opacity="0.85"
+										stroke-width="0.7"
+									/>
+								{/each}
+							</svg>
+							<span
+								class="pointer-events-none absolute top-1.5 right-2 font-serif text-[10px] tracking-[0.2em] uppercase opacity-70"
+								aria-hidden="true">N ↑</span
+							>
+							{#each viewSettlements as view}
+								{const polity = $derived(polityById(world, view.polityId))}
+								{const eventCount = $derived(viewEventCounts.get(view.settlement.id) ?? 0)}
+								<button
+									type="button"
+									class="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 focus:ring-2 focus:ring-primary focus:outline-none"
+									style="left: {view.settlement.x}%; top: {view.settlement.y}%"
+									aria-label={`Inspect ${view.settlement.name} as of ${formatDate(viewTick)}, population ${fmt(view.population)}`}
+									aria-pressed={view.settlement.id === selectedSettlementId}
+									onclick={() => selectSettlement(view.settlement.id)}
+									title={`${view.settlement.name} — ${fmt(view.population)} souls, ${polity?.name ?? "unclaimed"}${eventCount > 0 ? `, ${eventCount} recent events` : ""}`}
 								>
-									{view.settlement.name}
+									<span class="relative">
+										<span
+											class="block rounded-full border-2 border-black/40 shadow"
+											style="background: {polity?.color ?? '#888'}; width: {Math.max(
+												10,
+												Math.min(26, 8 + view.population / 320)
+											)}px; height: {Math.max(10, Math.min(26, 8 + view.population / 320))}px"
+										></span>
+										{#if eventCount > 0}
+											<span
+												class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-0.5 text-[9px] font-bold text-warning-content"
+												>{eventCount}</span
+											>
+										{/if}
+									</span>
+									<span
+										class="max-w-24 truncate text-[11px] leading-tight font-medium text-fg-body drop-shadow sm:max-w-none sm:text-xs"
+									>
+										{view.settlement.name}
+									</span>
+								</button>
+							{/each}
+						</div>
+						<div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+							<div class="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase">
+								<span>Survey</span>
+								<span class="relative block h-2 w-28 border-x border-b border-line/60" aria-hidden="true">
+									<span class="absolute inset-y-0 left-1/4 border-l border-line/40"></span>
+									<span class="absolute inset-y-0 left-1/2 border-l border-line/40"></span>
+									<span class="absolute inset-y-0 left-3/4 border-l border-line/40"></span>
 								</span>
-							</button>
-						{/each}
-					</div>
-					<p class="mt-2 text-xs text-fg-faint">
-						The map as of <span class="data2">{formatDate(viewTick)}</span>: colour is the owning polity then, dot size
-						its population then, red lines the wars burning then, amber badges events recorded there in the previous
-						quarter. Click a town to audit it today.
-					</p>
+								<span>0–100</span>
+							</div>
+							<div class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[9px] tracking-[0.1em] text-fg-muted uppercase">
+								{#each world.polities as polity (polity.id)}
+									<span class="flex items-center gap-1">
+										<span class="size-2 rounded-full" style="background: {polity.color}" aria-hidden="true"></span>
+										<span class="max-w-24 truncate">{polity.name}</span>
+									</span>
+								{/each}
+							</div>
+						</div>
+						<p class="mt-2 border-t border-line/20 pt-2 text-[11px] leading-relaxed text-fg-muted">
+							The marches as of <span class="data">{formatDate(viewTick)}</span>: colour is the owning polity then, dot
+							size its population then, red lines the wars burning then, amber badges events recorded there in the
+							previous quarter. Click a town to audit it today.
+						</p>
+					</figure>
 
 					<div class="panel-muted mt-3 p-3">
 						<div class="section-title mb-2">Recorded events per year</div>
@@ -2846,7 +2878,9 @@
 									else if (event.settlementId) selectSettlement(event.settlementId);
 								}}>{event.title}</button
 							>
-							<p class="mt-0.5 text-[13px] leading-relaxed text-fg-soft">{event.summary}</p>
+							<p class="mt-0.5 font-serif text-[13px] leading-relaxed text-fg-soft [hyphens:auto] [text-align:justify]">
+								{event.summary}
+							</p>
 						</div>
 					</li>
 				{:else}
@@ -2904,8 +2938,15 @@
 		</div>
 	{/if}
 
-	<footer class="mt-4 pb-2 text-center text-xs text-fg-faint">
-		Chronicle · deterministic engine — same seed, same history, every time ·
-		<span class="data2">{formatDate(world.tick)}</span>
+	<!-- Colophon: the imprint line of the volume. -->
+	<footer class="mt-6 border-t border-line/15 pt-3 pb-2 text-center">
+		<p class="font-serif text-[13px] text-fg-muted">Chronicle · a deterministic civilization</p>
+		<p class="mt-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
+			Printed by the deterministic engine · same seed, same history, every time ·
+			<span class="data">{formatDate(world.tick)}</span>
+		</p>
+		<p class="mt-0.5 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
+			Seed “{world.seed}” · state {hash} · set in DM Serif Display &amp; JetBrains Mono
+		</p>
 	</footer>
 </div>

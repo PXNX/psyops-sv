@@ -90,26 +90,26 @@
 				<span class="text-[10px] uppercase tracking-wide text-fg-muted">All time</span>
 			</div>
 
-			<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-				<div class="panel-muted rounded-sm p-3">
+			<dl class="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line/20 bg-line/15 sm:grid-cols-4">
+				<div class="bg-surface-2 p-3">
 					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<FluentDocument20Filled class="size-3.5" /> Articles
 					</dt>
 					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.total.toLocaleString()}</dd>
 				</div>
-				<div class="panel-muted rounded-sm p-3">
+				<div class="bg-surface-2 p-3">
 					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<FluentNews20Filled class="size-3.5" /> Publications
 					</dt>
 					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.publications.length}</dd>
 				</div>
-				<div class="panel-muted rounded-sm p-3">
+				<div class="bg-surface-2 p-3">
 					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<FluentHeart20Filled class="size-3.5" /> Upvotes
 					</dt>
 					<dd class="mt-1 font-mono text-xl font-bold text-fg">{portfolio.upvotes.toLocaleString()}</dd>
 				</div>
-				<div class="panel-muted rounded-sm p-3">
+				<div class="bg-surface-2 p-3">
 					<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 						<FluentArrowTrending20Filled class="size-3.5" /> Avg upvotes
 					</dt>

@@ -197,7 +197,7 @@
 		"toggle border-line/25 bg-surface-0 text-fg-muted checked:border-primary/60 checked:bg-primary/20 checked:text-primary-fg";
 
 	function optionButtonClass(active: boolean) {
-		return `press-spring flex items-center justify-center gap-2 rounded-sm border px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+		return `press-spring flex items-center justify-center gap-2 rounded-sm border px-3 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
 			active
 				? "border-primary/70 bg-primary/12 text-primary-fg"
 				: "border-line/15 bg-surface-1 text-fg-soft hover:border-line/30 hover:bg-surface-2"
@@ -268,20 +268,21 @@
 	<PageHeader title="Settings" subtitle="Manage your account and preferences" icon={FluentSettings20Filled} />
 
 	<div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-		<!-- Jump nav: chips on phones, a sticky index on desktop -->
+		<!-- Jump nav: index tabs on phones, a sticky file index on desktop -->
 		<nav aria-label="Settings sections" class="lg:sticky lg:top-4">
-			<ul
-				class="mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:mb-0 lg:flex-col lg:gap-0.5 lg:rounded-sm lg:border lg:border-line/15 lg:bg-surface-1 lg:p-1.5"
-			>
-				{#each SECTIONS as section (section.id)}
+			<p class="mb-2 hidden font-mono text-[9px] tracking-[0.28em] text-fg-faint uppercase lg:block">Index</p>
+			<ul class="mb-4 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] lg:mb-0 lg:flex-col lg:gap-0.5">
+				{#each SECTIONS as section, i (section.id)}
 					<li class="shrink-0">
 						<a
 							href="#{section.id}"
-							class="block rounded-sm px-3 py-1.5 text-xs whitespace-nowrap transition-colors lg:text-sm {activeSection ===
+							aria-current={activeSection === section.id ? "true" : undefined}
+							class="tap-target flex items-center gap-2 rounded-sm border px-3 py-1.5 font-mono text-[10px] whitespace-nowrap uppercase tracking-[0.12em] transition-colors lg:text-[11px] {activeSection ===
 							section.id
-								? 'bg-primary/12 font-semibold text-primary-fg'
-								: 'text-fg-muted hover:bg-surface-3 hover:text-fg'}"
+								? 'border-line/25 bg-surface-4 font-semibold text-fg'
+								: 'border-line/10 bg-surface-2 text-fg-muted hover:text-fg lg:bg-transparent'}"
 						>
+							<span class="text-[9px] text-fg-faint">{String(i + 1).padStart(2, "0")}</span>
 							{section.label}
 						</a>
 					</li>
@@ -290,52 +291,85 @@
 		</nav>
 
 		<div class="min-w-0 space-y-5">
-			<!-- Account / switch account -->
-			<section id="account" class="panel scroll-mt-4 rounded-sm p-5 sm:p-6" aria-labelledby="account-heading">
-				<div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-					<div class="flex min-w-0 items-center gap-4">
-						<div
-							class="grid size-14 shrink-0 place-items-center rounded-sm border border-primary/40 bg-primary/12 font-serif text-xl font-bold text-primary-fg"
-							aria-hidden="true"
-						>
-							{initials}
-						</div>
-						<div class="min-w-0">
-							<div class="flex flex-wrap items-center gap-2">
-								<h2 id="account-heading" class="truncate text-lg font-semibold text-fg">{displayName}</h2>
-								<Badge tone="green">Signed in</Badge>
-							</div>
-
-							<button
-								type="button"
-								class="group mt-1.5 -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-								aria-label={emailRevealed ? "Hide email address" : "Reveal email address"}
-								aria-pressed={emailRevealed}
-								title={emailRevealed ? "Tap to hide email" : "Tap to reveal email"}
-								onclick={() => (emailRevealed = !emailRevealed)}
+			<!-- Operator service card -->
+			<section id="account" class="panel scroll-mt-4 overflow-hidden rounded-sm" aria-labelledby="account-heading">
+				<div class="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-2.5">
+					<p class="font-mono text-[9px] tracking-[0.3em] text-fg-faint uppercase">Operator service card</p>
+					<p class="font-mono text-[9px] tracking-[0.2em] text-fg-muted uppercase">PsyOps Command</p>
+				</div>
+				<div class="relative p-5 sm:p-6">
+					<span class="service-active absolute top-4 right-4 hidden sm:inline-block" aria-hidden="true">Active</span>
+					<div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:pr-20">
+						<div class="flex min-w-0 items-center gap-4">
+							<div
+								class="grid size-20 shrink-0 place-items-center rounded-sm border border-line/25 bg-surface-2 font-serif text-2xl font-bold text-fg"
+								aria-hidden="true"
 							>
-								<FluentMail20Filled class="size-4 shrink-0 text-fg-muted" />
-								<span aria-hidden={!emailRevealed} class={emailClass}>
-									{data.profile.email}
-								</span>
-								{#if emailRevealed}
-									<FluentEye20Filled class="size-4 shrink-0 text-primary-fg" />
-								{:else}
-									<FluentEyeOff20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-fg-soft" />
-								{/if}
-							</button>
+								{initials}
+							</div>
+							<div class="min-w-0">
+								<p class="font-mono text-[9px] tracking-[0.22em] text-fg-muted uppercase">Name</p>
+								<div class="flex flex-wrap items-center gap-2">
+									<h2 id="account-heading" class="truncate font-serif text-2xl leading-tight text-fg">{displayName}</h2>
+									<Badge tone="green">Signed in</Badge>
+								</div>
+
+								<button
+									type="button"
+									class="group mt-1.5 -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+									aria-label={emailRevealed ? "Hide email address" : "Reveal email address"}
+									aria-pressed={emailRevealed}
+									title={emailRevealed ? "Tap to hide email" : "Tap to reveal email"}
+									onclick={() => (emailRevealed = !emailRevealed)}
+								>
+									<FluentMail20Filled class="size-4 shrink-0 text-fg-muted" />
+									<span aria-hidden={!emailRevealed} class={emailClass}>
+										{data.profile.email}
+									</span>
+									{#if emailRevealed}
+										<FluentEye20Filled class="size-4 shrink-0 text-primary-fg" />
+									{:else}
+										<FluentEyeOff20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-fg-soft" />
+									{/if}
+								</button>
+							</div>
 						</div>
+
+						<form method="POST" action="?/logout" use:enhance class="shrink-0">
+							<Button type="submit" variant="secondary" icon={FluentArrowExit20Filled} class="justify-start">
+								Switch account
+							</Button>
+						</form>
 					</div>
 
-					<form method="POST" action="?/logout" use:enhance class="shrink-0">
-						<Button type="submit" variant="secondary" icon={FluentArrowExit20Filled} class="justify-start">
-							Switch account
-						</Button>
-					</form>
+					<dl
+						class="mt-5 grid gap-2 border-t border-dashed border-line/20 pt-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase sm:grid-cols-3"
+					>
+						<div class="min-w-0">
+							<dt class="text-fg-faint">Operator</dt>
+							<dd class="mt-0.5 truncate text-fg">{displayName}</dd>
+						</div>
+						<div class="min-w-0">
+							<dt class="text-fg-faint">Account</dt>
+							<dd class="mt-0.5 truncate text-fg">{data.accountId.slice(0, 12).toUpperCase()}</dd>
+						</div>
+						<div>
+							<dt class="text-fg-faint">Session</dt>
+							<dd class="mt-0.5 text-fg">Authenticated</dd>
+						</div>
+					</dl>
+
+					<div class="mt-4 flex items-end justify-between gap-3">
+						<p class="max-w-md text-[10px] leading-relaxed text-fg-faint">
+							Switching accounts signs you out so you can sign in with a different one.
+						</p>
+						<span class="flex h-5 items-end gap-[2px]" aria-hidden="true">
+							{#each Array(26) as _, i}
+								<span class="block w-[2px] bg-fg-faint" style="height: {[8, 14, 6, 12, 10, 5][i % 6]}px"></span>
+							{/each}
+						</span>
+					</div>
 				</div>
-				<p class="mt-4 border-t border-line/10 pt-3 text-xs text-fg-muted">
-					Switching accounts signs you out so you can sign in with a different one.
-				</p>
 			</section>
 
 			<!-- Connected accounts -->
@@ -377,94 +411,96 @@
 			<!-- Appearance -->
 			<section
 				id="appearance"
-				class="panel scroll-mt-4 space-y-5 rounded-sm p-5 sm:p-6"
+				class="panel scroll-mt-4 overflow-hidden rounded-sm"
 				aria-labelledby="appearance-heading"
 			>
-				<div class="flex items-center gap-2">
-					<FluentPaint20Filled class="size-5 text-fg-muted" />
+				<div class="flex items-center gap-2 border-b border-line/15 px-5 py-2.5">
+					<FluentPaint20Filled class="size-4 text-fg-muted" />
 					<h2 id="appearance-heading" class="section-title">Appearance</h2>
+					<span class="ml-auto font-mono text-[9px] tracking-[0.24em] text-fg-faint uppercase">Instrument panel</span>
 				</div>
-
-				<div>
-					<p class="field-label">Theme</p>
-					<div class="grid grid-cols-2 gap-3" role="group" aria-label="Colour theme">
-						<button
-							type="button"
-							aria-pressed={settings.theme === "dark"}
-							onclick={() => setTheme("dark")}
-							class={optionButtonClass(settings.theme === "dark")}
-						>
-							<FluentWeatherMoon20Filled class="size-6" />
-							<span class="flex items-center gap-1.5">
-								Dark
-								{#if settings.theme === "dark"}
-									<FluentCheckmarkCircle20Filled class="size-4" />
-								{/if}
-							</span>
-						</button>
-						<button
-							type="button"
-							aria-pressed={settings.theme === "light"}
-							onclick={() => setTheme("light")}
-							class={optionButtonClass(settings.theme === "light")}
-						>
-							<FluentWeatherSunny20Filled class="size-6" />
-							<span class="flex items-center gap-1.5">
-								Light
-								{#if settings.theme === "light"}
-									<FluentCheckmarkCircle20Filled class="size-4" />
-								{/if}
-							</span>
-						</button>
-					</div>
-					<p class="field-hint">Applies instantly and is saved to your account.</p>
-				</div>
-
-				<div class="border-t border-line/10 pt-4">
-					<label class="group flex cursor-pointer items-center justify-between gap-4">
-						<span class="flex min-w-0 items-center gap-3">
-							<span
-								class="grid size-8 shrink-0 place-items-center rounded-sm border border-line/15 bg-surface-3 text-fg-muted transition-colors group-hover:text-fg-soft"
+				<div class="space-y-3 p-4 sm:p-5">
+					<div class="instrument rounded-sm border border-line/15 bg-surface-1 p-3">
+						<p class="field-label">Theme</p>
+						<div class="grid grid-cols-2 gap-3" role="group" aria-label="Colour theme">
+							<button
+								type="button"
+								aria-pressed={settings.theme === "dark"}
+								onclick={() => setTheme("dark")}
+								class={optionButtonClass(settings.theme === "dark")}
 							>
-								<FluentDataUsage20Filled class="size-4" />
-							</span>
-							<span class="min-w-0">
-								<span class="block text-sm font-medium text-fg-soft transition-colors group-hover:text-fg">
-									Load images
+								<FluentWeatherMoon20Filled class="size-6" />
+								<span class="flex items-center gap-1.5">
+									Dark
+									{#if settings.theme === "dark"}
+										<FluentCheckmarkCircle20Filled class="size-4" />
+									{/if}
 								</span>
-								<span class="block text-xs text-fg-muted">Disable to save data and improve performance</span>
-							</span>
-						</span>
-						<input type="checkbox" checked={settings.loadImages} onchange={toggleLoadImages} class={toggleClass} />
-					</label>
-				</div>
-
-				<div class="border-t border-line/10 pt-4">
-					<p class="field-label">Time display</p>
-					<div class="grid grid-cols-2 gap-3" role="group" aria-label="Time display">
-						<button
-							type="button"
-							aria-pressed={settings.timeFormat === "real"}
-							onclick={() => setTimeFormat("real")}
-							class={optionButtonClass(settings.timeFormat === "real")}
-						>
-							<FluentClock20Filled class="size-5" />
-							Real time
-						</button>
-						<button
-							type="button"
-							aria-pressed={settings.timeFormat === "game"}
-							onclick={() => setTimeFormat("game")}
-							class={optionButtonClass(settings.timeFormat === "game")}
-						>
-							<FluentCalendarLtr20Filled class="size-5" />
-							Game time
-						</button>
+							</button>
+							<button
+								type="button"
+								aria-pressed={settings.theme === "light"}
+								onclick={() => setTheme("light")}
+								class={optionButtonClass(settings.theme === "light")}
+							>
+								<FluentWeatherSunny20Filled class="size-6" />
+								<span class="flex items-center gap-1.5">
+									Light
+									{#if settings.theme === "light"}
+										<FluentCheckmarkCircle20Filled class="size-4" />
+									{/if}
+								</span>
+							</button>
+						</div>
+						<p class="field-hint">Applies instantly and is saved to your account.</p>
 					</div>
-					<p class="field-hint">
-						How dates read when something ends, like an election closing or a journey arriving. Game time follows the
-						world calendar: one real week is one game year.
-					</p>
+
+					<div class="instrument rounded-sm border border-line/15 bg-surface-1 p-3">
+						<label class="group flex cursor-pointer items-center justify-between gap-4">
+							<span class="flex min-w-0 items-center gap-3">
+								<span
+									class="grid size-8 shrink-0 place-items-center rounded-sm border border-line/15 bg-surface-3 text-fg-muted transition-colors group-hover:text-fg-soft"
+								>
+									<FluentDataUsage20Filled class="size-4" />
+								</span>
+								<span class="min-w-0">
+									<span class="block text-sm font-medium text-fg-soft transition-colors group-hover:text-fg">
+										Load images
+									</span>
+									<span class="block text-xs text-fg-muted">Disable to save data and improve performance</span>
+								</span>
+							</span>
+							<input type="checkbox" checked={settings.loadImages} onchange={toggleLoadImages} class={toggleClass} />
+						</label>
+					</div>
+
+					<div class="instrument rounded-sm border border-line/15 bg-surface-1 p-3">
+						<p class="field-label">Time display</p>
+						<div class="grid grid-cols-2 gap-3" role="group" aria-label="Time display">
+							<button
+								type="button"
+								aria-pressed={settings.timeFormat === "real"}
+								onclick={() => setTimeFormat("real")}
+								class={optionButtonClass(settings.timeFormat === "real")}
+							>
+								<FluentClock20Filled class="size-5" />
+								Real time
+							</button>
+							<button
+								type="button"
+								aria-pressed={settings.timeFormat === "game"}
+								onclick={() => setTimeFormat("game")}
+								class={optionButtonClass(settings.timeFormat === "game")}
+							>
+								<FluentCalendarLtr20Filled class="size-5" />
+								Game time
+							</button>
+						</div>
+						<p class="field-hint">
+							How dates read when something ends, like an election closing or a journey arriving. Game time follows the
+							world calendar: one real week is one game year.
+						</p>
+					</div>
 				</div>
 			</section>
 
@@ -496,30 +532,43 @@
 				</div>
 			</section>
 
-			<!-- Notifications -->
+			<!-- Comms board -->
 			<section
 				id="notifications"
-				class="panel scroll-mt-4 rounded-sm p-5 sm:p-6"
+				class="panel scroll-mt-4 overflow-hidden rounded-sm"
 				aria-labelledby="notifications-heading"
 			>
-				<div class="flex items-center gap-2">
-					<FluentAlert20Filled class="size-5 text-fg-muted" />
+				<div class="flex items-center gap-2 border-b border-line/15 px-5 py-2.5">
+					<FluentAlert20Filled class="size-4 text-fg-muted" />
 					<h2 id="notifications-heading" class="section-title">Notifications</h2>
+					<span class="ml-auto font-mono text-[9px] tracking-[0.24em] text-fg-faint uppercase">Comms board</span>
 				</div>
-				<p class="field-hint">Choose which events send you push notifications.</p>
+				<div class="p-5 sm:p-6">
+					<p class="field-hint">Choose which events send you push notifications.</p>
 
-				<div class="mt-3 rounded-sm border border-line/15 p-3">
-					<PushNotificationManager />
-				</div>
-
-				{#each NOTIFICATION_GROUPS as group (group.label)}
-					<h3 class="section-title mt-5 mb-1">{group.label}</h3>
-					<div class="divide-y divide-line/10">
-						{#each group.items as item (item.key)}
-							{@render toggleRow(item)}
-						{/each}
+					<div class="mt-3 rounded-sm border border-line/15 p-3">
+						<PushNotificationManager />
 					</div>
-				{/each}
+
+					{#each NOTIFICATION_GROUPS as group, g (group.label)}
+						<div class="mt-5">
+							<div class="flex items-baseline justify-between gap-2 border-b border-line/20 pb-1">
+								<h3 class="flex items-baseline gap-2 font-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
+									<span class="text-fg-faint">CH {String(g + 1).padStart(2, "0")}</span>
+									{group.label}
+								</h3>
+								<span class="font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">
+									{group.items.filter((item) => prefs[item.key]).length}/{group.items.length} open
+								</span>
+							</div>
+							<div class="divide-y divide-line/10">
+								{#each group.items as item (item.key)}
+									{@render toggleRow(item)}
+								{/each}
+							</div>
+						</div>
+					{/each}
+				</div>
 			</section>
 
 			<!-- Shortcuts -->
@@ -596,31 +645,61 @@
 				</div>
 			</section>
 
-			<!-- Danger zone -->
+			<!-- Destruction order -->
 			<section
 				id="danger"
-				class="scroll-mt-4 space-y-3 rounded-sm border border-red-500/30 bg-red-600/10 p-5 sm:p-6"
+				class="scroll-mt-4 overflow-hidden rounded-sm border-2 border-double border-red-500/40 bg-red-600/10"
 				aria-labelledby="danger-heading"
 			>
-				<h2 id="danger-heading" class="section-title">
-					<FluentDelete20Filled class="size-5 text-red-400" />
-					<span class="text-red-300">Danger Zone</span>
-				</h2>
-				<p class="text-sm text-fg-muted">
-					Permanently delete your account and all associated data. This action cannot be undone.
-				</p>
-				<Button
-					type="button"
-					variant="soft-red"
-					icon={FluentDelete20Filled}
-					class="justify-start"
-					onclick={() => {
-						showDeleteModal = true;
-						deleteConfirmation = "";
-					}}
-				>
-					Delete Account
-				</Button>
+				<div class="flex flex-wrap items-center justify-between gap-2 border-b border-red-500/30 px-5 py-3">
+					<h2 id="danger-heading" class="flex items-center gap-2 font-serif text-xl text-red-300">
+						<FluentDelete20Filled class="size-5 text-red-400" />
+						Destruction order
+					</h2>
+					<span class="font-mono text-[9px] tracking-[0.24em] text-red-300/70 uppercase">Final · irrevocable</span>
+				</div>
+				<div class="p-5 sm:p-6">
+					<p class="max-w-xl text-sm text-fg-muted">
+						Permanently delete your account and all associated data. This action cannot be undone.
+					</p>
+					<dl
+						class="mt-4 grid gap-1.5 border-y border-red-500/20 py-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase sm:grid-cols-2"
+					>
+						<div class="flex gap-2">
+							<dt class="text-fg-faint">Subject</dt>
+							<dd class="truncate text-fg">{displayName}</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="text-fg-faint">Effect</dt>
+							<dd class="text-fg">Account + all records</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="text-fg-faint">Reversible</dt>
+							<dd class="text-red-300">No</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="text-fg-faint">Authority</dt>
+							<dd class="text-fg">Operator request</dd>
+						</div>
+					</dl>
+					<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+						<Button
+							type="button"
+							variant="soft-red"
+							icon={FluentDelete20Filled}
+							class="justify-start"
+							onclick={() => {
+								showDeleteModal = true;
+								deleteConfirmation = "";
+							}}
+						>
+							Delete Account
+						</Button>
+						<span class="font-mono text-[9px] tracking-[0.2em] text-red-300/60 uppercase">
+							Requires typed confirmation
+						</span>
+					</div>
+				</div>
 			</section>
 		</div>
 	</div>
@@ -721,3 +800,40 @@
 		</form>
 	</div>
 </Modal>
+
+<style>
+	/* The ACTIVE stamp on the operator's service card. */
+	.service-active {
+		border: 2px double currentColor;
+		padding: 0.125rem 0.5rem;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--color-positive-fg);
+		opacity: 0.85;
+		transform: rotate(-4deg);
+	}
+
+	/* Instrument plates: a panel with two recessed screws in its top corners. */
+	.instrument {
+		position: relative;
+	}
+	.instrument::before,
+	.instrument::after {
+		content: "";
+		position: absolute;
+		top: 5px;
+		width: 4px;
+		height: 4px;
+		border-radius: 9999px;
+		background: color-mix(in oklab, var(--color-line) 35%, transparent);
+	}
+	.instrument::before {
+		left: 5px;
+	}
+	.instrument::after {
+		right: 5px;
+	}
+</style>
