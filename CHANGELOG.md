@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(site): the region page's public-works summary wraps instead of being cut to a few icons
 - fix(site): the company registration page's region link gets a proper touch target
 - fix(admin): telemetry request paths wrap instead of being cut to the first segment on phones
 - fix(chat): bot residents show as recently seen when they speak, instead of looking permanently offline
