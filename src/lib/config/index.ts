@@ -56,6 +56,7 @@ export * from "./game/civic.config";
 export * from "./game/revolution.config";
 export * from "./game/medals.config";
 export * from "./game/decorations.config";
+export * from "./game/bot-personas.config";
 export * from "./game/field-events.config";
 export * from "./game/comms.config";
 export * from "./game/housing.config";
