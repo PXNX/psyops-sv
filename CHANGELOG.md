@@ -8,7 +8,19 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [2026-12-21]
 
+### Added
+
+- feat(press): the press reads as print - the posts feed is a front page with a masthead and an edition date, articles carry a folio line, printed ballots and letters to the editor, newspapers run as printed sheets, the mailroom's messages are letters and its telegrams real telegram blanks, and comms rooms are signal logs with a switchboard
+- feat(trade): the exchange, treasury desk and factory look like their instruments - a ticker tape and quote board on the market, coupon-stub certificates on bonds, a bank statement for transactions, an arms tape and permit docket, a printed work order and punch card in production, a share certificate in the company books, and a waybill manifest with depot ledgers on supply
+- feat(forces): the war room, fleet bridge and region dossier read as military paper - pinned front dispatches with a front strip, a sector map on the war report, a bridge card and flight-order strip for navy and air, an HQ letterhead for the order of battle, a SITREP board and case index in intel, constellation and blockade plots in the domains, and a gazetteer plate with a boarding pass for the region page
+- feat(state): bills print on paper with ink stamps, a tally table and an enacting clause, parliament is an order paper with a division graphic and a fuller hemicycle, elections are ballot papers with a serial, stub and counted returns, bloc charters are signed treaties with a seal and a signature block, and passports carry a holder data page and an MRZ
+- feat(site): the chronicle is an annal volume with a title page and a ledger strip, legal pages are an official gazette with numbered clauses and a signed-and-sealed footer, career is a service record on ruled paper, the dashboard gets a posting card and a press rack, the fallen list is a memorial register, and the glossary a field-manual lexicon
+
 ### Fixed
+
+- fix(site): signal tones stay readable in the light theme - red badges and danger notes no longer wash out on white, accent text inside paper documents prints as ink, and search placeholders are no longer near-invisible
+- fix(chronicle): the chronicle's data readouts use the console's tabular mono figures
+- fix(site): the transactions page keeps its PsyOps tab title
 
 - fix(site): the sign-in page's terms and privacy links get a proper touch target
 - fix(auth): an anonymous visit to the dashboard redirects to the login page instead of crashing on the missing account
