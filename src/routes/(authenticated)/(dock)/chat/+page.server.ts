@@ -2,7 +2,14 @@
 // Conversation list. unreadCount stays 0: there is no read-receipt table, the
 // page marks unread conversations from the last-seen times kept in the browser.
 import { db } from "#lib/server/db.js";
-import { chatMessages, partyMembers, politicalParties, userProfiles, userBlocks } from "#lib/server/schema.js";
+import {
+	botProfiles,
+	chatMessages,
+	partyMembers,
+	politicalParties,
+	userProfiles,
+	userBlocks
+} from "#lib/server/schema.js";
 import { eq, and, desc, or, notInArray, inArray, sql } from "drizzle-orm";
 import { redirect } from "@sveltejs/kit";
 import { getLogoUrl } from "#lib/server/backblaze.js";
@@ -42,6 +49,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 					senderName: string;
 					senderPartyAbbreviation: string | null;
 					senderPartyColor: string | null;
+					/** Set when the sender is a bot resident. */
+					senderPersona: string | null;
 					sentAt: string;
 					isFromCurrentUser: boolean;
 				} | null,
@@ -54,9 +63,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 					id: chatMessages.id,
 					content: chatMessages.content,
 					sentAt: chatMessages.sentAt,
-					senderId: chatMessages.senderId
+					senderId: chatMessages.senderId,
+					senderPersona: botProfiles.persona
 				})
 				.from(chatMessages)
+				.leftJoin(botProfiles, eq(chatMessages.senderId, botProfiles.accountId))
 				.where(and(eq(chatMessages.messageType, "global"), eq(chatMessages.isDeleted, false), notBlocked))
 				.orderBy(desc(chatMessages.sentAt))
 				.limit(1);
@@ -75,6 +86,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 					senderName: senderProfile?.name || "Anonymous",
 					senderPartyAbbreviation: senderParty.abbreviation,
 					senderPartyColor: senderParty.color,
+					senderPersona: msg.senderPersona,
 					sentAt: msg.sentAt.toISOString(),
 					isFromCurrentUser: msg.senderId === account.id
 				};

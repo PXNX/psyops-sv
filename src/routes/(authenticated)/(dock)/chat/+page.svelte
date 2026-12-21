@@ -110,7 +110,13 @@
 						{last.isFromCurrentUser
 							? "You"
 							: last.senderName}{#if !last.isFromCurrentUser && last.senderPartyAbbreviation}
-							<PartyTag abbreviation={last.senderPartyAbbreviation} color={last.senderPartyColor} />{/if}:
+							<PartyTag
+								abbreviation={last.senderPartyAbbreviation}
+								color={last.senderPartyColor}
+							/>{/if}{#if last.senderPersona}<span
+								class="ml-1 rounded-sm border border-line/20 bg-surface-3 px-1 text-[9px] tracking-wide text-fg-faint uppercase"
+								>bot</span
+							>{/if}:
 					</span>
 					{last.content}
 				{:else}
