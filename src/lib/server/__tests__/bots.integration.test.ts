@@ -3,7 +3,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "@rstest/core";
 import { eq } from "drizzle-orm";
 import { createMockDb } from "../mock-db";
-import { accounts, botProfiles, chatMessages, userProfiles } from "../schema";
+import { accounts, articles, botProfiles, chatMessages, journalists, newspapers, userProfiles } from "../schema";
 import { BOT_MESSAGES_PER_RUN, runBotActivity } from "../services/bots";
 
 const handle = await createMockDb({ seed: false });
@@ -51,13 +51,28 @@ describe("bot activity", () => {
 	test("a bot that is not due yet stays quiet", async () => {
 		await bot("bot-hermit", "hermit", new Date(now.getTime() - HOUR));
 		const result = await runBotActivity(handle.db, { now, rng: () => 0 });
-		expect(result).toEqual({ spoken: 0, quiet: 1 });
+		expect(result).toEqual({ spoken: 0, dispatched: 0, quiet: 1 });
 	});
 
 	test("a due bot may still choose silence", async () => {
 		await bot("bot-fen", "hermit", new Date(now.getTime() - 48 * HOUR));
 		const result = await runBotActivity(handle.db, { now, rng: () => 0.99 });
-		expect(result).toEqual({ spoken: 0, quiet: 1 });
+		expect(result).toEqual({ spoken: 0, dispatched: 0, quiet: 1 });
+	});
+
+	test("a bot with a newspaper writes dispatches as well as chatting", async () => {
+		const [paper] = await handle.db.insert(newspapers).values({ name: "Bot Gazette" }).returning();
+		await bot("bot-quill", "chronicler", new Date(now.getTime() - 48 * HOUR));
+		await handle.db.insert(journalists).values({ userId: "bot-quill", newspaperId: paper!.id, rank: "author" });
+
+		const result = await runBotActivity(handle.db, { now, rng: () => 0 });
+		expect(result).toEqual({ spoken: 0, dispatched: 1, quiet: 0 });
+
+		const rows = await handle.db.select().from(articles).where(eq(articles.authorId, "bot-quill"));
+		expect(rows).toHaveLength(1);
+		expect(rows[0]!.newspaperId).toBe(paper!.id);
+		expect(rows[0]!.title.length).toBeLessThanOrEqual(40);
+		expect(rows[0]!.content).not.toContain("{");
 	});
 
 	test("one run never posts more than the cap", async () => {

@@ -724,7 +724,12 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 
 	await db.insert(journalists).values([
 		{ userId: "user-1", newspaperId: newspaper1!.id, rank: "owner" },
-		{ userId: "user-5", newspaperId: newspaper2!.id, rank: "owner" }
+		{ userId: "user-5", newspaperId: newspaper2!.id, rank: "owner" },
+		// Bot columnists keep the papers alive between players' posts.
+		{ userId: "bot-quill", newspaperId: newspaper1!.id, rank: "author" },
+		{ userId: "bot-rook", newspaperId: newspaper1!.id, rank: "author" },
+		{ userId: "bot-hesper", newspaperId: newspaper2!.id, rank: "author" },
+		{ userId: "bot-mira", newspaperId: newspaper2!.id, rank: "author" }
 	]);
 
 	await db.insert(articles).values([

@@ -5,21 +5,39 @@
 // bot_profiles row. This service is their brain: when the activity cron runs,
 // every bot whose cadence elapsed may speak in the global chat, in the voice of
 // its persona and about names that actually exist in the world. Pacing lives in
-// the personas (cadenceHours, voice) and one run never posts more than
+// the personas (cadenceHours, chattiness) and one run never posts more than
 // BOT_MESSAGES_PER_RUN messages, so bots add life without flooding it.
 import { eq, isNull } from "drizzle-orm";
-import { BOT_PERSONAS, botSpeaksNow, composeBotLine, type BotDigest, type BotPersonaId } from "#lib/config/index.js";
+import {
+	BOT_PERSONAS,
+	botSpeaksNow,
+	composeBotLine,
+	composeDispatch,
+	type BotDigest,
+	type BotPersonaId
+} from "#lib/config/index.js";
 import { SeededRng } from "#lib/sim";
 import type { Database } from "../db";
-import { botProfiles, chatMessages, politicalParties, presidents, states, userProfiles } from "../schema";
+import {
+	articles,
+	botProfiles,
+	chatMessages,
+	journalists,
+	politicalParties,
+	presidents,
+	states,
+	userProfiles
+} from "../schema";
 
 /** Most bot messages one run may add, however many bots are due. */
 export const BOT_MESSAGES_PER_RUN = 3;
 
 export interface BotActivityResult {
-	/** Messages written this run. */
+	/** Chat messages written this run. */
 	spoken: number;
-	/** Bots that were due but chose not to speak, or were capped out. */
+	/** Newspaper dispatches written this run. */
+	dispatched: number;
+	/** Bots that were due but chose not to act, or were capped out. */
 	quiet: number;
 }
 
@@ -65,27 +83,46 @@ export async function runBotActivity(
 	const now = opts.now ?? new Date();
 	const draw = opts.rng ?? seededFrom(now);
 	const bots = await db
-		.select({ accountId: botProfiles.accountId, persona: botProfiles.persona, lastActedAt: botProfiles.lastActedAt })
-		.from(botProfiles);
-	if (bots.length === 0) return { spoken: 0, quiet: 0 };
+		.select({
+			accountId: botProfiles.accountId,
+			persona: botProfiles.persona,
+			lastActedAt: botProfiles.lastActedAt,
+			// A bot with a newspaper writes dispatches as well as chatting.
+			newspaperId: journalists.newspaperId
+		})
+		.from(botProfiles)
+		.leftJoin(journalists, eq(journalists.userId, botProfiles.accountId));
+	if (bots.length === 0) return { spoken: 0, dispatched: 0, quiet: 0 };
 	const digest = await worldDigest(db);
 	let spoken = 0;
+	let dispatched = 0;
 	let quiet = 0;
 	for (const bot of bots) {
 		const persona = BOT_PERSONAS[bot.persona as BotPersonaId];
 		if (!persona) continue;
 		const due = now.getTime() - bot.lastActedAt.getTime() >= persona.cadenceHours * 3_600_000;
-		if (!botSpeaksNow(persona, due, draw()) || spoken >= BOT_MESSAGES_PER_RUN) {
+		if (!botSpeaksNow(persona, due, draw()) || spoken + dispatched >= BOT_MESSAGES_PER_RUN) {
 			quiet++;
 			continue;
 		}
-		await db.insert(chatMessages).values({
-			senderId: bot.accountId,
-			messageType: "global",
-			content: composeBotLine(persona, digest, draw)
-		});
+		if (bot.newspaperId && draw() < persona.dispatchChance) {
+			const dispatch = composeDispatch(persona, digest, draw);
+			await db.insert(articles).values({
+				title: dispatch.title,
+				content: dispatch.body,
+				authorId: bot.accountId,
+				newspaperId: bot.newspaperId
+			});
+			dispatched++;
+		} else {
+			await db.insert(chatMessages).values({
+				senderId: bot.accountId,
+				messageType: "global",
+				content: composeBotLine(persona, digest, draw)
+			});
+			spoken++;
+		}
 		await db.update(botProfiles).set({ lastActedAt: now }).where(eq(botProfiles.accountId, bot.accountId));
-		spoken++;
 	}
-	return { spoken, quiet };
+	return { spoken, dispatched, quiet };
 }

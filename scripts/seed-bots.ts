@@ -9,6 +9,7 @@
  *   bun --smol scripts/seed-bots.ts
  */
 import "dotenv/config";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { BOT_PERSONAS, BOT_PERSONA_IDS } from "../src/lib/config/index.js";
@@ -18,7 +19,9 @@ const client = postgres(process.env.DATABASE_URL || "postgresql://localhost:5432
 const db = drizzle(client, { schema });
 
 try {
-	for (const id of BOT_PERSONA_IDS) {
+	// A bot with a newspaper also writes dispatches (services/bots.ts).
+	const papers = await db.select({ id: schema.newspapers.id }).from(schema.newspapers).orderBy(schema.newspapers.id);
+	for (const [index, id] of BOT_PERSONA_IDS.entries()) {
 		const persona = BOT_PERSONAS[id];
 		await db
 			.insert(schema.accounts)
@@ -33,6 +36,19 @@ try {
 			.insert(schema.botProfiles)
 			.values({ accountId: persona.accountId, persona: id, lastActedAt: new Date(0) })
 			.onConflictDoNothing();
+		if (papers.length > 0) {
+			const [held] = await db
+				.select({ id: schema.journalists.id })
+				.from(schema.journalists)
+				.where(eq(schema.journalists.userId, persona.accountId))
+				.limit(1);
+			if (!held) {
+				await db
+					.insert(schema.journalists)
+					.values({ userId: persona.accountId, newspaperId: papers[index % papers.length]!.id, rank: "author" })
+					.onConflictDoNothing();
+			}
+		}
 		console.log(`bot ${id} (${persona.accountId}) ready`);
 	}
 } finally {
