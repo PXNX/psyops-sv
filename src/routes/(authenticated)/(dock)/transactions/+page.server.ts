@@ -11,13 +11,18 @@ import {
 	files
 } from "#lib/server/schema.js";
 import { eq, sql, desc, gte, and, inArray } from "drizzle-orm";
+import { redirect } from "@sveltejs/kit";
 import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 20;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const account = locals.account!;
+	const account = locals.account;
+	// The authenticated layout redirects anonymous visitors too, but page
+	// loads run in parallel with layouts, so this one must not dereference
+	// the missing account first.
+	if (!account) redirect(303, "/auth/login");
 
 	// Get page from URL query params (default to 1)
 	const requested = Number(url.searchParams.get("page") || "1");
