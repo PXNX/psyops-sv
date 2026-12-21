@@ -178,6 +178,9 @@
 				<h1 class="font-serif text-2xl sm:text-4xl font-black text-fg leading-tight break-words">
 					{data.company.name}
 				</h1>
+				<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">
+					Commercial register · extract CR-{String(data.company.id).padStart(5, "0")} · {today}
+				</p>
 				<Badge tone={data.shares ? "green" : "amber"} size="xs" class="sm:hidden mt-1 uppercase tracking-widest">
 					{data.shares ? "Listed" : "Private"}
 				</Badge>
@@ -745,24 +748,46 @@
 				<!-- Shareholder register -->
 				{#if data.topHolders.length > 0}
 					<div>
-						<h3 class="text-[10px] uppercase tracking-wide text-fg-muted mb-2">Register of shareholders</h3>
-						<ol class="divide-y divide-line/10 border-y border-line/15">
-							{#each data.topHolders as holder, i (holder.userId)}
-								<li class="py-2 flex items-center gap-3">
-									<span class="w-5 text-right font-mono text-xs text-fg-muted shrink-0">{i + 1}</span>
-									<div class="min-w-0 flex-1">
-										<UserLink id={holder.userId} name={holder.name} avatar={holder.avatar} size="sm" />
-										<div class="mt-1 h-1 rounded-full bg-surface-4 overflow-hidden">
-											<div class="h-full rounded-full bg-primary/70" style="width: {holder.percent}%"></div>
-										</div>
-									</div>
-									<div class="text-right shrink-0">
-										<p class="font-mono text-sm text-fg-body">{holder.quantity.toLocaleString()}</p>
-										<p class="font-mono text-xs text-primary-fg">{holder.percent}%</p>
-									</div>
-								</li>
-							{/each}
-						</ol>
+						<div class="mb-2 flex items-baseline justify-between gap-2">
+							<h3 class="text-[10px] uppercase tracking-wide text-fg-muted">Register of shareholders</h3>
+							<span class="font-mono text-[10px] text-fg-faint">
+								{data.topHolders.length} entry{data.topHolders.length === 1 ? "" : "ies"}
+							</span>
+						</div>
+						<div class="overflow-x-auto">
+							<table class="w-full text-xs">
+								<thead>
+									<tr class="border-y border-line/15 text-left text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+										<th class="w-8 py-1.5 pr-2 text-right font-medium">No.</th>
+										<th class="py-1.5 pr-2 font-medium">Holder of record</th>
+										<th class="py-1.5 pr-2 text-right font-medium">Shares</th>
+										<th class="py-1.5 pr-2 text-right font-medium">Held</th>
+										<th class="w-20 py-1.5 font-medium sm:w-28">Share</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y divide-line/10">
+									{#each data.topHolders as holder, i (holder.userId)}
+										<tr class="transition-colors hover:bg-surface-3/40">
+											<td class="py-2 pr-2 text-right font-mono text-[10px] text-fg-faint">
+												{String(i + 1).padStart(2, "0")}
+											</td>
+											<td class="py-2 pr-2">
+												<UserLink id={holder.userId} name={holder.name} avatar={holder.avatar} size="xs" />
+											</td>
+											<td class="py-2 pr-2 text-right font-mono text-fg-body">
+												{holder.quantity.toLocaleString()}
+											</td>
+											<td class="py-2 pr-2 text-right font-mono text-primary-fg">{holder.percent}%</td>
+											<td class="py-2">
+												<div class="h-1 overflow-hidden rounded-full bg-surface-4">
+													<div class="h-full rounded-full bg-primary/70" style="width: {holder.percent}%"></div>
+												</div>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 				{/if}
 

@@ -81,7 +81,8 @@
 	const book = $derived(offersOf(activeBookGood));
 	const bookMeta = $derived(goods.find((g) => g.good === activeBookGood)!);
 
-	// Cumulative depth: the units on offer from the best ask down to each row.
+	// The book as a depth ladder: each ask level carries the quantity stacked at
+	// or below it, and the bar behind the row shows how deep the book is there.
 	const bookDepth = $derived.by(() => {
 		let cumulative = 0;
 		return book.map((o) => {
@@ -89,6 +90,12 @@
 			return { ...o, cumulative };
 		});
 	});
+	const bookTotal = $derived(book.reduce((n, o) => n + o.quantity, 0));
+	const bestAskPrice = $derived(book[0]?.pricePerUnit ?? null);
+	const spreadToGuide = $derived(
+		bestAskPrice === null ? null : ((bestAskPrice - bookMeta.guide) / Math.max(1, bookMeta.guide)) * 100
+	);
+	const spreadTone = $derived(spreadToGuide !== null && spreadToGuide > 0 ? "text-hostile-fg" : "text-positive-fg");
 
 	// Trade tape: newest first, with the move against the previous price of the
 	// same good and the last price carried forward per instrument.
@@ -253,12 +260,13 @@
 	</div>
 
 	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-		{#each cards as g (g.good)}
+		{#each cards as g, i (g.good)}
 			<GoodCard
 				good={g}
 				profile={profile(g.good)}
 				categoryLabel={data.categories.find((c) => c.id === profile(g.good).category)?.label ?? ""}
 				ask={bestAsk(g.good)}
+				no={i + 1}
 				onBuy={() => openDrawer(g.good, "buy")}
 				onSell={() => openDrawer(g.good, "sell")}
 			/>
@@ -309,7 +317,15 @@
 				</div>
 				<ul class="divide-y divide-line/10">
 					{#each bookDepth as o (o.id)}
-						<li class="flex min-w-0 items-center gap-3 py-2 sm:grid sm:grid-cols-[4.5rem_4rem_1fr_4rem_auto] sm:gap-2">
+						<li
+							class="relative flex min-w-0 items-center gap-3 overflow-hidden py-2 sm:grid sm:grid-cols-[4.5rem_4rem_1fr_4rem_auto] sm:gap-2"
+						>
+							<!-- Depth bar: share of the book stacked at or below this ask -->
+							<span
+								class="absolute inset-y-0 right-0 bg-hostile/10"
+								style:width="{Math.min(100, (o.cumulative / Math.max(1, bookTotal)) * 100)}%"
+								aria-hidden="true"
+							></span>
 							<span class="data w-16 shrink-0 text-sm font-bold text-hostile-fg sm:w-auto">
 								{money(o.pricePerUnit)}
 							</span>
@@ -337,6 +353,24 @@
 						</li>
 					{/each}
 				</ul>
+				<div
+					class="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-1.5 font-mono text-[9px] uppercase tracking-wide text-fg-faint"
+				>
+					<span>
+						Total depth <span class="text-fg-soft">{units(bookTotal)}</span> units · {book.length} ask level{book.length ===
+						1
+							? ""
+							: "s"}
+					</span>
+					{#if spreadToGuide !== null}
+						<span>
+							Best ask vs guide
+							<span class={spreadTone}>
+								{spreadToGuide >= 0 ? "+" : ""}{spreadToGuide.toFixed(1)}%
+							</span>
+						</span>
+					{/if}
+				</div>
 			{:else}
 				<p class="mt-3 text-sm text-fg-muted">No offers for {profile(activeBookGood).label}.</p>
 			{/if}

@@ -89,6 +89,11 @@
 		if (v >= 0.75) return "bg-warning";
 		return "bg-hostile";
 	}
+	function integrityRing(v: number) {
+		if (v >= 1) return "border-friendly";
+		if (v >= 0.75) return "border-warning";
+		return "border-hostile";
+	}
 	function capacityShare(capacity: number, demand: number) {
 		if (demand <= 0) return 100;
 		return Math.max(0, Math.min(100, Math.round((capacity / demand) * 100)));
@@ -206,88 +211,120 @@
 			</div>
 		{/if}
 
-		<!-- Network register -->
-		<div class="rise-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-			<div
-				class="panel animate-rise-in rounded-sm p-4 transition-colors duration-200 hover:border-line/30 hover:bg-surface-5"
-			>
-				<div class="text-xs uppercase tracking-widest text-fg-muted">Network health</div>
-				<div class="mt-2 flex items-end gap-2">
-					<div
-						class="text-2xl font-semibold {healthTone(networkHealth)}"
+		<!-- Command ribbon: the five network figures in one ruled strip -->
+		<section class="panel animate-rise-in overflow-hidden rounded-sm" aria-label="Network register">
+			<div class="grid grid-cols-2 divide-x divide-y divide-line/10 sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0">
+				<div class="p-3">
+					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Network health</p>
+					<p
+						class="data mt-1 text-xl font-bold leading-none {healthTone(networkHealth)}"
 						use:countUp={{ value: networkHealth, format: (n) => `${Math.round(n)}` }}
 					>
 						0
+					</p>
+					<div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-0">
+						<div
+							class="h-full rounded-full transition-all duration-700 {networkHealth >= 85
+								? 'bg-positive'
+								: networkHealth >= 65
+									? 'bg-warning'
+									: 'bg-hostile'}"
+							style:width="{networkHealth}%"
+						></div>
 					</div>
-					<div class="pb-1 text-xs uppercase tracking-wide {healthTone(networkHealth)}">
+					<p class="mt-1 text-[10px] uppercase tracking-wide {healthTone(networkHealth)}">
 						{healthLabel(networkHealth)}
+					</p>
+				</div>
+				<div class="p-3">
+					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Average supply</p>
+					<p
+						class="data mt-1 text-xl font-bold leading-none {factorTone(data.summary.avgFactor)}"
+						use:countUp={{ value: data.summary.avgFactor * 100, format: (n) => `${Math.round(n)}%` }}
+					>
+						0%
+					</p>
+					<p class="mt-1 text-[10px] text-fg-muted">across {data.regions.length} regions</p>
+				</div>
+				<div class="p-3">
+					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Vulnerable</p>
+					<p class="data mt-1 text-xl font-bold leading-none text-warning" use:countUp={data.summary.vulnerable}>0</p>
+					<p class="mt-1 text-[10px] text-fg-muted">below 75% supply</p>
+				</div>
+				<div class="p-3">
+					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Sea lift regions</p>
+					<p class="data mt-1 text-xl font-bold leading-none text-friendly-fg" use:countUp={data.summary.seaLift}>0</p>
+					<p class="mt-1 text-[10px] text-fg-muted">ports / ferries / RORO</p>
+				</div>
+				<div class="p-3">
+					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Daily demand</p>
+					<p class="data mt-1 text-xl font-bold leading-none text-fg" use:countUp={data.summary.totalDemand}>0</p>
+					<p class="mt-1 text-[10px] text-fg-muted">units + factories</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- Corridor schematic: regions as nodes on the state spine, links coloured by integrity -->
+		<section class="panel animate-rise-in overflow-hidden rounded-sm">
+			<header
+				class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-3 py-2"
+			>
+				<div>
+					<h2 class="section-title">Corridor schematic</h2>
+					<p class="mt-0.5 text-[10px] text-fg-faint">Region nodes on the state spine · node label is supply factor</p>
+				</div>
+				<div
+					class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-wide text-fg-faint"
+				>
+					<span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-friendly"></span>intact</span>
+					<span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-warning"></span>strained</span>
+					<span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-hostile"></span>broken</span>
+				</div>
+			</header>
+			<div class="overflow-x-auto px-2 pb-2 pt-3" role="img" aria-label="Route integrity by region">
+				<div class="min-w-max">
+					<div class="flex items-end gap-0.5 border-b border-line/30">
+						{#each data.regions as r (r.id)}
+							<div class="flex w-[5.25rem] shrink-0 flex-col items-center">
+								<span class="data text-[9px] {factorTone(r.factor)}">{Math.round(r.factor * 100)}%</span>
+								<span class="mt-1 size-2.5 rounded-full border-2 bg-surface-2 {integrityRing(r.routes.routeIntegrity)}"
+								></span>
+								<span class="h-5 w-px {integrityTone(r.routes.routeIntegrity)}"></span>
+							</div>
+						{/each}
+					</div>
+					<div class="flex gap-0.5 pt-1">
+						{#each data.regions as r (r.id)}
+							<span class="w-[5.25rem] shrink-0 truncate px-0.5 text-center text-[9px] text-fg-muted" title={r.name}>
+								{r.name}
+							</span>
+						{/each}
 					</div>
 				</div>
-				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-0">
-					<div
-						class="h-full rounded-full transition-all duration-700 {networkHealth >= 85
-							? 'bg-positive'
-							: networkHealth >= 65
-								? 'bg-warning'
-								: 'bg-hostile'}"
-						style:width="{networkHealth}%"
-					></div>
-				</div>
 			</div>
-			<div
-				class="panel animate-rise-in rounded-sm p-4 transition-colors duration-200 hover:border-line/30 hover:bg-surface-5"
-			>
-				<div class="text-xs uppercase tracking-widest text-fg-muted">Average supply</div>
-				<div
-					class="mt-2 text-2xl font-semibold {factorTone(data.summary.avgFactor)}"
-					use:countUp={{ value: data.summary.avgFactor * 100, format: (n) => `${Math.round(n)}%` }}
-				>
-					0%
-				</div>
-			</div>
-			<div
-				class="panel animate-rise-in rounded-sm p-4 transition-colors duration-200 hover:border-line/30 hover:bg-surface-5"
-			>
-				<div class="text-xs uppercase tracking-widest text-fg-muted">Vulnerable regions</div>
-				<div class="mt-2 text-2xl font-semibold text-warning" use:countUp={data.summary.vulnerable}>0</div>
-				<div class="text-xs text-fg-muted">below 75% supply</div>
-			</div>
-			<div
-				class="panel animate-rise-in rounded-sm p-4 transition-colors duration-200 hover:border-line/30 hover:bg-surface-5"
-			>
-				<div class="text-xs uppercase tracking-widest text-fg-muted">Sea lift regions</div>
-				<div class="mt-2 text-2xl font-semibold text-friendly-fg" use:countUp={data.summary.seaLift}>0</div>
-				<div class="text-xs text-fg-muted">ports / ferries / RORO</div>
-			</div>
-			<div
-				class="panel animate-rise-in rounded-sm p-4 transition-colors duration-200 hover:border-line/30 hover:bg-surface-5"
-			>
-				<div class="text-xs uppercase tracking-widest text-fg-muted">Daily demand</div>
-				<div class="mt-2 text-2xl font-semibold text-fg" use:countUp={data.summary.totalDemand}>0</div>
-				<div class="text-xs text-fg-muted">units + factories</div>
-			</div>
-		</div>
+		</section>
 
 		<div class="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
 			<!-- Depot ledger -->
 			<section class="panel animate-rise-in rounded-sm p-4">
 				<div class="mb-3 flex items-center justify-between gap-2">
-					<h2 class="section-title">Region supply network</h2>
+					<h2 class="section-title">Depot ledger</h2>
 					<span class="data text-[11px] text-fg-muted">{data.regions.length} REG</span>
 				</div>
 				<div class="rise-stagger space-y-2.5">
-					{#each data.regions as r (r.id)}
+					{#each data.regions as r, index (r.id)}
 						{const cap = $derived(capacityShare(r.capacity, r.demand))}
-						<article class="panel-muted animate-rise-in rounded-sm overflow-hidden">
-							<!-- Ledger head -->
+						<article class="panel-muted animate-rise-in overflow-hidden rounded-sm">
+							<!-- Ledger head: line number, coat, name, works, factor -->
 							<div
 								class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/10 bg-surface-0/40 px-3 py-2"
 							>
+								<span class="data text-[10px] text-fg-faint">{String(index + 1).padStart(2, "0")}</span>
 								<img src={r.coat} alt="" class="size-5 shrink-0 rounded-sm object-cover" />
 								<span class="truncate text-sm font-semibold text-fg">{r.name}</span>
-								<span class="text-[10px] uppercase tracking-wide text-fg-faint"
-									>{r.terrain} · INF {r.infrastructure}</span
-								>
+								<span class="text-[10px] uppercase tracking-wide text-fg-faint">
+									{r.terrain} · INF {r.infrastructure}
+								</span>
 								<span class="ml-auto flex items-center gap-1.5">
 									{#if r.factor < 0.5}
 										<Badge tone="red" size="xs">Critical</Badge>
@@ -300,7 +337,7 @@
 								</span>
 							</div>
 
-							<!-- Gauges -->
+							<!-- Gauges: supply, route integrity, capacity -->
 							<div class="space-y-1.5 px-3 py-2.5">
 								<div class="flex items-center gap-2">
 									<span class="w-14 shrink-0 text-[9px] uppercase tracking-[0.14em] text-fg-faint">Supply</span>
@@ -395,49 +432,28 @@
 				</div>
 			</section>
 
-			<div class="flex flex-col gap-4">
-				<!-- Convoy performance -->
-				<section class="panel animate-rise-in rounded-sm p-4">
-					<h2 class="section-title mb-3">Convoy performance</h2>
-					<div class="grid grid-cols-2 gap-2 text-sm">
-						<div class="rounded-sm bg-surface-2 p-2">
-							<div class="text-[10px] uppercase tracking-wide text-fg-muted">Delivered</div>
-							<div class="data font-semibold text-positive-fg">{data.summary.delivered}</div>
+			<!-- Dispatch station -->
+			<aside class="flex flex-col gap-4">
+				{#if data.recommendation}
+					<div class="panel animate-rise-in rounded-sm border-friendly/25 p-3">
+						<div class="flex items-center justify-between gap-2">
+							<h2 class="section-title">Recommended dispatch</h2>
+							<Button type="button" variant="soft-blue" size="xs" onclick={pickWorstTarget}>Apply</Button>
 						</div>
-						<div class="rounded-sm bg-surface-2 p-2">
-							<div class="text-[10px] uppercase tracking-wide text-fg-muted">Intercepted/Lost</div>
-							<div class="data font-semibold text-warning">{data.summary.intercepted + data.summary.lost}</div>
-						</div>
-						<div class="rounded-sm bg-surface-2 p-2">
-							<div class="text-[10px] uppercase tracking-wide text-fg-muted">Cargo delivered</div>
-							<div class="data font-semibold text-fg">{data.summary.deliveredCargo}</div>
-						</div>
-						<div class="rounded-sm bg-surface-2 p-2">
-							<div class="text-[10px] uppercase tracking-wide text-fg-muted">Success rate</div>
-							<div class="data font-semibold text-friendly-fg">{Math.round(data.summary.successRate * 100)}%</div>
-						</div>
+						<p class="mt-1 text-xs text-fg-muted">
+							Send surplus from <span class="text-fg">{data.recommendation.originName}</span> to
+							<span class="text-fg">{data.recommendation.targetName}</span>
+							({Math.round(data.recommendation.targetFactor * 100)}% supply).
+						</p>
 					</div>
-					{#if data.recommendation}
-						<div class="mt-3 rounded-sm border border-friendly/20 bg-friendly/5 p-3 text-xs">
-							<div class="font-medium text-friendly-fg">Recommended dispatch</div>
-							<div class="mt-1 text-fg-muted">
-								Send surplus from <span class="text-fg">{data.recommendation.originName}</span> to
-								<span class="text-fg">{data.recommendation.targetName}</span>
-								({Math.round(data.recommendation.targetFactor * 100)}% supply).
-							</div>
-							<Button type="button" variant="soft-blue" size="xs" class="mt-2" onclick={pickWorstTarget}>
-								Apply suggestion
-							</Button>
-						</div>
-					{/if}
-				</section>
+				{/if}
 
 				<!-- Waybill manifest -->
 				<section class="animate-rise-in">
 					<div class="paper rounded-sm p-4">
 						<div class="flex items-center justify-between gap-2">
-							<h2 class="section-title"><IconReceipt class="size-4" /> Dispatch manifest</h2>
-							<Button type="button" variant="ghost" size="xs" onclick={pickWorstTarget}>Prioritize weakest</Button>
+							<h2 class="section-title"><IconReceipt class="size-4" /> Dispatch station</h2>
+							<span class="font-mono text-[9px] uppercase tracking-[0.18em] opacity-55">{routeMode}</span>
 						</div>
 
 						<form
@@ -568,13 +584,11 @@
 											onclick={() => (escort = key as "none" | "armed" | "heavy")}
 										>
 											<span class="flex items-center justify-between gap-1">
-												<span class="text-[11px] font-semibold text-fg">{pkg.label}</span>
-												{#if escort === key}<span class="text-[9px] uppercase text-friendly-fg">Sel</span>{/if}
+												<span class="text-[11px] font-semibold">{pkg.label}</span>
+												{#if escort === key}<span class="text-[9px] uppercase">Sel</span>{/if}
 											</span>
-											<span class="mt-0.5 block text-[10px] leading-tight text-fg-muted">{pkg.description}</span>
-											<span
-												class="mt-1 block text-[9px] {pkg.riskReduction > 0 ? 'text-positive-fg' : 'text-fg-muted'}"
-											>
+											<span class="mt-0.5 block text-[10px] leading-tight opacity-70">{pkg.description}</span>
+											<span class="mt-1 block text-[9px] {pkg.riskReduction > 0 ? 'text-positive-fg' : 'opacity-60'}">
 												{pkg.riskReduction > 0
 													? `-${Math.round(pkg.riskReduction * 100)}% intercept risk`
 													: "No extra protection"}
@@ -657,17 +671,27 @@
 					</div>
 				</section>
 
-				<!-- Most strained -->
+				<!-- Convoy performance, as a ruled ledger -->
 				<section class="panel animate-rise-in rounded-sm p-4">
-					<h2 class="section-title mb-3">Most strained</h2>
-					<div class="space-y-1 text-sm">
-						{#each data.regions.toSorted((a: any, b: any) => a.factor - b.factor).slice(0, 3) as r (r.id)}
-							<div class="flex items-center justify-between border-b border-line/10 py-1 last:border-0">
-								<span class="text-fg-soft">{r.name}</span>
-								<span class="data {factorTone(r.factor)}">{Math.round(r.factor * 100)}%</span>
-							</div>
-						{/each}
-					</div>
+					<h2 class="section-title mb-2">Convoy performance</h2>
+					<dl class="divide-y divide-dashed divide-line/15 font-mono text-xs">
+						<div class="flex justify-between py-1">
+							<dt class="text-fg-muted">Delivered</dt>
+							<dd class="text-positive-fg">{data.summary.delivered}</dd>
+						</div>
+						<div class="flex justify-between py-1">
+							<dt class="text-fg-muted">Intercepted / lost</dt>
+							<dd class="text-warning">{data.summary.intercepted + data.summary.lost}</dd>
+						</div>
+						<div class="flex justify-between py-1">
+							<dt class="text-fg-muted">Cargo delivered</dt>
+							<dd class="text-fg">{data.summary.deliveredCargo}</dd>
+						</div>
+						<div class="flex justify-between py-1">
+							<dt class="text-fg-muted">Success rate</dt>
+							<dd class="text-friendly-fg">{Math.round(data.summary.successRate * 100)}%</dd>
+						</div>
+					</dl>
 				</section>
 
 				<!-- Recent convoys as a track -->
@@ -731,7 +755,7 @@
 						</ol>
 					{/if}
 				</section>
-			</div>
+			</aside>
 		</div>
 	{/if}
 </PageContainer>

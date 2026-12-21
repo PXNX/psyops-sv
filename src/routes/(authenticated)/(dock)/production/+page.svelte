@@ -1,6 +1,6 @@
 <!-- src/routes/production/+page.svelte -->
-<!-- The player's workshop: a time card for the factory shift, the production
-     line (running batch or the workbench to start one) and the storeroom. -->
+<!-- The factory floor: a punch clock, the machine station (running batch or the
+     work order to start one) and the storeroom racks. -->
 <script lang="ts">
 	import { goodLabel } from "#lib/config/index.js";
 	import { invalidateAll } from "$app/navigation";
@@ -146,91 +146,102 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-		<div class="lg:col-span-2 space-y-4 md:space-y-6">
-			<!-- Time card -->
-			{#if data.currentJob && jobStatus}
-				<section bind:this={timeCard} class="panel rounded-sm p-5 relative overflow-hidden">
-					<div class="flex items-start justify-between gap-3">
-						<a href="/factory/{data.currentJob.factoryId}" class="flex items-center gap-3 group min-w-0">
+	<!-- Punch clock: the time card across the top of the floor -->
+	{#if data.currentJob && jobStatus}
+		<section bind:this={timeCard} class="panel animate-rise-in relative overflow-hidden rounded-sm">
+			<div class="grid md:grid-cols-[minmax(0,1fr)_15rem]">
+				<div class="min-w-0">
+					<!-- Card head -->
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-dashed border-line/20 px-4 py-2">
+						<a href="/factory/{data.currentJob.factoryId}" class="group flex min-w-0 items-center gap-2.5">
 							<Logo
 								src={data.companyLogoUrl}
 								alt={data.currentJob.companyName || "Company logo"}
-								class="size-11 rounded-sm object-cover shrink-0"
+								class="size-8 shrink-0 rounded-sm object-cover"
 								placeholderIcon={FluentImageOff20Filled}
 							/>
-							<div class="min-w-0">
-								<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Time card</p>
-								<h2 class="font-bold text-fg group-hover:text-primary-hover transition-colors truncate">
+							<span class="min-w-0">
+								<span class="block font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint">Time card</span>
+								<span class="block truncate text-sm font-bold text-fg transition-colors group-hover:text-primary-hover">
 									{data.currentJob.factoryName}
-								</h2>
-								<p class="text-xs text-fg-muted truncate">{data.currentJob.companyName}</p>
-							</div>
+								</span>
+							</span>
 						</a>
-						{#if jobStatus.status === "working"}
-							<Badge tone="amber">
-								<span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
-								On shift
-							</Badge>
-						{:else if jobStatus.status === "complete"}
-							<Badge tone="green">Shift done</Badge>
-						{:else}
-							<Badge tone="blue">Off shift</Badge>
-						{/if}
+						<span class="truncate text-[11px] text-fg-muted">{data.currentJob.companyName}</span>
+						<span class="ml-auto flex items-center gap-2">
+							<span class="data text-[10px] uppercase tracking-[0.16em] text-fg-muted">
+								Shift {String(shiftNo).padStart(2, "0")} · {shiftName}
+							</span>
+							{#if jobStatus.status === "working"}
+								<Badge tone="amber">
+									<span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+									On shift
+								</Badge>
+							{:else if jobStatus.status === "complete"}
+								<Badge tone="green">Shift done</Badge>
+							{:else}
+								<Badge tone="blue">Off shift</Badge>
+							{/if}
+						</span>
 					</div>
 
-					<!-- Punch card -->
-					<div class="panel-muted mt-4 overflow-hidden rounded-sm">
-						<div
-							class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-line/25 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted"
-						>
-							<span>Shift {String(shiftNo).padStart(2, "0")} · {shiftName}</span>
-							<span>Card {String(data.currentJob.factoryId).padStart(4, "0")}-{String(shiftNo).padStart(2, "0")}</span>
+					<!-- Punch fields -->
+					<div class="grid grid-cols-4 divide-x divide-dashed divide-line/20 text-center font-mono">
+						<div class="py-2.5">
+							<p class="font-sans text-[9px] uppercase tracking-wide text-fg-muted">In</p>
+							<p class="text-sm text-fg sm:text-base">{hhmm(clockIn)}</p>
 						</div>
-						<div class="grid grid-cols-3 divide-x divide-dashed divide-line/20 text-center font-mono">
-							<div class="py-2.5">
-								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">In</p>
-								<p class="text-sm text-fg sm:text-base">{hhmm(clockIn)}</p>
-							</div>
-							<div class="py-2.5">
-								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">Out</p>
-								<p class="text-sm text-fg sm:text-base">{hhmm(clockOut)}</p>
-							</div>
-							<div class="py-2.5">
-								<p class="font-sans text-[10px] uppercase tracking-wide text-fg-muted">Rate</p>
-								<p class="text-sm text-positive-fg sm:text-base">{data.currentJob.wage.toLocaleString()}</p>
-							</div>
+						<div class="py-2.5">
+							<p class="font-sans text-[9px] uppercase tracking-wide text-fg-muted">Out</p>
+							<p class="text-sm text-fg sm:text-base">{hhmm(clockOut)}</p>
 						</div>
-						<!-- Punched holes: one per hour of the shift -->
-						<div class="flex items-center gap-1 border-t border-dashed border-line/25 px-3 py-2" aria-hidden="true">
-							{#each Array.from({ length: PUNCH_SLOTS }) as _, i}
-								<span
-									class="h-2.5 flex-1 rounded-full border {i < punchedSlots
-										? 'border-fg-muted/40 bg-fg/50'
-										: 'border-line/20 bg-surface-0'}"
-								></span>
-							{/each}
+						<div class="py-2.5">
+							<p class="font-sans text-[9px] uppercase tracking-wide text-fg-muted">Rate</p>
+							<p class="text-sm text-positive-fg sm:text-base">{data.currentJob.wage.toLocaleString()}</p>
 						</div>
+						<div class="py-2.5">
+							<p class="font-sans text-[9px] uppercase tracking-wide text-fg-muted">Card</p>
+							<p class="text-sm text-fg-soft sm:text-base">
+								{String(data.currentJob.factoryId).padStart(4, "0")}-{String(shiftNo).padStart(2, "0")}
+							</p>
+						</div>
+					</div>
+
+					<!-- Punched holes: one per hour of the shift -->
+					<div class="flex items-center gap-1 border-t border-dashed border-line/20 px-4 py-2" aria-hidden="true">
+						{#each Array.from({ length: PUNCH_SLOTS }) as _, i}
+							<span
+								class="h-2.5 flex-1 rounded-full border transition-colors {i < punchedSlots
+									? 'border-fg-muted/40 bg-fg/50'
+									: 'border-line/20 bg-surface-0'}"
+							></span>
+						{/each}
 					</div>
 
 					{#if jobStatus.status === "working"}
-						<div class="mt-4">
-							<div class="flex justify-between items-center text-xs mb-1.5">
-								<span class="text-fg-muted">8h shift</span>
-								<span class="font-bold text-primary-fg font-mono">{jobStatus.left} left</span>
+						<div class="px-4 pb-3">
+							<div class="mb-1 flex items-center justify-between text-[10px]">
+								<span class="uppercase tracking-wide text-fg-muted">8h shift</span>
+								<span class="font-mono font-bold text-primary-fg">{jobStatus.left} left</span>
 							</div>
-							<div class="h-2.5 bg-surface-4 rounded-full overflow-hidden border border-line/10">
+							<div class="h-2 overflow-hidden rounded-full border border-line/10 bg-surface-4">
 								<div
-									class="h-full bg-primary rounded-full transition-all duration-500"
+									class="h-full rounded-full bg-primary transition-all duration-500"
 									style="width: {jobStatus.progress}%"
 								></div>
 							</div>
 						</div>
-					{:else if jobStatus.status === "complete"}
+					{/if}
+				</div>
+
+				<!-- Tear-off action stub -->
+				<div
+					class="flex flex-col justify-center gap-2 border-t border-dashed border-line/20 p-3 md:border-l md:border-t-0"
+				>
+					{#if jobStatus.status === "complete"}
 						<form
 							method="POST"
 							action="?/collectWage"
-							class="mt-4"
 							use:enhance={() => {
 								isCollectingWage = true;
 								return async ({ update, result }) => {
@@ -257,7 +268,6 @@
 						<form
 							method="POST"
 							action="?/collectAndClockIn"
-							class="mt-2"
 							use:enhance={() => {
 								isCollectingAndClocking = true;
 								return async ({ update, result }) => {
@@ -282,11 +292,10 @@
 								Collect &amp; clock in
 							</Button>
 						</form>
-					{:else}
+					{:else if jobStatus.status === "ready"}
 						<form
 							method="POST"
 							action="?/startWork"
-							class="mt-4"
 							use:enhance={() =>
 								async ({ update, result }) => {
 									await update();
@@ -298,275 +307,313 @@
 						>
 							<Button type="submit" variant="soft-blue" block icon={FluentClock20Filled}>Clock in</Button>
 						</form>
+					{:else}
+						<p class="text-center font-mono text-[10px] uppercase tracking-wide text-fg-muted">On the clock</p>
 					{/if}
 
-					{#if justPaid && jobStatus.status === "ready"}
-						<span
-							class="animate-stamp pointer-events-none absolute top-4 right-24 border-2 border-positive/70 text-positive-fg rounded-sm px-2 py-0.5 font-serif text-sm font-black uppercase tracking-widest"
-							style="--stamp-tilt: -12deg; transform: rotate(-12deg)"
+					{#if betterWageFactory}
+						<a
+							href="/region/{data.currentJob.regionId}"
+							class="group flex items-center gap-1.5 text-[10px] text-fg-muted transition-colors hover:text-primary-fg"
 						>
-							Paid
-						</span>
-					{/if}
-				</section>
-
-				{#if betterWageFactory}
-					<a
-						href="/region/{data.currentJob.regionId}"
-						class="panel-interactive rounded-sm px-4 py-3 flex items-center gap-3 group"
-					>
-						<FluentFactory20Filled class="size-5 text-positive shrink-0" />
-						<p class="flex-1 text-sm text-fg-soft">
-							Hiring nearby at up to
-							<span class="font-bold text-positive-fg font-mono">{betterWageFactory.workerWage.toLocaleString()}</span>
-						</p>
-						<FluentArrowRight20Filled
-							class="size-4 text-fg-muted group-hover:text-primary-hover group-hover:translate-x-0.5 transition-all"
-						/>
-					</a>
-				{/if}
-			{/if}
-
-			<!-- Production line -->
-			{#if activeProduction}
-				<section bind:this={line} class="panel rounded-sm p-5">
-					<div class="flex items-center justify-between">
-						<h2 class="section-title">Production line</h2>
-						<Badge tone="amber">Running</Badge>
-					</div>
-
-					<div class="mt-4 flex items-center gap-4">
-						<div class="panel-muted rounded-sm p-2 shrink-0">
-							<ResourceIcon name={activeProduction.productType} class="size-10 sm:size-12" />
-						</div>
-						<div class="min-w-0 flex-1">
-							<p class="text-lg sm:text-xl font-bold text-fg truncate">
-								{goodLabel(activeProduction.productType)}
-							</p>
-							<p class="text-xs text-fg-muted">Batch of {activeProduction.quantity}</p>
-						</div>
-						<div class="text-right shrink-0">
-							<p class="text-[10px] text-fg-muted uppercase tracking-wide">Ready in</p>
-							<p class="text-xl sm:text-2xl font-bold text-primary-fg font-mono">{timeRemaining}</p>
-						</div>
-					</div>
-
-					<!-- Conveyor -->
-					<div class="mt-4">
-						<div class="conveyor h-4 rounded-full overflow-hidden border border-line/15 bg-surface-4 relative">
-							<div
-								class="h-full bg-primary/80 rounded-full transition-all duration-1000"
-								style="width: {productionProgress}%"
-							></div>
-						</div>
-						<div class="mt-1 flex justify-between text-xs text-fg-muted font-mono">
-							<span>{Math.floor(productionProgress)}%</span>
-							<span>{activeProduction.quantity} units</span>
-						</div>
-					</div>
-				</section>
-			{:else}
-				<form
-					bind:this={line}
-					method="POST"
-					action="?/startProduction"
-					use:enhance={() => {
-						isStarting = true;
-						return async ({ update, result }) => {
-							await update();
-							isStarting = false;
-							if (result.type === "success") celebrate(line);
-							else toastResult(result);
-						};
-					}}
-					class="paper rounded-sm p-4 sm:p-5 space-y-4"
-				>
-					<!-- Work order head -->
-					<div class="flex items-start justify-between gap-3 border-b-2 border-double border-ink/40 pb-2">
-						<div class="min-w-0">
-							<p class="font-mono text-[9px] uppercase tracking-[0.22em] opacity-60">Workshop · Work order</p>
-							<p class="font-mono text-sm font-bold">{workOrderNo}</p>
-						</div>
-						<span
-							class="stamp animate-stamp shrink-0"
-							style="--stamp-tilt: -6deg; --color-stamp: {canProduce
-								? 'var(--color-positive-bg)'
-								: 'var(--color-stamp)'}"
-						>
-							{canProduce ? "Approved" : "Material hold"}
-						</span>
-					</div>
-
-					<fieldset class="grid grid-cols-3 sm:grid-cols-5 gap-2">
-						<legend class="sr-only">Product</legend>
-						{#each Object.keys(data.recipes) as product}
-							{const selected = $derived(selectedProduct === product)}
-							<label
-								class="press-spring cursor-pointer p-2.5 rounded-sm border text-center transition-colors {selected
-									? 'bg-primary/12 border-primary/55'
-									: 'bg-surface-4/70 border-line/15 hover:border-line/35'}"
-							>
-								<input
-									type="radio"
-									name="productType"
-									value={product}
-									checked={selected}
-									onchange={() => (selectedProduct = product as keyof typeof data.recipes)}
-									class="sr-only"
-								/>
-								<ResourceIcon name={product} class="size-8 mx-auto mb-1" />
-								<span
-									class="block text-xs font-medium leading-tight line-clamp-2 break-words {selected
-										? 'text-primary-fg'
-										: 'text-fg-muted'}"
+							<FluentFactory20Filled class="size-3.5 shrink-0 text-positive" />
+							<span class="min-w-0 flex-1 truncate">
+								Hiring nearby at up to
+								<span class="font-mono font-bold text-positive-fg">{betterWageFactory.workerWage.toLocaleString()}</span
 								>
-									{goodLabel(product)}
-								</span>
-								<span class="block text-[10px] font-mono text-fg-muted">{productMap.get(product) || 0} in stock</span>
-							</label>
-						{/each}
-					</fieldset>
-
-					<div>
-						<div class="flex items-center justify-between">
-							<label for="quantity" class="field-label">Batches</label>
-							<span class="text-sm font-bold text-fg font-mono">×{productionQuantity}</span>
-						</div>
-						<input
-							type="range"
-							id="quantity"
-							name="quantity"
-							min="1"
-							max="10"
-							bind:value={productionQuantity}
-							class="w-full accent-primary cursor-pointer"
-						/>
-					</div>
-
-					{#if data.recipes[selectedProduct]}
-						{const recipe = $derived(data.recipes[selectedProduct])}
-						{const costs = $derived(
-							Object.fromEntries(
-								Object.entries(recipe.inputs).map(([resource, amount]) => [resource, amount * productionQuantity])
-							)
-						)}
-						{const availableResources = $derived(Object.fromEntries(
-							// 0 when the stockpile has none, so every row reads "have / need".
-							Object.keys(recipe.inputs).map((resource) => [resource, resourceMap.get(resource) ?? 0])
-						))}
-
-						<!-- Bill of materials: what the bench has against what the order takes -->
-						<div>
-							<div
-								class="flex items-baseline justify-between gap-2 border-b border-ink/30 pb-1 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60"
-							>
-								<span>Bill of materials</span>
-								<span>Have / Need</span>
-							</div>
-							<ul class="divide-y divide-dashed divide-ink/20 font-mono text-xs">
-								{#each Object.entries(costs) as [resource, need] (resource)}
-									{const have = $derived(availableResources[resource] ?? 0)}
-									<li class="flex items-center gap-2 py-1">
-										<ResourceIcon name={resource} class="size-4 shrink-0" />
-										<span class="min-w-0 flex-1 truncate">{goodLabel(resource)}</span>
-										<span
-											class="tabular-nums {have >= need ? 'font-semibold' : 'font-bold'}"
-											style={have >= need ? "" : "color: var(--color-stamp)"}
-										>
-											{have} / {need}
-										</span>
-										{#if have >= need}
-											<FluentCheckmark20Filled class="size-3.5 shrink-0" style="color: var(--color-positive-bg)" />
-										{:else}
-											<FluentDismiss20Filled class="size-3.5 shrink-0" style="color: var(--color-stamp)" />
-										{/if}
-									</li>
-								{/each}
-							</ul>
-						</div>
-
-						<p class="flex items-center justify-between border-t border-dashed border-ink/30 pt-1.5 text-sm">
-							<span class="flex items-center gap-1.5 opacity-60">
-								<FluentClock20Filled class="size-4" /> Run time
 							</span>
-							<span class="font-mono font-bold">
-								{Math.floor((recipe.duration * productionQuantity) / 60)} min
-							</span>
-						</p>
+							<FluentArrowRight20Filled class="size-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
+						</a>
 					{/if}
+				</div>
+			</div>
 
-					<Button
-						type="submit"
-						variant="primary"
-						size="lg"
-						block
-						loading={isStarting}
-						disabled={!canProduce}
-						icon={canProduce ? FluentPlay20Filled : FluentWarning20Filled}
-					>
-						{canProduce ? "Start the line" : "Not enough materials"}
-					</Button>
-				</form>
-				<form
-					method="POST"
-					action="?/queueAffordable"
-					class="mt-2"
-					use:enhance={() => {
-						isQueueing = true;
-						return async ({ update, result }) => {
-							await update();
-							isQueueing = false;
-							if (result.type === "success") celebrate(line);
-							else toastResult(result);
-						};
-					}}
+			{#if justPaid && jobStatus.status === "ready"}
+				<span
+					class="animate-stamp pointer-events-none absolute right-24 top-4 rounded-sm border-2 border-positive/70 px-2 py-0.5 font-serif text-sm font-black uppercase tracking-widest text-positive-fg"
+					style="--stamp-tilt: -12deg; transform: rotate(-12deg)"
 				>
-					<Button
-						type="submit"
-						variant="secondary"
-						block
-						size="sm"
-						loading={isQueueing}
-						loadingText="Queuing…"
-						icon={FluentArrowRight20Filled}
-					>
-						Queue the next affordable batch
-					</Button>
-				</form>
+					Paid
+				</span>
 			{/if}
+		</section>
+	{/if}
+
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+		<!-- Machine station -->
+		<div class="min-w-0 space-y-4">
+			<section class="panel overflow-hidden rounded-sm">
+				<header
+					class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-4 py-2"
+				>
+					<div class="flex items-center gap-2">
+						<span
+							class="size-2 rounded-full {activeProduction
+								? 'bg-positive'
+								: 'bg-warning'} shadow-[0_0_8px_currentColor]"
+							aria-hidden="true"
+						></span>
+						<h2 class="section-title">Machine station · line 01</h2>
+					</div>
+					<span class="data text-[9px] uppercase tracking-[0.18em] text-fg-faint">
+						{activeProduction ? "Running" : "Idle"} · press / assembly
+					</span>
+				</header>
+
+				{#if activeProduction}
+					<div class="p-5">
+						<div class="flex items-center gap-4">
+							<div class="panel-muted shrink-0 rounded-sm p-2">
+								<ResourceIcon name={activeProduction.productType} class="size-10 sm:size-12" />
+							</div>
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-lg font-bold text-fg sm:text-xl">
+									{goodLabel(activeProduction.productType)}
+								</p>
+								<p class="text-xs text-fg-muted">Batch of {activeProduction.quantity}</p>
+							</div>
+							<div class="shrink-0 text-right">
+								<p class="text-[10px] uppercase tracking-wide text-fg-muted">Ready in</p>
+								<p class="data text-xl font-bold text-primary-fg sm:text-2xl">{timeRemaining}</p>
+							</div>
+						</div>
+
+						<!-- Conveyor -->
+						<div class="mt-4">
+							<div class="conveyor relative h-4 overflow-hidden rounded-full border border-line/15 bg-surface-4">
+								<div
+									class="h-full rounded-full bg-primary/80 transition-all duration-1000"
+									style="width: {productionProgress}%"
+								></div>
+							</div>
+							<div class="mt-1 flex justify-between font-mono text-xs text-fg-muted">
+								<span>{Math.floor(productionProgress)}%</span>
+								<span>{activeProduction.quantity} units</span>
+							</div>
+						</div>
+					</div>
+				{:else}
+					<form
+						bind:this={line}
+						method="POST"
+						action="?/startProduction"
+						use:enhance={() => {
+							isStarting = true;
+							return async ({ update, result }) => {
+								await update();
+								isStarting = false;
+								if (result.type === "success") celebrate(line);
+								else toastResult(result);
+							};
+						}}
+						class="paper m-3 rounded-sm p-4 sm:p-5 space-y-4"
+					>
+						<!-- Work order head -->
+						<div class="flex items-start justify-between gap-3 border-b-2 border-double border-ink/40 pb-2">
+							<div class="min-w-0">
+								<p class="font-mono text-[9px] uppercase tracking-[0.22em] opacity-60">Workshop · Work order</p>
+								<p class="font-mono text-sm font-bold">{workOrderNo}</p>
+							</div>
+							<span
+								class="stamp animate-stamp shrink-0"
+								style="--stamp-tilt: -6deg; --color-stamp: {canProduce
+									? 'var(--color-positive-bg)'
+									: 'var(--color-stamp)'}"
+							>
+								{canProduce ? "Approved" : "Material hold"}
+							</span>
+						</div>
+
+						<!-- Tooling: the product the station is set up for -->
+						<fieldset class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+							<legend class="font-mono text-[9px] uppercase tracking-[0.18em] opacity-60">Tooling</legend>
+							{#each Object.keys(data.recipes) as product}
+								{const selected = $derived(selectedProduct === product)}
+								<label
+									class="press-spring cursor-pointer rounded-sm border p-2.5 text-center transition-colors {selected
+										? 'bg-primary/12 border-primary/55'
+										: 'bg-surface-4/70 border-line/15 hover:border-line/35'}"
+								>
+									<input
+										type="radio"
+										name="productType"
+										value={product}
+										checked={selected}
+										onchange={() => (selectedProduct = product as keyof typeof data.recipes)}
+										class="sr-only"
+									/>
+									<ResourceIcon name={product} class="mx-auto mb-1 size-8" />
+									<span
+										class="block text-xs font-medium leading-tight line-clamp-2 break-words {selected
+											? 'text-primary-fg'
+											: 'text-fg-muted'}"
+									>
+										{goodLabel(product)}
+									</span>
+									<span class="block font-mono text-[10px] text-fg-muted">{productMap.get(product) || 0} in stock</span>
+								</label>
+							{/each}
+						</fieldset>
+
+						<!-- Batches dial -->
+						<div>
+							<div class="flex items-center justify-between">
+								<label for="quantity" class="field-label">Batches</label>
+								<span class="font-mono text-sm font-bold text-fg">×{productionQuantity}</span>
+							</div>
+							<input
+								type="range"
+								id="quantity"
+								name="quantity"
+								min="1"
+								max="10"
+								bind:value={productionQuantity}
+								class="w-full cursor-pointer accent-primary"
+							/>
+						</div>
+
+						{#if data.recipes[selectedProduct]}
+							{const recipe = $derived(data.recipes[selectedProduct])}
+							{const costs = $derived(
+								Object.fromEntries(
+									Object.entries(recipe.inputs).map(([resource, amount]) => [resource, amount * productionQuantity])
+								)
+							)}
+							{const availableResources = $derived(Object.fromEntries(
+								// 0 when the stockpile has none, so every row reads "have / need".
+								Object.keys(recipe.inputs).map((resource) => [resource, resourceMap.get(resource) ?? 0])
+							))}
+
+							<!-- Bill of materials -->
+							<div>
+								<div
+									class="flex items-baseline justify-between gap-2 border-b border-ink/30 pb-1 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60"
+								>
+									<span>Bill of materials</span>
+									<span>Have / Need</span>
+								</div>
+								<ul class="divide-y divide-dashed divide-ink/20 font-mono text-xs">
+									{#each Object.entries(costs) as [resource, need] (resource)}
+										{const have = $derived(availableResources[resource] ?? 0)}
+										<li class="flex items-center gap-2 py-1">
+											<ResourceIcon name={resource} class="size-4 shrink-0" />
+											<span class="min-w-0 flex-1 truncate">{goodLabel(resource)}</span>
+											<span
+												class="tabular-nums {have >= need ? 'font-semibold' : 'font-bold'}"
+												style={have >= need ? "" : "color: var(--color-stamp)"}
+											>
+												{have} / {need}
+											</span>
+											{#if have >= need}
+												<FluentCheckmark20Filled class="size-3.5 shrink-0" style="color: var(--color-positive-bg)" />
+											{:else}
+												<FluentDismiss20Filled class="size-3.5 shrink-0" style="color: var(--color-stamp)" />
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							</div>
+
+							<p class="flex items-center justify-between border-t border-dashed border-ink/30 pt-1.5 text-sm">
+								<span class="flex items-center gap-1.5 opacity-60">
+									<FluentClock20Filled class="size-4" /> Run time
+								</span>
+								<span class="font-mono font-bold">
+									{Math.floor((recipe.duration * productionQuantity) / 60)} min
+								</span>
+							</p>
+						{/if}
+
+						<Button
+							type="submit"
+							variant="primary"
+							size="lg"
+							block
+							loading={isStarting}
+							disabled={!canProduce}
+							icon={canProduce ? FluentPlay20Filled : FluentWarning20Filled}
+						>
+							{canProduce ? "Start the line" : "Not enough materials"}
+						</Button>
+					</form>
+
+					<!-- Queue the next batch, on the same station panel -->
+					<form
+						method="POST"
+						action="?/queueAffordable"
+						class="flex items-center justify-between gap-3 border-t border-line/10 px-4 py-2.5"
+						use:enhance={() => {
+							isQueueing = true;
+							return async ({ update, result }) => {
+								await update();
+								isQueueing = false;
+								if (result.type === "success") celebrate(line);
+								else toastResult(result);
+							};
+						}}
+					>
+						<span class="min-w-0 text-[11px] text-fg-muted">
+							Queue the next affordable batch once this station is free.
+						</span>
+						<Button
+							type="submit"
+							variant="secondary"
+							size="sm"
+							loading={isQueueing}
+							loadingText="Queuing…"
+							icon={FluentArrowRight20Filled}
+						>
+							Queue next
+						</Button>
+					</form>
+				{/if}
+			</section>
 		</div>
 
 		<!-- Storeroom -->
-		<aside class="panel rounded-sm p-5 space-y-5">
-			<div class="flex items-center justify-between gap-2">
+		<aside class="panel rounded-sm p-4">
+			<div class="flex items-center justify-between gap-2 border-b border-line/15 pb-2">
 				<h2 class="section-title">Storeroom</h2>
-				<span class="text-xs text-fg-muted flex items-center gap-1">
+				<span class="flex items-center gap-1 text-xs text-fg-muted">
 					<FluentMoney20Filled class="size-3.5 text-positive" />
-					<span class="font-mono text-positive-fg font-bold">{data.wallet.balance.toLocaleString()}</span>
+					<span class="font-mono font-bold text-positive-fg">{data.wallet.balance.toLocaleString()}</span>
 				</span>
 			</div>
 
-			{#each [{ label: "Raw materials", items: RAW, map: resourceMap }, { label: "Goods", items: GOODS, map: productMap }] as shelf}
-				<div>
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1.5">{shelf.label}</p>
-					<div class="grid grid-cols-3 gap-1.5 pb-1.5 border-b-4 border-line/25">
-						{#each shelf.items as item}
+			{#each [{ label: "Raw materials", items: RAW, map: resourceMap }, { label: "Goods", items: GOODS, map: productMap }] as shelf, rackIndex}
+				<section class="mt-3">
+					<div class="flex items-baseline justify-between gap-2">
+						<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
+							Rack {String.fromCharCode(65 + rackIndex)} · {shelf.label}
+						</p>
+						<span class="data text-[9px] text-fg-faint">
+							{shelf.items.reduce((n, item) => n + (shelf.map.get(item) || 0), 0)} units
+						</span>
+					</div>
+					<!-- Crate slots -->
+					<div class="mt-1.5 grid grid-cols-3 gap-1.5 border-b-2 border-line/25 pb-2">
+						{#each shelf.items as item, slot}
 							{const quantity = $derived(shelf.map.get(item) || 0)}
 							<a
 								href="/market/{item}"
 								title="{item} — market"
-								class="panel-muted rounded-sm p-2 flex flex-col items-center gap-0.5 hover:border-primary/55 transition-colors {quantity ===
+								class="group relative flex flex-col items-center gap-0.5 rounded-sm border bg-surface-2/60 p-2 pt-3 transition-colors hover:border-primary/55 {quantity ===
 								0
-									? 'opacity-50'
-									: ''}"
+									? 'border-dashed border-line/15 opacity-55'
+									: 'border-line/15'}"
 							>
+								<span class="absolute left-1 top-0.5 font-mono text-[8px] tracking-wide text-fg-faint">
+									{String.fromCharCode(65 + rackIndex)}-{String(slot + 1).padStart(2, "0")}
+								</span>
 								<ResourceIcon name={item} class="size-6" />
-								<span class="text-[10px] text-fg-soft truncate max-w-full">{goodLabel(item)}</span>
-								<span class="text-sm font-bold font-mono {quantity > 0 ? 'text-fg' : 'text-fg-muted'}">{quantity}</span>
+								<span class="max-w-full truncate text-[9px] text-fg-soft">{goodLabel(item)}</span>
+								<span class="font-mono text-sm font-bold {quantity > 0 ? 'text-fg' : 'text-fg-muted'}">
+									{quantity}
+								</span>
 							</a>
 						{/each}
 					</div>
-				</div>
+				</section>
 			{/each}
 		</aside>
 	</div>
