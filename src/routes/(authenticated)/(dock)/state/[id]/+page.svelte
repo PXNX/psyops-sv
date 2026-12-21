@@ -423,6 +423,56 @@
 		</a>
 	{/if}
 
+	{#if data.chronicle}
+		<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3" aria-label="Chronicle council">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="section-title">Chronicle council</h2>
+				<span class="text-[11px] text-fg-muted">
+					{data.chronicle.polityName} · tick {data.chronicle.tick} · seed {data.chronicle.seed}
+				</span>
+			</div>
+			<div class="flex flex-wrap items-baseline gap-3">
+				<span class="font-mono text-xl font-bold text-fg">
+					{data.chronicle.mood.score}<span class="text-sm text-fg-muted">/100</span>
+				</span>
+				<span class="text-sm text-fg-body capitalize">{data.chronicle.mood.label} civilians</span>
+				<span class="text-xs text-fg-muted">the mood this council's rule produces</span>
+			</div>
+			<div class="flex flex-wrap gap-1.5">
+				{#each data.chronicle.mood.factors as factor (factor.key)}
+					<span
+						class="rounded-sm border border-line/15 bg-surface-2/50 px-2 py-0.5 text-[11px] text-fg-muted"
+						title={factor.blurb}
+					>
+						{factor.label}
+						<span class="font-mono {factor.value >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}"
+							>{factor.value >= 0 ? "+" : ""}{factor.value}</span
+						>
+					</span>
+				{/each}
+			</div>
+			<ul class="grid gap-2 sm:grid-cols-2">
+				{#each data.chronicle.council as member (member.id)}
+					<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
+						<span class="min-w-0 flex-1">
+							<span class="block truncate text-sm text-fg">{member.name}</span>
+							<span class="block truncate text-[11px] text-fg-muted">
+								{member.office} · {member.company ?? "no charter"} · {member.party} · {member.temperament}
+							</span>
+						</span>
+						<span
+							class="shrink-0 rounded-sm border px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] {member.kind === 'bot'
+								? 'border-line/20 bg-surface-3 text-fg-faint'
+								: 'border-primary/30 bg-primary/10 text-primary-fg'}"
+						>
+							{member.kind === "bot" ? "Bot" : "Player"}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 	<div class="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
 		<div class="space-y-6">
 			<!-- Head of state & cabinet -->

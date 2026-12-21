@@ -5,6 +5,7 @@ import { createMockDb } from "./mock-db";
 import { states } from "./schema";
 import { chronicleLinks, chronicleWorlds, stateMoods } from "./schema-chronicle";
 import {
+	chronicleForState,
 	linkChronicleState,
 	linkedWorldForState,
 	listChronicleLinks,
@@ -142,5 +143,18 @@ describe("chronicle mood snapshots", () => {
 		const result = await refreshChronicleMoods(handle.db);
 		expect(result.skipped).toBe(1);
 		expect((await moodsForStates(handle.db, [stateId])).size).toBe(0);
+	});
+
+	test("the state view lists the linked polity's council with bots marked", async () => {
+		const { stateId, world } = await store("bridge-view");
+		const polity = world.polities[0];
+		await linkChronicleState(handle.db, { stateId, worldSeed: "bridge-view", polityId: polity.id });
+		const view = await chronicleForState(handle.db, stateId);
+		expect(view?.polityName).toBe(polity.name);
+		expect(view?.mood.score).toBe(polityMood(world, polity.id).score);
+		const seats = world.players.filter((seat) => seat.alive && seat.polityId === polity.id);
+		expect(view?.council).toHaveLength(seats.length);
+		expect(view?.council.every((member) => member.kind === "bot")).toBe(true);
+		expect(view?.council.every((member) => member.company)).toBe(true);
 	});
 });

@@ -69,6 +69,7 @@ import { stancesHeldBy, stancesToward } from "#lib/server/services/politics/civi
 import { stateDebt, bailoutState, BailoutError } from "#lib/server/services/economy/bailout.js";
 import { stateDebtCreditors, stateGdp, statePowerReport } from "#lib/server/services/economy/state-metrics.js";
 import { stateStabilities } from "#lib/server/services/stability.js";
+import { chronicleForState } from "#lib/server/chronicle-bridge.js";
 import { takeFirstTimeDetail } from "#lib/server/services/politics/first-time.js";
 import { recordRename } from "#lib/server/services/history/renames.js";
 import { ECONOMY_CONFIG } from "#lib/config/index.js";
@@ -777,6 +778,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		power: exact ? powerReport.focus : null,
 		powerRanking: exact ? powerReport.ranking : null,
 		stability: exact ? (stabilities.get(stateId)?.score ?? null) : null,
+		/** The Chronicle polity simulating this state, its mood and council. */
+		chronicle: exact ? await chronicleForState(db, stateId) : null,
 		gdp: exact ? gdpReport : null,
 		creditors: exact ? creditors : null,
 		/** Every figure above as the viewer may see it (estimates for foreign states). */

@@ -8,7 +8,18 @@
 //
 // Server-only module: never import this from client code.
 import { eq, inArray } from "drizzle-orm";
-import { deserializeWorld, polityMood, type World } from "#lib/sim";
+import {
+	deserializeWorld,
+	factionOf,
+	FACTION_LABEL,
+	polityMood,
+	seatOffice,
+	temperamentOf,
+	TEMPERAMENT_LABEL,
+	type PlayerOfficeKind,
+	type PolityMood,
+	type World
+} from "#lib/sim";
 import type { Database } from "./db";
 import { states } from "./schema";
 import { chronicleLinks, chronicleWorlds, stateMoods, type StoredMoodFactor } from "./schema-chronicle";
@@ -191,4 +202,75 @@ export async function moodsForStates(db: Database, stateIds: number[]): Promise<
 	if (ids.length === 0) return new Map();
 	const rows = await db.select().from(stateMoods).where(inArray(stateMoods.stateId, ids));
 	return new Map(rows.map((row) => [row.stateId, row]));
+}
+
+// ---------------------------------------------------------------------------
+// The state page's view
+// ---------------------------------------------------------------------------
+
+const OFFICE_LABEL: Record<PlayerOfficeKind, string> = {
+	ruler: "Ruler",
+	minister: "Minister",
+	magnate: "Magnate",
+	citizen: "Citizen"
+};
+
+/** One oligarch seated in a linked state's Chronicle council. */
+export interface CouncilMember {
+	/** The seat's id inside the Chronicle world. */
+	id: string;
+	name: string;
+	kind: "player" | "bot";
+	office: string;
+	company: string | null;
+	party: string;
+	temperament: string;
+	influence: number;
+}
+
+/** Everything the state page shows about its Chronicle: mood, factors, council. */
+export interface ChronicleStateView {
+	seed: string;
+	polityId: string;
+	polityName: string;
+	tick: number;
+	mood: PolityMood;
+	council: CouncilMember[];
+}
+
+/** The seated oligarchs of one linked polity, people first, then bots. */
+export function chronicleCouncil(linked: LinkedWorld): CouncilMember[] {
+	return linked.world.players
+		.filter((seat) => seat.alive && seat.polityId === linked.polityId)
+		.map((seat) => {
+			const person = linked.world.people.find((p) => p.id === seat.personId);
+			const company = linked.world.companies.find((c) => !c.dissolved && c.ownerId === seat.personId);
+			return {
+				id: seat.id,
+				name: seat.name,
+				kind: seat.kind === "bot" ? ("bot" as const) : ("player" as const),
+				office: OFFICE_LABEL[seatOffice(linked.world, seat)],
+				company: company?.name ?? null,
+				party: person ? FACTION_LABEL[factionOf(person)] : "Ledger",
+				temperament: person ? TEMPERAMENT_LABEL[temperamentOf(person)] : "Neutral",
+				influence: person?.influence ?? 0
+			};
+		})
+		.sort((a, b) => Number(b.kind === "player") - Number(a.kind === "player") || b.influence - a.influence);
+}
+
+/** The state's Chronicle summary, or null when no world simulates it. */
+export async function chronicleForState(db: Database, stateId: number): Promise<ChronicleStateView | null> {
+	const linked = await linkedWorldForState(db, stateId);
+	if (!linked) return null;
+	const polity = linked.world.polities.find((p) => p.id === linked.polityId);
+	if (!polity) return null;
+	return {
+		seed: linked.seed,
+		polityId: linked.polityId,
+		polityName: polity.name,
+		tick: linked.world.tick,
+		mood: polityMood(linked.world, linked.polityId),
+		council: chronicleCouncil(linked)
+	};
 }
