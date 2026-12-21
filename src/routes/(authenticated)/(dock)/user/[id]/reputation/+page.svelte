@@ -54,9 +54,9 @@
 	<header class="space-y-3">
 		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />
 		<div class="flex items-center justify-between gap-3 border-b border-line/15 pb-3">
-			<h1 class="contents">
+			<div class="contents">
 				<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="md" />
-			</h1>
+			</div>
 			<div class="text-right">
 				<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Reputation</p>
 				<p class="font-mono text-3xl font-bold leading-none {tone.text}">{data.reputation ?? "—"}</p>

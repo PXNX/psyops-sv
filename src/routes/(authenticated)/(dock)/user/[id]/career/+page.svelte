@@ -152,7 +152,7 @@
 	<!-- Record header -->
 	<header class="panel rounded-sm overflow-hidden">
 		<div class="p-4 sm:p-5 flex flex-wrap items-center gap-4">
-			<h1 class="contents">
+			<div class="contents">
 				<UserLink
 					id={data.user.id}
 					name={data.user.name || "Anonymous"}
@@ -162,7 +162,7 @@
 					size="md"
 					class="flex-1"
 				/>
-			</h1>
+			</div>
 			<dl class="flex gap-5 text-center">
 				<div>
 					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Newspapers</dt>

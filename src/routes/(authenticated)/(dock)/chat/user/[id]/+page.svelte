@@ -119,7 +119,7 @@
 		locked={data.isBlocked ? blockedBar : undefined}
 	>
 		{#snippet header()}
-			<h1 class="contents">
+			<div class="contents">
 				<UserLink
 					id={other.id}
 					name={other.name}
@@ -129,7 +129,7 @@
 					size="md"
 					class="min-w-0"
 				/>
-			</h1>
+			</div>
 		{/snippet}
 
 		{#snippet headerActions()}
