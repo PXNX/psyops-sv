@@ -389,6 +389,10 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		// Oligarchs of the independent states of New York and Texas.
 		{ id: "user-6", email: "cornelius@example.com", role: "user" },
 		{ id: "user-7", email: "augusta@example.com", role: "user" },
+		// Fresh accounts for the onboarding sweep (?as=user-fresh): one with no
+		// profile at all, one named but with no residence yet.
+		{ id: "user-fresh", email: "fresh@example.com", role: "user" },
+		{ id: "user-fresh-named", email: "fresh-named@example.com", role: "user" },
 		// Bot residents: ordinary accounts the activity cron speaks through
 		// (see bot_profiles below and services/bots.ts).
 		...BOT_PERSONA_IDS.map((id) => ({
@@ -410,6 +414,7 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			bio: "Building the economy one factory at a time",
 			theme: "light"
 		},
+		{ accountId: "user-fresh-named", name: "New Arrival", theme: "dark" },
 		{
 			accountId: "user-6",
 			name: "Cornelius Vane",

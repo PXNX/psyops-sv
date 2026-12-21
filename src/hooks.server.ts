@@ -1,4 +1,5 @@
 import { error, redirect } from "@sveltejs/kit";
+import { eq } from "drizzle-orm";
 
 // src/hooks.server.ts
 import { TokenBucket } from "#lib/server/rate-limit.js";
@@ -7,7 +8,8 @@ import { validateSessionToken } from "#lib/server/auth.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { cookieName as localeCookie } from "#lib/paraglide/runtime.js";
 import { themes } from "#lib/themes.js";
-import { isMockMode } from "#lib/server/db.js";
+import { db, isMockMode } from "#lib/server/db.js";
+import { accounts } from "#lib/server/schema.js";
 import { CRON_SECRET, NODE_ENV } from "$app/env/private";
 import { isAllowedCronRequest } from "#lib/server/cron-auth.js";
 import { incrementCounter, recordDuration, setSpanAttributes, trackEvent } from "#lib/server/telemetry.js";
@@ -107,6 +109,19 @@ function createMockAuthHandle(): Handle {
 	};
 
 	return async ({ event, resolve }) => {
+		// Dev fixture: ?as=<accountId> plays as another seeded account, so flows
+		// gated on an established account (onboarding, company creation) can be
+		// reached without editing the seed. Mock mode only - this handle never
+		// runs against a real database.
+		const as = event.url.searchParams.get("as");
+		if (as) {
+			const [switched] = await db.select().from(accounts).where(eq(accounts.id, as)).limit(1);
+			if (switched) {
+				event.locals.account = switched;
+				event.locals.session = { ...mockSession, accountId: switched.id };
+				return resolve(event);
+			}
+		}
 		event.locals.account = mockAccount;
 		event.locals.session = mockSession;
 		return resolve(event);
