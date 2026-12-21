@@ -63,7 +63,7 @@
 		data.shares ? Math.round((data.shares.founderLockedShares / data.shares.totalShares) * 1000) / 10 : 0
 	);
 	const today = formatDate(new Date());
-	const holderName = $derived(data.account?.profile?.name ?? data.profile?.name ?? "Registered shareholder");
+	const holderName = $derived(data.profile?.name ?? "Registered shareholder");
 	const certNo = $derived(
 		`SC-${String(data.company.id).padStart(4, "0")}-${String(data.account?.id ?? "0000")
 			.replace(/[^a-zA-Z0-9]/g, "")
