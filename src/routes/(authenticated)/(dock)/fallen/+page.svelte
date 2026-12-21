@@ -10,7 +10,6 @@
 	import FluentHome20Filled from "~icons/fluent/home-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentHourglass20Filled from "~icons/fluent/hourglass-20-filled";
-	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import { formatDate, getDurationText } from "#lib/utils/formatting.js";
 	import type { PageData } from "./$types";
 
@@ -93,7 +92,12 @@
 	<section class="panel animate-soft-in relative overflow-hidden rounded-sm p-5 sm:p-6">
 		<div class="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full border border-line/10"></div>
 		<div class="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full border border-line/10"></div>
-		<p class="text-[10px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
+		<!-- Mourning band -->
+		<div class="mb-4 flex items-center gap-3" aria-hidden="true">
+			<span class="h-1.5 flex-1 bg-black/85"></span>
+			<span class="font-serif text-[11px] tracking-[0.4em] text-fg-muted uppercase">In memoriam</span>
+			<span class="h-1.5 flex-1 bg-black/85"></span>
+		</div>
 		<h2 class="mt-2 font-serif text-2xl text-heading">The map remembers</h2>
 
 		<dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -101,26 +105,26 @@
 				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 					<FluentBuildingGovernment20Filled class="size-3.5" /> States
 				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.states.toLocaleString()}</dd>
+				<dd class="mt-1 font-serif text-2xl leading-none text-fg">{stats.states.toLocaleString()}</dd>
 			</div>
 			<div class="panel-muted rounded-sm p-3">
 				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 					<FluentFlag20Filled class="size-3.5" /> Blocs
 				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.blocs.toLocaleString()}</dd>
+				<dd class="mt-1 font-serif text-2xl leading-none text-fg">{stats.blocs.toLocaleString()}</dd>
 			</div>
 			<div class="panel-muted rounded-sm p-3">
 				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 					<FluentPeople20Filled class="size-3.5" /> People
 				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.people.toLocaleString()}</dd>
+				<dd class="mt-1 font-serif text-2xl leading-none text-fg">{stats.people.toLocaleString()}</dd>
 				<dd class="text-[11px] text-fg-faint">in fallen states</dd>
 			</div>
 			<div class="panel-muted rounded-sm p-3">
 				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 					<FluentHourglass20Filled class="size-3.5" /> Longest reign
 				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{stats.longest.toLocaleString()}d</dd>
+				<dd class="mt-1 font-serif text-2xl leading-none text-fg">{stats.longest.toLocaleString()}d</dd>
 				<dd class="text-[11px] text-fg-faint">state or bloc</dd>
 			</div>
 		</dl>
@@ -178,51 +182,53 @@
 						</div>
 						<div class="grid gap-2">
 							{#each group.states as state (state.id)}
-								<a href="/state/{state.id}" class="group panel-interactive flex items-center gap-4 rounded-sm p-4">
-									<Logo
-										src={state.logo}
-										alt={state.name}
-										class="size-12 rounded-sm border border-line/15 opacity-80 grayscale"
-										placeholderIcon={FluentBuildingGovernment20Filled}
-										placeholderGradient="from-surface-11 to-surface-11"
-									/>
-									<div class="min-w-0 flex-1">
-										<div class="flex flex-wrap items-center gap-2">
-											<span class="truncate font-bold text-fg transition-colors group-hover:text-primary-hover">
-												{state.name}
-											</span>
-											{#if state.bloc}
-												<span
-													class="rounded-sm border px-1.5 py-0.5 text-[10px]"
-													style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
-												>
-													{state.bloc.name}
+								<a
+									href="/state/{state.id}"
+									class="paper group relative block rounded-sm border-2 border-line/60 p-4 transition-colors hover:border-line"
+								>
+									<div class="flex items-start gap-4">
+										<Logo
+											src={state.logo}
+											alt={state.name}
+											class="size-12 shrink-0 rounded-sm border border-line/30 opacity-80 grayscale"
+											placeholderIcon={FluentBuildingGovernment20Filled}
+											placeholderGradient="from-surface-11 to-surface-11"
+										/>
+										<div class="min-w-0 flex-1">
+											<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
+											<div class="flex flex-wrap items-center gap-2">
+												<span class="truncate font-serif text-lg leading-tight text-fg group-hover:underline">
+													{state.name}
 												</span>
-											{/if}
-										</div>
-										<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-											<span class="flex items-center gap-1">
+												{#if state.bloc}
+													<span
+														class="border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] uppercase"
+														style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
+													>
+														{state.bloc.name}
+													</span>
+												{/if}
+											</div>
+											<p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase">
+												Est. {formatDate(state.createdAt)}{#if state.capitulatedAt}
+													– Fell {formatDate(state.capitulatedAt)}{/if}
+											</p>
+											<p class="mt-1 flex items-center gap-1 text-xs text-fg-muted">
 												<FluentPeople20Filled class="size-3.5" />
-												{state.population.toLocaleString()}
-											</span>
-											{#if state.capitulatedAt}
-												<span class="flex items-center gap-1">
-													<FluentCalendar20Filled class="size-3.5" />
-													Fell {formatDate(state.capitulatedAt)}
-												</span>
-											{/if}
+												{state.population.toLocaleString()} souls
+											</p>
+											<div class="mt-2 h-1 overflow-hidden bg-line/20" aria-hidden="true">
+												<div
+													class="h-full bg-hostile-fg/50"
+													style="width: {lifespanShare(state.createdAt, state.capitulatedAt)}%"
+												></div>
+											</div>
 										</div>
-										<div class="mt-2 h-1 overflow-hidden rounded-full bg-line/15" aria-hidden="true">
-											<div
-												class="h-full rounded-full bg-hostile-fg/50"
-												style="width: {lifespanShare(state.createdAt, state.capitulatedAt)}%"
-											></div>
-										</div>
-									</div>
-									<div class="shrink-0 text-right">
-										<div class="text-[10px] tracking-wide text-fg-muted uppercase">Existed</div>
-										<div class="text-sm font-bold text-fg-soft">
-											{getDurationText(state.createdAt, state.capitulatedAt)}
+										<div class="shrink-0 text-right">
+											<div class="font-serif text-xl leading-none text-fg-soft">
+												{getDurationText(state.createdAt, state.capitulatedAt)}
+											</div>
+											<div class="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase">Existed</div>
 										</div>
 									</div>
 								</a>
@@ -249,33 +255,35 @@
 			<div class="grid gap-2 sm:grid-cols-2">
 				{#each data.fallenBlocs as bloc (bloc.id)}
 					<div
-						class="panel animate-rise-in flex items-center gap-4 rounded-sm p-4"
+						class="paper animate-rise-in relative flex items-start gap-4 rounded-sm border-2 border-line/60 p-4"
 						style="border-left: 3px solid {bloc.color};"
 					>
 						<Logo
 							src={bloc.logo}
 							alt={bloc.name}
-							class="size-12 rounded-sm border border-line/15 opacity-80 grayscale"
+							class="size-12 shrink-0 rounded-sm border border-line/30 opacity-80 grayscale"
 							placeholderIcon={FluentFlag20Filled}
 							placeholderGradient="from-surface-11 to-surface-11"
 						/>
 						<div class="min-w-0 flex-1">
-							<span class="truncate font-bold text-fg">{bloc.name}</span>
+							<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
+							<span class="truncate font-serif text-lg leading-tight text-fg">{bloc.name}</span>
+							<p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase">
+								Est. {formatDate(bloc.createdAt)}{#if bloc.capitulatedAt}
+									– Dissolved {formatDate(bloc.capitulatedAt)}{/if}
+							</p>
 							<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
 								<span class="flex items-center gap-1">
 									<FluentBuildingGovernment20Filled class="size-3.5" />
 									{bloc.memberStates} member{bloc.memberStates === 1 ? "" : "s"}
 								</span>
-								{#if bloc.capitulatedAt}
-									<span>Dissolved {formatDate(bloc.capitulatedAt)}</span>
-								{/if}
 							</div>
 						</div>
 						<div class="shrink-0 text-right">
-							<div class="text-[10px] tracking-wide text-fg-muted uppercase">Existed</div>
-							<div class="text-sm font-bold text-fg-soft">
+							<div class="font-serif text-xl leading-none text-fg-soft">
 								{getDurationText(bloc.createdAt, bloc.capitulatedAt)}
 							</div>
+							<div class="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase">Existed</div>
 						</div>
 					</div>
 				{/each}

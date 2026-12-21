@@ -18,9 +18,8 @@
 	import Modal from "#lib/component/Modal.svelte";
 	import type { HistoryEntry } from "#lib/server/services/military/history.js";
 	import Button from "#lib/component/ui/Button.svelte";
-	import Badge from "#lib/component/ui/Badge.svelte";
 	import AchievementBoard from "#lib/component/achievements/AchievementBoard.svelte";
-	import { formatDate as dtgDate } from "#lib/utils/formatting.js";
+	import { formatDate as dtgDate, getDurationText } from "#lib/utils/formatting.js";
 	const { data } = $props();
 
 	type Medal = (typeof data.career.medals)[number];
@@ -46,6 +45,25 @@
 	const hasPoliticalPositions = $derived(
 		data.career.statePositions.length > 0 || data.career.partyMemberships.length > 0
 	);
+
+	/** The record card's printed details: file number, current rank, service dates. */
+	const fileNumber = $derived(
+		`SR-${data.user.id
+			.replace(/[^a-z0-9]/gi, "")
+			.slice(-8)
+			.toUpperCase()
+			.padStart(8, "0")}`
+	);
+	const rank = $derived(
+		data.career.statePositions[0]?.title ??
+			(data.career.partyMemberships[0]
+				? `${data.career.partyMemberships[0].role} · ${data.career.partyMemberships[0].partyAbbreviation ?? data.career.partyMemberships[0].partyName}`
+				: "Citizen")
+	);
+	/** Calendar year of a dated entry, for the record's year dividers. */
+	function entryYear(entry: TimelineEntry): number | null {
+		return entry.kind === "newspaper" ? null : new Date(entry.date).getUTCFullYear();
+	}
 
 	// Dated career events (medals, offices and world history), newest first
 	const datedEntries = $derived.by(() => {
@@ -93,19 +111,6 @@
 		return entries;
 	});
 
-	const getRankColor = (rank: string) => {
-		switch (rank) {
-			case "owner":
-				return "amber" as const;
-			case "editor":
-				return "purple" as const;
-			case "author":
-				return "blue" as const;
-			default:
-				return "neutral" as const;
-		}
-	};
-
 	const getRankIcon = (rank: string) => {
 		switch (rank) {
 			case "owner":
@@ -128,13 +133,6 @@
 		red: "bg-error",
 		amber: "bg-warning"
 	};
-	const historyBadge: Record<HistoryEntry["tone"], "neutral" | "blue" | "green" | "red" | "amber"> = {
-		neutral: "neutral",
-		blue: "blue",
-		green: "green",
-		red: "red",
-		amber: "amber"
-	};
 
 	let showMedalModal = $state(false);
 	let medalForm = $state({
@@ -149,32 +147,55 @@
 
 <h1 class="sr-only">Career record</h1>
 <PageContainer maxWidth="5xl">
-	<!-- Record header -->
-	<header class="panel rounded-sm overflow-hidden">
-		<div class="p-4 sm:p-5 flex flex-wrap items-center gap-4">
-			<div class="contents">
-				<UserLink
-					id={data.user.id}
-					name={data.user.name || "Anonymous"}
-					avatar={data.user.logo}
-					party={{ abbreviation: data.user.partyAbbreviation, color: data.user.partyColor }}
-					subtitle="Enlisted {formatDate(data.user.createdAt)}"
-					size="md"
-					class="flex-1"
-				/>
+	<!-- Record header: a personnel record card, not a page banner. -->
+	<header class="panel relative overflow-hidden rounded-sm">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 px-4 py-2.5 sm:px-5">
+			<p class="font-mono text-[10px] tracking-[0.3em] text-fg-faint uppercase">Service record · Personnel</p>
+			<p class="font-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">File No. {fileNumber}</p>
+		</div>
+		<div class="relative p-4 sm:p-5">
+			<span class="confidential absolute top-4 right-4 hidden sm:inline-block" aria-hidden="true">Confidential</span>
+			<div class="flex flex-wrap items-center gap-4 sm:pr-28">
+				<div class="contents">
+					<UserLink
+						id={data.user.id}
+						name={data.user.name || "Anonymous"}
+						avatar={data.user.logo}
+						party={{ abbreviation: data.user.partyAbbreviation, color: data.user.partyColor }}
+						subtitle="Enlisted {formatDate(data.user.createdAt)}"
+						size="md"
+						class="flex-1"
+					/>
+				</div>
+				<dl class="grid grid-cols-3 gap-5 text-center sm:gap-7">
+					<div>
+						<dt class="text-[10px] tracking-[0.16em] text-fg-muted uppercase">Newspapers</dt>
+						<dd class="mt-0.5 font-serif text-2xl leading-none text-fg">{data.career.stats.newspaperCount}</dd>
+					</div>
+					<div>
+						<dt class="text-[10px] tracking-[0.16em] text-fg-muted uppercase">Medals</dt>
+						<dd class="mt-0.5 font-serif text-2xl leading-none text-fg">{data.career.stats.medalCount}</dd>
+					</div>
+					<div>
+						<dt class="text-[10px] tracking-[0.16em] text-fg-muted uppercase">Honours</dt>
+						<dd class="mt-0.5 font-serif text-2xl leading-none text-fg">{data.career.stats.decorationCount}</dd>
+					</div>
+				</dl>
 			</div>
-			<dl class="flex gap-5 text-center">
-				<div>
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Newspapers</dt>
-					<dd class="font-mono text-xl font-semibold text-fg">{data.career.stats.newspaperCount}</dd>
+			<dl
+				class="mt-4 grid gap-2 border-t border-dashed border-line/20 pt-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase sm:grid-cols-3"
+			>
+				<div class="min-w-0">
+					<dt class="text-fg-faint">Rank</dt>
+					<dd class="mt-0.5 truncate text-fg">{rank}</dd>
 				</div>
 				<div>
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Medals</dt>
-					<dd class="font-mono text-xl font-semibold text-primary-fg">{data.career.stats.medalCount}</dd>
+					<dt class="text-fg-faint">Dates of service</dt>
+					<dd class="mt-0.5 text-fg">{formatDate(data.user.createdAt)} – Present</dd>
 				</div>
 				<div>
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Honours</dt>
-					<dd class="font-mono text-xl font-semibold text-positive-fg">{data.career.stats.decorationCount}</dd>
+					<dt class="text-fg-faint">Time in service</dt>
+					<dd class="mt-0.5 text-fg">{getDurationText(data.user.createdAt)}</dd>
 				</div>
 			</dl>
 		</div>
@@ -196,41 +217,54 @@
 			</div>
 
 			{#if data.career.medals.length > 0}
-				<!-- Ribbon rack, three to a row like on a uniform -->
+				<!-- Ribbon rack, mounted on a strip of uniform cloth -->
 				<div class="flex justify-center">
-					<div class="grid grid-cols-3 gap-1 p-2 rounded-sm bg-surface-2 border border-line/15">
-						{#each data.career.medals as medal, i (medal.id)}
-							<span
-								class="animate-pop-in block h-4 w-11 rounded-[1px] border border-black/40"
-								style="background: {medalInfo(medal.medalType).ribbon}; --rise-delay: {100 + i * 50}ms"
-								title={medalInfo(medal.medalType).label}
-							></span>
-						{/each}
+					<div class="uniform-strip rounded-sm px-6 py-4">
+						<div class="grid grid-cols-3 gap-1.5">
+							{#each data.career.medals as medal, i (medal.id)}
+								<span
+									class="animate-pop-in block h-4 w-11 rounded-[1px] border border-black/40 shadow-sm"
+									style="background: {medalInfo(medal.medalType).ribbon}; --rise-delay: {100 + i * 50}ms"
+									title={medalInfo(medal.medalType).label}
+								></span>
+							{/each}
+						</div>
+						<p class="mt-2.5 text-center font-mono text-[9px] tracking-[0.24em] text-white/45 uppercase">
+							Ribbon rack · {data.career.medals.length} awarded
+						</p>
 					</div>
 				</div>
 
-				<!-- Citations -->
+				<!-- Citations, each printed as a certificate -->
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each data.career.medals as medal (medal.id)}
 						{const info = $derived(medalInfo(medal.medalType))}
-						<li class="panel-muted rounded-sm p-3 flex gap-3">
-							<div class="flex flex-col items-center shrink-0 w-11">
-								<span class="block h-3 w-full rounded-[1px] border border-black/40" style="background: {info.ribbon}"
-								></span>
-								<span class="text-2xl leading-none -mt-0.5" aria-hidden="true">{info.emoji}</span>
-							</div>
-							<div class="min-w-0 flex-1">
-								<p class="font-semibold text-fg leading-tight">{info.label}</p>
-								<p class="text-sm text-fg-soft mt-1 italic break-words">“{medal.reason}”</p>
-								<p class="text-xs text-fg-muted mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-									<UserLink
-										id={medal.awardedBy.id}
-										name={medal.awardedBy.name}
-										avatar={medal.awardedBy.logo}
-										size="xs"
-									/>
-									<span>· {medal.stateName} · {formatDate(medal.awardedAt)}</span>
-								</p>
+						<li class="paper relative rounded-sm p-4">
+							<div
+								class="pointer-events-none absolute inset-2 border-[3px] border-double border-line/25"
+								aria-hidden="true"
+							></div>
+							<div class="relative flex gap-3">
+								<div class="flex w-11 shrink-0 flex-col items-center">
+									<span class="block h-3 w-full border border-line/40" style="background: {info.ribbon}"></span>
+									<span class="mt-1 text-2xl leading-none" aria-hidden="true">{info.emoji}</span>
+								</div>
+								<div class="min-w-0 flex-1">
+									<p class="font-serif text-base leading-tight text-fg">{info.label}</p>
+									<p class="mt-1 text-sm leading-relaxed text-fg-soft italic break-words">“{medal.reason}”</p>
+									<p
+										class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase"
+									>
+										<UserLink
+											id={medal.awardedBy.id}
+											name={medal.awardedBy.name}
+											avatar={medal.awardedBy.logo}
+											size="xs"
+										/>
+										<span>· {medal.stateName} · {formatDate(medal.awardedAt)}</span>
+									</p>
+								</div>
+								<span class="medal-seal hidden shrink-0 sm:grid" aria-hidden="true">★</span>
 							</div>
 						</li>
 					{/each}
@@ -281,14 +315,25 @@
 			{/if}
 		</div>
 
-		<div class="panel rounded-sm divide-y divide-line/10">
+		<div class="paper rounded-sm">
 			{#if timelineEntries.length === 0}
-				<p class="text-sm text-fg-muted text-center p-6">Nothing on record yet.</p>
+				<p class="p-6 text-center text-sm text-fg-muted">Nothing on record yet.</p>
 			{:else}
 				{#each timelineEntries as entry, i (entry.kind + "-" + i)}
-					<div class="flex gap-3 sm:gap-4 p-3 sm:p-4">
-						<!-- Date column -->
-						<div class="w-[4.5rem] shrink-0 pt-0.5 font-mono text-[11px] text-fg-muted">
+					{@const year = entryYear(entry)}
+					{@const previous = i > 0 ? timelineEntries[i - 1] : null}
+					{@const previousYear = previous ? entryYear(previous) : null}
+					{#if year !== null && year !== previousYear}
+						<div class="flex items-baseline justify-between gap-3 border-b border-line/40 px-4 py-1.5">
+							<h3 class="font-serif text-lg leading-none">{year}</h3>
+							<span class="font-mono text-[9px] tracking-[0.24em] text-fg-muted uppercase">Anno</span>
+						</div>
+					{/if}
+					<div class="flex gap-3 border-b border-line/15 p-3 last:border-b-0 sm:gap-4 sm:p-4">
+						<!-- Date column: the ledger margin -->
+						<div
+							class="w-24 shrink-0 border-r border-line/20 pr-2 pt-0.5 text-right font-mono text-[10px] leading-tight tracking-[0.08em] text-fg-muted uppercase"
+						>
 							{#if entry.kind === "newspaper"}
 								—
 							{:else}
@@ -297,28 +342,28 @@
 						</div>
 
 						<!-- Mark -->
-						<div class="shrink-0 pt-0.5">
+						<div class="w-5 shrink-0 pt-0.5">
 							{#if entry.kind === "medal"}
 								<span
-									class="block h-3 w-7 mt-0.5 rounded-[1px] border border-black/40"
+									class="mt-0.5 block h-3 w-7 rounded-[1px] border border-line/50"
 									style="background: {medalInfo(entry.medal.medalType).ribbon}"
 								></span>
 							{:else if entry.kind === "state"}
-								<FluentBuildingGovernment20Filled class="size-5 text-primary-fg" />
+								<FluentBuildingGovernment20Filled class="size-5 text-fg-muted" />
 							{:else if entry.kind === "party"}
 								<FluentFlag20Filled class="size-5" style="color: {entry.membership.partyColor}" />
 							{:else if entry.kind === "newspaper"}
-								<FluentBriefcase20Filled class="size-5 text-secondary" />
+								<FluentBriefcase20Filled class="size-5 text-fg-muted" />
 							{:else if entry.kind === "history"}
-								<span class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-0 {historyDot[entry.entry.tone]}"
+								<span class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-1 {historyDot[entry.entry.tone]}"
 								></span>
 							{:else}
-								<FluentCalendar20Filled class="size-5 text-secondary" />
+								<FluentCalendar20Filled class="size-5 text-fg-muted" />
 							{/if}
 						</div>
 
 						<!-- Entry -->
-						<div class="flex-1 min-w-0 text-sm">
+						<div class="min-w-0 flex-1 text-sm">
 							{#if entry.kind === "medal"}
 								<p class="font-semibold text-fg">{medalInfo(entry.medal.medalType).label}</p>
 								<p class="text-xs text-fg-muted">{entry.medal.stateName}</p>
@@ -359,18 +404,25 @@
 								>
 									{entry.newspaper.newspaperName}
 								</a>
-								<div class="flex flex-wrap gap-1.5 mt-1">
+								<div class="mt-1 flex flex-wrap gap-1.5">
 									{#each entry.newspaper.positions as position}
-										<Badge tone={getRankColor(position.rank)} size="xs">
-											<span>{getRankIcon(position.rank)}</span>
-											<span class="capitalize">{position.rank}</span>
-										</Badge>
+										<span
+											class="border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
+										>
+											{getRankIcon(position.rank)}
+											{position.rank}
+										</span>
 									{/each}
 								</div>
 							{:else if entry.kind === "history"}
 								<div class="flex flex-wrap items-center gap-1.5">
-									<Badge tone={historyBadge[entry.entry.tone]} size="xs">{entry.entry.kind}</Badge>
-									<span class="font-medium text-heading">{entry.entry.title}</span>
+									<span
+										class="flex items-center gap-1 border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
+									>
+										<span class="size-1.5 rounded-full {historyDot[entry.entry.tone]}" aria-hidden="true"></span>
+										{entry.entry.kind}
+									</span>
+									<span class="font-medium text-fg">{entry.entry.title}</span>
 								</div>
 								{#if entry.entry.person}
 									<p class="text-xs text-fg-muted mt-0.5">
@@ -463,3 +515,40 @@
 		</div>
 	</form>
 </Modal>
+
+<style>
+	/* The ribbon rack sits on a strip of dark uniform cloth, in both themes. */
+	.uniform-strip {
+		border: 1px solid rgb(255 255 255 / 0.1);
+		background-color: #1b232c;
+		background-image:
+			repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 5px),
+			linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 45%, rgb(0 0 0 / 0.28));
+	}
+
+	/* CONFIDENTIAL stamp on the record card: red ink that reads in both themes. */
+	.confidential {
+		border: 2px double currentColor;
+		padding: 0.125rem 0.5rem;
+		font-family: var(--font-mono);
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--color-hostile-fg);
+		opacity: 0.8;
+		transform: rotate(-6deg);
+	}
+
+	/* The citation's corner seal, in ink on paper. */
+	.medal-seal {
+		width: 2.4rem;
+		height: 2.4rem;
+		place-items: center;
+		border: 2px double currentColor;
+		border-radius: 9999px;
+		color: var(--color-ink);
+		font-size: 0.85rem;
+		transform: rotate(-8deg);
+	}
+</style>

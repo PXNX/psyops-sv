@@ -966,6 +966,38 @@
 	function pct(v: number): string {
 		return `${Math.max(0, Math.min(100, v * 100)).toFixed(1)}%`;
 	}
+	/** Roman numerals for the masthead: volume and year of the annal. */
+	const ROMAN_VALUES: [number, string][] = [
+		[1000, "M"],
+		[900, "CM"],
+		[500, "D"],
+		[400, "CD"],
+		[100, "C"],
+		[90, "XC"],
+		[50, "L"],
+		[40, "XL"],
+		[10, "X"],
+		[9, "IX"],
+		[5, "V"],
+		[4, "IV"],
+		[1, "I"]
+	];
+	function toRoman(n: number): string {
+		let left = Math.max(1, Math.floor(n));
+		let out = "";
+		for (const [value, numeral] of ROMAN_VALUES) {
+			while (left >= value) {
+				out += numeral;
+				left -= value;
+			}
+		}
+		return out;
+	}
+	const worldYear = $derived(Math.floor(world.tick / 360) + 1);
+	/** The year an event belongs to, for the annal's year headings. */
+	function eventYear(tick: number): number {
+		return Math.floor(tick / 360) + 1;
+	}
 	function sparkline(values: number[]): string {
 		if (values.length < 2) return "";
 		const min = Math.min(...values);
@@ -1081,18 +1113,6 @@
 	});
 	const maxEventsPerYear = $derived(Math.max(1, ...eventsPerYear.map((y) => y.total)));
 
-	const categoryColor: Record<EventCategory, string> = {
-		environment: "bg-emerald-700/60 text-emerald-50",
-		economy: "bg-amber-700/60 text-amber-50",
-		politics: "bg-violet-700/60 text-violet-50",
-		war: "bg-red-800/70 text-red-50",
-		migration: "bg-sky-700/60 text-sky-50",
-		population: "bg-stone-600/70 text-stone-50",
-		oligarch: "bg-yellow-600/60 text-yellow-50",
-		science: "bg-teal-700/60 text-teal-50",
-		media: "bg-rose-700/60 text-rose-50"
-	};
-
 	const totalMastered = $derived(masteredTechCount(world));
 	const liveCompanies = $derived(
 		[...world.companies]
@@ -1126,14 +1146,14 @@
 {/snippet}
 
 {#snippet stat(label: string, value: string, hint?: string, explain?: string)}
-	<div class="panel-muted px-3 py-2">
-		<div class="text-[11px] tracking-[0.12em] text-fg-muted uppercase">{label}</div>
+	<div class="min-w-0 bg-surface-2 px-3 py-2">
+		<div class="mb-1 border-b border-line/10 pb-1 text-[10px] tracking-[0.2em] text-fg-faint uppercase">{label}</div>
 		{#if explain}
-			<ExplainNumber {label} {value} summary={explain} class="data2 text-lg leading-tight text-fg" />
+			<ExplainNumber {label} {value} summary={explain} class="data block text-lg leading-tight text-fg" />
 		{:else}
-			<div class="data2 text-lg leading-tight text-fg">{value}</div>
+			<div class="data text-lg leading-tight text-fg">{value}</div>
 		{/if}
-		{#if hint}<div class="text-xs text-fg-faint">{hint}</div>{/if}
+		{#if hint}<div class="truncate text-[11px] text-fg-faint">{hint}</div>{/if}
 	</div>
 {/snippet}
 
@@ -1150,22 +1170,31 @@
      own <main> (see (dock)/+layout.svelte), so nested landmarks would stack. -->
 <div class="mx-auto w-full max-w-[1500px] px-3 py-4 sm:px-5">
 	<header class="panel px-4 py-4 sm:px-6">
-		<div class="flex flex-wrap items-start justify-between gap-4">
+		<!-- Volume title page: masthead, motto, Anno, roman volume number. -->
+		<div class="flex flex-wrap items-start justify-between gap-4 border-b-[3px] border-double border-line/25 pb-4">
 			<div class="min-w-0">
-				<h1 class="text-3xl text-heading sm:text-4xl">Chronicle</h1>
-				<p class="mt-1 hidden max-w-2xl text-sm text-fg-muted sm:block">
-					A deterministic civilization of oligarchs, granaries and grudges. No storyteller, no player required: needs,
-					prices, beliefs and spears carry the world forward on their own - and you can take a seat inside it.
+				<p class="font-mono text-[10px] tracking-[0.32em] text-fg-faint uppercase">
+					Annales · Vol. {toRoman(worldYear)}
+				</p>
+				<h1 class="mt-1 font-serif text-4xl leading-none text-heading sm:text-5xl">Chronicle</h1>
+				<p class="mt-2 hidden max-w-2xl font-serif text-base text-fg-muted italic sm:block">
+					A deterministic civilization of oligarchs, granaries and grudges.
+				</p>
+				<p class="mt-1 hidden max-w-2xl text-xs text-fg-faint sm:block">
+					No storyteller, no player required: needs, prices, beliefs and spears carry the world forward on their own -
+					and you can take a seat inside it.
 				</p>
 			</div>
 			<div class="text-right">
-				<div class="flex items-center justify-end gap-2 text-fg-muted">
-					<CalendarIcon class="h-5 w-5" aria-hidden="true" />
-					<span class="text-sm">{seasonAt(world.tick)} · tick {fmt(world.tick)}</span>
+				<p class="font-mono text-[10px] tracking-[0.28em] text-fg-faint uppercase">Anno</p>
+				<p class="font-serif text-2xl leading-none text-heading sm:text-3xl">{toRoman(worldYear)}</p>
+				<div class="mt-2 flex items-center justify-end gap-2 text-fg-muted">
+					<CalendarIcon class="h-4 w-4" aria-hidden="true" />
+					<span class="text-xs">{seasonAt(world.tick)} · tick {fmt(world.tick)}</span>
 				</div>
-				<div class="font-serif text-xl text-heading sm:text-3xl">{formatDate(world.tick)}</div>
+				<div class="font-serif text-lg text-heading sm:text-xl">{formatDate(world.tick)}</div>
 				<div
-					class="data2 mt-1 hidden text-xs text-fg-faint sm:block"
+					class="data mt-1 hidden text-xs text-fg-faint sm:block"
 					title="Hash of the full world state. Same seed + same ticks = same hash."
 				>
 					seed “{world.seed}” · state {hash} ·
@@ -1178,7 +1207,10 @@
 			</div>
 		</div>
 
-		<div class="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+		<!-- Ruled ledger strip of the volume's running figures. -->
+		<div
+			class="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-sm border border-line/20 bg-line/15 lg:grid-cols-6"
+		>
 			{@render stat("Population", fmt(population))}
 			{@render stat("Grain stored", fmt(foodTotal), "units")}
 			{@render stat("Avg. stability", `${Math.round(avgStability * 100)}%`)}
@@ -1206,7 +1238,7 @@
 			</p>
 		{/if}
 
-		<div class="-mx-4 mt-4 flex flex-wrap items-end gap-3 px-4 pb-1 sm:mx-0 sm:px-0">
+		<div class="-mx-4 mt-4 flex flex-wrap items-end gap-3 border-t border-line/15 px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
@@ -1295,19 +1327,19 @@
 		</p>
 	</header>
 	<nav
-		class="mt-4 flex self-start divide-x divide-line/10 overflow-x-auto rounded-sm border border-line/15 [scrollbar-width:none] sm:flex-wrap sm:overflow-hidden"
+		class="mt-4 flex self-start overflow-x-auto border-b border-line/20 [scrollbar-width:none] sm:flex-wrap"
 		aria-label="Chronicle sections"
 	>
-		{#each TABS as t (t.id)}
+		{#each TABS as t, i (t.id)}
 			<a
 				href="?tab={t.id}"
 				aria-current={tab === t.id ? "page" : undefined}
-				class="tap-target shrink-0 px-3 py-2 text-xs font-semibold tracking-wide whitespace-nowrap uppercase transition-colors sm:px-4 {tab ===
+				class="tap-target -mb-px shrink-0 border-b-2 px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap uppercase transition-colors sm:px-4 {tab ===
 				t.id
-					? 'bg-friendly-bg/20 text-friendly-fg'
-					: 'text-fg-muted hover:bg-fg/5 hover:text-fg'}"
+					? 'border-primary bg-surface-4 text-fg'
+					: 'border-transparent text-fg-muted hover:border-line/40 hover:text-fg'}"
 			>
-				{t.label}
+				<span class="mr-1.5 text-[9px] text-fg-faint">{String(i + 1).padStart(2, "0")}</span>{t.label}
 			</a>
 		{/each}
 	</nav>
@@ -2727,10 +2759,13 @@
 		</section>
 	{:else}
 		<section class="panel mt-4 p-4">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 class="section-title">
-					<HistoryIcon class="h-4 w-4" aria-hidden="true" /> The chronicle — recorded history
-				</h2>
+			<div class="flex flex-wrap items-end justify-between gap-3 border-b border-line/15 pb-3">
+				<div>
+					<p class="font-mono text-[10px] tracking-[0.28em] text-fg-faint uppercase">
+						Recorded history · Liber annalium
+					</p>
+					<h2 class="mt-0.5 font-serif text-2xl leading-tight text-heading">The Chronicle</h2>
+				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					<input
 						id="history-search"
@@ -2775,21 +2810,34 @@
 					</button>
 				{/each}
 			</div>
-			<ol class="mt-3 divide-y divide-line/10">
-				{#each historyFiltered as event}
-					<li class="flex gap-3 py-2.5">
-						<div class="w-36 shrink-0">
-							<div class="data2 text-xs text-fg-faint">{formatDateShort(event.tick)}</div>
-							<span
-								class="mt-1 inline-block rounded-sm px-1.5 py-0.5 text-[11px] font-semibold {categoryColor[
-									event.category
-								]}">{event.category}</span
-							>
+			<ol class="paper mt-3 px-4 py-4 sm:px-6">
+				{#each historyFiltered as event, i}
+					{@const year = eventYear(event.tick)}
+					{@const startsYear = i === 0 || eventYear(historyFiltered[i - 1]?.tick ?? event.tick) !== year}
+					{#if startsYear}
+						<li class="flex items-baseline justify-between gap-3 border-b border-line/40 pt-5 pb-1.5 first:pt-0">
+							<h3 class="font-serif text-xl leading-none">Anno {toRoman(year)}</h3>
+							<span class="font-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">Year {year}</span>
+						</li>
+					{/if}
+					<li
+						class="grid gap-x-4 gap-y-1 border-b border-line/15 py-2.5 last:border-b-0 sm:grid-cols-[7rem_minmax(0,1fr)]"
+					>
+						<div class="font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase">
+							<div>{formatDateShort(event.tick)}</div>
+							<div class="mt-0.5 flex items-center gap-1.5 text-[9px]">
+								<span
+									class="inline-block size-1.5 rounded-full"
+									style="background: {categoryHex[event.category]}"
+									aria-hidden="true"
+								></span>
+								{event.category}
+							</div>
 						</div>
-						<div class="min-w-0">
+						<div class="min-w-0 {startsYear ? 'drop-cap' : ''}">
 							<button
 								type="button"
-								class="text-left font-medium text-fg-body underline-offset-2 hover:text-primary hover:underline disabled:no-underline"
+								class="text-left font-medium text-fg underline-offset-2 hover:underline disabled:no-underline"
 								disabled={!event.settlementId && !event.personId}
 								onclick={() => {
 									stopReplay();
@@ -2798,7 +2846,7 @@
 									else if (event.settlementId) selectSettlement(event.settlementId);
 								}}>{event.title}</button
 							>
-							<p class="text-sm text-fg-muted">{event.summary}</p>
+							<p class="mt-0.5 text-[13px] leading-relaxed text-fg-soft">{event.summary}</p>
 						</div>
 					</li>
 				{:else}

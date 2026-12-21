@@ -54,10 +54,10 @@
 	}
 
 	function chipClass(active: boolean): string {
-		return `press-spring inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
+		return `press-spring inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs transition-colors ${
 			active
 				? "border-primary/40 bg-primary/15 text-primary-fg"
-				: "border-line/15 bg-surface-3 text-fg-muted hover:border-line/30 hover:text-fg"
+				: "border-line/20 bg-surface-2 text-fg-muted hover:border-line/40 hover:text-fg"
 		}`;
 	}
 </script>
@@ -70,7 +70,11 @@
 		subtitle="The game's vocabulary in plain words - search it, filter by area, or jump straight to a term."
 	/>
 
-	<div class="panel-muted space-y-3 rounded-sm p-3">
+	<div class="paper relative space-y-3 rounded-sm border-t-2 border-t-hostile/60 p-4 sm:p-5">
+		<div class="flex items-baseline justify-between gap-3 border-b border-line/25 pb-2">
+			<p class="font-mono text-[10px] tracking-[0.26em] text-fg-muted uppercase">Subject index · Glossary</p>
+			<span class="font-mono text-[10px] tracking-[0.16em] text-fg-faint uppercase">{GLOSSARY.length} entries</span>
+		</div>
 		<div class="relative">
 			<FluentSearch20Filled
 				class="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-fg-muted"
@@ -142,16 +146,19 @@
 		</EmptyState>
 	{:else}
 		{#each groups as group (group.letter)}
-			<section class="space-y-2" aria-labelledby="glossary-letter-{group.letter}">
-				<h2 id="glossary-letter-{group.letter}" class="section-title flex items-center gap-2">
+			<section class="relative pl-10 sm:pl-12" aria-labelledby="glossary-letter-{group.letter}">
+				<h2
+					id="glossary-letter-{group.letter}"
+					class="absolute top-0 left-0 flex w-8 flex-col items-center gap-0.5 border border-line/20 bg-surface-3 py-1.5 font-serif text-lg leading-none text-fg"
+				>
 					{group.letter}
-					<span class="font-mono text-xs font-normal text-fg-faint">{group.entries.length}</span>
+					<span class="font-mono text-[9px] font-normal text-fg-faint">{group.entries.length}</span>
 				</h2>
-				<div class="grid gap-2">
+				<div class="border-t border-line/15">
 					{#each group.entries as entry (entry.id)}
-						<article id={entry.id} class="panel scroll-mt-6 rounded-sm p-3 sm:p-4">
-							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-								<h3 class="text-base font-semibold text-fg">{entry.term}</h3>
+						<article id={entry.id} class="scroll-mt-6 border-b border-line/10 py-3">
+							<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+								<h3 class="font-serif text-lg leading-tight text-fg">{entry.term}</h3>
 								<Badge tone={tones[entry.area]} size="xs">{labels[entry.area]}</Badge>
 								<a
 									href="#{entry.id}"
@@ -161,9 +168,12 @@
 									<FluentLink20Filled class="size-3.5" />
 								</a>
 							</div>
-							<p class="mt-1.5 text-sm leading-relaxed text-fg-soft">{entry.definition}</p>
+							<p class="mt-1 max-w-3xl pl-2.5 -indent-2.5 text-sm leading-relaxed text-fg-soft">
+								<span class="mr-1 inline-block size-1.5 rounded-full bg-fg-faint align-middle" aria-hidden="true"
+								></span>{entry.definition}
+							</p>
 							{#if entry.seeAlso?.length || entry.href}
-								<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+								<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-2.5 text-xs">
 									{#if entry.seeAlso?.length}
 										<p class="flex flex-wrap items-center gap-1 text-fg-muted">
 											<span class="text-fg-faint">See also</span>

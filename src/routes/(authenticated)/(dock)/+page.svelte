@@ -22,7 +22,6 @@
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentGlobe20Filled from "~icons/fluent/globe-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
-	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
@@ -35,7 +34,6 @@
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
 	import FluentBook20Filled from "~icons/fluent/book-20-filled";
 	import FluentGrid20Filled from "~icons/fluent/grid-20-filled";
-	import MdiNewspaper from "~icons/mdi/newspaper";
 	import { timeAgo } from "#lib/component/press/time.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { APP_SECTIONS } from "#lib/config/sections.js";
@@ -381,7 +379,7 @@
 		</ul>
 	</SectionCard>
 
-	<!-- Location & State snapshot -->
+	<!-- Location & State snapshot: a posting card -->
 	<SectionCard>
 		<div class="flex items-center justify-between mb-4">
 			<h2 class="text-[10px] font-bold text-fg-muted uppercase tracking-wide flex items-center gap-2">
@@ -397,58 +395,68 @@
 			{/if}
 		</div>
 
-		{#if data.stateSnapshot}
-			<div class="flex items-center gap-4">
-				<Logo
-					src={data.stateSnapshot.logo}
-					alt={data.stateSnapshot.name}
-					class="size-14 rounded-sm border border-line/15"
-					placeholderIcon={FluentBuildingGovernment20Filled}
-					placeholderGradient="from-friendly-bg to-surface-8"
-				/>
-				<div class="flex-1 min-w-0">
-					<div class="text-xs text-fg-muted">{regionName}</div>
-					<div class="flex items-center gap-2 flex-wrap">
+		<div class="paper relative rounded-sm p-4 sm:p-5">
+			<span class="stamp absolute top-3 right-3" style:--stamp-tilt="4deg">
+				{data.stateSnapshot?.capitulated ? "Capitulated" : "On station"}
+			</span>
+			<p class="font-mono text-[10px] tracking-[0.3em] text-fg-muted uppercase">Stationed at</p>
+			{#if data.stateSnapshot}
+				<div class="mt-3 flex items-start gap-4">
+					<Logo
+						src={data.stateSnapshot.logo}
+						alt={data.stateSnapshot.name}
+						class="size-14 rounded-sm border border-line/30"
+						placeholderIcon={FluentBuildingGovernment20Filled}
+						placeholderGradient="from-friendly-bg to-surface-8"
+					/>
+					<div class="min-w-0 flex-1">
 						<a
 							href="/state/{data.stateSnapshot.id}"
-							class="text-lg font-bold text-fg hover:text-primary-hover transition-colors truncate"
+							class="font-serif text-2xl leading-tight text-fg transition-colors hover:underline"
 						>
 							{data.stateSnapshot.name}
 						</a>
-						{#if data.stateSnapshot.capitulated}
-							<Badge tone="red" size="xs">Capitulated</Badge>
-						{/if}
-					</div>
-					<div class="flex items-center gap-4 mt-1 text-xs text-fg-muted">
-						<span class="flex items-center gap-1">
-							<FluentPeople20Filled class="size-3.5 text-friendly" />
-							{data.stateSnapshot.population.toLocaleString()}
-						</span>
-						<span class="flex items-center gap-1">
-							<FluentStar20Filled class="size-3.5 text-primary-fg" />
-							{data.stateSnapshot.rating.toLocaleString()}
-						</span>
+						<p class="text-sm text-fg-muted">{regionName}</p>
+						<dl class="mt-3 grid gap-1.5 font-mono text-[11px] tracking-[0.12em] text-fg-muted uppercase">
+							<div class="flex items-baseline gap-2">
+								<dt class="shrink-0">Population</dt>
+								<dd class="flex-1 border-b border-dotted border-line/40"></dd>
+								<dd class="shrink-0 text-fg">{data.stateSnapshot.population.toLocaleString()}</dd>
+							</div>
+							<div class="flex items-baseline gap-2">
+								<dt class="shrink-0">Rating</dt>
+								<dd class="flex-1 border-b border-dotted border-line/40"></dd>
+								<dd class="shrink-0 text-fg">{data.stateSnapshot.rating.toLocaleString()}</dd>
+							</div>
+						</dl>
 					</div>
 				</div>
-			</div>
-		{:else}
-			<div class="flex items-center gap-3 text-fg-muted text-sm">
-				<FluentGlobe20Filled class="size-5 shrink-0" />
-				<span>
+			{:else}
+				<p class="mt-2 max-w-md text-sm text-fg-muted">
 					{regionName ? `${regionName} is not controlled by any state.` : "You have not settled in a region yet."}
 					Use Explore Map below to find one.
-				</span>
+				</p>
+			{/if}
+			<div class="mt-4 flex items-end justify-between gap-3 border-t border-line/25 pt-3">
+				<div class="font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase">
+					<p>Region file · {data.userLocation?.regionId ?? "unassigned"}</p>
+					<p>Posted by order of the Command</p>
+				</div>
+				<span
+					class="grid size-11 shrink-0 place-items-center rounded-full border-[3px] border-double border-line/40 font-serif text-[10px] text-fg-muted"
+					aria-hidden="true">PSY</span
+				>
 			</div>
-		{/if}
+		</div>
 	</SectionCard>
 
-	<!-- What's been printed lately -->
+	<!-- What's been printed lately: the press rack -->
 	<SectionCard>
-		<div class="flex items-center justify-between gap-3 mb-3">
-			<h2 class="section-title">
-				<MdiNewspaper class="size-4" />
-				Latest dispatches
-			</h2>
+		<div class="flex items-end justify-between gap-3 mb-1 border-b-2 border-double border-line/25 pb-2">
+			<div>
+				<p class="font-mono text-[9px] tracking-[0.3em] text-fg-faint uppercase">The press rack</p>
+				<h2 class="font-serif text-xl leading-tight text-heading">Latest dispatches</h2>
+			</div>
 			<Button href="/posts" variant="ghost" size="sm" icon={FluentArrowRight20Filled}>All posts</Button>
 		</div>
 
@@ -457,18 +465,26 @@
 				Nothing in print yet. Write the first dispatch from Quick Actions.
 			</p>
 		{:else}
-			<ul class="divide-y divide-white/[0.06]">
+			<ul class="divide-y divide-line/10">
 				{#each data.personal.recentArticles as article (article.id)}
-					<li class="py-2.5 first:pt-0 last:pb-0">
-						<a href="/posts/{article.id}" class="group flex items-center gap-3">
+					<li class="py-3 last:pb-0">
+						<a href="/posts/{article.id}" class="group flex items-start gap-3">
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-semibold text-fg group-hover:text-primary-hover transition-colors">
+								<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+									<span class="font-serif text-[11px] tracking-[0.14em] text-fg-muted uppercase">
+										{article.newspaperName ?? "Independent"}
+									</span>
+									<span class="font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+										{formatDate(article.createdAt)}
+									</span>
+								</div>
+								<p
+									class="mt-0.5 truncate font-serif text-base leading-snug text-fg transition-colors group-hover:text-primary-hover"
+								>
 									{article.title}
 								</p>
-								<p class="truncate text-xs text-fg-muted">
-									{article.newspaperName ?? article.authorName ?? "Unknown"} · {timeAgo(
-										article.createdAt
-									)}{#if article.minutes}
+								<p class="truncate font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+									By {article.authorName ?? "Unknown"} · {timeAgo(article.createdAt)}{#if article.minutes}
 										· {article.minutes} min{/if}
 								</p>
 							</div>
@@ -479,7 +495,7 @@
 									loading="lazy"
 									decoding="async"
 									referrerpolicy="no-referrer"
-									class="size-10 shrink-0 rounded-sm border border-line/15 object-cover"
+									class="size-12 shrink-0 rounded-sm border border-line/15 object-cover grayscale-[35%]"
 								/>
 							{/if}
 						</a>

@@ -4,6 +4,7 @@
 	import Seo from "#lib/component/Seo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
+	import InstrumentFooter from "#lib/component/about/InstrumentFooter.svelte";
 	import Prose from "#lib/component/about/Prose.svelte";
 
 	const contactEmail = "support@psyops.app";
@@ -89,5 +90,7 @@
 			<h2 id="changes">Changes</h2>
 			<p>When this policy changes, we update the date above and announce significant changes in the game.</p>
 		</Prose>
+
+		<InstrumentFooter instrument="Privacy Policy" version="2026.12" effective="December 2026" />
 	</div>
 </PageContainer>

@@ -3,6 +3,7 @@
 	import Seo from "#lib/component/Seo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
+	import InstrumentFooter from "#lib/component/about/InstrumentFooter.svelte";
 	import Prose from "#lib/component/about/Prose.svelte";
 </script>
 
@@ -75,5 +76,7 @@
 
 			<p class="mt-10 text-fg-muted">Questions? <a href="/support">Contact support</a>.</p>
 		</Prose>
+
+		<InstrumentFooter instrument="Terms of Service" version="2026.12" effective="December 2026" />
 	</div>
 </PageContainer>
