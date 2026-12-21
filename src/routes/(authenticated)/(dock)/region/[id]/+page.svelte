@@ -455,7 +455,7 @@
 						<FluentBuilding20Filled class="size-5 text-friendly shrink-0" />
 						<div class="min-w-0 flex-1">
 							<p class="text-sm font-bold text-fg group-hover:text-primary-hover">Public works</p>
-							<p class="text-xs text-fg-muted truncate">
+							<p class="text-xs text-fg-muted line-clamp-2">
 								{#each BUILDING_ORDER as t, i}{i ? " · " : ""}{BUILDING_TEMPLATES[t].icon}
 									{data.region[BUILDING_TEMPLATES[t].stat] ?? 0}{/each}
 							</p>
