@@ -42,7 +42,7 @@
 				<a href="/region/{region.id}" class="block truncate font-semibold text-fg hover:text-primary-fg">
 					{region.name}
 				</a>
-				<div class="truncate text-xs text-fg-muted">
+				<div class="text-xs text-fg-muted line-clamp-2 break-words">
 					<span class="data text-[10px] text-fg-faint">SITREP-{String(region.id).padStart(3, "0")}</span>
 					· {region.ownerName ?? "Unclaimed"}
 				</div>

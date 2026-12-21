@@ -187,7 +187,7 @@
 											: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
 										aria-current={active ? "page" : undefined}
 									>
-										<div class="truncate">{doc.title}</div>
+										<div class="line-clamp-2">{doc.title}</div>
 										{#if q && hit?.heading}
 											<div class="mt-0.5 line-clamp-1 text-[11px] text-fg-muted">§ {hit.heading}</div>
 										{:else if q && doc.description}
