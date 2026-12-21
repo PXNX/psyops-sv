@@ -856,6 +856,9 @@
 	--color-fg-muted: color-mix(in oklab, var(--color-ink) 64%, var(--color-paper));
 	--color-fg-faint: color-mix(in oklab, var(--color-ink) 55%, var(--color-paper));
 	--color-line: var(--color-ink);
+	/* Page titles are warm cream on the dark console; on a sheet they print
+	   as ink like everything else. */
+	--color-heading: var(--color-ink);
 	--color-primary-fg: var(--color-ink-link);
 	/* Accents print as ink too: the console's luminous signal colours wash
 	   out on cream, so text, fills and borders that use them darken. */
