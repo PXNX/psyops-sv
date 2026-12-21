@@ -2080,7 +2080,7 @@
 								{#each pair.factors.slice(0, 3) as factor}
 									{#if factor.value > 0.001}
 										<div class="flex items-center gap-2 text-xs">
-											<span class="w-36 shrink-0 truncate text-fg-muted sm:w-64" title={factor.label}
+											<span class="w-36 shrink-0 text-fg-muted sm:w-64 line-clamp-2 break-words" title={factor.label}
 												>{factor.label}</span
 											>
 											<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"

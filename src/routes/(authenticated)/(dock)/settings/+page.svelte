@@ -58,7 +58,7 @@
 			.join("") || "?"
 	);
 	const emailClass = $derived(
-		`truncate font-mono text-sm text-fg-soft transition-[filter] duration-200 ${emailRevealed ? "" : "blur-[5px] select-none"}`
+		`min-w-0 break-all font-mono text-sm text-fg-soft transition-[filter] duration-200 ${emailRevealed ? "" : "blur-[5px] select-none"}`
 	);
 
 	// ── Notification preferences ─────────────────────────────────────────────
