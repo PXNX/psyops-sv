@@ -1,6 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/visas/PassportPage.svelte -->
 <!-- A passport page: cream security paper with guilloche bands, a running
-     header and a page number. Content (fields, stamps) goes in children. -->
+     header, the content (fields, stamps) and a machine-readable strip at the
+     foot. All paper, ink and stamp colours come from the shared tokens. -->
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
@@ -8,30 +9,82 @@
 		heading?: string;
 		page?: string | number | null;
 		class?: string;
+		/** Machine-readable lines printed in the strip at the foot. */
+		mrz?: string[];
 		children: Snippet;
 	}
 
-	let { heading = "Visas", page = null, class: className = "", children }: Props = $props();
+	let { heading = "Visas", page = null, class: className = "", mrz, children }: Props = $props();
+
+	// Without explicit lines, a plain filler strip keeps the page looking like
+	// a passport without pretending to encode anything.
+	const mrzLines = $derived(
+		mrz ?? [
+			`P<PSYOP${(heading ?? "VISAS").toUpperCase().replace(/[^A-Z0-9]/g, "<")}`.padEnd(44, "<").slice(0, 44),
+			`${String(page ?? "000000")
+				.toUpperCase()
+				.replace(/[^A-Z0-9]/g, "<")}`
+				.padEnd(44, "<")
+				.slice(0, 44)
+		]
+	);
 </script>
 
-<div
-	class="relative overflow-hidden rounded-sm text-[#3b2a14] {className}"
-	style="background:
-		radial-gradient(circle at 80% 20%, rgba(110, 140, 220, 0.12), transparent 55%),
-		repeating-radial-gradient(circle at 15% 110%, transparent 0 7px, rgba(91, 61, 26, 0.045) 7px 8px),
-		linear-gradient(145deg, #f5f0e4 0%, #ece5d3 55%, #e5dcc6 100%);
-		box-shadow: 0 2px 14px rgba(0, 0, 0, 0.4), inset 0 0 50px rgba(91, 61, 26, 0.06);"
->
-	<div class="pointer-events-none absolute inset-[5px] border border-[#7a5427]/20 rounded-sm"></div>
+<div class="passport-page relative overflow-hidden rounded-sm {className}">
+	<div class="passport-edge pointer-events-none absolute inset-[5px] rounded-sm"></div>
 	<div
-		class="relative flex items-center justify-between px-4 pt-3 text-[9px] font-bold uppercase tracking-[0.3em] text-[#7a5427]/60"
+		class="passport-head relative flex items-center justify-between px-4 pt-3 font-mono text-[9px] font-bold uppercase tracking-[0.3em]"
 	>
 		<span>{heading}</span>
 		{#if page != null}
-			<span class="font-mono tracking-normal">{page}</span>
+			<span class="tracking-normal">{page}</span>
 		{/if}
 	</div>
 	<div class="relative p-4 pt-2">
 		{@render children()}
 	</div>
+	<div class="passport-mrz relative px-4 pt-1.5 pb-3 font-mono uppercase">
+		{#each mrzLines as line}
+			<p>{line}</p>
+		{/each}
+	</div>
 </div>
+
+<style>
+	.passport-page {
+		color: var(--color-ink);
+		background:
+			radial-gradient(circle at 80% 20%, color-mix(in oklab, var(--color-ink-link) 10%, transparent), transparent 55%),
+			repeating-radial-gradient(
+				circle at 15% 110%,
+				transparent 0 7px,
+				color-mix(in oklab, var(--color-ink) 5%, transparent) 7px 8px
+			),
+			linear-gradient(
+				145deg,
+				var(--color-paper) 0%,
+				color-mix(in oklab, var(--color-paper) 78%, var(--color-paper-shade)) 55%,
+				var(--color-paper-shade) 100%
+			);
+		/* Base under the gradient stack, so the sheet stays paper if it fails. */
+		background-color: var(--color-paper);
+		box-shadow:
+			0 2px 14px rgb(0 0 0 / 0.4),
+			inset 0 0 50px color-mix(in oklab, var(--color-ink) 6%, transparent);
+	}
+	.passport-edge {
+		border: 1px solid color-mix(in oklab, var(--color-ink) 20%, transparent);
+	}
+	.passport-head {
+		color: color-mix(in oklab, var(--color-ink) 60%, transparent);
+	}
+	.passport-mrz {
+		border-top: 1px dashed color-mix(in oklab, var(--color-ink) 30%, transparent);
+		font-size: 9px;
+		line-height: 1.3;
+		letter-spacing: 0.14em;
+		white-space: nowrap;
+		overflow: hidden;
+		color: color-mix(in oklab, var(--color-ink) 72%, transparent);
+	}
+</style>

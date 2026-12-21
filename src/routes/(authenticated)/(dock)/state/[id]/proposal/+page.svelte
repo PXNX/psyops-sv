@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/proposal/+page.svelte -->
-<!-- The legislative docket: bills still on the floor (with their deadline and
-     running tally) and the archive of every decided bill with its final tally
-     and the rubber stamp it got. -->
+<!-- The legislative docket: bills still on the floor and the archive of every
+     decided bill, each printed as a bill sheet (bill number, clause, division
+     tally and the signature lines) with the rubber stamp it got. -->
 <script lang="ts">
 	import { untrack } from "svelte";
 	import Logo from "#lib/component/Logo.svelte";
@@ -13,7 +13,6 @@
 	import FluentClock20Regular from "~icons/fluent/clock-20-regular";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismissCircle20Filled from "~icons/fluent/dismiss-circle-20-filled";
-	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import { formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -63,11 +62,14 @@
 		return p.votingEnded && p.didPass ? "passed" : "rejected";
 	}
 
-	const stamps: Record<Outcome, { label: string; cls: string; tilt: string }> = {
-		passed: { label: "Passed", cls: "border-positive/75 text-positive-fg", tilt: "-9deg" },
-		rejected: { label: "Rejected", cls: "border-red-500/75 text-red-300", tilt: "7deg" },
-		failed: { label: "Failed", cls: "border-primary/75 text-primary-fg", tilt: "-5deg" }
+	// Ink for the rubber stamp on each sheet. Passed is green ink, rejected the
+	// pad's red, a bill that carried but could not be executed a dry ochre.
+	const stamps: Record<Outcome, { label: string; ink: string; tilt: string }> = {
+		passed: { label: "Passed", ink: "#2f6b46", tilt: "-8deg" },
+		rejected: { label: "Rejected", ink: "var(--color-stamp)", tilt: "6deg" },
+		failed: { label: "Failed", ink: "#8a5a00", tilt: "-4deg" }
 	};
+	const votingStamp = { label: "On the floor", ink: "#1f4f8f", tilt: "-3deg" };
 
 	const TYPE_LABELS: Record<string, string> = {
 		tax: "Taxation",
@@ -100,7 +102,7 @@
 		return `${minutes}m left`;
 	}
 
-	/** Share of the decided (yes/no) vote, for the decision bar. */
+	/** Share of the decided (yes/no) vote, for the division bar. */
 	const decidedShares = (p: { voteCounts: { for: number; against: number } }) => {
 		const decided = p.voteCounts.for + p.voteCounts.against;
 		return {
@@ -108,9 +110,6 @@
 			against: decided ? (p.voteCounts.against / decided) * 100 : 0
 		};
 	};
-	/** Share of every ballot cast, for the abstention strip. */
-	const abstainShare = (p: { votesCast: number; voteCounts: { abstain: number } }) =>
-		p.votesCast ? (p.voteCounts.abstain / p.votesCast) * 100 : 0;
 </script>
 
 <PageContainer maxWidth="4xl">
@@ -122,27 +121,8 @@
 		backLabel="Parliament"
 	/>
 
-	<!-- Drawer tabs -->
-	<div class="flex gap-1 overflow-x-auto border-b border-line/20" role="tablist">
-		{#each tabs as tab (tab.key)}
-			<button
-				type="button"
-				role="tab"
-				aria-selected={selectedTab === tab.key}
-				onclick={() => (selectedTab = tab.key)}
-				class="tap-target -mb-px flex-1 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none {selectedTab ===
-				tab.key
-					? 'text-fg border-primary'
-					: 'text-fg-muted border-transparent hover:text-fg'}"
-			>
-				{tab.label}
-				<span class="font-mono text-xs text-fg-muted">{tab.count}</span>
-			</button>
-		{/each}
-	</div>
-
 	<!-- Search -->
-	<div class="relative mt-4">
+	<div class="relative mt-2">
 		<FluentSearch20Regular class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
 		<input
 			type="search"
@@ -161,6 +141,22 @@
 				<FluentDismissCircle20Filled class="size-5" />
 			</button>
 		{/if}
+	</div>
+
+	<!-- Folder tabs over the paper stack -->
+	<div class="folder-tabs relative z-10 mt-4 flex gap-1 overflow-x-auto" role="tablist">
+		{#each tabs as tab (tab.key)}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={selectedTab === tab.key}
+				onclick={() => (selectedTab = tab.key)}
+				class="folder-tab tap-target flex-1 whitespace-nowrap sm:flex-none"
+			>
+				{tab.label}
+				<span class="folder-tab-count">{tab.count}</span>
+			</button>
+		{/each}
 	</div>
 
 	{#if displayed.length === 0}
@@ -186,65 +182,74 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<ol class="mt-4 space-y-3">
+		<ol class="space-y-4">
 			{#each displayed as proposal, i (proposal.id)}
 				{const outcome = $derived(outcomeOf(proposal))}
-				{const stamp = $derived(stamps[outcome])}
+				{const stamp = $derived(proposal.isActive ? votingStamp : stamps[outcome])}
 				{const shares = $derived(decidedShares(proposal))}
 				{const msLeft = $derived(remaining(proposal))}
-				<li class="panel relative overflow-hidden rounded-sm p-4 sm:p-5">
-					<!-- Status line: what kind of bill and how it stands -->
-					<div class="flex flex-wrap items-center gap-2 pr-24 sm:pr-32">
-						{#if proposal.isActive}
-							<span
-								class="inline-flex items-center gap-1 rounded-sm border border-positive/35 bg-positive-bg/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-positive-fg uppercase"
-							>
-								<FluentClock20Regular class="size-3.5" />
-								Voting
-							</span>
-						{:else}
-							<span
-								class="inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase {stamp.cls}"
-							>
-								{#if outcome === "passed"}
-									<FluentCheckmarkCircle20Filled class="size-3.5" />
-								{:else if outcome === "failed"}
-									<FluentShield20Filled class="size-3.5" />
-								{:else}
-									<FluentDismissCircle20Filled class="size-3.5" />
-								{/if}
-								{stamp.label}
-							</span>
-						{/if}
-						<span class="text-[10px] font-medium tracking-wide text-fg-muted uppercase">
+				{const required = $derived(proposal.requiredMajority ?? 50)}
+				<li class="paper relative overflow-hidden rounded-sm px-4 pt-3 pb-4 sm:px-7 sm:pt-4 sm:pb-6">
+					<!-- Stamp row: subject on the left, the rubber stamp on the right -->
+					<div class="flex min-h-7 items-start justify-between gap-4">
+						<span class="pt-1 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">
 							{typeLabel(proposal.proposalType)}
 						</span>
-					</div>
-
-					<!-- Rubber stamp on decided bills -->
-					{#if !proposal.isActive}
 						<span
-							class="animate-stamp pointer-events-none absolute top-4 right-3 rounded-sm border-[3px] px-2 py-0.5 font-serif text-sm font-black tracking-[0.2em] uppercase opacity-90 sm:right-5 sm:text-base {stamp.cls}"
-							style="--stamp-tilt: {stamp.tilt}; --rise-delay: {Math.min(120 + i * 60, 600)}ms"
+							class="stamp animate-stamp mr-1 shrink-0"
+							style="--stamp-tilt: {stamp.tilt}; --color-stamp: {stamp.ink}; --rise-delay: {Math.min(
+								80 + i * 60,
+								480
+							)}ms"
 						>
 							{stamp.label}
 						</span>
-					{/if}
+					</div>
 
-					<p class="mt-2 pr-28 font-serif text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-						Bill No. {proposal.id} · {formatDate(proposal.createdAt)}
-					</p>
-					<h3 class="mt-1 pr-24 font-serif text-lg leading-snug font-black break-words text-fg sm:pr-32">
+					<!-- Bill header -->
+					<header class="border-b-[3px] border-double border-line/50 pb-2.5 text-center">
+						<p class="font-serif text-[11px] leading-tight uppercase tracking-[0.24em]">
+							Republic of {data.state.name}
+						</p>
+						<p class="mt-0.5 font-serif text-[10px] leading-tight uppercase tracking-[0.3em] text-fg-muted">
+							Legislative Assembly
+						</p>
+						<p class="mt-2 font-mono text-[10px] leading-none uppercase tracking-[0.2em] text-fg-soft">
+							Bill No. {proposal.id}
+						</p>
+					</header>
+
+					<!-- Tabled / deadline -->
+					<div
+						class="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted"
+					>
+						<span>Tabled {formatDate(proposal.createdAt)}</span>
+						{#if proposal.isActive}
+							<span class="inline-flex items-center gap-1 text-fg-soft">
+								<FluentClock20Regular class="size-3" />
+								{countdown(msLeft)}
+							</span>
+						{:else}
+							<span>Closed {formatDate(proposal.votingEndsAt)}</span>
+						{/if}
+					</div>
+
+					<!-- Long title -->
+					<p class="mt-3 font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">A Bill for an Act</p>
+					<h3 class="mt-0.5 font-serif text-xl leading-snug font-black break-words text-fg sm:text-2xl">
 						{proposal.changeTitle}
 					</h3>
-					<p class="mt-1 text-sm text-fg-soft">
-						<span class="mr-1 font-serif font-bold text-fg-muted">
-							§ 1
-						</span>{proposal.changeDescription}{#if proposal.region}
+
+					<!-- Enacting clause and clause 1 -->
+					<p class="mt-3 font-serif text-sm italic text-fg-soft">
+						Be it enacted by the Legislative Assembly of the Republic of {data.state.name} as follows:
+					</p>
+					<p class="mt-1.5 text-sm leading-relaxed text-fg-soft">
+						<span class="mr-1 font-serif font-bold text-fg">§ 1.</span>{proposal.changeDescription}{#if proposal.region}
 							in
 							<a
 								href="/region/{proposal.region.id}"
-								class="inline-flex items-center gap-1 align-middle text-friendly-fg hover:text-friendly-hi"
+								class="inline-flex items-center gap-1 align-middle text-primary-fg hover:underline"
 							>
 								<Logo
 									src={regionCoatUrl(proposal.region.id, 32)}
@@ -255,7 +260,8 @@
 							</a>{/if}.
 					</p>
 
-					<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-muted">
+					<!-- Sponsor -->
+					<div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
 						<span>Sponsored by</span>
 						<UserLink
 							id={proposal.proposedBy.id}
@@ -264,55 +270,119 @@
 							party={proposal.proposedBy.party}
 							size="xs"
 						/>
-						{#if proposal.isActive}
-							<span
-								class="ml-auto inline-flex items-center gap-1 font-mono {msLeft <= 0
-									? 'text-fg-muted'
-									: 'text-primary-fg'}"
-							>
-								<FluentClock20Regular class="size-3.5" />
-								{countdown(msLeft)}
-							</span>
-						{/if}
 					</div>
 
-					<!-- Tally: the decision bar, then abstentions and the counts -->
-					<div class="mt-3 space-y-1.5 border-t border-dashed border-line/15 pt-3">
-						<div class="relative flex h-2 overflow-hidden rounded-full bg-surface-0">
-							<div class="h-full bg-positive" style="width: {shares.for}%"></div>
-							<div class="ml-auto h-full bg-red-500" style="width: {shares.against}%"></div>
+					<!-- Division tally -->
+					<div class="mt-4">
+						<div class="flex items-baseline justify-between gap-2">
+							<p class="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">Division</p>
+							<p class="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
+								{proposal.votesCast} ballots · {proposal.totalVotes} decided
+							</p>
+						</div>
+						<table class="mt-1 w-full border-y-2 border-double border-line/50">
+							<thead>
+								<tr class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">
+									<th class="py-1 pr-3 text-left font-medium">Ayes</th>
+									<th class="px-3 py-1 text-right font-medium">Noes</th>
+									<th class="py-1 pl-3 text-right font-medium">Abstain</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr class="border-t border-line/30">
+									<td class="data py-1 pr-3 text-3xl leading-none font-bold">{proposal.voteCounts.for}</td>
+									<td class="data px-3 py-1 text-right text-3xl leading-none font-bold">
+										{proposal.voteCounts.against}
+									</td>
+									<td class="data py-1 pl-3 text-right text-3xl leading-none">{proposal.voteCounts.abstain}</td>
+								</tr>
+							</tbody>
+						</table>
+						<div class="relative mt-2 h-2 border border-line/40" aria-hidden="true">
+							<div class="absolute inset-y-0 left-0 bg-fg/70" style="width: {shares.for}%"></div>
+							<div class="absolute inset-y-0 right-0 bg-fg/15" style="width: {shares.against}%"></div>
 							<span
-								class="absolute inset-y-0 w-0.5 bg-fg/80"
-								style="left: {proposal.requiredMajority ?? 50}%"
-								title="{proposal.requiredMajority ?? 50}% needed"
+								class="absolute -top-1 -bottom-1 w-[2px] bg-[var(--color-stamp)]"
+								style="left: {required}%"
+								title="{required}% needed"
 							></span>
 						</div>
-						{#if proposal.voteCounts.abstain > 0}
-							<div class="flex h-1 overflow-hidden rounded-full bg-surface-4" title="Abstentions">
-								<div class="h-full bg-fg/30" style="width: {abstainShare(proposal)}%"></div>
-							</div>
-						{/if}
-						<p class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-xs">
-							<span class="text-positive-fg">Ayes {proposal.voteCounts.for}</span>
-							<span class="text-red-300">Noes {proposal.voteCounts.against}</span>
-							<span class="text-fg-muted">Abstain {proposal.voteCounts.abstain}</span>
-							<span class="text-fg-muted">
-								{proposal.percentageFor.toFixed(0)}% · {proposal.requiredMajority ?? 50}% needed
-							</span>
-						</p>
+						<div
+							class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted"
+						>
+							<span>Majority required · {required}%</span>
+							<span>{proposal.percentageFor.toFixed(0)}% aye of {proposal.totalVotes} decided</span>
+						</div>
 						{#if proposal.userVote}
-							<p class="text-[11px] text-fg-muted">
-								You voted <span class="font-semibold text-fg">
+							<p class="mt-1.5 font-serif text-xs italic text-fg-soft">
+								Recorded: you voted <span class="font-bold not-italic">
 									{VOTE_LABELS[proposal.userVote] ?? proposal.userVote}
-								</span>
+								</span>.
 							</p>
 						{/if}
 						{#if outcome === "failed"}
-							<p class="text-xs text-primary-fg">Passed the vote, but couldn't be carried out.</p>
+							<p class="mt-1 text-xs text-[var(--color-stamp)]">Passed the vote, but could not be carried out.</p>
 						{/if}
 					</div>
+
+					<!-- Signature lines -->
+					<footer class="mt-5 grid gap-x-8 gap-y-5 border-t border-line/25 pt-4 sm:grid-cols-2">
+						<div>
+							<div class="h-8" aria-hidden="true"></div>
+							<p class="border-t border-line/50 pt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
+								Speaker of the Assembly
+							</p>
+						</div>
+						<div>
+							<div class="h-8" aria-hidden="true"></div>
+							<p class="border-t border-line/50 pt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
+								President of the Republic
+							</p>
+						</div>
+					</footer>
+
+					<p class="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">
+						Filed at {data.state.name} · Bill No. {proposal.id}
+					</p>
 				</li>
 			{/each}
 		</ol>
 	{/if}
 </PageContainer>
+
+<style>
+	/* Manila folder tabs sitting on top of the paper stack. */
+	.folder-tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		border: 1px solid color-mix(in oklab, var(--color-line) 28%, transparent);
+		border-bottom: 0;
+		border-radius: 0.25rem 0.25rem 0 0;
+		background: color-mix(in oklab, var(--color-paper) 28%, transparent);
+		padding: 0.5rem 0.9rem;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-fg-muted);
+		transition:
+			background-color 150ms ease,
+			color 150ms ease;
+	}
+	.folder-tab:hover {
+		color: var(--color-fg);
+	}
+	.folder-tab[aria-selected="true"] {
+		background: var(--color-paper);
+		border-color: color-mix(in oklab, var(--color-ink) 35%, transparent);
+		color: var(--color-ink);
+		/* Overlap the next row so the tab reads as one with the sheet. */
+		margin-bottom: -1px;
+		padding-bottom: calc(0.5rem + 1px);
+	}
+	.folder-tab-count {
+		font-size: 0.625rem;
+		opacity: 0.7;
+	}
+</style>

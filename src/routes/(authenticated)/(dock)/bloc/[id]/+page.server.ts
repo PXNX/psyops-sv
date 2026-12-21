@@ -451,6 +451,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		: [];
 	const presidentAvatar = (userId: string) => getLogoUrl(presidentProfiles.find((p) => p.accountId === userId)?.logo);
 
+	// When each member acceded: the day its application was accepted, or the
+	// bloc's founding date for the original signatories.
+	const accessions = memberStates.length
+		? await db
+				.select({ stateId: blocApplications.stateId, resolvedAt: blocApplications.resolvedAt })
+				.from(blocApplications)
+				.where(and(eq(blocApplications.blocId, blocId), eq(blocApplications.status, "accepted")))
+		: [];
+	const accessionOf = new Map(accessions.map((a) => [a.stateId, a.resolvedAt]));
+
 	// Resolve all logo URLs in parallel
 	const [blocLogo, memberStatesWithLogos, leaderLogo, diplomats, activeWarsWithLogos, warHistory] = await Promise.all([
 		getLogoUrl(bloc.logo),
@@ -462,6 +472,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				logo: await getLogoUrl(state.logo),
 				population: state.population || 0,
 				rating: state.rating || 0,
+				joinedAt: accessionOf.get(state.id) ?? bloc.createdAt,
 				defence: compliance.get(state.id) ?? { income: 0, defence: 0, percent: 0 },
 				president: state.presidentUserId
 					? {

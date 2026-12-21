@@ -26,7 +26,7 @@
 	import ParliamentArt from "./ParliamentArt.svelte";
 	import Hemicycle from "./Hemicycle.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
-	import { formatDateTime, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { formatDate, formatDateTime, regionCoatUrl } from "#lib/utils/formatting.js";
 
 	const { data } = $props();
 
@@ -85,6 +85,15 @@
 		if (hours > 0) return `${hours}h ${minutes}m`;
 		return `${minutes}m`;
 	}
+
+	/** Ayes and Noes as shares of the decided vote, for the division bar. */
+	const divisionShares = (p: { voteCounts: { for: number; against: number } }) => {
+		const decided = p.voteCounts.for + p.voteCounts.against;
+		return {
+			for: decided ? (p.voteCounts.for / decided) * 100 : 0,
+			against: decided ? (p.voteCounts.against / decided) * 100 : 0
+		};
+	};
 
 	const partyKeyOf = (m: { partyId: number | null }) => (m.partyId ? String(m.partyId) : "independent");
 	const partyOf = (key: string) =>
@@ -277,17 +286,37 @@
 				</ul>
 			</section>
 
-			<!-- Order paper: bills before the house -->
-			<section bind:this={orderPaperEl} class="space-y-3 rounded-sm">
-				<h2 class="section-title">
-					<FluentDocument20Filled class="size-5 text-politics" />
-					Order Paper
-				</h2>
-
+			<!-- Order paper: bills before the house, printed as a stack of sheets -->
+			<section bind:this={orderPaperEl} class="space-y-4 rounded-sm">
 				{#if data.proposals.length === 0}
+					<h2 class="section-title">
+						<FluentDocument20Filled class="size-5 text-politics" />
+						Order Paper
+					</h2>
 					<EmptyState icon={FluentDocument20Filled} title="No bills before the house" />
 				{:else}
-					{#each data.proposals as proposal (proposal.id)}
+					{const sitting = $derived(data.proposals[0].createdAt)}
+					<!-- Masthead sheet -->
+					<header class="paper rounded-sm px-4 pt-4 pb-3 sm:px-6">
+						<div class="border-b-[3px] border-double border-line/50 pb-2.5 text-center">
+							<p class="font-serif text-lg leading-tight font-black uppercase tracking-[0.24em]">Order Paper</p>
+							<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
+								Parliament of {data.state.name}
+							</p>
+							<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-soft">
+								No. {String(data.proposals.length).padStart(2, "0")} · Session {new Date(sitting).getUTCFullYear()} · Sitting
+								of {formatDate(sitting)}
+							</p>
+						</div>
+						<div
+							class="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted"
+						>
+							<span>{data.proposals.length} bill{data.proposals.length === 1 ? "" : "s"} before the house</span>
+							<span>Majority · {majority} of {data.totalSeats}</span>
+						</div>
+					</header>
+
+					{#each data.proposals as proposal, index (proposal.id)}
 						{const kind = $derived(
 							billKinds[proposal.proposalType] ?? {
 								label: proposal.proposalType.replace(/_/g, " "),
@@ -295,76 +324,100 @@
 							}
 						)}
 						{const required = $derived(proposal.requiredMajority ?? 50)}
-						<article bind:this={billEls[proposal.id]} class="panel rounded-sm overflow-hidden">
-							<!-- Bill heading -->
-							<div class="px-4 sm:px-5 pt-4 pb-3 border-b border-double border-line/25">
-								<div
-									class="flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
+						{const shares = $derived(divisionShares(proposal))}
+						<article
+							bind:this={billEls[proposal.id]}
+							class="paper relative overflow-hidden rounded-sm px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5"
+						>
+							<!-- Running head -->
+							<div
+								class="flex min-h-6 items-start justify-between gap-3 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint"
+							>
+								<span>Item {index + 1} · {kind.label}</span>
+								<span
+									class="inline-flex items-center gap-1 text-fg-muted"
+									title="Voting ends {formatDateTime(proposal.votingEndsAt)}"
 								>
-									<span class="font-serif">Bill No. {proposal.id}</span>
-									<span
-										class="font-mono normal-case tracking-normal flex items-center gap-1"
-										title="Voting ends {formatDateTime(proposal.votingEndsAt)}"
-									>
-										<FluentClock20Filled class="size-3" />
-										{getTimeRemaining(proposal.votingEndsAt)}
-									</span>
-								</div>
-								<h3 class="mt-1.5 font-serif text-xl font-black text-fg leading-snug break-words">
-									{proposal.changeTitle}
-								</h3>
-								<div class="mt-2 flex items-center gap-2 flex-wrap text-xs text-fg-muted">
-									<Badge tone={kind.tone} size="xs">{kind.label}</Badge>
-									<span>Sponsored by</span>
-									<UserLink
-										id={proposal.proposedBy.id}
-										name={proposal.proposedBy.name}
-										avatar={proposal.proposedBy.logo}
-										party={proposal.proposedBy.party}
-										size="xs"
-									/>
-								</div>
+									<FluentClock20Filled class="size-3" />
+									{getTimeRemaining(proposal.votingEndsAt)}
+								</span>
 							</div>
 
-							<!-- Clause -->
-							<div class="px-4 sm:px-5 py-3 space-y-2">
-								<p class="text-sm text-fg-soft">
-									<span class="font-serif font-bold text-fg-muted mr-1">
-										§ 1
-									</span>{proposal.changeDescription}{#if proposal.region}<span>
-											in
-											<a
-												href="/region/{proposal.region.id}"
-												class="inline-flex items-center gap-1 align-middle text-friendly-fg hover:text-friendly-hi"
-											>
-												<Logo
-													src={regionCoatUrl(proposal.region.id, 32)}
-													alt=""
-													class="size-4 rounded-sm"
-													placeholderIcon={FluentShield20Filled}
-												/>{proposal.region.name}
-											</a>
-										</span>{/if}.
+							<!-- Bill masthead -->
+							<div class="mt-1 border-b-[3px] border-double border-line/50 pb-2.5 text-center">
+								<p class="font-serif text-[11px] leading-tight uppercase tracking-[0.24em]">
+									Republic of {data.state.name}
+								</p>
+								<p class="mt-0.5 font-serif text-[10px] leading-tight uppercase tracking-[0.3em] text-fg-muted">
+									Legislative Assembly
+								</p>
+								<p class="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-fg-soft">
+									Bill No. {proposal.id}
 								</p>
 							</div>
 
-							<!-- Tally -->
-							<div class="px-4 sm:px-5 pb-4 space-y-1.5">
-								<div class="flex items-center justify-between text-xs font-mono gap-2">
-									<span class="text-positive-fg">
-										Ayes <strong>{proposal.voteCounts.for}</strong>
-									</span>
-									<span class="text-fg-muted">{proposal.totalVotes}/{data.totalSeats} voted</span>
-									<span class="text-red-300">
-										Noes <strong>{proposal.voteCounts.against}</strong>
-									</span>
-								</div>
-								<p class="text-[10px] text-fg-muted text-center">{required}% of votes cast to pass</p>
+							<h3 class="mt-2.5 font-serif text-lg leading-snug font-black break-words text-fg sm:text-xl">
+								{proposal.changeTitle}
+							</h3>
+							<div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+								<span>Sponsored by</span>
+								<UserLink
+									id={proposal.proposedBy.id}
+									name={proposal.proposedBy.name}
+									avatar={proposal.proposedBy.logo}
+									party={proposal.proposedBy.party}
+									size="xs"
+								/>
 							</div>
 
-							<!-- Division -->
+							<!-- Clause -->
+							<p class="mt-2 text-sm leading-relaxed text-fg-soft">
+								<span class="mr-1 font-serif font-bold text-fg">§ 1.</span
+								>{proposal.changeDescription}{#if proposal.region}<span>
+										in
+										<a
+											href="/region/{proposal.region.id}"
+											class="inline-flex items-center gap-1 align-middle text-primary-fg hover:underline"
+										>
+											<Logo
+												src={regionCoatUrl(proposal.region.id, 32)}
+												alt=""
+												class="size-4 rounded-sm"
+												placeholderIcon={FluentShield20Filled}
+											/>{proposal.region.name}
+										</a>
+									</span>{/if}.
+							</p>
+
+							<!-- Division: Ayes against Noes, with the majority threshold on the bar -->
+							<div class="mt-3">
+								<div
+									class="flex items-baseline justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em]"
+								>
+									<span class="text-fg">Ayes <strong class="ml-1 text-sm">{proposal.voteCounts.for}</strong></span>
+									<span class="text-fg-muted">{proposal.totalVotes} of {data.totalSeats} voted</span>
+									<span class="text-fg">Noes <strong class="ml-1 text-sm">{proposal.voteCounts.against}</strong></span>
+								</div>
+								<div class="relative mt-1 h-3 border border-line/50 bg-surface-2" aria-hidden="true">
+									<div class="absolute inset-y-0 left-0 bg-fg/70" style="width: {shares.for}%"></div>
+									<div class="absolute inset-y-0 right-0 bg-fg/15" style="width: {shares.against}%"></div>
+									<span
+										class="absolute -top-1 -bottom-1 w-[2px] bg-[var(--color-stamp)]"
+										style="left: {required}%"
+										title="{required}% needed"
+									></span>
+								</div>
+								<div
+									class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-[9px] uppercase tracking-[0.12em] text-fg-muted"
+								>
+									<span>Majority at {required}%</span>
+									<span>{proposal.percentageFor.toFixed(0)}% aye of {proposal.totalVotes} decided</span>
+								</div>
+							</div>
+
+							<!-- Division vote -->
 							{#if data.isParliamentMember || data.canAutoAccept}
-								<div class="px-4 sm:px-5 py-3 border-t border-line/10 bg-surface-4/50 space-y-2">
+								<div class="mt-3 space-y-2 border-t border-line/25 pt-3">
 									{#if data.isParliamentMember}
 										<form
 											method="POST"
@@ -377,7 +430,7 @@
 												type="submit"
 												name="voteType"
 												value="for"
-												variant={proposal.userVote === "for" ? "success" : "soft-emerald"}
+												variant={proposal.userVote === "for" ? "success" : "secondary"}
 												size="sm"
 												grow
 												icon={FluentCheckmark20Filled}
@@ -388,7 +441,7 @@
 												type="submit"
 												name="voteType"
 												value="against"
-												variant={proposal.userVote === "against" ? "danger" : "soft-red"}
+												variant={proposal.userVote === "against" ? "danger" : "secondary"}
 												size="sm"
 												grow
 												icon={FluentDismiss20Filled}
@@ -398,11 +451,12 @@
 											{#if proposal.userVote}
 												{#key proposal.userVote}
 													<span
-														class="animate-stamp shrink-0 border-2 rounded-sm px-1.5 py-0.5 font-serif text-[10px] font-black uppercase tracking-widest {proposal.userVote ===
-														'for'
-															? 'border-positive/70 text-positive-fg'
-															: 'border-red-500/70 text-red-300'}"
-														style="--stamp-tilt: -8deg; --rise-delay: 0ms"
+														class="stamp animate-stamp shrink-0"
+														style="--stamp-tilt: {proposal.userVote === 'for'
+															? '-8deg'
+															: '7deg'}; --color-stamp: {proposal.userVote === 'for'
+															? '#2f6b46'
+															: 'var(--color-stamp)'}; --rise-delay: 0ms"
 													>
 														{proposal.userVote === "for" ? "Aye" : "No"}
 													</span>
@@ -442,7 +496,7 @@
 												use:enhance={withToast}
 											>
 												<input type="hidden" name="proposalId" value={proposal.id} />
-												<Button type="submit" variant="soft-red" size="sm" block icon={FluentDismiss20Filled}>
+												<Button type="submit" variant="danger" size="sm" block icon={FluentDismiss20Filled}>
 													Strike down
 												</Button>
 											</form>

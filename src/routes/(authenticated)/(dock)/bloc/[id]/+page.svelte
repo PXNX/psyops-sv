@@ -63,7 +63,7 @@
 
 {#snippet tally(pro: number, contra: number, of: number, proLabel: string, contraLabel: string, proTone: string)}
 	<div>
-		<div class="flex h-2 overflow-hidden rounded-full bg-surface-0">
+		<div class="flex h-2 overflow-hidden rounded-full bg-surface-4">
 			<div class="{proTone} transition-[width] duration-500" style:width="{(pro / Math.max(1, of)) * 100}%"></div>
 			<div
 				class="ml-auto bg-fg-muted/50 transition-[width] duration-500"
@@ -80,84 +80,190 @@
 
 {#snippet box(marked: boolean)}
 	<span
-		class="grid size-6 shrink-0 place-items-center rounded-sm border-2 border-line/50 bg-surface-0 font-serif text-base font-black leading-none text-primary-fg"
+		class="grid size-6 shrink-0 place-items-center rounded-sm border-2 border-line/50 bg-surface-2 font-serif text-base font-black leading-none text-[var(--color-stamp)]"
 	>
 		{#if marked}<span class="animate-stamp" style="--stamp-tilt: -10deg; --rise-delay: 0ms">✗</span>{/if}
 	</span>
 {/snippet}
 
 <PageContainer maxWidth="5xl">
-	<!-- Charter -->
-	<article class="panel relative overflow-hidden rounded-sm">
+	<!-- Charter: the founding treaty, printed as a document -->
+	<article class="paper relative overflow-hidden rounded-sm">
 		<div class="h-2" style:background-color={data.bloc.color}></div>
-		<div class="p-5 text-center">
-			<div class="absolute right-3 top-5 flex gap-2">
-				{#if data.isLeader}
-					<IconButton icon={FluentMegaphone20Filled} label="Broadcast" variant="soft-amber" size="sm" href="/inbox" />
-					<IconButton
-						icon={FluentEdit20Filled}
-						label="Edit Bloc"
-						variant="secondary"
-						size="sm"
-						onclick={() => (showEditBlocSheet = true)}
-					/>
-				{:else if data.isMemberPresident}
-					<form
-						method="POST"
-						action="?/leave"
-						use:confirmSubmit={{
-							title: `Leave ${data.bloc.name}?`,
-							body: "Your state will no longer be part of this bloc.",
-							confirmLabel: "Leave bloc",
-							danger: true
-						}}
-						use:enhance
-					>
-						<IconButton type="submit" icon={FluentDismiss20Filled} label="Leave Bloc" variant="soft-red" size="sm" />
-					</form>
-				{/if}
+		<div class="px-5 py-6 sm:px-10">
+			<!-- Margin actions -->
+			<div class="flex items-start justify-between gap-3">
+				<p class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">Charter of alliance</p>
+				<div class="flex gap-2">
+					{#if data.isLeader}
+						<IconButton icon={FluentMegaphone20Filled} label="Broadcast" variant="soft-amber" size="sm" href="/inbox" />
+						<IconButton
+							icon={FluentEdit20Filled}
+							label="Edit Bloc"
+							variant="secondary"
+							size="sm"
+							onclick={() => (showEditBlocSheet = true)}
+						/>
+					{:else if data.isMemberPresident}
+						<form
+							method="POST"
+							action="?/leave"
+							use:confirmSubmit={{
+								title: `Leave ${data.bloc.name}?`,
+								body: "Your state will no longer be part of this bloc.",
+								confirmLabel: "Leave bloc",
+								danger: true
+							}}
+							use:enhance
+						>
+							<IconButton type="submit" icon={FluentDismiss20Filled} label="Leave Bloc" variant="soft-red" size="sm" />
+						</form>
+					{/if}
+				</div>
 			</div>
 
-			<div
-				class="mx-auto mb-3 size-20 overflow-hidden rounded-full border-2 animate-pop-in"
-				style="border-color: {data.bloc.color}; background-color: {data.bloc.color}26;"
-			>
-				{#if data.bloc.logo}
-					<img decoding="async" src={data.bloc.logo} alt={data.bloc.name} class="size-full object-cover" />
-				{:else}
-					<div class="flex size-full items-center justify-center">
-						<FluentFlag20Filled class="size-9" style="color: {data.bloc.color}" />
-					</div>
-				{/if}
-			</div>
-
-			<h1 class="mx-auto max-w-2xl break-words font-serif text-3xl font-black leading-tight text-fg sm:text-4xl">
-				{data.bloc.name}
-			</h1>
-			<p class="mt-1 text-[10px] uppercase tracking-[0.2em] text-fg-muted">
-				Signed {formatDate(data.bloc.createdAt)}
-			</p>
-			{#if data.bloc.description}
-				<p
-					class="mx-auto mt-4 max-w-xl border-t border-line/15 pt-4 font-serif text-sm italic text-fg-soft sm:text-base"
+			<!-- Title block -->
+			<div class="mt-5 text-center">
+				<div
+					class="mx-auto mb-3 size-16 overflow-hidden rounded-full border-2 animate-pop-in"
+					style="border-color: {data.bloc.color}; background-color: {data.bloc.color}26;"
 				>
-					{data.bloc.description}
+					{#if data.bloc.logo}
+						<img decoding="async" src={data.bloc.logo} alt={data.bloc.name} class="size-full object-cover" />
+					{:else}
+						<div class="flex size-full items-center justify-center">
+							<FluentFlag20Filled class="size-8" style="color: {data.bloc.color}" />
+						</div>
+					{/if}
+				</div>
+				<p class="font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted">Charter</p>
+				<h1 class="mx-auto mt-1 max-w-2xl break-words font-serif text-3xl font-black leading-tight text-fg sm:text-4xl">
+					{data.bloc.name}
+				</h1>
+				<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fg-muted">
+					Signed {formatDate(data.bloc.createdAt)}
 				</p>
-			{/if}
-			{#if data.bloc.defenceSpendingGuideline != null}
-				<p class="mt-3 text-xs text-fg-muted">
-					Defence guideline: <span class="font-semibold text-fg">{data.bloc.defenceSpendingGuideline}%</span> of state income
-					(last 30 days)
-				</p>
-			{/if}
-
-			<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-				{#if data.bloc.visaFreeForMembers}
-					<Badge tone="green" icon={FluentShield20Filled}>Visa-free travel</Badge>
-				{/if}
 				{#if data.activeWars.length}
-					<Badge tone="red" icon={FluentFlag20Filled}>{data.activeWars.length} at war</Badge>
+					<span class="stamp mt-2" style="--stamp-tilt: 4deg">
+						{data.activeWars.length} at war
+					</span>
 				{/if}
+			</div>
+
+			<!-- Preamble -->
+			{#if data.bloc.description}
+				<div class="drop-cap mx-auto mt-5 max-w-xl">
+					<p class="font-serif text-sm italic leading-relaxed text-fg-soft sm:text-base">
+						{data.bloc.description}
+					</p>
+				</div>
+			{/if}
+			<p class="mx-auto mt-5 max-w-xl text-center font-serif text-sm italic text-fg-soft">
+				The signatory states, resolved to stand together, have agreed as follows:
+			</p>
+
+			<!-- Articles -->
+			<ol class="mx-auto mt-5 max-w-2xl space-y-4">
+				<li>
+					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. I</span> Membership
+					</p>
+					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+						{data.memberCount} state{data.memberCount === 1 ? "" : "s"} sign this charter. A state joins by application, admitted
+						on a majority of the member presidents.
+					</p>
+				</li>
+				<li>
+					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. II</span> Travel
+					</p>
+					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+						{data.bloc.visaFreeForMembers
+							? "Visa-free travel between the signatory states."
+							: "Travel between signatory states requires a visa."}
+					</p>
+				</li>
+				<li>
+					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. III</span> Common defence
+					</p>
+					<p class="mt-0.5 flex items-start gap-2 pl-10 text-sm leading-relaxed text-fg-soft">
+						<FluentShield20Filled class="mt-0.5 size-4 shrink-0 text-fg-muted" />
+						<span>
+							{#if data.bloc.defenceSpendingGuideline != null}
+								Each state spends at least <span class="font-semibold text-fg"
+									>{data.bloc.defenceSpendingGuideline}%</span
+								> of its income on defence, measured over the last 30 days.
+							{:else}
+								No common defence-spending guideline is set.
+							{/if}
+						</span>
+					</p>
+				</li>
+				<li>
+					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. IV</span> Government
+					</p>
+					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+						A leader elected by the member presidents speaks for the alliance; up to two diplomats are appointed to
+						represent it.
+					</p>
+				</li>
+				<li>
+					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. V</span> Amendment
+					</p>
+					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+						The leader may amend this charter. Embargoes are declared and lifted in the alliance's name.
+					</p>
+				</li>
+			</ol>
+
+			<p class="mt-6 text-center font-serif text-sm italic text-fg-soft">
+				In witness whereof the signatory states have set their hands and seals.
+			</p>
+
+			<!-- Signature block: flag, name, accession date -->
+			<ul class="mx-auto mt-4 grid max-w-3xl gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+				{#each data.memberStates as state (state.id)}
+					<li class="flex items-center gap-2 border-t border-line/30 pt-1.5">
+						<Logo
+							src={state.logo}
+							alt=""
+							class="size-5 shrink-0 rounded-sm"
+							placeholderIcon={FluentBuildingGovernment20Filled}
+						/>
+						<span class="min-w-0 flex-1 truncate font-serif text-sm">{state.name}</span>
+						<span class="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">
+							{formatDate(state.joinedAt)}
+						</span>
+					</li>
+				{:else}
+					<li class="font-serif text-sm italic text-fg-muted">No signatories yet.</li>
+				{/each}
+			</ul>
+
+			<!-- Seal -->
+			<div
+				class="mt-6 flex flex-col items-center gap-3 border-t border-line/25 pt-6 sm:flex-row sm:items-end sm:justify-between"
+			>
+				<div
+					class="wax-seal relative grid size-20 place-items-center rounded-full animate-pop-in"
+					style:--seal={data.bloc.color}
+				>
+					<span class="absolute inset-1.5 rounded-full border border-dashed border-paper/40"></span>
+					{#if data.bloc.logo}
+						<img src={data.bloc.logo} alt="" class="size-9 rounded-full object-cover opacity-90" />
+					{:else}
+						<FluentFlag20Filled class="size-8 text-paper/80" />
+					{/if}
+				</div>
+				<div class="text-center sm:text-right">
+					<p class="font-serif text-sm italic text-fg-soft">Done at {data.bloc.name}</p>
+					<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
+						{formatDate(data.bloc.createdAt)} · {data.memberCount} signator{data.memberCount === 1 ? "y" : "ies"}
+					</p>
+				</div>
 			</div>
 		</div>
 	</article>
@@ -341,9 +447,12 @@
 		{#if data.election}
 			{#if data.election.status === "active"}
 				<!-- Ballot paper -->
-				<div class="panel-muted rounded-sm p-4 space-y-3">
-					<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-line/25 pb-2">
-						<p class="font-serif text-base font-bold uppercase tracking-wide text-fg">Ballot · Bloc leader</p>
+				<div class="paper relative overflow-hidden rounded-sm p-4 space-y-3">
+					<span class="stamp pointer-events-none absolute top-3 right-3" style="--stamp-tilt: 6deg">Ballot</span>
+					<div
+						class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2 pr-16"
+					>
+						<p class="font-serif text-base font-bold uppercase tracking-wide text-fg">Bloc leader</p>
 						<p class="text-[11px] text-fg-muted">
 							<span class="font-mono">{data.blocLeaderVotesCast}</span> cast · closes
 							<span class="font-mono">{formatDateTime(data.election.votingEndsAt)}</span>
@@ -369,7 +478,7 @@
 											<input type="hidden" name="candidateUserId" value={candidate.userId} />
 											<button
 												type="submit"
-												class="tap-target press-spring flex items-center gap-2 rounded-sm px-1 text-xs text-fg-muted hover:text-primary-hover"
+												class="tap-target press-spring flex items-center gap-2 rounded-sm px-1 text-xs text-fg-muted hover:text-primary-fg"
 												aria-label="Vote for {candidate.name}"
 												aria-pressed={isMyVote}
 											>
@@ -402,7 +511,7 @@
 			<h2 class="section-title">Applications</h2>
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each data.applications as application (application.id)}
-					<article out:vanish class="panel rounded-sm p-4 space-y-3" data-ballot>
+					<article out:vanish class="paper rounded-sm p-4 space-y-3" data-ballot>
 						<a href="/state/{application.state.id}" class="group flex items-center gap-3">
 							<Logo
 								src={application.state.logo}
@@ -412,7 +521,7 @@
 							/>
 							<div class="min-w-0">
 								<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Application for membership</p>
-								<p class="truncate font-serif text-lg font-bold text-fg group-hover:text-primary-hover">
+								<p class="truncate font-serif text-lg font-bold text-fg group-hover:underline">
 									{application.state.name}
 								</p>
 							</div>
@@ -459,7 +568,7 @@
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each data.expulsions as expulsion (expulsion.id)}
 					{const needed = $derived(Math.floor(expulsion.voters / 2) + 1)}
-					<article out:vanish class="panel rounded-sm border-red-500/30 p-4 space-y-3" data-ballot>
+					<article out:vanish class="paper rounded-sm p-4 space-y-3" data-ballot>
 						<a href="/state/{expulsion.state.id}" class="group flex items-center gap-3">
 							<Logo
 								src={expulsion.state.logo}
@@ -468,8 +577,8 @@
 								placeholderIcon={FluentBuildingGovernment20Filled}
 							/>
 							<div class="min-w-0">
-								<p class="text-[10px] uppercase tracking-[0.2em] text-red-300">Motion to expel</p>
-								<p class="truncate font-serif text-lg font-bold text-fg group-hover:text-primary-hover">
+								<p class="text-[10px] uppercase tracking-[0.2em] text-[var(--color-stamp)]">Motion to expel</p>
+								<p class="truncate font-serif text-lg font-bold text-fg group-hover:underline">
 									{expulsion.state.name}
 								</p>
 							</div>
@@ -501,8 +610,8 @@
 										class="tap-target press-spring flex items-center gap-2 rounded-sm border px-3 py-2 text-sm transition-colors {expulsion.myVote ===
 										value
 											? value === 'pro'
-												? 'border-red-500/50 bg-red-600/10 text-red-300'
-												: 'border-friendly/50 bg-friendly-bg/18 text-friendly-fg'
+												? 'border-red-500/50 bg-red-600/10 text-[var(--color-stamp)]'
+												: 'border-friendly/50 bg-friendly-bg/18 text-fg'
 											: 'border-line/20 text-fg-soft hover:border-primary/40'}"
 									>
 										{@render box(expulsion.myVote === value)}
@@ -723,3 +832,19 @@
 {#if data.isLeader && data.editForm}
 	<EditBlocSheet bind:open={showEditBlocSheet} editForm={data.editForm} currentLogo={data.bloc.logo} />
 {/if}
+
+<style>
+	/* Wax seal pressed at the foot of the charter. */
+	.wax-seal {
+		background: radial-gradient(
+			circle at 35% 30%,
+			color-mix(in oklab, var(--seal) 65%, white),
+			var(--seal) 55%,
+			color-mix(in oklab, var(--seal) 65%, black)
+		);
+		box-shadow:
+			inset 0 0 0 2px color-mix(in oklab, var(--seal) 70%, black),
+			inset 0 2px 6px rgb(255 255 255 / 0.25),
+			0 2px 5px rgb(0 0 0 / 0.35);
+	}
+</style>
