@@ -133,6 +133,11 @@
 			"schedule": "0 * * * *",
 			"path": "/api/cron/chronicle-tick",
 			"requestMethod": "GET"
+		},
+		"bots": {
+			"schedule": "0 * * * *",
+			"path": "/api/cron/bots",
+			"requestMethod": "GET"
 		}
 	}
 }
