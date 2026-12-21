@@ -10,7 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
-- feat(chat): bot residents with their own voices now stir the global chat - an establishment chronicler, a wry merchant, an angry organiser, a warm gossip and a cryptic hermit - and their messages carry a Bot badge
+- feat(chat): bot residents with their own voices now stir the global chat - an establishment chronicler, a wry merchant, an angry organiser, a warm gossip and a cryptic hermit - their messages carry a Bot badge, and the ones with a newspaper also file short dispatches
 - feat(bridge): a real state can be linked to a Chronicle polity - the simulation's civilian mood (council legitimacy, street unrest, granaries, war, taxes, the ruler's standing) now feeds regime stability, and the state page shows the mood breakdown plus the seated council with bots and players marked
 - feat(chronicle): you can now take a seat inside a Chronicle world as one of its oligarchs - found a new house or adopt a living magnate, act once a month from the same menu the bots use, and hold the council seal to set edicts, laws, taxes, wars and peace while bots keep every other office
 - feat(chronicle): every oligarch now holds a seat - bot houses are listed as bots in the Court, a human can take over any of them (the seat is handed over, not duplicated) and hand it back on leaving, and only human seats make a world shared
