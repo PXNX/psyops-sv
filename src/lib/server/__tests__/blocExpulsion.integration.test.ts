@@ -14,7 +14,7 @@ beforeAll(async () => {
 	// Put three states with presidents into one bloc.
 	const [bloc] = await handle.db.select().from(blocs).limit(1);
 	blocId = bloc!.id;
-	const all = await handle.db.select().from(states).limit(3);
+	const all = await handle.db.select().from(states).orderBy(states.id).limit(3);
 	for (const [i, s] of all.entries()) {
 		ids.push(s.id);
 		await handle.db.update(states).set({ blocId }).where(eq(states.id, s.id));
