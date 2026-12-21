@@ -105,6 +105,18 @@
 	--color-politics-bg: #b9a1ff;
 }
 
+/* Light theme readability: the pastel signal text tones (badges, danger
+   notes) were picked to glow on the dark console and turn invisible on
+   white. Re-point just the text ends of those ramps at their dark
+   counterparts; tinted backgrounds and borders keep the light hue. */
+[data-theme="light"] {
+	--color-red-300: #b91c1c;
+	--color-red-400: #b91c1c;
+	--color-orange-300: #9a3412;
+	--color-cyan-300: #155e75;
+	--color-pink-300: #9d174d;
+}
+
 @theme {
 	--font-sans: "DM Sans", "HPSimplified", system-ui, sans-serif;
 	--font-editorial: "DM Sans", "HPSimplified", system-ui, sans-serif;
@@ -845,6 +857,17 @@
 	--color-fg-faint: color-mix(in oklab, var(--color-ink) 55%, var(--color-paper));
 	--color-line: var(--color-ink);
 	--color-primary-fg: var(--color-ink-link);
+	/* Accents print as ink too: the console's luminous signal colours wash
+	   out on cream, so text, fills and borders that use them darken. */
+	--color-primary: var(--color-ink-link);
+	--color-friendly: var(--color-friendly-deep);
+	--color-positive: var(--color-positive-deep);
+	--color-politics: var(--color-politics-deep);
+	--color-positive-fg: var(--color-positive-deep);
+	--color-friendly-fg: var(--color-friendly-deep);
+	--color-politics-fg: var(--color-politics-deep);
+	--color-hostile: #b42318;
+	--color-hostile-fg: #b42318;
 	--color-surface-1: var(--color-paper);
 	--color-surface-2: color-mix(in oklab, var(--color-paper) 70%, var(--color-paper-shade));
 	--color-surface-4: var(--color-paper-shade);

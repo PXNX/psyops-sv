@@ -151,7 +151,7 @@
 			{/if}
 			<span class="flex-1 min-w-0 truncate text-fg font-medium">{label(selected)}</span>
 		{:else}
-			<span class="flex-1 text-fg-faint/75">{placeholder}</span>
+			<span class="flex-1 text-fg-muted">{placeholder}</span>
 		{/if}
 		<FluentChevronDown20Filled
 			class="size-4 shrink-0 text-fg-muted transition-transform duration-200 {open ? 'rotate-180' : ''}"
