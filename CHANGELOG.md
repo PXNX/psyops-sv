@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(site): the intel SITREP owner line and the docs sidebar titles wrap to two lines instead of being cut
 - fix(site): dense military rows keep their names readable on phones - the training roster drops its order buttons below the unit name, corps posts get a full-width name, and armaments offers, trades, licence requests and deliveries wrap instead of cutting seller and state names
 - fix(site): the region page's public-works summary wraps instead of being cut to a few icons
 - fix(site): the company registration page's region link gets a proper touch target
