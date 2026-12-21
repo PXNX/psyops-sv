@@ -43,6 +43,10 @@ describe("bot activity", () => {
 		expect(messages[0]!.messageType).toBe("global");
 		expect(messages[0]!.content).not.toContain("{");
 
+		// Acting marks the bot as seen, so presence is not stuck offline.
+		const [profile] = await handle.db.select().from(userProfiles).where(eq(userProfiles.accountId, "bot-merchant"));
+		expect(profile!.lastSeenAt?.getTime()).toBe(now.getTime());
+
 		// Same hour again: the cadence has not passed.
 		const second = await runBotActivity(handle.db, { now, rng: () => 0 });
 		expect(second.spoken).toBe(0);

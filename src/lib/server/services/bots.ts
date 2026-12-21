@@ -122,7 +122,10 @@ export async function runBotActivity(
 			});
 			spoken++;
 		}
+		// Acting is also being seen: the chat's presence and "last seen" read
+		// the profile, and a bot that just spoke should not look offline.
 		await db.update(botProfiles).set({ lastActedAt: now }).where(eq(botProfiles.accountId, bot.accountId));
+		await db.update(userProfiles).set({ lastSeenAt: now }).where(eq(userProfiles.accountId, bot.accountId));
 	}
 	return { spoken, dispatched, quiet };
 }
