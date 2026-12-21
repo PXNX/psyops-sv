@@ -264,6 +264,8 @@
 		{#if data.residence?.stateName}
 			<span class="truncate">AO · {data.residence.stateName}</span>
 		{/if}
+		<!-- The simulation clock: one real week is one game year. -->
+		<span class="hidden truncate normal-case tracking-normal text-fg-faint lg:inline">{gameDate(now)}</span>
 		<span class="data ml-auto">{dtg(now)}</span>
 	</footer>
 </div>
