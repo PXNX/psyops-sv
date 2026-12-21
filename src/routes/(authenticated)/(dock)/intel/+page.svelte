@@ -154,20 +154,28 @@
 			</div>
 		</section>
 
+		<!-- Fused picture board: the regions under watch, grouped by confidence -->
+		<section class="panel overflow-hidden" aria-labelledby="picture-board-title">
+			<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-4 py-2">
+				<h2 id="picture-board-title" class="section-title">
+					<IconEye class="size-4 text-primary-fg" /> Fused picture board
+				</h2>
+				<span class="font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase">
+					{data.pictures.length} regions · grouped by confidence
+				</span>
+			</div>
+			{#if data.pictures.length}
+				<div class="px-4 pb-2">
+					<RegionWatch pictures={data.pictures} {now} />
+				</div>
+			{:else}
+				<p class="px-4 py-4 text-sm text-fg-muted">No fresh passes — pick a hostile region and send a sensor.</p>
+			{/if}
+		</section>
+
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
 			<!-- Main work area -->
 			<div class="min-w-0 space-y-4">
-				<section class="panel px-4 pt-3 pb-1">
-					<h2 class="section-title"><IconEye class="size-4 text-primary-fg" /> Regions under watch</h2>
-					{#if data.pictures.length}
-						<RegionWatch pictures={data.pictures} {now} />
-					{:else}
-						<div class="py-4">
-							<p class="text-sm text-fg-muted">No fresh passes — pick a hostile region and send a sensor.</p>
-						</div>
-					{/if}
-				</section>
-
 				{#if showImagery && imagery.length}
 					<section class="panel p-4">
 						<div class="mb-3 flex items-center gap-2">

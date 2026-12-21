@@ -18,21 +18,83 @@
 	import CyberPanel from "./CyberPanel.svelte";
 	import ShadowPanel from "./ShadowPanel.svelte";
 	import { pct } from "./shared";
+	import { AI_MAX_LEVEL } from "#lib/config/index.js";
+	import FluentIncognito20Regular from "~icons/fluent/incognito-20-regular";
 
 	const { data, form } = $props();
 	import FormError from "#lib/component/FormError.svelte";
 	const p = $derived(data.planner);
 	const targets = $derived(p?.targets ?? []);
 
-	// One-line jump nav; the panels below carry the numbers, the Alerts rail
-	// carries the summary.
-	const domainLinks = [
-		{ icon: FluentVehicleTruckProfile20Regular, label: "Land", href: "#logistics" },
-		{ icon: FluentVehicleShip20Regular, label: "Sea", href: "#sea" },
-		{ icon: FluentAirplane20Regular, label: "Air", href: "#trade" },
-		{ icon: FluentBrainCircuit20Regular, label: "Cyber", href: "#cyber" },
-		{ icon: FluentPlanet20Regular, label: "Space", href: "#space" }
-	];
+	// The joint picture: one instrument per domain, each a jump link to its
+	// panel below. Values reuse exactly what the panels read.
+	const picture = $derived.by(() => {
+		if (!p) return [];
+		const sats = p.satellites.filter((s) => s.status !== "destroyed").length;
+		const freight = Math.min(p.trade.factors.sea, p.trade.factors.air);
+		return [
+			{
+				href: "#logistics",
+				label: "Land",
+				icon: FluentVehicleTruckProfile20Regular,
+				value: pct(p.supply.average),
+				unit: "supply",
+				fill: p.supply.average * 100,
+				bar: "bg-positive",
+				tone: p.supply.average < 0.5 ? "text-hostile-fg" : "text-fg"
+			},
+			{
+				href: "#sea",
+				label: "Sea",
+				icon: FluentVehicleShip20Regular,
+				value: p.seaControl,
+				unit: "control",
+				fill: Math.min(100, p.seaControl),
+				bar: "bg-friendly",
+				tone: "text-fg"
+			},
+			{
+				href: "#trade",
+				label: "Air & trade",
+				icon: FluentAirplane20Regular,
+				value: pct(freight),
+				unit: "freight",
+				fill: freight * 100,
+				bar: "bg-accent",
+				tone: freight < 0.7 ? "text-warning" : "text-fg"
+			},
+			{
+				href: "#space",
+				label: "Space",
+				icon: FluentPlanet20Regular,
+				value: sats,
+				unit: "in orbit",
+				fill: Math.min(100, sats * 20),
+				bar: "bg-secondary",
+				tone: "text-fg"
+			},
+			{
+				href: "#cyber",
+				label: "Cyber",
+				icon: FluentBrainCircuit20Regular,
+				value: `L${p.ai.level}`,
+				unit: "AI",
+				fill: (p.ai.level / AI_MAX_LEVEL) * 100,
+				bar: "bg-primary",
+				tone: "text-fg"
+			},
+			{
+				href: "#shadow",
+				label: "Shadow",
+				icon: FluentIncognito20Regular,
+				value: p.routes.length,
+				unit: "routes",
+				fill: Math.min(100, p.routes.length * 20),
+				bar: "bg-politics",
+				tone: "text-fg"
+			}
+		];
+	});
 
 	// Things that need a leader's attention, shown in the side rail.
 	const alerts = $derived.by(() => {
@@ -77,16 +139,29 @@
 			<div class="panel p-6 text-sm text-fg-muted">Settle in a state to see its command picture.</div>
 		{:else}
 			{#if p}
-				<nav class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Jump to a domain">
-					{#each domainLinks as d (d.label)}
-						<a
-							href={d.href}
-							class="inline-flex items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
-						>
-							<d.icon class="size-4" />
-							{d.label}
-						</a>
-					{/each}
+				<nav class="panel overflow-hidden" aria-label="Joint picture">
+					<div
+						class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+					>
+						<span>Joint picture · J3</span>
+						<span class="data">{data.state.name}</span>
+					</div>
+					<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface-4">
+						{#each picture as item (item.href)}
+							<a href={item.href} class="group flex flex-col gap-1 px-2.5 py-2 transition-colors hover:bg-surface-5">
+								<span class="flex items-center gap-1 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">
+									<item.icon class="size-3" />{item.label}
+								</span>
+								<span class="flex items-baseline gap-1">
+									<span class="data text-lg leading-none font-bold {item.tone}">{item.value}</span>
+									<span class="truncate text-[9px] text-fg-muted">{item.unit}</span>
+								</span>
+								<span class="h-1 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
+									<span class="block h-full {item.bar}" style:width="{item.fill}%"></span>
+								</span>
+							</a>
+						{/each}
+					</div>
 				</nav>
 			{/if}
 

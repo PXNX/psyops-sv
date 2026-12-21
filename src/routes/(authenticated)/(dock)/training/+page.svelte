@@ -23,7 +23,7 @@
 	import AirOperations from "#lib/component/forces/AirOperations.svelte";
 	import Tutorial from "#lib/component/Tutorial.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
-	import StatTile from "./StatTile.svelte";
+	import Gauge from "./Gauge.svelte";
 	import Roster from "./Roster.svelte";
 	import Formations from "./Formations.svelte";
 	import FormationDesigner from "./FormationDesigner.svelte";
@@ -167,8 +167,17 @@
 			)
 		);
 	const lowOrg = $derived(ready.filter((u) => u.organization < data.exerciseConfig.MIN_ORG_TO_START).length);
-	const tone = (v: number | null) =>
-		v == null ? "text-fg" : v < 25 ? "text-error" : v < 50 ? "text-warning" : "text-fg";
+	/** Dial colour: red under 25, amber under 50, blue under 75, green above. */
+	const gaugeTone = (v: number | null) =>
+		v == null
+			? "text-fg"
+			: v < 25
+				? "text-error"
+				: v < 50
+					? "text-warning"
+					: v < 75
+						? "text-primary-fg"
+						: "text-positive-fg";
 
 	let yard = $state<HTMLElement>();
 </script>
@@ -238,26 +247,30 @@
 		</p>
 	{/if}
 
-	<!-- Status strip -->
+	<!-- Instrument board -->
 	<div class="panel overflow-hidden animate-rise-in">
 		<div
-			class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 [&>*]:bg-surface-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1"
+			class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
 		>
-			<StatTile
+			<span>Force instruments</span>
+			<span class="data">{ready.length} ready · {branchUnits.length} on strength</span>
+		</div>
+		<div class="grid grid-cols-1 gap-px bg-line/12 sm:grid-cols-3 [&>*]:bg-surface-4">
+			<Gauge
 				label="Strength"
 				icon={FluentShield20Regular}
 				value={avg("health")}
 				suffix="%"
-				tone={tone(avg("health"))}
+				tone={gaugeTone(avg("health"))}
 				hint={ready.length ? `ATK ${effective("baseAttack")} · DEF ${effective("baseDefense")}` : "no units ready"}
 				title="Average strength; attack and defence scaled by what is left of each unit"
 			/>
-			<StatTile
+			<Gauge
 				label="Readiness"
 				icon={FluentGauge20Regular}
 				value={avg("organization")}
 				suffix="%"
-				tone={tone(avg("organization"))}
+				tone={gaugeTone(avg("organization"))}
 				hint={ready.length
 					? lowOrg
 						? `${lowOrg} too disorganised to drill`
@@ -265,12 +278,12 @@
 					: "average organisation"}
 				title="Average organisation"
 			/>
-			<StatTile
+			<Gauge
 				label="Supply"
 				icon={FluentBox20Regular}
 				value={avg("supplyLevel")}
 				suffix="%"
-				tone={tone(avg("supplyLevel"))}
+				tone={gaugeTone(avg("supplyLevel"))}
 				hint={avg("fuel") != null ? `fuel ${avg("fuel")}%` : "average supply"}
 			/>
 		</div>

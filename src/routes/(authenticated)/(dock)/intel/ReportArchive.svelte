@@ -85,7 +85,7 @@
 			<button
 				type="button"
 				class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-l-2 px-1 py-2.5 text-left transition-colors hover:bg-surface-5 sm:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_5rem_3.5rem_1rem] {open
-					? 'border-primary bg-surface-5'
+					? 'rounded-t-sm border-primary bg-surface-5'
 					: 'border-transparent'} {r.fresh ? '' : 'text-fg-muted'}"
 				aria-expanded={open}
 				aria-controls="intrep-{r.id}"
@@ -125,7 +125,7 @@
 			{#if open}
 				<div
 					id="intrep-{r.id}"
-					class="pt-1 pb-4"
+					class="border-x border-b border-primary/30 bg-surface-5/30 px-2 pt-1 pb-4"
 					transition:slide={{ duration: prefersReducedMotion.current ? 0 : 220 }}
 				>
 					<IntelReport report={r} {onImagery} />

@@ -1,7 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/battle/[id]/+page.svelte -->
 <script lang="ts">
 	import { BUILDING_TEMPLATES } from "#lib/config/index.js";
-	import SectionCard from "#lib/component/SectionCard.svelte";
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import { onMount } from "svelte";
@@ -9,6 +8,7 @@
 	import { flip } from "svelte/animate";
 	import * as m from "#lib/paraglide/messages.js";
 	import { formatDateTime, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { dtg } from "#lib/utils/dtg.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { feedback } from "#lib/utils/feedback.js";
@@ -39,9 +39,9 @@
 	const SIDE = {
 		attacker: {
 			label: "Attackers",
-			text: "text-red-300",
-			bar: "text-red-400",
-			soft: "bg-red-600/10 border-red-500/30"
+			text: "text-hostile-fg",
+			bar: "text-hostile",
+			soft: "bg-hostile/10 border-hostile/30"
 		},
 		defender: {
 			label: "Defenders",
@@ -390,14 +390,27 @@
 <PageContainer maxWidth="5xl">
 	<!-- Battle report header -->
 	<div id="battle-hero" class="panel relative overflow-hidden rounded-sm">
-		<div
-			class="flex items-center justify-between gap-3 border-b border-line/15 bg-surface-4/70 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-fg-muted"
-		>
-			<span>Battle report</span>
-			<a href="/war/{data.battle.warId}" class="flex items-center gap-1 hover:text-primary-hover">
-				War No. {data.battle.warId}
-				<FluentArrowRight20Filled class="size-3" />
-			</a>
+		<!-- Classification and file head -->
+		<div class="border-b border-line/15 bg-surface-4/70 px-4 py-2">
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] tracking-[0.2em] text-fg-muted uppercase"
+			>
+				<span class="flex items-center gap-2">
+					<span class="font-bold text-hostile-fg">Secret // J3</span>
+					<span>After-action report</span>
+				</span>
+				<a href="/war/{data.battle.warId}" class="flex items-center gap-1 hover:text-primary-hover">
+					War No. {String(data.battle.warId).padStart(4, "0")}
+					<FluentArrowRight20Filled class="size-3" />
+				</a>
+			</div>
+			<div
+				class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-dashed border-line/15 pt-1 font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase"
+			>
+				<span>Battle No. {String(data.battle.id).padStart(4, "0")}</span>
+				<span>DTG {dtg(data.battle.startedAt)}</span>
+				<span>{data.battle.endedAt ? `Closed ${dtg(data.battle.endedAt)}` : "File open"}</span>
+			</div>
 		</div>
 		<div class="p-5">
 			<div class="flex items-start gap-4">
@@ -408,9 +421,9 @@
 					<h1 class="font-serif text-2xl font-black text-fg sm:text-3xl">Battle of {regionName}</h1>
 					{#if winner}
 						<span
-							class="inline-block animate-stamp rounded-sm border-2 border-double px-2.5 py-0.5 font-serif text-xs font-black uppercase tracking-[0.2em] {winner ===
+							class="inline-block animate-stamp rounded-sm border-2 border-double px-2.5 py-0.5 font-serif text-xs font-black tracking-[0.2em] uppercase {winner ===
 							'attacker'
-								? 'border-red-500/70 text-red-300'
+								? 'border-hostile/70 text-hostile-fg'
 								: 'border-friendly/70 text-friendly-fg'}"
 							style="--stamp-tilt: -4deg"
 						>
@@ -451,6 +464,7 @@
 
 	<!-- Battle line -->
 	<section class="panel rounded-sm p-5 space-y-5">
+		<h2 class="section-title">Part I · Situation</h2>
 		<div class="flex items-center justify-between gap-4">
 			{@render sideHeader("attacker", data.attacker)}
 			<span class="shrink-0 text-xs font-bold text-fg-muted">VS</span>
@@ -461,7 +475,7 @@
 		<div>
 			<div class="relative h-4 overflow-hidden rounded-full bg-surface-0">
 				<div
-					class="absolute inset-y-0 left-0 bg-red-500 transition-[width] duration-1000 ease-out"
+					class="absolute inset-y-0 left-0 bg-hostile transition-[width] duration-1000 ease-out"
 					style:width="{momentum}%"
 				></div>
 				<div
@@ -493,6 +507,7 @@
 	</section>
 
 	<!-- Intel and targeting per side -->
+	<h2 class="section-title">Part II · Intelligence &amp; targeting</h2>
 	<BattleIntel
 		attacker={{ ...data.intel.attacker, name: data.attacker.name }}
 		defender={{ ...data.intel.defender, name: data.defender.name }}
@@ -505,7 +520,7 @@
 	<!-- The air war: strikes on this battle, supply cuts and IHL morale -->
 	{#if data.airWar.log.length || (data.airWar.modifiers && (data.airWar.modifiers.attacker < 1 || data.airWar.modifiers.defender < 1))}
 		<section class="panel rounded-sm p-4 space-y-3" id="air-war">
-			<h2 class="section-title">Air war</h2>
+			<h2 class="section-title">Part III · Air war</h2>
 			{#if data.airWar.modifiers}
 				{const mod = $derived(data.airWar.modifiers)}
 				<div class="grid grid-cols-2 gap-3 text-xs">
@@ -533,29 +548,11 @@
 		</section>
 	{/if}
 
-	<!-- What the conquest wrecked -->
-	{#if destroyed.length}
-		<SectionCard>
-			<h2 class="section-title mb-3">Buildings destroyed</h2>
-			<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-				{#each destroyed as d (d.stat)}
-					<div class="bg-red-600/10 border border-red-500/30 rounded-sm p-3 flex items-center gap-2 animate-pop-in">
-						<span class="text-2xl" aria-hidden="true">{d.icon}</span>
-						<div class="min-w-0">
-							<p class="text-[10px] text-fg-muted uppercase tracking-wide truncate">{d.label}</p>
-							<p class="text-sm font-bold text-red-300 font-mono">−{d.lost} level{d.lost === 1 ? "" : "s"}</p>
-						</div>
-					</div>
-				{/each}
-			</div>
-		</SectionCard>
-	{/if}
-
 	<!-- Your forces -->
 	{#if data.battle.phase !== "ended"}
 		<section id="your-forces" class="panel rounded-sm p-5 space-y-4">
 			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h2 class="section-title">Your Forces</h2>
+				<h2 class="section-title">Part IV · Deployment</h2>
 				{#if data.me.side}
 					<span class="rounded-sm border px-2.5 py-1 text-xs {SIDE[data.me.side].soft}">
 						Fighting as <strong class={SIDE[data.me.side].text}>{data.me.side}</strong>
@@ -800,6 +797,7 @@
 	{/if}
 
 	<!-- Both armies -->
+	<h2 class="section-title">Part V · Order of battle</h2>
 	<div class="grid gap-4 lg:grid-cols-2">
 		{@render forceList("attacker", data.attacker)}
 		{@render forceList("defender", data.defender)}
@@ -807,7 +805,7 @@
 
 	<!-- Course of the battle -->
 	<section class="panel rounded-sm p-5 space-y-4">
-		<h2 class="section-title">Course of the Battle</h2>
+		<h2 class="section-title">Part VI · Course of the battle</h2>
 		{#if data.rounds.length === 0}
 			<p class="py-6 text-center text-sm text-fg-muted">
 				{data.battle.phase === "ended" ? "The battle ended without a fight." : "No rounds fought yet."}
@@ -854,11 +852,30 @@
 		{/if}
 	</section>
 
-	<BattleAfterAction
-		forecast={data.forecast}
-		attackers={data.attacker.units}
-		defenders={data.defender.units}
-		rounds={data.rounds}
-		ended={data.battle.phase === "ended"}
-	/>
+	<section class="space-y-3">
+		<h2 class="section-title">Part VII · After action</h2>
+		<BattleAfterAction
+			forecast={data.forecast}
+			attackers={data.attacker.units}
+			defenders={data.defender.units}
+			rounds={data.rounds}
+			ended={data.battle.phase === "ended"}
+		/>
+		{#if destroyed.length}
+			<div class="panel rounded-sm p-4">
+				<h3 class="section-title mb-3">Buildings destroyed</h3>
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+					{#each destroyed as d (d.stat)}
+						<div class="flex items-center gap-2 rounded-sm border border-hostile/30 bg-hostile/8 p-3 animate-pop-in">
+							<span class="text-2xl" aria-hidden="true">{d.icon}</span>
+							<div class="min-w-0">
+								<p class="truncate text-[10px] tracking-wide text-fg-muted uppercase">{d.label}</p>
+								<p class="data text-sm font-bold text-hostile-fg">−{d.lost} level{d.lost === 1 ? "" : "s"}</p>
+							</div>
+						</div>
+					{/each}
+				</div>
+			</div>
+		{/if}
+	</section>
 </PageContainer>

@@ -62,14 +62,9 @@
 
 <section id="region-situation" class="panel rounded-sm p-4 space-y-4">
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h2 class="section-title">Situation</h2>
+		<h2 class="section-title">Situation · order of battle</h2>
 		{#if pic}
-			<div class="flex items-center gap-2">
-				<Badge tone={levelTone[pic.level]} size="xs">{pic.level} confidence</Badge>
-				{#if pic.latestObservedAt}<span class="font-mono text-[11px] text-fg-muted">
-						{ago(pic.latestObservedAt)}
-					</span>{/if}
-			</div>
+			<span class="font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">Fused picture</span>
 		{/if}
 	</div>
 
@@ -109,18 +104,22 @@
 			</div>
 		{/if}
 
-		<div class="grid gap-4 content-start {latest ? '' : 'sm:grid-cols-2'}">
-			<!-- Own / friendly forces -->
-			<div>
-				<p class="mb-1.5 text-[10px] uppercase tracking-wide text-fg-muted">Friendly forces</p>
+		<div class="grid content-start gap-4 {latest ? '' : 'sm:grid-cols-2'}">
+			<!-- Friendly order of battle -->
+			<section class="rounded-sm border border-friendly/25 bg-friendly/5 p-3" aria-label="Friendly order of battle">
+				<header class="mb-2 flex items-center justify-between gap-2 border-b border-friendly/20 pb-1.5">
+					<p class="font-mono text-[9px] tracking-[0.18em] text-friendly-fg uppercase">Friendly OOB</p>
+					<span class="data text-[10px] text-fg-faint">
+						{situation.friendly.reduce((s, u) => s + u.count, 0)} units
+					</span>
+				</header>
 				{#if situation.friendly.length}
-					<ul class="flex flex-wrap gap-1.5">
+					<ul class="space-y-1">
 						{#each situation.friendly as u (u.unitType)}
-							<li
-								class="flex items-center gap-1.5 rounded-full border border-friendly/30 bg-friendly/8 py-0.5 pl-1 pr-2.5 text-xs"
-							>
+							<li class="flex items-center gap-2 text-xs">
 								<UnitBadge affiliation="friend" unitType={u.unitType} count={u.count} size={18} />
-								<span class="text-fg-soft">{LABEL[u.unitType] ?? u.unitType}</span>
+								<span class="min-w-0 flex-1 truncate text-fg-soft">{LABEL[u.unitType] ?? u.unitType}</span>
+								<span class="data text-[10px] text-fg-muted">×{u.count}</span>
 								{#if u.mine}<span class="font-mono text-[10px] text-friendly-fg">{u.mine} yours</span>{/if}
 							</li>
 						{/each}
@@ -128,12 +127,22 @@
 				{:else}
 					<p class="text-sm text-fg-muted">None stationed here.</p>
 				{/if}
-			</div>
+			</section>
 
-			<!-- Hostile forces, through intel only -->
+			<!-- Hostile order of battle, through intel only -->
 			{#if showHostile}
-				<div>
-					<p class="mb-1.5 text-[10px] uppercase tracking-wide text-fg-muted">Hostile forces</p>
+				<section class="rounded-sm border border-hostile/25 bg-hostile/5 p-3" aria-label="Hostile order of battle">
+					<header class="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-hostile/20 pb-1.5">
+						<p class="font-mono text-[9px] tracking-[0.18em] text-hostile-fg uppercase">Hostile OOB</p>
+						{#if pic}
+							<span class="flex items-center gap-2">
+								<Badge tone={levelTone[pic.level]} size="xs">{pic.level} confidence</Badge>
+								{#if pic.latestObservedAt}
+									<span class="font-mono text-[10px] text-fg-muted">{ago(pic.latestObservedAt)}</span>
+								{/if}
+							</span>
+						{/if}
+					</header>
 					{#if pic}
 						<div class="flex items-start gap-3">
 							<OddsRing value={pic.confidence} size={52} label="Intel confidence" textClass="text-xs" />
@@ -182,7 +191,7 @@
 							<span class="text-fg-muted">No fresh intel on this region. Task a pass below to see what's here.</span>
 						</div>
 					{/if}
-				</div>
+				</section>
 			{/if}
 		</div>
 	</div>

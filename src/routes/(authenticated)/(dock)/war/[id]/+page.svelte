@@ -115,6 +115,18 @@
 	);
 	const lastCeasefire = $derived(data.ceasefires.find((c) => c.status !== "pending") ?? null);
 
+	// The report's index: only the parts actually present in this file.
+	const index = $derived([
+		...(active ? [{ href: "#front", label: "Front" }] : []),
+		{ href: "#dispatches", label: "Dispatches" },
+		...(data.strikes.length ? [{ href: "#air-war", label: "Air war" }] : []),
+		{ href: "#oob", label: "Order of battle" },
+		...(data.surrenders.length ? [{ href: "#communiques", label: "Communiqués" }] : []),
+		...((active && (data.me.canCeasefire || pendingCeasefire)) || data.me.canSurrender
+			? [{ href: "#desks", label: "Desks" }]
+			: [])
+	]);
+
 	/** Short duration "3d 4h" / "58m" between two stamps. */
 	function span(from: Date | string, to?: Date | string | null): string {
 		const end = to ? new Date(to).getTime() : now;
@@ -188,42 +200,54 @@
 	{const won = $derived(b.status === "attacker_won" ? "attacker" : b.status === "defender_won" ? "defender" : null)}
 	{const destroyed = $derived(destroyedLevels(b))}
 	<li>
-		<a href="/battle/{b.id}" class="panel-interactive flex items-start gap-3 rounded-sm p-3">
-			<img src={regionCoatUrl(b.regionId, 96)} alt="" class="size-10 shrink-0 object-contain" />
-			<div class="min-w-0 flex-1 space-y-0.5">
-				<div class="flex flex-wrap items-center gap-1.5">
-					<p class="truncate font-semibold text-fg">Battle of {getRegionName(b.regionId)}</p>
-					<Badge tone="neutral" size="xs" class="capitalize">{b.terrain}</Badge>
-					{#if b.amphibious}<Badge tone="blue" size="xs">Amphibious</Badge>{/if}
+		<a
+			href="/battle/{b.id}"
+			class="group block overflow-hidden rounded-sm border border-line/15 bg-surface-4/60 transition-colors hover:border-primary/40"
+		>
+			<header
+				class="flex items-center justify-between gap-2 border-b border-dashed border-line/15 px-2.5 py-1 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase"
+			>
+				<span>Dispatch · Battle No. {String(b.id).padStart(4, "0")}</span>
+				<span>{formatDateTime(b.startedAt)}</span>
+			</header>
+			<div class="flex items-start gap-3 p-2.5">
+				<img src={regionCoatUrl(b.regionId, 96)} alt="" class="size-10 shrink-0 object-contain" />
+				<div class="min-w-0 flex-1 space-y-0.5">
+					<div class="flex flex-wrap items-center gap-1.5">
+						<p class="truncate font-semibold text-fg group-hover:text-primary-hover">
+							Battle of {getRegionName(b.regionId)}
+						</p>
+						<Badge tone="neutral" size="xs" class="capitalize">{b.terrain}</Badge>
+						{#if b.amphibious}<Badge tone="blue" size="xs">Amphibious</Badge>{/if}
+					</div>
+					<p class="truncate text-xs text-fg-muted">
+						<span class="text-hostile-fg">{b.attackerName}</span>
+						<span aria-hidden="true"> → </span>
+						<span class="text-friendly-fg">{b.defenderName}</span>
+						· <span class="font-mono">{span(b.startedAt, b.endedAt)}</span>
+					</p>
+					{#if destroyed}
+						<p class="font-mono text-[10px] text-fg-faint">{destroyed} building levels destroyed</p>
+					{/if}
 				</div>
-				<p class="truncate text-xs text-fg-muted">
-					<span class="text-hostile-fg">{b.attackerName}</span>
-					→
-					<span class="text-friendly-fg">{b.defenderName}</span>
-					· <span class="font-mono">{formatDateTime(b.startedAt)}</span>
-					· <span class="font-mono">{span(b.startedAt, b.endedAt)}</span>
-				</p>
-				{#if destroyed}
-					<p class="text-[10px] text-fg-faint">{destroyed} building levels destroyed</p>
+				{#if won}
+					<span
+						class="shrink-0 animate-stamp rounded-sm border-2 px-2 py-0.5 font-serif text-[11px] font-black tracking-widest uppercase {won ===
+						'attacker'
+							? 'border-hostile/60 text-hostile-fg'
+							: 'border-friendly/60 text-friendly-fg'}"
+						style="--stamp-tilt: -5deg"
+					>
+						{won === "attacker" ? "Taken" : "Held"}
+					</span>
+				{:else if b.phase === "active"}
+					<span class="flex shrink-0 items-center gap-1.5 text-[10px] tracking-widest text-hostile-fg uppercase">
+						<span class="size-1.5 rounded-full bg-hostile motion-safe:animate-pulse"></span>Fighting
+					</span>
+				{:else}
+					<Badge tone="amber" size="xs">Preparing</Badge>
 				{/if}
 			</div>
-			{#if won}
-				<span
-					class="shrink-0 animate-stamp rounded-sm border-2 px-2 py-0.5 font-serif text-[11px] font-black uppercase tracking-widest {won ===
-					'attacker'
-						? 'border-hostile/60 text-hostile-fg'
-						: 'border-friendly/60 text-friendly-fg'}"
-					style="--stamp-tilt: -5deg"
-				>
-					{won === "attacker" ? "Taken" : "Held"}
-				</span>
-			{:else if b.phase === "active"}
-				<span class="flex shrink-0 items-center gap-1.5 text-[10px] uppercase tracking-widest text-hostile-fg">
-					<span class="size-1.5 animate-pulse rounded-full bg-hostile"></span>Fighting
-				</span>
-			{:else}
-				<Badge tone="amber" size="xs">Preparing</Badge>
-			{/if}
 		</a>
 	</li>
 {/snippet}
@@ -325,76 +349,90 @@
 					</p>
 				</div>
 			{/if}
+
+			<!-- War aims -->
+			{#if active}
+				<div class="grid gap-2 border-t border-line/10 pt-3 sm:grid-cols-2">
+					{#each ["attacker", "defender"] as const as side (side)}
+						{const info = $derived(SIDE[side])}
+						<div class="panel-muted flex items-center justify-between gap-2 rounded-sm px-2.5 py-1.5">
+							<span class="font-mono text-[9px] tracking-[0.14em] uppercase {info.text}">{info.label} aim</span>
+							<span class="font-serif text-xs font-bold text-fg">
+								{side === "attacker" ? "Break the front" : "Hold the line"}
+							</span>
+						</div>
+					{/each}
+				</div>
+			{/if}
+
+			<!-- SITREP figures rail -->
+			<dl class="grid grid-cols-4 divide-x divide-line/10 border-t border-line/10 pt-2 text-center">
+				<div class="px-1">
+					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Engagements</dt>
+					<dd class="data text-lg leading-none font-bold text-fg">{data.battles.length}</dd>
+				</div>
+				<div class="px-1">
+					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Ongoing</dt>
+					<dd class="data text-lg leading-none font-bold {ongoing.length ? 'text-hostile-fg' : 'text-fg'}">
+						{ongoing.length}
+					</dd>
+				</div>
+				<div class="px-1">
+					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Sectors</dt>
+					<dd class="data text-lg leading-none font-bold text-fg">{data.frontLine.length}</dd>
+				</div>
+				<div class="px-1">
+					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Strikes</dt>
+					<dd class="data text-lg leading-none font-bold text-fg">{data.strikes.length}</dd>
+				</div>
+			</dl>
 		</div>
 	</article>
 
-	<!-- SITREP numbers -->
-	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-		<div class="panel-muted rounded-sm p-3">
-			<dt class="flex items-center gap-1 text-[10px] tracking-wide text-fg-muted uppercase">
-				<FluentTarget20Regular class="size-3.5" /> Engagements
-			</dt>
-			<dd class="data text-xl font-bold text-fg">{data.battles.length}</dd>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Ongoing</dt>
-			<dd class="data text-xl font-bold {ongoing.length ? 'text-hostile-fg' : 'text-fg'}">{ongoing.length}</dd>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Front sectors</dt>
-			<dd class="data text-xl font-bold text-fg">{data.frontLine.length}</dd>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Air strikes</dt>
-			<dd class="data text-xl font-bold text-fg">{data.strikes.length}</dd>
-		</div>
-	</dl>
+	<!-- Dossier index -->
+	<nav
+		class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase"
+		aria-label="Report sections"
+	>
+		<span>Index</span>
+		{#each index as s (s.href)}
+			<a href={s.href} class="transition-colors hover:text-fg">{s.label}</a>
+		{/each}
+		<span class="ml-auto hidden sm:inline">Parts of one file</span>
+	</nav>
 
-	<!-- War aims and the settlement clock -->
+	<!-- Part I: the front -->
 	{#if active}
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
-			<h2 class="section-title">
-				<FluentTarget20Regular class="size-4" /> War aims
-			</h2>
-
-			<div class="grid gap-2 sm:grid-cols-2">
-				{#each ["attacker", "defender"] as const as side (side)}
-					{const info = $derived(SIDE[side])}
-					<div class="panel-muted rounded-sm p-3">
-						<p class="text-[10px] uppercase tracking-wide {info.text}">{info.label}</p>
-						<p class="font-serif text-sm font-bold text-fg">
-							{side === "attacker" ? "Break the front" : "Hold the line"}
-						</p>
-					</div>
-				{/each}
+		<section id="front" class="panel scroll-mt-20 space-y-3 rounded-sm p-4 sm:p-5">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+				<h2 class="section-title">
+					<FluentShield20Filled class="size-4" /> Part I · The front
+				</h2>
+				<p
+					class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase"
+				>
+					<span>{data.frontLine.length} sectors</span>
+					{#if underFire}<span class="text-hostile-fg">· {underFire} under fire</span>{/if}
+					<span>· quiet <span class="text-fg-muted">{quietLabel}</span> / {data.war.stalemateDays}d</span>
+				</p>
 			</div>
-
-			<dl class="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line/10 pt-3 text-xs sm:grid-cols-4">
-				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Quiet</dt>
-					<dd class="font-mono text-fg">
-						{quietLabel} <span class="text-fg-faint">/ {data.war.stalemateDays}d</span>
-					</dd>
-				</div>
-			</dl>
-		</section>
-	{/if}
-
-	<!-- Front line -->
-	{#if active}
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
-			<h2 class="section-title">
-				<FluentShield20Filled class="size-4" /> Front line
-				{#if data.frontLine.length}
-					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-						{data.frontLine.length} sectors
-						{#if underFire}· <span class="text-hostile-fg">{underFire} under fire</span>{/if}
-					</span>
-				{/if}
-			</h2>
 			{#if data.frontLine.length === 0}
 				<p class="text-sm text-fg-muted">No shared border. Nothing to attack yet.</p>
 			{:else}
+				<!-- Axis of advance: the two sides meeting on the border -->
+				<div class="flex items-center gap-2 font-mono text-[9px] tracking-[0.14em] uppercase">
+					<span class="max-w-[38%] truncate text-hostile-fg">
+						{data.attacker.states[0]?.name ?? "Attacker"} line
+					</span>
+					<span class="flex flex-1 items-center gap-1 text-fg-faint" aria-hidden="true">
+						<span class="h-px flex-1 border-t border-dashed border-hostile/40"></span>
+						→
+						<span class="h-px flex-1 border-t border-dashed border-friendly/40"></span>
+					</span>
+					<span class="max-w-[38%] truncate text-right text-friendly-fg">
+						{data.defender.states[0]?.name ?? "Defender"} line
+					</span>
+				</div>
 				<!-- Sector map strip: sectors in border order, coats, side colour, under-fire hatching -->
 				<div class="strip-scroll -mx-1 overflow-x-auto px-1 pb-1">
 					<ol class="flex min-w-max items-stretch gap-px" aria-label="Front line sectors along the shared border">
@@ -403,14 +441,14 @@
 							<li class="relative">
 								<a
 									href={r.battleId ? `/battle/${r.battleId}` : `/region/${r.regionId}`}
-									class="group relative flex h-24 w-24 flex-col items-center justify-between overflow-hidden rounded-sm border border-line/20 bg-surface-4 px-1.5 py-1.5 text-center transition-colors hover:border-primary/50"
+									class="group relative flex h-28 w-28 flex-col items-center justify-between overflow-hidden rounded-sm border border-line/20 bg-surface-4 px-1.5 py-1.5 text-center transition-colors hover:border-primary/50"
 									title="{getRegionName(r.regionId)} · {r.stateName}{r.battleId ? ' · under fire' : ''}"
 								>
 									<span class="absolute inset-x-0 top-0 h-1" style:background={side}></span>
 									<span class="mt-1 font-mono text-[8px] tracking-[0.14em] text-fg-faint uppercase">
 										S-{String(i + 1).padStart(2, "0")}
 									</span>
-									<img src={regionCoatUrl(r.regionId, 80)} alt="" class="my-0.5 size-9 object-contain" />
+									<img src={regionCoatUrl(r.regionId, 96)} alt="" class="my-0.5 size-10 object-contain" />
 									<span class="w-full truncate text-[9px] text-fg-muted">{getRegionName(r.regionId)}</span>
 									{#if r.battleId}
 										<span class="sector-hatch pointer-events-none absolute inset-0" aria-hidden="true"></span>
@@ -426,8 +464,8 @@
 					</ol>
 				</div>
 				<div class="flex items-center justify-between font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">
-					<span>{data.attacker.states[0]?.name ?? "Attacker"} line →</span>
-					<span>{data.frontLine.length} sectors · {underFire} under fire</span>
+					<span>S-01 → S-{String(data.frontLine.length).padStart(2, "0")} on the shared border</span>
+					<span class={underFire ? "text-hostile-fg" : ""}>{underFire} of {data.frontLine.length} under fire</span>
 				</div>
 				{#if data.me.canAttack}
 					<p class="text-[11px] text-fg-muted">Attack from a bordering region of yours.</p>
@@ -436,10 +474,10 @@
 		</section>
 	{/if}
 
-	<!-- Engagements -->
-	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
+	<!-- Annex A: dispatches (engagements) -->
+	<section id="dispatches" class="panel scroll-mt-20 space-y-3 rounded-sm p-4 sm:p-5">
 		<h2 class="section-title">
-			<FluentFire20Filled class="size-4" /> Engagements
+			<FluentFire20Filled class="size-4" /> Annex A · Dispatches
 			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
 				{data.battles.length}
 			</span>
@@ -492,11 +530,11 @@
 		{/if}
 	</section>
 
-	<!-- Air war -->
+	<!-- Annex B: the air war -->
 	{#if data.strikes.length}
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-3" id="strikes">
+		<section class="panel scroll-mt-20 space-y-3 rounded-sm p-4 sm:p-5" id="air-war">
 			<h2 class="section-title">
-				<FluentFire20Filled class="size-4" /> Air war
+				<FluentFire20Filled class="size-4" /> Annex B · Air war
 				<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
 					{data.strikes.length} strike{data.strikes.length === 1 ? "" : "s"} · {civilianCasualties.toLocaleString(
 						"en-US"
@@ -507,55 +545,67 @@
 		</section>
 	{/if}
 
-	<!-- Order of battle -->
-	<div class="grid gap-4 sm:grid-cols-2">
-		{#each ["attacker", "defender"] as const as side (side)}
-			<section class="panel rounded-sm p-4 space-y-2">
-				<h2 class="section-title {SIDE[side].text}">
-					{SIDE[side].label}s
-					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-						{data[side].states.length}
-					</span>
-				</h2>
-				<ul class="divide-y divide-line/10 rise-stagger">
-					{#each data[side].states as s (s.id)}
-						<li>
-							<a href="/state/{s.id}" class="group flex items-center gap-2.5 py-2 {s.capitulated ? 'opacity-60' : ''}">
-								<Logo
-									src={s.logo}
-									alt={s.name}
-									class="size-8 rounded-sm"
-									placeholderIcon={FluentBuildingGovernment20Filled}
-								/>
-								<span
-									class="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-primary-hover {s.capitulated
-										? 'line-through'
-										: ''}"
+	<!-- Annex C: order of battle -->
+	<section id="oob" class="scroll-mt-20 space-y-2">
+		<h2 class="section-title">
+			<FluentShield20Filled class="size-4" /> Annex C · Order of battle
+			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+				{data.attacker.states.length + data.defender.states.length} states committed
+			</span>
+		</h2>
+		<div class="grid gap-4 sm:grid-cols-2">
+			{#each ["attacker", "defender"] as const as side (side)}
+				<section class="panel rounded-sm p-4 space-y-2">
+					<h3 class="section-title {SIDE[side].text}">
+						{SIDE[side].label}s
+						<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+							{data[side].states.length}
+						</span>
+					</h3>
+					<ul class="divide-y divide-line/10 rise-stagger">
+						{#each data[side].states as s (s.id)}
+							<li>
+								<a
+									href="/state/{s.id}"
+									class="group flex items-center gap-2.5 py-2 {s.capitulated ? 'opacity-60' : ''}"
 								>
-									{s.name}
-								</span>
-								<span class="shrink-0 font-mono text-[10px] text-fg-muted">{s.regions} reg</span>
-								{#if s.isMain}<Badge size="xs">Main</Badge>{/if}
-								{#if s.capitulated}<Badge tone="red" size="xs">Capitulated</Badge>{/if}
-							</a>
-						</li>
-					{:else}
-						<li>
-							<EmptyState
-								icon={FluentShield20Filled}
-								title="No states on this side"
-								subtitle="States that join the war will be listed here."
-							/>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
-	</div>
+									<Logo
+										src={s.logo}
+										alt={s.name}
+										class="size-8 rounded-sm"
+										placeholderIcon={FluentBuildingGovernment20Filled}
+									/>
+									<span
+										class="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-primary-hover {s.capitulated
+											? 'line-through'
+											: ''}"
+									>
+										{s.name}
+									</span>
+									<span class="shrink-0 font-mono text-[10px] text-fg-muted">{s.regions} reg</span>
+									{#if s.isMain}<Badge size="xs">Main</Badge>{/if}
+									{#if s.capitulated}<Badge tone="red" size="xs">Capitulated</Badge>{/if}
+								</a>
+							</li>
+						{:else}
+							<li>
+								<EmptyState
+									icon={FluentShield20Filled}
+									title="No states on this side"
+									subtitle="States that join the war will be listed here."
+								/>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		</div>
+	</section>
 
+	<!-- Annex D: communiqués -->
 	{#if data.surrenders.length}
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-2">
-			<h2 class="section-title"><FluentFlag20Filled class="size-4" /> Communiqués</h2>
+		<section id="communiques" class="panel scroll-mt-20 space-y-2 rounded-sm p-4 sm:p-5">
+			<h2 class="section-title"><FluentFlag20Filled class="size-4" /> Annex D · Communiqués</h2>
 			{#each data.surrenders as s, i (i)}
 				<blockquote class="border-l-2 border-line/40 pl-3">
 					<p class="text-sm text-fg">
@@ -568,154 +618,156 @@
 		</section>
 	{/if}
 
-	<!-- Ceasefire -->
-	{#if active && (data.me.canCeasefire || pendingCeasefire)}
-		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
-			<div class="flex items-center justify-between gap-2">
-				<h2 class="section-title"><FluentHandshake20Regular class="size-4" /> Ceasefire</h2>
-				{#if pendingCeasefire}<Badge tone="amber" size="xs">Offer open</Badge>{/if}
-			</div>
-
-			{#if pendingCeasefire}
-				<div class="space-y-2 rounded-sm border border-line/20 bg-surface-2/40 p-3">
-					<p class="text-sm text-fg">
-						<span class="font-semibold">{pendingCeasefire.proposedByStateName}</span> offered a ceasefire to
-						<span class="font-semibold">{pendingCeasefire.targetStateName}</span>
-						<span class="font-mono text-xs text-fg-muted">
-							· expires {formatDateTime(pendingCeasefire.expiresAt)}
-						</span>
-					</p>
-					{#if pendingCeasefire.message}
-						<p class="font-serif text-sm italic text-fg-soft">“{pendingCeasefire.message}”</p>
-					{/if}
-					{#if data.me.stateId === pendingCeasefire.targetStateId}
-						<div class="flex flex-wrap gap-2">
-							<form
-								method="POST"
-								action="?/answerCeasefire"
-								use:enhance={() => {
-									ceasefireBusy = true;
-									return async ({ result, update }) => {
-										await update();
-										ceasefireBusy = false;
-										toastResult(result);
-									};
-								}}
-							>
-								<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
-								<input type="hidden" name="decision" value="accept" />
-								<Button type="submit" loading={ceasefireBusy}>Accept - end the war</Button>
-							</form>
-							<form
-								method="POST"
-								action="?/answerCeasefire"
-								use:enhance={() => {
-									ceasefireBusy = true;
-									return async ({ result, update }) => {
-										await update();
-										ceasefireBusy = false;
-										toastResult(result);
-									};
-								}}
-							>
-								<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
-								<input type="hidden" name="decision" value="decline" />
-								<Button type="submit" variant="ghost" loading={ceasefireBusy}>Decline</Button>
-							</form>
-						</div>
-					{:else if data.me.stateId === pendingCeasefire.proposedByStateId}
-						<form
-							method="POST"
-							action="?/withdrawCeasefire"
-							use:enhance={() => {
-								ceasefireBusy = true;
-								return async ({ result, update }) => {
-									await update();
-									ceasefireBusy = false;
-									toastResult(result);
-								};
-							}}
-						>
-							<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
-							<Button type="submit" variant="ghost" loading={ceasefireBusy}>Withdraw offer</Button>
-						</form>
-					{:else}
-						<p class="text-xs text-fg-muted">Only the two main belligerents' presidents can act on this.</p>
-					{/if}
+	<!-- Annex E: the diplomatic desks -->
+	<div id="desks" class="scroll-mt-20 space-y-4">
+		{#if active && (data.me.canCeasefire || pendingCeasefire)}
+			<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="section-title"><FluentHandshake20Regular class="size-4" /> Desk · Ceasefire</h2>
+					{#if pendingCeasefire}<Badge tone="amber" size="xs">Offer open</Badge>{/if}
 				</div>
-			{:else if data.me.canCeasefire}
+
+				{#if pendingCeasefire}
+					<div class="space-y-2 rounded-sm border border-line/20 bg-surface-2/40 p-3">
+						<p class="text-sm text-fg">
+							<span class="font-semibold">{pendingCeasefire.proposedByStateName}</span> offered a ceasefire to
+							<span class="font-semibold">{pendingCeasefire.targetStateName}</span>
+							<span class="font-mono text-xs text-fg-muted">
+								· expires {formatDateTime(pendingCeasefire.expiresAt)}
+							</span>
+						</p>
+						{#if pendingCeasefire.message}
+							<p class="font-serif text-sm italic text-fg-soft">“{pendingCeasefire.message}”</p>
+						{/if}
+						{#if data.me.stateId === pendingCeasefire.targetStateId}
+							<div class="flex flex-wrap gap-2">
+								<form
+									method="POST"
+									action="?/answerCeasefire"
+									use:enhance={() => {
+										ceasefireBusy = true;
+										return async ({ result, update }) => {
+											await update();
+											ceasefireBusy = false;
+											toastResult(result);
+										};
+									}}
+								>
+									<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+									<input type="hidden" name="decision" value="accept" />
+									<Button type="submit" loading={ceasefireBusy}>Accept - end the war</Button>
+								</form>
+								<form
+									method="POST"
+									action="?/answerCeasefire"
+									use:enhance={() => {
+										ceasefireBusy = true;
+										return async ({ result, update }) => {
+											await update();
+											ceasefireBusy = false;
+											toastResult(result);
+										};
+									}}
+								>
+									<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+									<input type="hidden" name="decision" value="decline" />
+									<Button type="submit" variant="ghost" loading={ceasefireBusy}>Decline</Button>
+								</form>
+							</div>
+						{:else if data.me.stateId === pendingCeasefire.proposedByStateId}
+							<form
+								method="POST"
+								action="?/withdrawCeasefire"
+								use:enhance={() => {
+									ceasefireBusy = true;
+									return async ({ result, update }) => {
+										await update();
+										ceasefireBusy = false;
+										toastResult(result);
+									};
+								}}
+							>
+								<input type="hidden" name="proposalId" value={pendingCeasefire.id} />
+								<Button type="submit" variant="ghost" loading={ceasefireBusy}>Withdraw offer</Button>
+							</form>
+						{:else}
+							<p class="text-xs text-fg-muted">Only the two main belligerents' presidents can act on this.</p>
+						{/if}
+					</div>
+				{:else if data.me.canCeasefire}
+					<form
+						method="POST"
+						action="?/proposeCeasefire"
+						class="space-y-2"
+						use:enhance={() => {
+							ceasefireBusy = true;
+							return async ({ result, update }) => {
+								await update();
+								ceasefireBusy = false;
+								toastResult(result);
+							};
+						}}
+					>
+						<p class="text-xs text-fg-muted">
+							The offer stays open for {data.ceasefireHours} hours. Accepting ends the war with no territory changing hands.
+						</p>
+						<textarea
+							name="message"
+							rows="2"
+							maxlength="400"
+							placeholder="Why stop now? (optional)"
+							aria-label="Ceasefire message"
+							class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
+						<Button type="submit" variant="secondary" loading={ceasefireBusy}>Offer ceasefire</Button>
+					</form>
+				{/if}
+
+				{#if lastCeasefire}
+					<p class="text-xs text-fg-muted">
+						Last offer {lastCeasefire.status} · {formatDateTime(lastCeasefire.createdAt)}
+					</p>
+				{/if}
+			</section>
+		{/if}
+
+		<!-- Surrender -->
+		{#if data.me.canSurrender}
+			<section class="rounded-sm border border-hostile/30 bg-hostile/10 p-4 sm:p-5 space-y-3">
+				<h2 class="section-title text-hostile-fg"><FluentFlag20Filled class="size-4" /> Surrender</h2>
 				<form
 					method="POST"
-					action="?/proposeCeasefire"
-					class="space-y-2"
+					action="?/surrender"
+					class="space-y-3"
+					use:confirmSubmit={{
+						title: "Surrender and end the war?",
+						body: "This can't be undone. Your state gives up and the war ends immediately.",
+						confirmLabel: "Surrender",
+						danger: true
+					}}
 					use:enhance={() => {
-						ceasefireBusy = true;
+						surrendering = true;
 						return async ({ result, update }) => {
 							await update();
-							ceasefireBusy = false;
+							surrendering = false;
 							toastResult(result);
 						};
 					}}
 				>
-					<p class="text-xs text-fg-muted">
-						The offer stays open for {data.ceasefireHours} hours. Accepting ends the war with no territory changing hands.
-					</p>
-					<textarea
-						name="message"
-						rows="2"
-						maxlength="400"
-						placeholder="Why stop now? (optional)"
-						aria-label="Ceasefire message"
-						class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
-					<Button type="submit" variant="secondary" loading={ceasefireBusy}>Offer ceasefire</Button>
+					<input
+						name="reason"
+						maxlength="300"
+						placeholder="Statement to the world (optional)"
+						aria-label="Surrender statement"
+						class="field-control w-full rounded-sm px-3 py-2.5 text-sm"
+					/>
+					<div class="flex flex-wrap items-center gap-3">
+						<Button type="submit" variant="danger" icon={FluentFlag20Filled} loading={surrendering}>Surrender</Button>
+						<span class="text-xs text-fg-muted">Lost regions stay lost.</span>
+					</div>
 				</form>
-			{/if}
-
-			{#if lastCeasefire}
-				<p class="text-xs text-fg-muted">
-					Last offer {lastCeasefire.status} · {formatDateTime(lastCeasefire.createdAt)}
-				</p>
-			{/if}
-		</section>
-	{/if}
-
-	<!-- Surrender -->
-	{#if data.me.canSurrender}
-		<section class="rounded-sm border border-hostile/30 bg-hostile/10 p-4 sm:p-5 space-y-3">
-			<h2 class="section-title text-hostile-fg"><FluentFlag20Filled class="size-4" /> Surrender</h2>
-			<form
-				method="POST"
-				action="?/surrender"
-				class="space-y-3"
-				use:confirmSubmit={{
-					title: "Surrender and end the war?",
-					body: "This can't be undone. Your state gives up and the war ends immediately.",
-					confirmLabel: "Surrender",
-					danger: true
-				}}
-				use:enhance={() => {
-					surrendering = true;
-					return async ({ result, update }) => {
-						await update();
-						surrendering = false;
-						toastResult(result);
-					};
-				}}
-			>
-				<input
-					name="reason"
-					maxlength="300"
-					placeholder="Statement to the world (optional)"
-					aria-label="Surrender statement"
-					class="field-control w-full rounded-sm px-3 py-2.5 text-sm"
-				/>
-				<div class="flex flex-wrap items-center gap-3">
-					<Button type="submit" variant="danger" icon={FluentFlag20Filled} loading={surrendering}>Surrender</Button>
-					<span class="text-xs text-fg-muted">Lost regions stay lost.</span>
-				</div>
-			</form>
-		</section>
-	{/if}
+			</section>
+		{/if}
+	</div>
 
 	<a href="/map" class="flex items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover">
 		See the front on the map <FluentArrowRight20Filled class="size-3" />

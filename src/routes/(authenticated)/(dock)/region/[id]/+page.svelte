@@ -196,6 +196,20 @@
 		fields: "Farmland",
 		plains: "Plains"
 	};
+
+	// Gazetteer index: only the plates actually printed on this page.
+	const index = $derived.by(() => {
+		const out: { href: string; label: string }[] = [{ href: "#region-situation", label: "Situation" }];
+		if (data.supply) out.push({ href: "#supply", label: "Supply" });
+		if (data.ongoingBattle || data.activeWars.length || data.recentFailedBattle)
+			out.push({ href: "#conflict", label: "Conflict" });
+		if (!isIndependent) out.push({ href: "#administration", label: "Administration" });
+		if (resourceEntries.length) out.push({ href: "#resources", label: "Resources" });
+		if (data.factories.length) out.push({ href: "#industry", label: "Industry" });
+		if (data.strike.log.length) out.push({ href: "#strikes", label: "Strikes" });
+		if (data.battleHistory.length) out.push({ href: "#history", label: "History" });
+		return out;
+	});
 </script>
 
 <svelte:head>
@@ -361,6 +375,18 @@
 		</div>
 	{/if}
 
+	<!-- Gazetteer index -->
+	<nav
+		class="panel flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm px-3 py-2 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase"
+		aria-label="Gazetteer index"
+	>
+		<span>Index</span>
+		{#each index as entry (entry.href)}
+			<a href={entry.href} class="transition-colors hover:text-fg">{entry.label}</a>
+		{/each}
+		<span class="ml-auto hidden normal-case sm:inline">Plate {String(data.region.id).padStart(3, "0")}</span>
+	</nav>
+
 	<!-- Forces and the intel picture, then tasking recon -->
 	<RegionSituation situation={data.situation} hasBattle={!!data.ongoingBattle} />
 	{#if data.situation.recon.canTarget || data.situation.isHostileRegion}
@@ -458,7 +484,7 @@
 		{#if !isIndependent}
 			{const underConstruction = $derived(data.buildings.filter((b) => b.isUnderConstruction))}
 			<SectionCard>
-				<h2 class="section-title mb-3">Administration</h2>
+				<h2 id="administration" class="section-title mb-3 scroll-mt-20">Administration</h2>
 				<div class="space-y-3">
 					{#if data.governor}
 						<UserLink
@@ -553,7 +579,7 @@
 		<!-- Natural resources -->
 		{#if resourceEntries.length > 0}
 			<SectionCard>
-				<h2 class="section-title mb-3">Resources</h2>
+				<h2 id="resources" class="section-title mb-3 scroll-mt-20">Resources</h2>
 				<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2">
 					{#each resourceEntries as resource, i (resource.name)}
 						<div
@@ -574,7 +600,7 @@
 		<!-- Industry -->
 		{#if data.factories.length > 0}
 			<SectionCard class="md:col-span-2">
-				<h2 class="section-title mb-3">
+				<h2 id="industry" class="section-title mb-3 scroll-mt-20">
 					<FluentBriefcase20Filled class="size-5 text-politics" />
 					Industry
 				</h2>
@@ -603,111 +629,114 @@
 		{/if}
 	</div>
 
-	<!-- Active Wars Section -->
-	{#if data.ongoingBattle}
-		<a
-			href="/battle/{data.ongoingBattle.id}"
-			class="group relative block overflow-hidden rounded-sm border border-hostile/40 bg-surface-4 p-4 transition-colors hover:border-hostile/70 sm:p-5"
-		>
-			<span
-				class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/60 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
-				style="--stamp-tilt: -6deg"
+	<!-- Conflict: battle in progress, protection or active war -->
+	<div id="conflict" class="scroll-mt-20 space-y-4">
+		{#if data.ongoingBattle}
+			<a
+				href="/battle/{data.ongoingBattle.id}"
+				class="group relative block overflow-hidden rounded-sm border border-hostile/40 bg-surface-4 p-4 transition-colors hover:border-hostile/70 sm:p-5"
 			>
-				Engaged
-			</span>
-			<div class="flex items-center gap-4">
 				<span
-					class="grid size-12 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
+					class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/60 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
+					style="--stamp-tilt: -6deg"
 				>
-					<FluentFire20Filled class="size-6" />
+					Engaged
 				</span>
-				<div class="min-w-0 flex-1">
-					<div class="mb-1 flex items-center gap-2">
-						<span class="size-2 rounded-full bg-hostile motion-safe:animate-pulse"></span>
-						<span class="font-mono text-[10px] font-bold tracking-[0.18em] text-hostile-fg uppercase">
-							Battle in progress
-						</span>
-					</div>
-					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<span class="flex items-center gap-1.5">
-							<FluentFlag20Filled class="size-3.5 text-hostile" />
-							<span class="font-bold text-hostile-fg">{data.ongoingBattle.attackerState.name}</span>
-						</span>
-						<span class="text-fg-muted" aria-hidden="true">→</span>
-						<span class="flex items-center gap-1.5">
-							<FluentFlag20Filled class="size-3.5 text-friendly" />
-							<span class="font-bold text-friendly-fg">
-								{data.ongoingBattle.defenderState?.name || data.region.stateName}
-							</span>
-						</span>
-					</div>
-				</div>
-				<span class="text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true">→</span>
-			</div>
-		</a>
-	{:else if data.recentFailedBattle}
-		{const cooldown = $derived(getCooldownRemaining(data.recentFailedBattle.cooldownEndsAt))}
-		{#if cooldown}
-			<div class="bg-primary/12 border border-primary/35 rounded-sm p-4 sm:p-5">
-				<div class="flex items-center gap-3">
-					<div
-						class="size-10 bg-primary/15 rounded-sm border border-primary/35 flex items-center justify-center flex-shrink-0"
+				<div class="flex items-center gap-4">
+					<span
+						class="grid size-12 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
 					>
-						<span class="text-xl">🛡️</span>
+						<FluentFire20Filled class="size-6" />
+					</span>
+					<div class="min-w-0 flex-1">
+						<div class="mb-1 flex items-center gap-2">
+							<span class="size-2 rounded-full bg-hostile motion-safe:animate-pulse"></span>
+							<span class="font-mono text-[10px] font-bold tracking-[0.18em] text-hostile-fg uppercase">
+								Battle in progress
+							</span>
+						</div>
+						<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+							<span class="flex items-center gap-1.5">
+								<FluentFlag20Filled class="size-3.5 text-hostile" />
+								<span class="font-bold text-hostile-fg">{data.ongoingBattle.attackerState.name}</span>
+							</span>
+							<span class="text-fg-muted" aria-hidden="true">→</span>
+							<span class="flex items-center gap-1.5">
+								<FluentFlag20Filled class="size-3.5 text-friendly" />
+								<span class="font-bold text-friendly-fg">
+									{data.ongoingBattle.defenderState?.name || data.region.stateName}
+								</span>
+							</span>
+						</div>
 					</div>
-					<div class="flex-1">
-						<div class="text-sm font-bold text-primary-fg">Region Under Protection</div>
-						<div class="flex items-center gap-2 text-xs text-fg-muted mt-1">
-							<FluentClock20Filled class="size-3.5" />
-							<span>Attackable in <span class="font-mono">{cooldown.hours}h {cooldown.minutes}m</span></span>
+					<span class="text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true">→</span>
+				</div>
+			</a>
+		{:else if data.recentFailedBattle}
+			{const cooldown = $derived(getCooldownRemaining(data.recentFailedBattle.cooldownEndsAt))}
+			{#if cooldown}
+				<div class="bg-primary/12 border border-primary/35 rounded-sm p-4 sm:p-5">
+					<div class="flex items-center gap-3">
+						<div
+							class="size-10 bg-primary/15 rounded-sm border border-primary/35 flex items-center justify-center flex-shrink-0"
+						>
+							<span class="text-xl">🛡️</span>
+						</div>
+						<div class="flex-1">
+							<div class="text-sm font-bold text-primary-fg">Region Under Protection</div>
+							<div class="flex items-center gap-2 text-xs text-fg-muted mt-1">
+								<FluentClock20Filled class="size-3.5" />
+								<span>Attackable in <span class="font-mono">{cooldown.hours}h {cooldown.minutes}m</span></span>
+							</div>
 						</div>
 					</div>
 				</div>
+			{/if}
+		{:else if data.activeWars.length > 0}
+			<div class="space-y-2">
+				{#each data.activeWars as war}
+					<a
+						href="/war/{war.id}"
+						class="group relative block overflow-hidden rounded-sm border border-hostile/30 bg-surface-4 p-4 transition-colors hover:border-hostile/60"
+					>
+						<span
+							class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/50 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
+							style="--stamp-tilt: 5deg"
+						>
+							At war
+						</span>
+						<div class="flex items-center gap-3">
+							<span
+								class="grid size-10 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
+							>
+								<FluentFire20Filled class="size-5" />
+							</span>
+							<div class="min-w-0 flex-1">
+								<div class="mb-0.5 flex items-center gap-2">
+									<span class="size-1.5 rounded-full bg-hostile motion-safe:animate-pulse"></span>
+									<span class="font-mono text-[10px] tracking-[0.18em] text-hostile-fg uppercase">Active war</span>
+								</div>
+								<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+									<span class="flex items-center gap-1.5">
+										<FluentFlag20Filled class="size-3.5 text-hostile" />
+										<span class="font-bold text-hostile-fg">{war.attacker.name}</span>
+									</span>
+									<span class="mx-1 text-fg-muted">vs</span>
+									<span class="flex items-center gap-1.5">
+										<FluentFlag20Filled class="size-3.5 text-friendly" />
+										<span class="font-bold text-friendly-fg">{war.defender.name}</span>
+									</span>
+								</div>
+							</div>
+							<span class="text-sm text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true"
+								>→</span
+							>
+						</div>
+					</a>
+				{/each}
 			</div>
 		{/if}
-	{:else if data.activeWars.length > 0}
-		<div class="space-y-2">
-			{#each data.activeWars as war}
-				<a
-					href="/war/{war.id}"
-					class="group relative block overflow-hidden rounded-sm border border-hostile/30 bg-surface-4 p-4 transition-colors hover:border-hostile/60"
-				>
-					<span
-						class="animate-stamp pointer-events-none absolute top-3 right-3 rounded-sm border-2 border-double border-hostile/50 px-2 py-0.5 font-serif text-[10px] font-black tracking-[0.2em] text-hostile-fg uppercase"
-						style="--stamp-tilt: 5deg"
-					>
-						At war
-					</span>
-					<div class="flex items-center gap-3">
-						<span
-							class="grid size-10 shrink-0 place-items-center rounded-sm border border-hostile/30 bg-hostile/10 text-hostile-fg"
-						>
-							<FluentFire20Filled class="size-5" />
-						</span>
-						<div class="min-w-0 flex-1">
-							<div class="mb-0.5 flex items-center gap-2">
-								<span class="size-1.5 rounded-full bg-hostile motion-safe:animate-pulse"></span>
-								<span class="font-mono text-[10px] tracking-[0.18em] text-hostile-fg uppercase">Active war</span>
-							</div>
-							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-								<span class="flex items-center gap-1.5">
-									<FluentFlag20Filled class="size-3.5 text-hostile" />
-									<span class="font-bold text-hostile-fg">{war.attacker.name}</span>
-								</span>
-								<span class="mx-1 text-fg-muted">vs</span>
-								<span class="flex items-center gap-1.5">
-									<FluentFlag20Filled class="size-3.5 text-friendly" />
-									<span class="font-bold text-friendly-fg">{war.defender.name}</span>
-								</span>
-							</div>
-						</div>
-						<span class="text-sm text-fg-muted transition-colors group-hover:text-hostile-fg" aria-hidden="true">→</span
-						>
-					</div>
-				</a>
-			{/each}
-		</div>
-	{/if}
+	</div>
 
 	<!-- Launch Attack -->
 	{#if canAttack}
@@ -773,7 +802,7 @@
 	<!-- Battles fought here -->
 	{#if data.battleHistory.length}
 		<SectionCard>
-			<h2 class="section-title mb-3">Battle history</h2>
+			<h2 id="history" class="section-title mb-3 scroll-mt-20">Battle history</h2>
 			<BattleHistory battles={data.battleHistory} />
 		</SectionCard>
 	{/if}
