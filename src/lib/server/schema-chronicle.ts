@@ -16,7 +16,7 @@
 // the fork runs a single Postgres (DATABASE_URL) for both its game
 // tables and its worlds.
 
-import { boolean, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { states } from "./schema";
 
 export const chronicleWorlds = pgTable("chronicle_worlds", {
@@ -56,3 +56,33 @@ export const chronicleLinks = pgTable(
 		seedPolityIdx: uniqueIndex("idx_chronicle_link_seed_polity").on(t.worldSeed, t.polityId)
 	})
 );
+
+/** One influence factor behind a mood snapshot, stored for the state page. */
+export interface StoredMoodFactor {
+	key: string;
+	label: string;
+	value: number;
+	blurb: string;
+}
+
+/**
+ * The last civilian mood the Chronicle computed for a linked state. Written by
+ * the background tick (one row per state), read by the state page and the
+ * stability service - so neither has to deserialize a whole world to know how
+ * the civilians feel. Rows survive the Chronicle going idle, which is why the
+ * tick and updatedAt are kept: a stale mood is visible as stale.
+ */
+export const stateMoods = pgTable("state_moods", {
+	stateId: integer("state_id")
+		.primaryKey()
+		.references(() => states.id, { onDelete: "cascade" }),
+	worldSeed: text("world_seed").notNull(),
+	polityId: text("polity_id").notNull(),
+	/** 0-100 civilian mood from the Chronicle (see sim/mood.ts). */
+	mood: integer("mood").notNull(),
+	label: text("label").notNull(),
+	factors: jsonb("factors").$type<StoredMoodFactor[]>().notNull(),
+	/** The Chronicle tick the mood was read at. */
+	tick: integer("tick").notNull(),
+	updatedAt: timestamp("updated_at").defaultNow().notNull()
+});

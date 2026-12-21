@@ -7,11 +7,11 @@
 // state page shows who is actually running the house that simulates it.
 //
 // Server-only module: never import this from client code.
-import { eq } from "drizzle-orm";
-import { deserializeWorld, type World } from "#lib/sim";
+import { eq, inArray } from "drizzle-orm";
+import { deserializeWorld, polityMood, type World } from "#lib/sim";
 import type { Database } from "./db";
 import { states } from "./schema";
-import { chronicleLinks, chronicleWorlds } from "./schema-chronicle";
+import { chronicleLinks, chronicleWorlds, stateMoods, type StoredMoodFactor } from "./schema-chronicle";
 
 export interface ChronicleLinkView {
 	stateId: number;
@@ -98,11 +98,97 @@ export async function linkChronicleState(db: Database, input: LinkInput): Promis
 	};
 }
 
-/** Remove a state's link. Returns false when it had none. */
+/** Remove a state's link and the mood snapshot it produced. Returns false when it had none. */
 export async function unlinkChronicleState(db: Database, stateId: number): Promise<boolean> {
 	const removed = await db
 		.delete(chronicleLinks)
 		.where(eq(chronicleLinks.stateId, stateId))
 		.returning({ id: chronicleLinks.id });
-	return removed.length > 0;
+	if (removed.length === 0) return false;
+	await db.delete(stateMoods).where(eq(stateMoods.stateId, stateId));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Civilian mood
+// ---------------------------------------------------------------------------
+
+/** A state's last stored mood snapshot. */
+export interface MoodSnapshot {
+	stateId: number;
+	worldSeed: string;
+	polityId: string;
+	/** 0-100 civilian mood (sim/mood.ts). */
+	mood: number;
+	label: string;
+	factors: StoredMoodFactor[];
+	/** The Chronicle tick it was read at. */
+	tick: number;
+	updatedAt: Date;
+}
+
+/**
+ * Recompute every linked state's civilian mood from its Chronicle world and
+ * store the snapshot. Runs after the background tick has advanced worlds, so
+ * the real state's mood follows the simulation without the page paying for a
+ * world deserialization. A link whose polity has vanished is skipped.
+ */
+export async function refreshChronicleMoods(
+	db: Database,
+	now: Date = new Date()
+): Promise<{ refreshed: number; skipped: number }> {
+	const links = await db
+		.select({
+			stateId: chronicleLinks.stateId,
+			worldSeed: chronicleLinks.worldSeed,
+			polityId: chronicleLinks.polityId,
+			state: chronicleWorlds.state,
+			tick: chronicleWorlds.tick
+		})
+		.from(chronicleLinks)
+		.innerJoin(chronicleWorlds, eq(chronicleWorlds.seed, chronicleLinks.worldSeed));
+	let refreshed = 0;
+	let skipped = 0;
+	for (const link of links) {
+		const world = deserializeWorld(link.state);
+		if (!world.polities.some((polity) => polity.id === link.polityId)) {
+			skipped++;
+			continue;
+		}
+		const mood = polityMood(world, link.polityId);
+		await db
+			.insert(stateMoods)
+			.values({
+				stateId: link.stateId,
+				worldSeed: link.worldSeed,
+				polityId: link.polityId,
+				mood: mood.score,
+				label: mood.label,
+				factors: mood.factors,
+				tick: link.tick,
+				updatedAt: now
+			})
+			.onConflictDoUpdate({
+				target: stateMoods.stateId,
+				set: {
+					worldSeed: link.worldSeed,
+					polityId: link.polityId,
+					mood: mood.score,
+					label: mood.label,
+					factors: mood.factors,
+					tick: link.tick,
+					updatedAt: now
+				}
+			});
+		refreshed++;
+	}
+	return { refreshed, skipped };
+}
+
+/** Stored mood snapshots for the requested states, keyed by state id. */
+export async function moodsForStates(db: Database, stateIds: number[]): Promise<Map<number, MoodSnapshot>> {
+	const ids = [...new Set(stateIds)];
+	if (ids.length === 0) return new Map();
+	const rows = await db.select().from(stateMoods).where(inArray(stateMoods.stateId, ids));
+	return new Map(rows.map((row) => [row.stateId, row]));
 }

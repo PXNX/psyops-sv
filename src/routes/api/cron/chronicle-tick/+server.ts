@@ -10,13 +10,17 @@
 import type { RequestHandler } from "./$types";
 import { cronCrash, cronResponse, cronSkipped } from "#lib/server/cron.js";
 import { db } from "#lib/server/db.js";
+import { refreshChronicleMoods } from "#lib/server/chronicle-bridge.js";
 import { databaseConfigured, tickAllWorldsOnce } from "#lib/server/worlds.js";
 
 export const GET: RequestHandler = async () => {
 	if (!databaseConfigured()) return cronSkipped("chronicle-tick", "no database configured");
 	try {
 		const result = await tickAllWorldsOnce(db);
-		return cronResponse("chronicle-tick", result, result.failures);
+		// The real states linked to a world follow it: refresh their mood
+		// snapshots from the world as it stands after the tick.
+		const moods = await refreshChronicleMoods(db);
+		return cronResponse("chronicle-tick", { ...result, moods }, result.failures);
 	} catch (error) {
 		return cronCrash("chronicle-tick", error);
 	}

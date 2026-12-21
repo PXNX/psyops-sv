@@ -1,9 +1,17 @@
 import { afterAll, describe, expect, test } from "@rstest/core";
-import { createWorld, serializeWorld } from "#lib/sim";
+import { eq } from "drizzle-orm";
+import { createWorld, polityMood, serializeWorld, stepDays } from "#lib/sim";
 import { createMockDb } from "./mock-db";
 import { states } from "./schema";
-import { chronicleWorlds } from "./schema-chronicle";
-import { linkChronicleState, linkedWorldForState, listChronicleLinks, unlinkChronicleState } from "./chronicle-bridge";
+import { chronicleLinks, chronicleWorlds, stateMoods } from "./schema-chronicle";
+import {
+	linkChronicleState,
+	linkedWorldForState,
+	listChronicleLinks,
+	moodsForStates,
+	refreshChronicleMoods,
+	unlinkChronicleState
+} from "./chronicle-bridge";
 
 const handle = await createMockDb({ seed: false });
 
@@ -93,5 +101,46 @@ describe("chronicle bridge links", () => {
 		expect(await unlinkChronicleState(handle.db, stateId)).toBe(true);
 		expect(await unlinkChronicleState(handle.db, stateId)).toBe(false);
 		expect(await linkedWorldForState(handle.db, stateId)).toBeNull();
+	});
+});
+
+describe("chronicle mood snapshots", () => {
+	test("the refresh stores each linked state's mood and updates it in place", async () => {
+		const { stateId, world } = await store("bridge-mood");
+		const polityId = world.polities[0].id;
+		await linkChronicleState(handle.db, { stateId, worldSeed: "bridge-mood", polityId });
+		await refreshChronicleMoods(handle.db, new Date("2026-01-01T00:00:00Z"));
+
+		const first = (await moodsForStates(handle.db, [stateId])).get(stateId)!;
+		expect(first.mood).toBe(polityMood(world, polityId).score);
+		expect(first.tick).toBe(world.tick);
+		expect(first.factors.length).toBeGreaterThan(0);
+
+		// The world moves; the next refresh replaces the row instead of adding one.
+		stepDays(world, 30);
+		await handle.db
+			.update(chronicleWorlds)
+			.set({ tick: world.tick, state: serializeWorld(world) })
+			.where(eq(chronicleWorlds.seed, "bridge-mood"));
+		await refreshChronicleMoods(handle.db, new Date("2026-01-02T00:00:00Z"));
+		const rows = await handle.db.select().from(stateMoods).where(eq(stateMoods.stateId, stateId));
+		expect(rows).toHaveLength(1);
+		expect(rows[0]!.tick).toBe(world.tick);
+	});
+
+	test("a vanished polity is skipped and unlinking clears the mood", async () => {
+		const { stateId, world } = await store("bridge-mood-skip");
+		await linkChronicleState(handle.db, { stateId, worldSeed: "bridge-mood-skip", polityId: world.polities[0].id });
+		await refreshChronicleMoods(handle.db);
+		expect((await moodsForStates(handle.db, [stateId])).size).toBe(1);
+
+		expect(await unlinkChronicleState(handle.db, stateId)).toBe(true);
+		expect((await moodsForStates(handle.db, [stateId])).size).toBe(0);
+
+		// A link whose polity no longer exists writes no mood.
+		await handle.db.insert(chronicleLinks).values({ stateId, worldSeed: "bridge-mood-skip", polityId: "pol-gone" });
+		const result = await refreshChronicleMoods(handle.db);
+		expect(result.skipped).toBe(1);
+		expect((await moodsForStates(handle.db, [stateId])).size).toBe(0);
 	});
 });
