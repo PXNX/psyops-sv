@@ -410,7 +410,9 @@
 							<div class="flex items-center justify-between gap-3 text-xs">
 								<div class="flex items-center gap-2 min-w-0">
 									<Badge tone={statusTone(request.status)} size="xs">{request.status}</Badge>
-									<span class="font-mono text-fg-soft truncate">{request.method} {request.route}</span>
+									<span class="font-mono text-fg-soft min-w-0 line-clamp-2 break-all"
+										>{request.method} {request.route}</span
+									>
 								</div>
 								<span class="text-fg-muted shrink-0">
 									{fmtMs(request.durationMs)} · {formatDateTime(request.at)}
@@ -436,7 +438,8 @@
 									{:else}
 										<Badge tone={statusTone(error.status)} size="xs">{error.status}</Badge>
 									{/if}
-									<span class="font-mono text-fg-soft truncate">{error.method} {error.route}</span>
+									<span class="font-mono text-fg-soft min-w-0 line-clamp-2 break-all">{error.method} {error.route}</span
+									>
 								</div>
 								<span class="text-fg-muted shrink-0">
 									{#if error.durationMs !== null}{fmtMs(error.durationMs)} ·
