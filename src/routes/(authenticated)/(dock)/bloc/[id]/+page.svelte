@@ -12,7 +12,6 @@
 	import FluentPersonDelete20Filled from "~icons/fluent/person-delete-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
-	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
@@ -669,85 +668,110 @@
 		</section>
 	{/if}
 
-	<!-- Signatories -->
-	<section class="panel rounded-sm p-5 space-y-3">
-		<h2 class="section-title">
-			Signatories
-			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">{data.memberCount}</span>
-		</h2>
+	<!-- Annex: signatories -->
+	<section class="paper rounded-sm px-4 py-4 sm:px-6">
+		<header
+			class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2"
+		>
+			<div>
+				<h2 class="font-serif text-base font-black uppercase tracking-[0.2em]">Annex A · Signatories</h2>
+				<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+					{data.bloc.name} · {data.memberCount} instrument{data.memberCount === 1 ? "" : "s"} of accession
+				</p>
+			</div>
+			<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+				Signed {formatDate(data.bloc.createdAt)}
+			</span>
+		</header>
+
 		{#if data.memberStates.length}
-			<div class="grid gap-2 sm:grid-cols-2">
-				{#each data.memberStates as state (state.id)}
-					<article out:vanish class="panel-muted flex flex-col gap-2 rounded-sm p-3">
-						<div class="flex items-center gap-3">
-							<a href="/state/{state.id}" class="shrink-0" aria-label={state.name}>
-								<Logo
-									src={state.logo}
-									alt={state.name}
-									class="size-10 rounded-sm"
-									placeholderIcon={FluentBuildingGovernment20Filled}
-								/>
-							</a>
-							<div class="min-w-0 flex-1">
-								<a href="/state/{state.id}" class="block truncate font-semibold text-fg hover:text-primary-hover">
-									{state.name}
-								</a>
-								{#if state.president}
-									<UserLink
-										size="xs"
-										id={state.president.userId}
-										name={state.president.name}
-										avatar={state.presidentAvatar}
-									/>
-								{:else}
-									<p class="text-xs text-fg-muted">No president</p>
-								{/if}
-							</div>
-							{#if data.expellableStateIds.includes(state.id)}
-								<form
-									method="POST"
-									action="?/proposeExpulsion"
-									use:confirmSubmit={{
-										title: `Vote on expelling ${state.name}?`,
-										body: "The other member states vote for 3 days. Your state's vote counts as in favour.",
-										confirmLabel: "Open vote",
-										danger: true
-									}}
-									use:enhance={withToast}
-								>
-									<input type="hidden" name="stateId" value={state.id} />
-									<IconButton
-										type="submit"
-										icon={FluentPersonDelete20Filled}
-										label="Propose expelling {state.name}"
-										variant="soft-red"
-										size="sm"
-									/>
-								</form>
-							{/if}
-						</div>
-						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-							<span class="flex items-center gap-1">
-								<FluentPeople20Filled class="size-3.5" />
-								{state.population.toLocaleString()}
-							</span>
-							{#if state.rating}
-								<span class="flex items-center gap-1">
-									<FluentStar20Filled class="size-3.5 text-primary-fg" />#{state.rating}
-								</span>
-							{/if}
-							{#if data.bloc.defenceSpendingGuideline != null}
-								{const guideline = $derived(data.bloc.defenceSpendingGuideline)}
-								<Badge
-									tone={state.defence.income > 0 && state.defence.percent >= guideline ? "green" : "amber"}
-									size="xs"
-								>
-									{state.defence.income > 0 ? `${state.defence.percent}% / ${guideline}% defence` : "No budget data"}
-								</Badge>
-							{/if}
-						</div>
-					</article>
-				{/each}
+			<div class="overflow-x-auto">
+				<table class="mt-2 w-full min-w-[38rem] text-sm">
+					<thead>
+						<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+							<th class="py-1 pr-2 text-left font-medium">State</th>
+							<th class="px-2 py-1 text-left font-medium">Signatory</th>
+							<th class="px-2 py-1 text-right font-medium">Acceded</th>
+							<th class="px-2 py-1 text-right font-medium">Population</th>
+							<th class="px-2 py-1 text-right font-medium">Defence</th>
+							<th class="py-1 pl-2 text-right font-medium"><span class="sr-only">Actions</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.memberStates as state (state.id)}
+							<tr out:vanish class="border-b border-line/20 align-top last:border-0">
+								<td class="min-w-0 py-2 pr-2">
+									<a
+										href="/state/{state.id}"
+										class="flex min-w-0 items-center gap-2 font-serif font-bold text-fg hover:underline"
+									>
+										<Logo
+											src={state.logo}
+											alt=""
+											class="size-6 shrink-0 rounded-sm"
+											placeholderIcon={FluentBuildingGovernment20Filled}
+										/>
+										<span class="truncate">{state.name}</span>
+										{#if state.rating}
+											<span class="shrink-0 font-mono text-[9px] font-normal text-fg-muted">#{state.rating}</span>
+										{/if}
+									</a>
+								</td>
+								<td class="px-2 py-2">
+									{#if state.president}
+										<UserLink
+											size="xs"
+											id={state.president.userId}
+											name={state.president.name}
+											avatar={state.presidentAvatar}
+										/>
+									{:else}
+										<span class="text-xs text-fg-muted">No president</span>
+									{/if}
+								</td>
+								<td class="data px-2 py-2 text-right text-xs">{formatDate(state.joinedAt)}</td>
+								<td class="data px-2 py-2 text-right text-xs">{state.population.toLocaleString()}</td>
+								<td class="px-2 py-2 text-right">
+									{#if data.bloc.defenceSpendingGuideline != null}
+										{const guideline = $derived(data.bloc.defenceSpendingGuideline)}
+										<Badge
+											tone={state.defence.income > 0 && state.defence.percent >= guideline ? "green" : "amber"}
+											size="xs"
+										>
+											{state.defence.income > 0 ? `${state.defence.percent}% / ${guideline}%` : "No data"}
+										</Badge>
+									{:else}
+										<span class="text-xs text-fg-muted">—</span>
+									{/if}
+								</td>
+								<td class="py-2 pl-2 text-right">
+									{#if data.expellableStateIds.includes(state.id)}
+										<form
+											method="POST"
+											action="?/proposeExpulsion"
+											use:confirmSubmit={{
+												title: `Vote on expelling ${state.name}?`,
+												body: "The other member states vote for 3 days. Your state's vote counts as in favour.",
+												confirmLabel: "Open vote",
+												danger: true
+											}}
+											use:enhance={withToast}
+										>
+											<input type="hidden" name="stateId" value={state.id} />
+											<IconButton
+												type="submit"
+												icon={FluentPersonDelete20Filled}
+												label="Propose expelling {state.name}"
+												variant="soft-red"
+												size="sm"
+											/>
+										</form>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
 		{:else}
 			<p class="py-4 text-center text-sm text-fg-muted">No signatories yet.</p>

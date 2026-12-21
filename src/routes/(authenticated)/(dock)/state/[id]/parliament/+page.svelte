@@ -189,48 +189,117 @@
 	{/if}
 
 	{#if data.totalSeats > 0}
-		<div class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-			<!-- The chamber -->
-			<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
-				<div class="flex items-center justify-between gap-3">
+		<div class="mt-4 space-y-6">
+			<!-- The chamber: the hemicycle is the centrepiece -->
+			<section class="panel rounded-sm p-4 sm:p-6 space-y-4">
+				<div class="flex flex-wrap items-center justify-between gap-3">
 					<h2 class="section-title">The Chamber</h2>
-					{#if data.isParliamentMember}
-						<Badge tone="blue" size="xs" icon={FluentCheckmark20Filled}>You hold a seat</Badge>
-					{:else if data.canAutoAccept}
-						<Badge tone="amber" size="xs">Government</Badge>
-					{/if}
+					<div class="flex flex-wrap items-center gap-2">
+						{#if data.isParliamentMember}
+							<Badge tone="blue" size="xs" icon={FluentCheckmark20Filled}>You hold a seat</Badge>
+						{:else if data.canAutoAccept}
+							<Badge tone="amber" size="xs">Government</Badge>
+						{/if}
+						<span class="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
+							{data.totalSeats} seats · {majority} to govern
+						</span>
+					</div>
 				</div>
 
-				<Hemicycle {groups} selected={selectedParty} />
+				<div class="mx-auto w-full max-w-2xl">
+					<Hemicycle {groups} selected={selectedParty} />
+				</div>
 
-				<!-- Seats per group; a row filters the chart and the member list. -->
-				<ul class="divide-y divide-line/10 border-y border-line/10">
-					{#each partyOrder as [key, count] (key)}
-						{const party = $derived(partyOf(key))}
-						{const active = $derived(selectedParty === key)}
-						<li>
-							<button
-								type="button"
-								onclick={() => (selectedParty = active ? null : key)}
-								aria-pressed={active}
-								class="flex w-full items-center gap-3 px-2 py-2 text-left transition-colors {active
-									? 'bg-primary/10'
-									: 'hover:bg-surface-4/60'}"
-							>
-								<span class="size-3 shrink-0 rounded-sm" style="background-color: {colorOf(key)}"></span>
-								<span class="min-w-0 flex-1 truncate text-sm text-fg">
-									{party?.name ?? "Independent"}
-									{#if party?.abbreviation}<span class="text-xs text-fg-muted">{party.abbreviation}</span>{/if}
-								</span>
-								{#if count >= majority}<Badge tone="green" size="xs">Majority</Badge>{/if}
-								<span class="w-8 text-right font-mono text-sm font-semibold tabular-nums text-fg">{count}</span>
-								<span class="w-10 text-right font-mono text-xs tabular-nums text-fg-muted">
-									{Math.round((count / data.totalSeats) * 100)}%
-								</span>
-							</button>
-						</li>
-					{/each}
-				</ul>
+				<!-- Coalition bar: every group's seats, with the majority line -->
+				<div>
+					<div
+						class="flex items-baseline justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted"
+					>
+						<span>Coalition</span>
+						<span>{partyOrder.length} group{partyOrder.length === 1 ? "" : "s"}</span>
+					</div>
+					<div class="relative mt-1 flex h-3 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
+						{#each groups as group (group.key)}
+							<div
+								class="h-full"
+								style="width: {(group.seats / data.totalSeats) * 100}%; background-color: {group.color}"
+								title="{group.label} · {group.seats}"
+							></div>
+						{/each}
+						<span class="absolute inset-y-0 w-0.5 bg-fg" style="left: {(majority / data.totalSeats) * 100}%"></span>
+					</div>
+					<ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10px] text-fg-muted">
+						{#each groups as group (group.key)}
+							<li class="flex items-center gap-1">
+								<span class="size-2 rounded-sm" style="background-color: {group.color}" aria-hidden="true"></span>
+								<span class="max-w-40 truncate">{group.label}</span>
+								<span class="text-fg">{group.seats}</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
+				<div class="grid gap-x-6 gap-y-4 lg:grid-cols-2">
+					<!-- Seats per group; a row filters the chart and the member list. -->
+					<ul class="divide-y divide-line/10 border-y border-line/10">
+						{#each partyOrder as [key, count] (key)}
+							{const party = $derived(partyOf(key))}
+							{const active = $derived(selectedParty === key)}
+							<li>
+								<button
+									type="button"
+									onclick={() => (selectedParty = active ? null : key)}
+									aria-pressed={active}
+									class="flex w-full items-center gap-3 px-2 py-2 text-left transition-colors {active
+										? 'bg-primary/10'
+										: 'hover:bg-surface-4/60'}"
+								>
+									<span class="size-3 shrink-0 rounded-sm" style="background-color: {colorOf(key)}"></span>
+									<span class="min-w-0 flex-1 truncate text-sm text-fg">
+										{party?.name ?? "Independent"}
+										{#if party?.abbreviation}<span class="text-xs text-fg-muted">{party.abbreviation}</span>{/if}
+									</span>
+									{#if count >= majority}<Badge tone="green" size="xs">Majority</Badge>{/if}
+									<span class="w-8 text-right font-mono text-sm font-semibold tabular-nums text-fg">{count}</span>
+									<span class="w-10 text-right font-mono text-xs tabular-nums text-fg-muted">
+										{Math.round((count / data.totalSeats) * 100)}%
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+
+					<!-- Members -->
+					<div class="min-w-0">
+						<p class="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
+							Members{selectedParty ? " · filtered" : ""}
+						</p>
+						<ul class="grid grid-cols-1 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+							{#each members as member (member.userId)}
+								{const key = $derived(partyKeyOf(member))}
+								{const party = $derived(partyOf(key))}
+								<li class="flex items-center gap-2 min-w-0">
+									<span
+										class="w-1 self-stretch rounded-full shrink-0"
+										style="background-color: {colorOf(key)}"
+										aria-hidden="true"
+									></span>
+									<UserLink
+										id={member.userId}
+										name={member.name}
+										avatar={member.logo}
+										party={party ? { abbreviation: party.abbreviation, color: party.color } : null}
+										subtitle={member.partyRole === "leader"
+											? "Party leader"
+											: member.partyRole === "deputy"
+												? "Deputy leader"
+												: null}
+									/>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
 
 				<!-- Selected party card -->
 				{#if selectedParty && selectedParty !== "independent"}
@@ -258,32 +327,6 @@
 						</a>
 					{/if}
 				{/if}
-
-				<!-- Members -->
-				<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-4 border-t border-line/10">
-					{#each members as member (member.userId)}
-						{const key = $derived(partyKeyOf(member))}
-						{const party = $derived(partyOf(key))}
-						<li class="flex items-center gap-2 min-w-0">
-							<span
-								class="w-1 self-stretch rounded-full shrink-0"
-								style="background-color: {colorOf(key)}"
-								aria-hidden="true"
-							></span>
-							<UserLink
-								id={member.userId}
-								name={member.name}
-								avatar={member.logo}
-								party={party ? { abbreviation: party.abbreviation, color: party.color } : null}
-								subtitle={member.partyRole === "leader"
-									? "Party leader"
-									: member.partyRole === "deputy"
-										? "Deputy leader"
-										: null}
-							/>
-						</li>
-					{/each}
-				</ul>
 			</section>
 
 			<!-- Order paper: bills before the house, printed as a stack of sheets -->
@@ -507,6 +550,56 @@
 						</article>
 					{/each}
 				{/if}
+			</section>
+
+			<!-- Division record: the tally of every bill before the house -->
+			<section class="paper rounded-sm px-4 py-4 sm:px-6">
+				<header class="border-b-[3px] border-double border-line/50 pb-2 text-center">
+					<p class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</p>
+					<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
+						House of {data.state.name} · Sitting of {formatDate(sitting)}
+					</p>
+				</header>
+				<table class="mt-2 w-full text-sm">
+					<thead>
+						<tr class="border-b border-line/50 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+							<th class="py-1 pr-2 text-left font-medium">Bill</th>
+							<th class="px-2 py-1 text-right font-medium">Ayes</th>
+							<th class="px-2 py-1 text-right font-medium">Noes</th>
+							<th class="px-2 py-1 text-right font-medium">Aye %</th>
+							<th class="px-2 py-1 text-right font-medium">Needed</th>
+							<th class="py-1 pl-2 text-right font-medium">Standing</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.proposals as proposal (proposal.id)}
+							{const required = $derived(proposal.requiredMajority ?? 50)}
+							{const carried = $derived(proposal.percentageFor >= required)}
+							<tr class="border-b border-line/20 last:border-0">
+								<td class="min-w-0 py-1.5 pr-2">
+									<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">No. {proposal.id}</span>
+									<span class="block truncate">{proposal.changeTitle}</span>
+								</td>
+								<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
+								<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
+								<td class="data px-2 py-1.5 text-right">{proposal.percentageFor.toFixed(0)}%</td>
+								<td class="data px-2 py-1.5 text-right">{required}%</td>
+								<td class="py-1.5 pl-2 text-right">
+									<span
+										class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
+											? 'text-[#2f6b46]'
+											: 'text-[var(--color-stamp)]'}"
+									>
+										{carried ? "Carried" : "Negatived"}
+									</span>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+					Clerk of the House · {data.proposals.length} division{data.proposals.length === 1 ? "" : "s"} recorded
+				</p>
 			</section>
 		</div>
 	{:else}

@@ -57,6 +57,23 @@
 	let showEditStateSheet = $state(false);
 	let papersEl = $state<HTMLElement | null>(null);
 
+	// The dossier is read section by section, like a file with index tabs.
+	type DossierSection = "government" | "parliament" | "chronicle" | "papers" | "economy" | "war";
+	let activeSection = $state<DossierSection>("government");
+
+	const sections = $derived([
+		{ key: "government" as const, label: "Government", count: data.ministers.length + (data.president ? 1 : 0) },
+		{ key: "parliament" as const, label: "Parliament", count: data.parliamentMembers.length },
+		{ key: "chronicle" as const, label: "Chronicle", count: data.chronicle?.council.length ?? 0 },
+		{ key: "papers" as const, label: "Papers", count: null },
+		{ key: "economy" as const, label: "Economy", count: data.taxes.length },
+		{
+			key: "war" as const,
+			label: "War record",
+			count: (data.activeWars?.length ?? 0) + data.warHistory.length
+		}
+	]);
+
 	const hasGovernment = $derived(!!data.president || data.ministers.length > 0 || data.parliamentMembers.length > 0);
 
 	const ministryNames: Record<string, string> = {
@@ -318,10 +335,15 @@
 	</div>
 
 	{#if data.state.martialLawUntil && new Date(data.state.martialLawUntil) > new Date()}
-		<div class="panel mb-4 border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
-			<strong class="font-semibold">Martial law is in force.</strong> Parliamentary elections are suspended until {formatDate(
-				data.state.martialLawUntil
-			)}.
+		<div class="paper relative mb-4 overflow-hidden rounded-sm px-4 py-3 pr-24 sm:pr-32">
+			<span class="stamp animate-stamp absolute top-3 right-3" style="--stamp-tilt: -7deg; --rise-delay: 80ms">
+				Martial law
+			</span>
+			<p class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">Notice · Office of the President</p>
+			<p class="mt-1 font-serif text-sm leading-relaxed text-fg-soft">
+				<strong class="font-bold text-fg">Martial law is in force.</strong> Parliamentary elections are suspended until
+				<span class="data">{formatDate(data.state.martialLawUntil)}</span>.
+			</p>
 		</div>
 	{/if}
 
@@ -423,103 +445,148 @@
 		</a>
 	{/if}
 
-	{#if data.chronicle}
-		<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3" aria-label="Chronicle council">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h2 class="section-title">Chronicle council</h2>
-				<span class="text-[11px] text-fg-muted">
-					{data.chronicle.polityName} · tick {data.chronicle.tick} · seed {data.chronicle.seed}
-				</span>
-			</div>
-			<div class="flex flex-wrap items-baseline gap-3">
-				<span class="font-mono text-xl font-bold text-fg">
-					{data.chronicle.mood.score}<span class="text-sm text-fg-muted">/100</span>
-				</span>
-				<span class="text-sm text-fg-body capitalize">{data.chronicle.mood.label} civilians</span>
-				<span class="text-xs text-fg-muted">the mood this council's rule produces</span>
-			</div>
-			<div class="flex flex-wrap gap-1.5">
-				{#each data.chronicle.mood.factors as factor (factor.key)}
-					<span
-						class="rounded-sm border border-line/15 bg-surface-2/50 px-2 py-0.5 text-[11px] text-fg-muted"
-						title={factor.blurb}
-					>
-						{factor.label}
-						<span class="font-mono {factor.value >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}"
-							>{factor.value >= 0 ? "+" : ""}{factor.value}</span
-						>
+	<!-- Document index: the dossier is read by section -->
+	<nav class="mt-5 flex items-stretch gap-1 overflow-x-auto border-b border-line/25" aria-label="Dossier sections">
+		<span
+			class="hidden shrink-0 items-center pr-2 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint sm:flex"
+		>
+			Index
+		</span>
+		{#each sections as s (s.key)}
+			<button
+				type="button"
+				aria-pressed={activeSection === s.key}
+				onclick={() => (activeSection = s.key)}
+				class="tap-target flex shrink-0 items-center gap-1.5 rounded-t-sm border border-b-0 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors {activeSection ===
+				s.key
+					? 'border-line/30 bg-surface-2 text-fg'
+					: 'border-transparent text-fg-muted hover:text-fg'}"
+			>
+				{s.label}
+				{#if s.count != null}
+					<span class="text-[9px] text-fg-muted">{s.count}</span>
+				{/if}
+			</button>
+		{/each}
+	</nav>
+
+	{#if activeSection === "chronicle"}
+		{#if data.chronicle}
+			<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3" aria-label="Chronicle council">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<h2 class="section-title">Chronicle council</h2>
+					<span class="text-[11px] text-fg-muted">
+						{data.chronicle.polityName} · tick {data.chronicle.tick} · seed {data.chronicle.seed}
 					</span>
-				{/each}
-			</div>
-			<ul class="grid gap-2 sm:grid-cols-2">
-				{#each data.chronicle.council as member (member.id)}
-					<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
-						<span class="min-w-0 flex-1">
-							<span class="block truncate text-sm text-fg">{member.name}</span>
-							<span class="block truncate text-[11px] text-fg-muted">
-								{member.office} · {member.company ?? "no charter"} · {member.party} · {member.temperament}
-							</span>
-						</span>
+				</div>
+				<div class="flex flex-wrap items-baseline gap-3">
+					<span class="font-mono text-xl font-bold text-fg">
+						{data.chronicle.mood.score}<span class="text-sm text-fg-muted">/100</span>
+					</span>
+					<span class="text-sm text-fg-body capitalize">{data.chronicle.mood.label} civilians</span>
+					<span class="text-xs text-fg-muted">the mood this council's rule produces</span>
+				</div>
+				<div class="flex flex-wrap gap-1.5">
+					{#each data.chronicle.mood.factors as factor (factor.key)}
 						<span
-							class="shrink-0 rounded-sm border px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] {member.kind === 'bot'
-								? 'border-line/20 bg-surface-3 text-fg-faint'
-								: 'border-primary/30 bg-primary/10 text-primary-fg'}"
+							class="rounded-sm border border-line/15 bg-surface-2/50 px-2 py-0.5 text-[11px] text-fg-muted"
+							title={factor.blurb}
 						>
-							{member.kind === "bot" ? "Bot" : "Player"}
+							{factor.label}
+							<span class="font-mono {factor.value >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}"
+								>{factor.value >= 0 ? "+" : ""}{factor.value}</span
+							>
 						</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
+					{/each}
+				</div>
+				<ul class="grid gap-2 sm:grid-cols-2">
+					{#each data.chronicle.council as member (member.id)}
+						<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
+							<span class="min-w-0 flex-1">
+								<span class="block truncate text-sm text-fg">{member.name}</span>
+								<span class="block truncate text-[11px] text-fg-muted">
+									{member.office} · {member.company ?? "no charter"} · {member.party} · {member.temperament}
+								</span>
+							</span>
+							<span
+								class="shrink-0 rounded-sm border px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] {member.kind ===
+								'bot'
+									? 'border-line/20 bg-surface-3 text-fg-faint'
+									: 'border-primary/30 bg-primary/10 text-primary-fg'}"
+							>
+								{member.kind === "bot" ? "Bot" : "Player"}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 	{/if}
 
-	<div class="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+	<div class="mt-5 space-y-6">
 		<div class="space-y-6">
 			<!-- Head of state & cabinet -->
-			{#if hasGovernment || data.nextElection}
+			{#if activeSection === "government"}
+				{#if hasGovernment || data.nextElection}
+					<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<h2 class="section-title">Government</h2>
+							<a
+								href="/state/{data.state.id}/ministry"
+								class="text-xs text-fg-muted hover:text-primary-hover transition-colors"
+							>
+								All ministries →
+							</a>
+						</div>
+
+						{#if data.president}
+							<div class="flex items-center gap-3">
+								<UserLink
+									id={data.president.userId}
+									name={data.president.name}
+									avatar={data.president.logo}
+									party={{ abbreviation: data.president.partyAbbreviation, color: data.president.partyColor }}
+									subtitle="President · Term {data.president.term} · since {formatDate(data.president.electedAt)}"
+									size="md"
+									class="min-w-0"
+								/>
+							</div>
+						{/if}
+
+						{#if data.ministers.length > 0}
+							<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-3 pt-3 border-t border-line/10">
+								{#each data.ministers as minister (minister.userId)}
+									<li class="min-w-0">
+										<UserLink
+											id={minister.userId}
+											name={minister.name}
+											avatar={minister.logo}
+											party={{ abbreviation: minister.partyAbbreviation, color: minister.partyColor }}
+											subtitle="Minister of {ministryNames[minister.ministry] ?? minister.ministry.replace(/_/g, ' ')}"
+										/>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</section>
+				{/if}
+			{/if}
+
+			<!-- Parliament: seats, the next election and the docket -->
+			{#if activeSection === "parliament"}
 				<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
 					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h2 class="section-title">Government</h2>
+						<h2 class="section-title">Parliament</h2>
 						<a
-							href="/state/{data.state.id}/ministry"
+							href="/state/{data.state.id}/parliament"
 							class="text-xs text-fg-muted hover:text-primary-hover transition-colors"
 						>
-							All ministries →
+							Enter the chamber →
 						</a>
 					</div>
 
-					{#if data.president}
-						<div class="flex items-center gap-3">
-							<UserLink
-								id={data.president.userId}
-								name={data.president.name}
-								avatar={data.president.logo}
-								party={{ abbreviation: data.president.partyAbbreviation, color: data.president.partyColor }}
-								subtitle="President · Term {data.president.term} · since {formatDate(data.president.electedAt)}"
-								size="md"
-								class="min-w-0"
-							/>
-						</div>
-					{/if}
-
-					{#if data.ministers.length > 0}
-						<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-3 pt-3 border-t border-line/10">
-							{#each data.ministers as minister (minister.userId)}
-								<li class="min-w-0">
-									<UserLink
-										id={minister.userId}
-										name={minister.name}
-										avatar={minister.logo}
-										party={{ abbreviation: minister.partyAbbreviation, color: minister.partyColor }}
-										subtitle="Minister of {ministryNames[minister.ministry] ?? minister.ministry.replace(/_/g, ' ')}"
-									/>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-
 					{#if data.parliamentMembers.length > 0}
-						<div class="flex items-center gap-3 pt-3 border-t border-line/10">
+						<div class="flex items-center gap-3">
 							<div class="flex -space-x-2 shrink-0">
 								{#each data.parliamentMembers.slice(0, 5) as member (member.userId)}
 									<Logo
@@ -534,6 +601,8 @@
 								{data.parliamentMembers.length}{data.parliamentMembers.length >= 20 ? "+" : ""} seats in parliament
 							</span>
 						</div>
+					{:else}
+						<p class="text-sm text-fg-muted">No seats filled yet.</p>
 					{/if}
 
 					{#if data.nextElection && electionState}
@@ -569,278 +638,291 @@
 							<Button href="/party/create" variant="secondary" size="sm">Found a Party</Button>
 						{/if}
 					{/if}
+
+					<div class="flex flex-wrap gap-2 border-t border-line/10 pt-3">
+						<Button href="/state/{data.state.id}/proposal" variant="secondary" size="sm">Legislative docket</Button>
+						<Button href="/state/{data.state.id}/history" variant="secondary" size="sm">State history</Button>
+					</div>
 				</section>
 			{/if}
 
 			<!-- Offices of state -->
-			<nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" aria-label="State offices">
-				{#each offices as office (office.href)}
-					<a href={office.href} class="group panel-interactive rounded-sm p-3 flex items-center gap-2 min-w-0">
-						<office.icon class="size-5 shrink-0 {office.tone}" />
-						<span
-							class="text-sm font-semibold leading-tight text-fg-body group-hover:text-primary-hover transition-colors"
-						>
-							{office.label}
-						</span>
-					</a>
-				{/each}
-			</nav>
+			{#if activeSection === "government"}
+				<nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" aria-label="State offices">
+					{#each offices as office (office.href)}
+						<a href={office.href} class="group panel-interactive rounded-sm p-3 flex items-center gap-2 min-w-0">
+							<office.icon class="size-5 shrink-0 {office.tone}" />
+							<span
+								class="text-sm font-semibold leading-tight text-fg-body group-hover:text-primary-hover transition-colors"
+							>
+								{office.label}
+							</span>
+						</a>
+					{/each}
+				</nav>
 
-			{#if data.supply}
-				<section class="panel rounded-sm p-4 animate-rise-in space-y-3">
-					<div class="flex items-center justify-between gap-3">
-						<h2 class="section-title">Supply network</h2>
-						<span
-							class="data text-sm {data.supply.average >= 0.9
-								? 'text-positive-fg'
-								: data.supply.average >= 0.7
-									? 'text-warning'
-									: 'text-hostile-fg'}"
-						>
-							{Math.round(data.supply.average * 100)}% avg
-						</span>
-					</div>
-					<div class="grid gap-2 text-xs text-fg-muted sm:grid-cols-3">
-						<div>Active regions <span class="data text-fg">{data.supply.regions}</span></div>
-						<div>
-							Worst supply <span class="data {data.supply.worst < 0.7 ? 'text-hostile-fg' : 'text-fg'}">
-								{Math.round(data.supply.worst * 100)}%
+				{#if data.supply}
+					<section class="panel rounded-sm p-4 animate-rise-in space-y-3">
+						<div class="flex items-center justify-between gap-3">
+							<h2 class="section-title">Supply network</h2>
+							<span
+								class="data text-sm {data.supply.average >= 0.9
+									? 'text-positive-fg'
+									: data.supply.average >= 0.7
+										? 'text-warning'
+										: 'text-hostile-fg'}"
+							>
+								{Math.round(data.supply.average * 100)}% avg
 							</span>
 						</div>
-						<div>Blockaded <span class="data text-fg">{data.supply.blockaded ? "Yes" : "No"}</span></div>
-					</div>
-					<p class="text-xs text-fg-muted">
-						Bridges, ports and depots keep forces and factories supplied; strikes on them lower it.
-					</p>
-				</section>
+						<div class="grid gap-2 text-xs text-fg-muted sm:grid-cols-3">
+							<div>Active regions <span class="data text-fg">{data.supply.regions}</span></div>
+							<div>
+								Worst supply <span class="data {data.supply.worst < 0.7 ? 'text-hostile-fg' : 'text-fg'}">
+									{Math.round(data.supply.worst * 100)}%
+								</span>
+							</div>
+							<div>Blockaded <span class="data text-fg">{data.supply.blockaded ? "Yes" : "No"}</span></div>
+						</div>
+						<p class="text-xs text-fg-muted">
+							Bridges, ports and depots keep forces and factories supplied; strikes on them lower it.
+						</p>
+					</section>
+				{/if}
 			{/if}
 
-			{#if data.warHistory.length > 0}
-				<section class="space-y-3">
-					<h2 class="section-title">War Record</h2>
-					<WarHistory wars={data.warHistory} />
-				</section>
-				<div class="mt-4">
-					<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
-				</div>
+			{#if activeSection === "war"}
+				{#if data.warHistory.length > 0}
+					<section class="space-y-3">
+						<h2 class="section-title">War Record</h2>
+						<WarHistory wars={data.warHistory} />
+					</section>
+					<div class="mt-4">
+						<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
+					</div>
+				{/if}
 			{/if}
 		</div>
 		<div class="space-y-6">
 			<!-- Fog of war: what the viewer's state knows here, and its dossier -->
-			{#if foreign}
-				<IntelPanel
-					stateId={data.state.id}
-					stateName={data.state.name}
-					relation={data.intel.relation}
-					level={data.intel.level}
-					canRunOps={data.intel.canRunOps}
-				/>
-				{#if data.dossier}
-					<StateDossier files={data.dossier} stateId={data.state.id} />
+			{#if activeSection === "war"}
+				{#if foreign}
+					<IntelPanel
+						stateId={data.state.id}
+						stateName={data.state.name}
+						relation={data.intel.relation}
+						level={data.intel.level}
+						canRunOps={data.intel.canRunOps}
+					/>
+					{#if data.dossier}
+						<StateDossier files={data.dossier} stateId={data.state.id} />
+					{/if}
+				{/if}
+
+				<!-- Conduct in war: public international humanitarian law record -->
+				<IhlRecord record={data.ihl} />
+
+				<!-- At war: front reports -->
+				{#if data.activeWars && data.activeWars.length > 0}
+					<section class="space-y-2">
+						<h2 class="section-title">At War</h2>
+						{#each data.activeWars as war (war.id)}
+							{const opponent = $derived(war.isAttacker ? war.defender : war.attacker)}
+							<a
+								href="/war/{war.id}"
+								class="group flex items-center gap-3 rounded-sm p-3 sm:p-4 transition-colors {war.isAttacker
+									? 'bg-red-600/10 border border-red-500/30 hover:border-red-400/50'
+									: 'bg-friendly-bg/18 border border-friendly/30 hover:border-friendly/50'}"
+							>
+								<Logo
+									src={opponent.logo}
+									alt={opponent.name}
+									class="size-10 shrink-0"
+									placeholderIcon={FluentShield20Filled}
+									placeholderGradient={war.isAttacker
+										? "from-red-600/40 to-red-600/40"
+										: "from-friendly-bg/40 to-friendly-bg/40"}
+								/>
+								<div class="flex-1 min-w-0">
+									<p
+										class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide {war.isAttacker
+											? 'text-red-300/80'
+											: 'text-friendly-fg/80'}"
+									>
+										<span class="size-1.5 rounded-full animate-pulse {war.isAttacker ? 'bg-red-500' : 'bg-friendly'}"
+										></span>
+										{war.isAttacker ? "Attacking" : "Defending against"}
+									</p>
+									<p class="text-sm font-bold text-fg line-clamp-2 break-words">{opponent.name}</p>
+								</div>
+								<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-fg" />
+							</a>
+						{/each}
+					</section>
+				{/if}
+
+				<!-- Covert operations: only what the viewer knows (see knownEffects) -->
+				{#if data.covertEffects.length > 0}
+					<section class="space-y-2">
+						<h2 class="section-title">Covert activity</h2>
+						<ul class="panel divide-y divide-line/10 rounded-sm">
+							{#each data.covertEffects as e (e.id)}
+								<li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+									<div class="flex min-w-0 flex-wrap items-center gap-2">
+										<Badge tone={EFFECT_TONE[e.kind]}>{effectLabel(e.kind, e.magnitude, e.region)}</Badge>
+										<span class="text-xs text-fg-muted">
+											{#if e.kind === "casus_belli"}
+												against {e.source ?? "an unknown state"}
+											{:else if e.kind !== "morale_boost"}
+												{e.source ? `by ${e.source}` : "origin unknown"}
+											{/if}
+										</span>
+									</div>
+									<span class="data text-xs text-fg-soft">{countdown(e.expiresAt) ?? "ending"} left</span>
+								</li>
+							{/each}
+						</ul>
+					</section>
 				{/if}
 			{/if}
 
-			<!-- Conduct in war: public international humanitarian law record -->
-			<IhlRecord record={data.ihl} />
-
-			<!-- At war: front reports -->
-			{#if data.activeWars && data.activeWars.length > 0}
-				<section class="space-y-2">
-					<h2 class="section-title">At War</h2>
-					{#each data.activeWars as war (war.id)}
-						{const opponent = $derived(war.isAttacker ? war.defender : war.attacker)}
-						<a
-							href="/war/{war.id}"
-							class="group flex items-center gap-3 rounded-sm p-3 sm:p-4 transition-colors {war.isAttacker
-								? 'bg-red-600/10 border border-red-500/30 hover:border-red-400/50'
-								: 'bg-friendly-bg/18 border border-friendly/30 hover:border-friendly/50'}"
-						>
-							<Logo
-								src={opponent.logo}
-								alt={opponent.name}
-								class="size-10 shrink-0"
-								placeholderIcon={FluentShield20Filled}
-								placeholderGradient={war.isAttacker
-									? "from-red-600/40 to-red-600/40"
-									: "from-friendly-bg/40 to-friendly-bg/40"}
-							/>
-							<div class="flex-1 min-w-0">
-								<p
-									class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide {war.isAttacker
-										? 'text-red-300/80'
-										: 'text-friendly-fg/80'}"
-								>
-									<span class="size-1.5 rounded-full animate-pulse {war.isAttacker ? 'bg-red-500' : 'bg-friendly'}"
-									></span>
-									{war.isAttacker ? "Attacking" : "Defending against"}
-								</p>
-								<p class="text-sm font-bold text-fg line-clamp-2 break-words">{opponent.name}</p>
-							</div>
-							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-fg" />
-						</a>
-					{/each}
-				</section>
-			{/if}
-
-			<!-- Covert operations: only what the viewer knows (see knownEffects) -->
-			{#if data.covertEffects.length > 0}
-				<section class="space-y-2">
-					<h2 class="section-title">Covert activity</h2>
-					<ul class="panel divide-y divide-line/10 rounded-sm">
-						{#each data.covertEffects as e (e.id)}
-							<li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-								<div class="flex min-w-0 flex-wrap items-center gap-2">
-									<Badge tone={EFFECT_TONE[e.kind]}>{effectLabel(e.kind, e.magnitude, e.region)}</Badge>
-									<span class="text-xs text-fg-muted">
-										{#if e.kind === "casus_belli"}
-											against {e.source ?? "an unknown state"}
-										{:else if e.kind !== "morale_boost"}
-											{e.source ? `by ${e.source}` : "origin unknown"}
-										{/if}
-									</span>
-								</div>
-								<span class="data text-xs text-fg-soft">{countdown(e.expiresAt) ?? "ending"} left</span>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
-
 			<!-- Travel papers: what the viewer holds for this state -->
-			{#if !data.visa.isResident || data.residencePermit.canApply}
-				<section bind:this={papersEl} class="panel-muted rounded-sm p-4 space-y-3">
-					<h2 class="section-title">Your Papers</h2>
+			{#if activeSection === "papers"}
+				{#if !data.visa.isResident || data.residencePermit.canApply}
+					<section bind:this={papersEl} class="paper rounded-sm p-4 space-y-3">
+						<h2 class="section-title">Your Papers</h2>
 
-					{#if !data.visa.isResident}
-						{const visaStamp = $derived(
-							data.visa.blocVisaFree
-								? { label: "Visa free", sub: "Bloc member", cls: "border-positive/70 text-positive-fg" }
-								: !data.visa.visaRequired
-									? { label: "Open border", sub: "No visa needed", cls: "border-positive/70 text-positive-fg" }
-									: data.visa.hasActiveVisa && data.visa.activeVisa
-										? {
-												label: "Visa valid",
-												sub: `until ${formatDate(data.visa.activeVisa.expiresAt)}`,
-												cls: "border-friendly/70 text-friendly-fg"
-											}
-										: data.visa.blockedReason
-											? { label: "Denied", sub: data.visa.blockedReason, cls: "border-red-500/70 text-red-300" }
-											: null
-						)}
-						<div class="flex items-center gap-3 flex-wrap">
-							<FluentBookCompass24Filled class="size-5 shrink-0 text-politics" />
-							<span class="text-sm text-fg-body mr-auto">Travel visa</span>
-							{#if visaStamp}
-								<span
-									class="animate-stamp inline-flex flex-col items-center border-2 rounded-sm px-2.5 py-0.5 font-serif uppercase {visaStamp.cls}"
-									style="--stamp-tilt: -5deg"
-								>
-									<span class="text-xs font-black tracking-widest">{visaStamp.label}</span>
-									<span class="text-[9px] tracking-wide normal-case opacity-80 max-w-48 truncate">{visaStamp.sub}</span>
-								</span>
-								{#if data.visa.hasActiveVisa && data.visa.activeVisa && data.visa.visaRequired && !data.visa.blocVisaFree}
-									<Button href="/visas" variant="soft-blue" size="sm">My Visas</Button>
-								{/if}
-							{:else}
-								<Button
-									type="button"
-									size="sm"
-									variant="soft-purple"
-									icon={FluentBookCompass24Filled}
-									onclick={() => (showVisaSheet = true)}
-								>
-									Request Visa
-								</Button>
-							{/if}
-						</div>
-					{/if}
-
-					{#if data.residencePermit.canApply}
-						<div
-							class="flex items-center gap-3 flex-wrap {!data.visa.isResident
-								? 'pt-3 border-t border-dashed border-line/15'
-								: ''}"
-						>
-							<FluentHome20Filled class="size-5 shrink-0 text-friendly" />
-							<span class="text-sm text-fg-body mr-auto min-w-0">
-								Residence permit
-								{#if !data.residencePermit.hasPendingApp && data.residencePermit.currentRegionName}
-									<span class="block text-xs text-fg-muted">You're in {data.residencePermit.currentRegionName}</span>
-								{/if}
-							</span>
-							{#if data.residencePermit.hasPendingApp}
-								<span
-									class="animate-stamp border-2 border-primary/70 text-primary-fg rounded-sm px-2.5 py-0.5 font-serif text-xs font-black uppercase tracking-widest"
-									style="--stamp-tilt: 4deg"
-								>
-									Pending
-								</span>
-							{:else}
-								<form
-									method="POST"
-									action="?/applyResidence"
-									use:enhance={() => {
-										isApplyingResidence = true;
-										return async ({ update, result }) => {
-											isApplyingResidence = false;
-											await update();
-											if (result.type === "success") celebrate(papersEl);
-											else toastResult(result);
-										};
-									}}
-								>
-									<Button
-										type="submit"
-										variant="soft-blue"
-										size="sm"
-										icon={FluentHome20Filled}
-										loading={isApplyingResidence}
-										loadingText="Applying..."
+						{#if !data.visa.isResident}
+							{const visaStamp = $derived(
+								data.visa.blocVisaFree
+									? { label: "Visa free", sub: "Bloc member", ink: "#2f6b46" }
+									: !data.visa.visaRequired
+										? { label: "Open border", sub: "No visa needed", ink: "#2f6b46" }
+										: data.visa.hasActiveVisa && data.visa.activeVisa
+											? {
+													label: "Visa valid",
+													sub: `until ${formatDate(data.visa.activeVisa.expiresAt)}`,
+													ink: "#1f4f8f"
+												}
+											: data.visa.blockedReason
+												? { label: "Denied", sub: data.visa.blockedReason, ink: "var(--color-stamp)" }
+												: null
+							)}
+							<div class="flex items-center gap-3 flex-wrap">
+								<FluentBookCompass24Filled class="size-5 shrink-0 text-fg-muted" />
+								<span class="text-sm text-fg-body mr-auto">Travel visa</span>
+								{#if visaStamp}
+									<span
+										class="stamp animate-stamp inline-flex flex-col items-center px-2.5 py-0.5 font-serif uppercase"
+										style="--stamp-tilt: -5deg; --color-stamp: {visaStamp.ink}"
 									>
-										Apply
+										<span class="text-xs font-black tracking-widest">{visaStamp.label}</span>
+										<span class="text-[9px] tracking-wide normal-case opacity-80 max-w-48 truncate"
+											>{visaStamp.sub}</span
+										>
+									</span>
+									{#if data.visa.hasActiveVisa && data.visa.activeVisa && data.visa.visaRequired && !data.visa.blocVisaFree}
+										<Button href="/visas" variant="secondary" size="sm">My Visas</Button>
+									{/if}
+								{:else}
+									<Button
+										type="button"
+										size="sm"
+										variant="secondary"
+										icon={FluentBookCompass24Filled}
+										onclick={() => (showVisaSheet = true)}
+									>
+										Request Visa
 									</Button>
-								</form>
-							{/if}
-						</div>
-					{/if}
-				</section>
+								{/if}
+							</div>
+						{/if}
+
+						{#if data.residencePermit.canApply}
+							<div
+								class="flex items-center gap-3 flex-wrap {!data.visa.isResident
+									? 'pt-3 border-t border-dashed border-line/15'
+									: ''}"
+							>
+								<FluentHome20Filled class="size-5 shrink-0 text-fg-muted" />
+								<span class="text-sm text-fg-body mr-auto min-w-0">
+									Residence permit
+									{#if !data.residencePermit.hasPendingApp && data.residencePermit.currentRegionName}
+										<span class="block text-xs text-fg-muted">You're in {data.residencePermit.currentRegionName}</span>
+									{/if}
+								</span>
+								{#if data.residencePermit.hasPendingApp}
+									<span class="stamp animate-stamp" style="--stamp-tilt: 4deg; --color-stamp: #1f4f8f"> Pending </span>
+								{:else}
+									<form
+										method="POST"
+										action="?/applyResidence"
+										use:enhance={() => {
+											isApplyingResidence = true;
+											return async ({ update, result }) => {
+												isApplyingResidence = false;
+												await update();
+												if (result.type === "success") celebrate(papersEl);
+												else toastResult(result);
+											};
+										}}
+									>
+										<Button
+											type="submit"
+											variant="secondary"
+											size="sm"
+											icon={FluentHome20Filled}
+											loading={isApplyingResidence}
+											loadingText="Applying..."
+										>
+											Apply
+										</Button>
+									</form>
+								{/if}
+							</div>
+						{/if}
+					</section>
+				{/if}
 			{/if}
 
 			<!-- Natural resources + tax schedule side by side on wide screens -->
-			{#if resourceEntries.length > 0 || data.taxes.length > 0}
-				<div class="grid md:grid-cols-2 gap-4">
-					{#if resourceEntries.length > 0}
-						<section class="panel rounded-sm p-4 sm:p-5">
-							<h2 class="section-title mb-3">Natural Resources</h2>
-							<ul class="grid grid-cols-2 gap-2">
-								{#each resourceEntries as resource (resource.name)}
-									<li class="panel-muted rounded-sm px-3 py-2 flex items-center gap-2 min-w-0">
-										<ResourceIcon name={resource.name} class="size-5 shrink-0" />
-										<span class="text-xs text-fg-muted truncate">{goodLabel(resource.name)}</span>
-										<IntelValue estimate={resource.estimate} class="ml-auto text-sm font-bold text-fg" />
-									</li>
-								{/each}
-							</ul>
-						</section>
-					{/if}
+			{#if activeSection === "economy"}
+				{#if resourceEntries.length > 0 || data.taxes.length > 0}
+					<div class="grid md:grid-cols-2 gap-4">
+						{#if resourceEntries.length > 0}
+							<section class="panel rounded-sm p-4 sm:p-5">
+								<h2 class="section-title mb-3">Natural Resources</h2>
+								<ul class="grid grid-cols-2 gap-2">
+									{#each resourceEntries as resource (resource.name)}
+										<li class="panel-muted rounded-sm px-3 py-2 flex items-center gap-2 min-w-0">
+											<ResourceIcon name={resource.name} class="size-5 shrink-0" />
+											<span class="text-xs text-fg-muted truncate">{goodLabel(resource.name)}</span>
+											<IntelValue estimate={resource.estimate} class="ml-auto text-sm font-bold text-fg" />
+										</li>
+									{/each}
+								</ul>
+							</section>
+						{/if}
 
-					{#if data.taxes.length > 0}
-						<section class="panel rounded-sm p-4 sm:p-5">
-							<h2 class="section-title mb-3">Tax Schedule</h2>
-							<ul>
-								{#each data.taxes as tax (tax.id)}
-									<li class="flex items-center gap-2 py-2 border-b border-dashed border-line/15 last:border-0">
-										<span class="text-sm text-fg-body">
-											{taxNames[tax.taxType] ?? tax.taxType.replace(/_/g, " ")} tax
-										</span>
-										<span class="flex-1 border-b border-dotted border-line/20 translate-y-1" aria-hidden="true"></span>
-										<span class="text-sm font-bold font-mono text-primary-fg">{tax.taxRate}%</span>
-									</li>
-								{/each}
-							</ul>
-						</section>
-					{/if}
-				</div>
+						{#if data.taxes.length > 0}
+							<section class="panel rounded-sm p-4 sm:p-5">
+								<h2 class="section-title mb-3">Tax Schedule</h2>
+								<ul>
+									{#each data.taxes as tax (tax.id)}
+										<li class="flex items-center gap-2 py-2 border-b border-dashed border-line/15 last:border-0">
+											<span class="text-sm text-fg-body">
+												{taxNames[tax.taxType] ?? tax.taxType.replace(/_/g, " ")} tax
+											</span>
+											<span class="flex-1 border-b border-dotted border-line/20 translate-y-1" aria-hidden="true"
+											></span>
+											<span class="text-sm font-bold font-mono text-primary-fg">{tax.taxRate}%</span>
+										</li>
+									{/each}
+								</ul>
+							</section>
+						{/if}
+					</div>
+				{/if}
 			{/if}
 		</div>
 	</div>

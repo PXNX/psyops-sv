@@ -103,7 +103,7 @@
 
 <svg
 	viewBox="{-pad} {CY - OUTER - pad} {200 + 2 * pad} {OUTER + pad + 14}"
-	class="mx-auto block w-full max-w-md"
+	class="mx-auto block w-full max-w-2xl"
 	role="img"
 	aria-label="{total} seats: {groups.map((g) => `${g.label} ${g.seats}`).join(', ')}"
 >

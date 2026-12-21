@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/proposal/+page.svelte -->
-<!-- The legislative docket: bills still on the floor and the archive of every
-     decided bill, each printed as a bill sheet (bill number, clause, division
-     tally and the signature lines) with the rubber stamp it got. -->
+<!-- The legislative archive: a docket rail of every bill (filters, search and
+     the bill list) beside the selected bill printed in full - number, title,
+     enacting clause, division tally, rubber stamp and signature lines. -->
 <script lang="ts">
 	import { untrack } from "svelte";
 	import Logo from "#lib/component/Logo.svelte";
@@ -24,6 +24,8 @@
 	type Tab = "open" | "passed" | "rejected" | "all";
 	let selectedTab = $state<Tab>(untrack(() => (data.activeProposals.length ? "open" : "all")));
 	let search = $state("");
+	/** The bill open in the viewer; null means the first of the current list. */
+	let pickedId = $state<number | null>(null);
 
 	type TabDef = { key: Tab; label: string; count: number };
 	const tabs: TabDef[] = $derived([
@@ -53,6 +55,7 @@
 				p.proposalType.replace(/_/g, " ").includes(query)
 		)
 	);
+	const selected = $derived(displayed.find((p) => p.id === pickedId) ?? displayed[0] ?? null);
 
 	type Outcome = "passed" | "rejected" | "failed";
 	function outcomeOf(p: { status: string; votingEnded: boolean; didPass: boolean }): Outcome {
@@ -112,7 +115,7 @@
 	};
 </script>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Legislative Docket"
 		subtitle={data.state.name}
@@ -121,86 +124,133 @@
 		backLabel="Parliament"
 	/>
 
-	<!-- Search -->
-	<div class="relative mt-2">
-		<FluentSearch20Regular class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
-		<input
-			type="search"
-			bind:value={search}
-			placeholder="Search by title, sponsor or subject…"
-			aria-label="Search proposals"
-			class="field-control w-full rounded-sm py-2 pr-9 pl-9 text-sm"
-		/>
-		{#if search}
-			<button
-				type="button"
-				class="tap-target absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
-				onclick={() => (search = "")}
-				aria-label="Clear search"
-			>
-				<FluentDismissCircle20Filled class="size-5" />
-			</button>
-		{/if}
-	</div>
+	<div class="mt-2 grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+		<!-- Docket rail: filters, search and the bill list -->
+		<aside class="space-y-3 lg:sticky lg:top-4" aria-label="Docket">
+			<div class="folder-tabs flex gap-1 overflow-x-auto" role="tablist">
+				{#each tabs as tab (tab.key)}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={selectedTab === tab.key}
+						onclick={() => {
+							selectedTab = tab.key;
+							pickedId = null;
+						}}
+						class="folder-tab tap-target flex-1 whitespace-nowrap sm:flex-none"
+					>
+						{tab.label}
+						<span class="folder-tab-count">{tab.count}</span>
+					</button>
+				{/each}
+			</div>
 
-	<!-- Folder tabs over the paper stack -->
-	<div class="folder-tabs relative z-10 mt-4 flex gap-1 overflow-x-auto" role="tablist">
-		{#each tabs as tab (tab.key)}
-			<button
-				type="button"
-				role="tab"
-				aria-selected={selectedTab === tab.key}
-				onclick={() => (selectedTab = tab.key)}
-				class="folder-tab tap-target flex-1 whitespace-nowrap sm:flex-none"
-			>
-				{tab.label}
-				<span class="folder-tab-count">{tab.count}</span>
-			</button>
-		{/each}
-	</div>
-
-	{#if displayed.length === 0}
-		<EmptyState
-			class="mt-4"
-			icon={selectedTab === "open" ? FluentMegaphone20Filled : FluentDocument20Filled}
-			title={query
-				? `Nothing matches “${search.trim()}”`
-				: selectedTab === "open"
-					? "Nothing is on the floor"
-					: "Nothing filed here yet"}
-			subtitle={query
-				? "Try a shorter search, or clear it to see the whole docket."
-				: selectedTab === "open"
-					? "Bills tabled by parliament appear here until the voting day is over."
-					: "Decided bills land here with their final tally and stamp."}
-		>
-			{#snippet actions()}
-				{#if query}
-					<Button variant="ghost" size="sm" onclick={() => (search = "")}>Clear the search</Button>
+			<div class="relative">
+				<FluentSearch20Regular
+					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
+				/>
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Search title, sponsor, subject…"
+					aria-label="Search proposals"
+					class="field-control w-full rounded-sm py-2 pr-9 pl-9 text-sm"
+				/>
+				{#if search}
+					<button
+						type="button"
+						class="tap-target absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
+						onclick={() => (search = "")}
+						aria-label="Clear search"
+					>
+						<FluentDismissCircle20Filled class="size-5" />
+					</button>
 				{/if}
-				<Button href="/state/{data.state.id}/parliament" variant="secondary" size="sm">Back to Parliament</Button>
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<ol class="space-y-4">
-			{#each displayed as proposal, i (proposal.id)}
-				{const outcome = $derived(outcomeOf(proposal))}
-				{const stamp = $derived(proposal.isActive ? votingStamp : stamps[outcome])}
-				{const shares = $derived(decidedShares(proposal))}
-				{const msLeft = $derived(remaining(proposal))}
-				{const required = $derived(proposal.requiredMajority ?? 50)}
-				<li class="paper relative overflow-hidden rounded-sm px-4 pt-3 pb-4 sm:px-7 sm:pt-4 sm:pb-6">
+			</div>
+
+			{#if displayed.length === 0}
+				<EmptyState
+					icon={selectedTab === "open" ? FluentMegaphone20Filled : FluentDocument20Filled}
+					title={query
+						? `Nothing matches “${search.trim()}”`
+						: selectedTab === "open"
+							? "Nothing is on the floor"
+							: "Nothing filed here yet"}
+					subtitle={query
+						? "Try a shorter search, or clear it."
+						: selectedTab === "open"
+							? "Bills tabled by parliament wait here until the vote closes."
+							: "Decided bills land here with their final tally and stamp."}
+				>
+					{#snippet actions()}
+						{#if query}
+							<Button variant="ghost" size="sm" onclick={() => (search = "")}>Clear the search</Button>
+						{/if}
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<ul class="space-y-1.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1">
+					{#each displayed as proposal, i (proposal.id)}
+						{const active = $derived(selected?.id === proposal.id)}
+						{const shares = $derived(decidedShares(proposal))}
+						<li>
+							<button
+								type="button"
+								onclick={() => (pickedId = proposal.id)}
+								aria-current={active ? "true" : undefined}
+								class="w-full rounded-sm border px-3 py-2 text-left transition-colors {active
+									? 'border-primary/50 bg-surface-2'
+									: 'border-line/15 bg-surface-1/40 hover:border-line/40 hover:bg-surface-2/50'}"
+							>
+								<span
+									class="flex items-baseline justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.14em]"
+								>
+									<span class="text-fg-muted">Bill No. {proposal.id}</span>
+									<span class="truncate text-fg-faint">{typeLabel(proposal.proposalType)}</span>
+								</span>
+								<span class="mt-0.5 block truncate font-serif text-sm font-bold text-fg">{proposal.changeTitle}</span>
+								<span class="mt-1 flex items-center gap-2">
+									<span class="flex h-1 flex-1 overflow-hidden bg-surface-0" aria-hidden="true">
+										<span class="h-full bg-positive" style="width: {shares.for}%"></span>
+										<span class="ml-auto h-full bg-red-500" style="width: {shares.against}%"></span>
+									</span>
+									<span class="shrink-0 font-mono text-[9px] text-fg-muted">
+										{proposal.voteCounts.for}–{proposal.voteCounts.against}
+									</span>
+								</span>
+								<span class="mt-1 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em]">
+									{#if proposal.isActive}
+										<FluentClock20Regular class="size-3 text-fg-muted" />
+										<span class="text-fg-muted">{countdown(remaining(proposal))}</span>
+									{:else}
+										<span class="text-fg-muted">{stamps[outcomeOf(proposal)].label}</span>
+									{/if}
+									<span class="ml-auto text-fg-faint">#{i + 1} of {displayed.length}</span>
+								</span>
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</aside>
+
+		<!-- Bill viewer -->
+		<div class="min-w-0">
+			{#if selected}
+				{const outcome = $derived(outcomeOf(selected))}
+				{const stamp = $derived(selected.isActive ? votingStamp : stamps[outcome])}
+				{const shares = $derived(decidedShares(selected))}
+				{const msLeft = $derived(remaining(selected))}
+				{const required = $derived(selected.requiredMajority ?? 50)}
+				<article class="paper relative overflow-hidden rounded-sm px-4 pt-3 pb-4 sm:px-8 sm:pt-5 sm:pb-6">
 					<!-- Stamp row: subject on the left, the rubber stamp on the right -->
 					<div class="flex min-h-7 items-start justify-between gap-4">
 						<span class="pt-1 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">
-							{typeLabel(proposal.proposalType)}
+							{typeLabel(selected.proposalType)}
 						</span>
 						<span
 							class="stamp animate-stamp mr-1 shrink-0"
-							style="--stamp-tilt: {stamp.tilt}; --color-stamp: {stamp.ink}; --rise-delay: {Math.min(
-								80 + i * 60,
-								480
-							)}ms"
+							style="--stamp-tilt: {stamp.tilt}; --color-stamp: {stamp.ink}; --rise-delay: 80ms"
 						>
 							{stamp.label}
 						</span>
@@ -215,7 +265,7 @@
 							Legislative Assembly
 						</p>
 						<p class="mt-2 font-mono text-[10px] leading-none uppercase tracking-[0.2em] text-fg-soft">
-							Bill No. {proposal.id}
+							Bill No. {selected.id}
 						</p>
 					</header>
 
@@ -223,21 +273,21 @@
 					<div
 						class="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted"
 					>
-						<span>Tabled {formatDate(proposal.createdAt)}</span>
-						{#if proposal.isActive}
+						<span>Tabled {formatDate(selected.createdAt)}</span>
+						{#if selected.isActive}
 							<span class="inline-flex items-center gap-1 text-fg-soft">
 								<FluentClock20Regular class="size-3" />
 								{countdown(msLeft)}
 							</span>
 						{:else}
-							<span>Closed {formatDate(proposal.votingEndsAt)}</span>
+							<span>Closed {formatDate(selected.votingEndsAt)}</span>
 						{/if}
 					</div>
 
 					<!-- Long title -->
 					<p class="mt-3 font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">A Bill for an Act</p>
 					<h3 class="mt-0.5 font-serif text-xl leading-snug font-black break-words text-fg sm:text-2xl">
-						{proposal.changeTitle}
+						{selected.changeTitle}
 					</h3>
 
 					<!-- Enacting clause and clause 1 -->
@@ -245,18 +295,18 @@
 						Be it enacted by the Legislative Assembly of the Republic of {data.state.name} as follows:
 					</p>
 					<p class="mt-1.5 text-sm leading-relaxed text-fg-soft">
-						<span class="mr-1 font-serif font-bold text-fg">§ 1.</span>{proposal.changeDescription}{#if proposal.region}
+						<span class="mr-1 font-serif font-bold text-fg">§ 1.</span>{selected.changeDescription}{#if selected.region}
 							in
 							<a
-								href="/region/{proposal.region.id}"
+								href="/region/{selected.region.id}"
 								class="inline-flex items-center gap-1 align-middle text-primary-fg hover:underline"
 							>
 								<Logo
-									src={regionCoatUrl(proposal.region.id, 32)}
+									src={regionCoatUrl(selected.region.id, 32)}
 									alt=""
 									class="size-4 rounded-sm"
 									placeholderIcon={FluentShield20Filled}
-								/>{proposal.region.name}
+								/>{selected.region.name}
 							</a>{/if}.
 					</p>
 
@@ -264,10 +314,10 @@
 					<div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
 						<span>Sponsored by</span>
 						<UserLink
-							id={proposal.proposedBy.id}
-							name={proposal.proposedBy.name}
-							avatar={proposal.proposedBy.logo}
-							party={proposal.proposedBy.party}
+							id={selected.proposedBy.id}
+							name={selected.proposedBy.name}
+							avatar={selected.proposedBy.logo}
+							party={selected.proposedBy.party}
 							size="xs"
 						/>
 					</div>
@@ -277,7 +327,7 @@
 						<div class="flex items-baseline justify-between gap-2">
 							<p class="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">Division</p>
 							<p class="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-								{proposal.votesCast} ballots · {proposal.totalVotes} decided
+								{selected.votesCast} ballots · {selected.totalVotes} decided
 							</p>
 						</div>
 						<table class="mt-1 w-full border-y-2 border-double border-line/50">
@@ -290,11 +340,11 @@
 							</thead>
 							<tbody>
 								<tr class="border-t border-line/30">
-									<td class="data py-1 pr-3 text-3xl leading-none font-bold">{proposal.voteCounts.for}</td>
+									<td class="data py-1 pr-3 text-3xl leading-none font-bold">{selected.voteCounts.for}</td>
 									<td class="data px-3 py-1 text-right text-3xl leading-none font-bold">
-										{proposal.voteCounts.against}
+										{selected.voteCounts.against}
 									</td>
-									<td class="data py-1 pl-3 text-right text-3xl leading-none">{proposal.voteCounts.abstain}</td>
+									<td class="data py-1 pl-3 text-right text-3xl leading-none">{selected.voteCounts.abstain}</td>
 								</tr>
 							</tbody>
 						</table>
@@ -311,12 +361,12 @@
 							class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted"
 						>
 							<span>Majority required · {required}%</span>
-							<span>{proposal.percentageFor.toFixed(0)}% aye of {proposal.totalVotes} decided</span>
+							<span>{selected.percentageFor.toFixed(0)}% aye of {selected.totalVotes} decided</span>
 						</div>
-						{#if proposal.userVote}
+						{#if selected.userVote}
 							<p class="mt-1.5 font-serif text-xs italic text-fg-soft">
 								Recorded: you voted <span class="font-bold not-italic">
-									{VOTE_LABELS[proposal.userVote] ?? proposal.userVote}
+									{VOTE_LABELS[selected.userVote] ?? selected.userVote}
 								</span>.
 							</p>
 						{/if}
@@ -342,16 +392,20 @@
 					</footer>
 
 					<p class="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">
-						Filed at {data.state.name} · Bill No. {proposal.id}
+						Filed at {data.state.name} · Bill No. {selected.id}
 					</p>
-				</li>
-			{/each}
-		</ol>
-	{/if}
+				</article>
+			{:else}
+				<div class="paper flex min-h-64 items-center justify-center rounded-sm p-6">
+					<p class="text-center font-serif text-lg italic text-fg-muted">Select a bill from the docket.</p>
+				</div>
+			{/if}
+		</div>
+	</div>
 </PageContainer>
 
 <style>
-	/* Manila folder tabs sitting on top of the paper stack. */
+	/* Manila folder tabs sitting on top of the docket rail. */
 	.folder-tab {
 		display: inline-flex;
 		align-items: center;
@@ -377,7 +431,6 @@
 		background: var(--color-paper);
 		border-color: color-mix(in oklab, var(--color-ink) 35%, transparent);
 		color: var(--color-ink);
-		/* Overlap the next row so the tab reads as one with the sheet. */
 		margin-bottom: -1px;
 		padding-bottom: calc(0.5rem + 1px);
 	}

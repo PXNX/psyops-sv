@@ -106,15 +106,82 @@
 	{/if}
 
 	{#if !run}
-		<!-- ── Briefing and side picker ─────────────────────────────────── -->
-		<section class="panel rounded-sm p-5 space-y-2">
-			<h2 class="section-title">Briefing</h2>
-			<p class="text-sm leading-relaxed text-fg-soft">{data.season?.blurb}</p>
-			<p class="text-xs italic leading-relaxed text-fg-muted">{data.season?.briefing}</p>
-			<p class="text-xs text-fg-muted">
-				<span class="font-semibold text-fg-soft">Objective:</span>
-				{battle.objective}
-			</p>
+		<!-- ── Briefing and side picker: the operations order ────────────── -->
+		<section class="paper relative overflow-hidden rounded-sm px-4 py-4 sm:px-6">
+			<header class="border-b-[3px] border-double border-line/50 pb-2">
+				<div
+					class="flex items-baseline justify-between gap-3 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+				>
+					<span>Restricted · Scenario briefing</span>
+					<span>Copy 1 of 1</span>
+				</div>
+				<p class="mt-1 text-center font-serif text-lg font-black uppercase tracking-[0.24em]">Operations Order</p>
+				<p class="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
+					{data.season?.name ?? "Scenario"} · {battle.sides.map((side) => side.name).join(" vs ")}
+				</p>
+			</header>
+
+			<ol class="mt-3 space-y-3">
+				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">1. Situation</p>
+					<div class="space-y-1 text-sm text-fg-soft">
+						<p class="leading-relaxed">{data.season?.blurb}</p>
+						<p class="font-serif text-xs italic leading-relaxed text-fg-muted">{data.season?.briefing}</p>
+						<p class="font-mono text-[10px] uppercase tracking-[0.1em] text-fg-muted">
+							{battle.sides.length} sides · {battle.units.length} units on the map
+						</p>
+					</div>
+				</li>
+				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">2. Mission</p>
+					<p class="text-sm leading-relaxed text-fg-soft">{battle.objective}</p>
+				</li>
+				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">3. Execution</p>
+					<div class="space-y-1 text-sm text-fg-soft">
+						<p class="text-xs leading-relaxed text-fg-muted">
+							You command one side; the other is run by the scenario. Pick your side and difficulty in the order below.
+						</p>
+					</div>
+				</li>
+				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">4. Forces</p>
+					<div class="space-y-1.5 text-xs text-fg-muted">
+						{#each battle.sides as side (side.id)}
+							<p>
+								<span class="inline-flex items-center gap-1.5 font-semibold text-fg-soft">
+									<span class="size-2 rounded-full" style:background-color={side.color}></span>
+									{side.name}
+								</span>
+								<span class="ml-2">
+									{battle.units.filter((unit) => unit.side === side.id).length} units ·
+									{[
+										...new Set(
+											battle.units
+												.filter((unit) => unit.side === side.id)
+												.map((unit) => scenarioUnitSpec(unit.kind).label)
+										)
+									].join(", ")}
+								</span>
+							</p>
+						{/each}
+					</div>
+				</li>
+				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">5. Command</p>
+					<p class="text-xs leading-relaxed text-fg-muted">
+						Orders are issued from the map. Click a unit, then a highlighted hex to move it, or an adjacent enemy to
+						attack.
+					</p>
+				</li>
+			</ol>
+
+			<footer
+				class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/25 pt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"
+			>
+				<span>Issued by the scenario staff</span>
+				<span>PsyOps · {SCENARIO_DIFFICULTIES.length} difficulty settings</span>
+			</footer>
 		</section>
 
 		<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">

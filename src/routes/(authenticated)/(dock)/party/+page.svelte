@@ -9,9 +9,8 @@
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Button } from "#lib/component/ui/index.js";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import PartyTag from "#lib/component/PartyTag.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 
 	const { data } = $props();
@@ -113,58 +112,58 @@
 
 	<!-- Party posters -->
 	{#if filteredParties.length > 0}
-		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+		<div class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 			{#each filteredParties as party (party.id)}
-				<article class="panel-interactive rounded-sm overflow-hidden flex flex-col">
-					<a href="/party/{party.id}" class="group flex-1 flex">
-						<div class="w-2 shrink-0" style:background-color={party.color}></div>
-						<div class="flex-1 min-w-0 p-4 space-y-3">
-							<div class="flex items-start gap-3">
-								<div
-									class="size-14 rounded-full flex items-center justify-center shrink-0 overflow-hidden border-2"
-									style="background-color: {party.color}; border-color: {party.color}"
-								>
-									{#if party.logoUrl}
-										<img loading="lazy" decoding="async" src={party.logoUrl} alt="" class="size-full object-cover" />
-									{:else}
-										<FluentPeople20Filled class="size-7 text-fg" />
-									{/if}
-								</div>
-								<div class="flex-1 min-w-0">
-									<h3
-										class="font-serif text-lg font-black uppercase leading-tight text-fg group-hover:text-primary-hover transition-colors line-clamp-2"
-									>
-										{party.name}
-									</h3>
-									<div class="mt-1 flex flex-wrap items-center gap-1.5">
-										<PartyTag abbreviation={party.abbreviation} color={party.color} />
-										{#if party.ideology}
-											<Badge tone="purple" size="xs">{party.ideology}</Badge>
-										{/if}
-									</div>
-								</div>
-							</div>
-
-							{#if party.description}
-								<p class="font-serif text-sm italic text-fg-soft line-clamp-2">“{party.description}”</p>
-							{/if}
-
-							<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-								<span class="flex items-center gap-1">
-									<FluentPeople20Filled class="size-3.5 text-politics" />
-									<span class="font-bold text-fg">{party.memberCount}</span>
-									{party.memberCount === 1 ? "member" : "members"}
-								</span>
-								{#if data.scope === "global" && party.stateName}
-									<span class="flex items-center gap-1">
-										<FluentLocation20Filled class="size-3.5" />{party.stateName}
-									</span>
+				<article class="paper relative flex flex-col overflow-hidden rounded-sm">
+					<div class="h-1.5 shrink-0" style:background-color={party.color}></div>
+					<a href="/party/{party.id}" class="group flex flex-1 flex-col p-4">
+						<div class="flex items-start gap-3">
+							<div
+								class="size-14 rounded-full flex items-center justify-center shrink-0 overflow-hidden border-2"
+								style="background-color: {party.color}; border-color: {party.color}"
+							>
+								{#if party.logoUrl}
+									<img loading="lazy" decoding="async" src={party.logoUrl} alt="" class="size-full object-cover" />
+								{:else}
+									<FluentPeople20Filled class="size-7 text-fg" />
 								{/if}
-							</p>
+							</div>
+							<div class="flex-1 min-w-0">
+								<p class="font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted">
+									{party.abbreviation || "Party"}
+								</p>
+								<h3
+									class="mt-0.5 font-serif text-xl font-black uppercase leading-[1.02] text-fg group-hover:underline line-clamp-2"
+								>
+									{party.name}
+								</h3>
+								{#if party.ideology}
+									<p class="mt-1 font-serif text-xs italic text-fg-soft line-clamp-1">{party.ideology}</p>
+								{/if}
+							</div>
 						</div>
+
+						{#if party.description}
+							<p class="mt-3 font-serif text-sm leading-relaxed text-fg-soft line-clamp-3">{party.description}</p>
+						{/if}
+
+						<p
+							class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/25 pt-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-fg-muted"
+						>
+							<span>
+								<b class="text-fg">{party.memberCount}</b>
+								{party.memberCount === 1 ? "member" : "members"}
+							</span>
+							{#if data.scope === "global" && party.stateName}
+								<span class="flex items-center gap-1">
+									<FluentLocation20Filled class="size-3.5" />{party.stateName}
+								</span>
+							{/if}
+							<span class="ml-auto">Rally →</span>
+						</p>
 					</a>
 					{#if party.leader}
-						<div class="border-t border-line/10 px-4 py-2.5 pl-6">
+						<div class="border-t border-line/25 px-4 py-2.5">
 							<UserLink
 								size="sm"
 								id={party.leader.id}
