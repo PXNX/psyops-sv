@@ -22,10 +22,9 @@
 	import CommanderRankBadge from "#lib/component/CommanderRankBadge.svelte";
 	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
 	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
-	import { Badge, Button, DatePicker, IconButton } from "#lib/component/ui/index.js";
+	import { Badge, Button, DatePicker, IconButton, buttonClass } from "#lib/component/ui/index.js";
 	import {
 		AttackArrow,
-		Conditions,
 		RangeRing,
 		ReconSector,
 		TACTICAL,
@@ -276,6 +275,21 @@
 	let isDesktop = $state(false);
 	let sheetOpen = $state(false);
 	let layersOpen = $state(false);
+	/** Rendered size of the pan viewport: drives the chart-edge graticule labels. */
+	let viewW = $state(0);
+	let viewH = $state(0);
+	/** The region card's open tab and the chart key's open group. */
+	type RegionTab = "situation" | "forces" | "intel";
+	let regionTab = $state<RegionTab>("situation");
+	type KeyGroup = "base" | "tactical" | "naval" | "air";
+	let keyGroup = $state<KeyGroup | null>("tactical");
+	const KEY_GROUPS = [
+		{ id: "base", label: "Base" },
+		{ id: "tactical", label: "Tactical" },
+		{ id: "naval", label: "Naval" },
+		{ id: "air", label: "Air" }
+	] as const;
+	const toggleKey = (group: KeyGroup) => (keyGroup = keyGroup === group ? null : group);
 
 	// The 692 KB world SVG is loaded as its own chunk after hydration instead of
 	// being inlined into this route's JS: the page script drops from ~850 KB to
@@ -849,6 +863,7 @@
 		selectedId = id;
 		selectedHexKey = null;
 		selectedHexKeys = new Set();
+		regionTab = "situation";
 		sheetOpen = true;
 	}
 	/** Pick one sea hex and close the other naval cards. */
@@ -899,6 +914,25 @@
 	function closeRegion() {
 		selectedId = null;
 		sheetOpen = false;
+	}
+	const REGION_TABS = [
+		{ id: "situation", label: "Situation" },
+		{ id: "forces", label: "Forces" },
+		{ id: "intel", label: "Intel" }
+	] as const;
+	/** Arrow-key navigation for the region card's tab strip. */
+	function onRegionTabKey(e: KeyboardEvent, index: number) {
+		const n = REGION_TABS.length;
+		let next = index;
+		if (e.key === "ArrowRight") next = (index + 1) % n;
+		else if (e.key === "ArrowLeft") next = (index - 1 + n) % n;
+		else if (e.key === "Home") next = 0;
+		else if (e.key === "End") next = n - 1;
+		else return;
+		e.preventDefault();
+		regionTab = REGION_TABS[next]!.id;
+		const tabs = (e.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role="tab"]');
+		tabs?.[next]?.focus();
 	}
 	$effect(() => {
 		if (!sheetOpen && !isDesktop) {
@@ -961,6 +995,74 @@
 		const km = niceKm(80 * kmPerPx);
 		return { km, px: kmPerPx ? km / kmPerPx : 0 };
 	});
+
+	/** Chart-edge graticule labels: every 50 map units, decimated to legible spacing. */
+	function degLabel(value: number, axis: "lat" | "lon"): string {
+		const hemi = axis === "lat" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
+		return `${Math.abs(value).toFixed(1)}°${hemi}`;
+	}
+	const edgeTicks = $derived.by(() => {
+		const out = { lon: [] as { at: number; label: string }[], lat: [] as { at: number; label: string }[] };
+		if (!isDesktop || !viewW || !viewH) return out;
+		const scale = transform.scale;
+		if (!Number.isFinite(scale) || scale <= 0) return out;
+		const minGap = 84;
+		const x0 = Math.max(0, Math.min(SVG_WIDTH, -transform.x / scale));
+		const x1 = Math.max(0, Math.min(SVG_WIDTH, (viewW - transform.x) / scale));
+		const y0 = Math.max(0, Math.min(SVG_HEIGHT, -transform.y / scale));
+		const y1 = Math.max(0, Math.min(SVG_HEIGHT, (viewH - transform.y) / scale));
+		let last = -Infinity;
+		for (let x = 0; x <= SVG_WIDTH; x += 50) {
+			const sx = transform.x + x * scale;
+			if (sx < 30 || sx > viewW - 30 || sx - last < minGap) continue;
+			out.lon.push({ at: sx, label: degLabel(mapToLatLon(x, (y0 + y1) / 2).lon, "lon") });
+			last = sx;
+		}
+		last = -Infinity;
+		for (let y = 0; y <= SVG_HEIGHT; y += 50) {
+			const sy = transform.y + y * scale;
+			if (sy < 30 || sy > viewH - 30 || sy - last < minGap) continue;
+			out.lat.push({ at: sy, label: degLabel(mapToLatLon((x0 + x1) / 2, y).lat, "lat") });
+			last = sy;
+		}
+		return out;
+	});
+
+	/** Date-time group for the title block: DDHHMMZ MMM YY (UTC). */
+	const dtg = $derived.by(() => {
+		const d = now;
+		const pad = (n: number) => String(n).padStart(2, "0");
+		const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+		return `${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}Z ${months[d.getUTCMonth()]} ${String(
+			d.getUTCFullYear()
+		).slice(-2)}`;
+	});
+
+	/** Chart scale denominator from the live scale bar (1 screen px ≈ 0.2646 mm). */
+	const scaleDenominator = $derived.by(() => {
+		if (!scaleBar.px || !scaleBar.km) return null;
+		const n = (scaleBar.km * 1000) / (scaleBar.px * 0.000264583);
+		if (!Number.isFinite(n) || n <= 0) return null;
+		const p = 10 ** Math.floor(Math.log10(n));
+		const f = n / p;
+		return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p;
+	});
+	function formatScale(n: number | null): string {
+		if (!n) return "1:—";
+		if (n >= 1e6) return `1:${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+		if (n >= 1e3) return `1:${Math.round(n / 1e3)}K`;
+		return `1:${Math.round(n)}`;
+	}
+	/** "shore" → "Shore", "mountain_pass" → "Mountain Pass". */
+	function titleCase(value: string | null | undefined): string {
+		if (!value) return "Unknown";
+		return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+	}
+	/** What the sky does to electro-optical sensors, in three words. */
+	function skyState(weather: string, night: boolean): string {
+		if (weather === "cloudy" || weather === "rain") return "EO blocked";
+		return night ? "EO degraded" : "EO clear";
+	}
 
 	// ── Tactical overlay data ───────────────────────────────────────────────
 	type Marker = { id: number; x: number; y: number };
@@ -1863,6 +1965,14 @@
 	const selCanRecon = $derived(
 		!!sa?.side && !!sel && ((!!sel.stateId && enemyStates.has(sel.stateId)) || !!selBattle?.mine)
 	);
+	/** Ownership stamp on the contact card. */
+	const selStamp = $derived.by(() => {
+		if (selBattle) return { label: "Contested", tone: "text-primary-fg" };
+		if (selOwn) return { label: "Own side", tone: "text-friendly-fg" };
+		if (sel?.stateId && enemyStates.has(sel.stateId)) return { label: "Hostile", tone: "text-hostile-fg" };
+		if (!sel?.stateId) return { label: "Unclaimed", tone: "text-fg-muted" };
+		return { label: "Neutral", tone: "text-fg-muted" };
+	});
 	const selInFlight = $derived((sa?.inFlight ?? []).filter((m) => m.regionId === selectedId));
 	let sensor = $state("drone_eo");
 	let launching = $state(false);
@@ -1929,8 +2039,12 @@
      Panzoom listens on the pan target's parent and calls preventDefault on
      touchstart, which would swallow every tap on a control inside it. -->
 <div class="relative flex-1 w-full overflow-hidden">
+	<!-- Chart neatline: the printed frame around the plotting area -->
+	<div class="chart-neatline pointer-events-none absolute inset-1.5 z-[6]" aria-hidden="true"></div>
 	<div
 		bind:this={viewportEl}
+		bind:clientWidth={viewW}
+		bind:clientHeight={viewH}
 		class="map-viewport absolute inset-0 touch-none"
 		onpointermove={onPointerMove}
 		onpointerleave={() => {
@@ -2547,82 +2661,96 @@
 		{/if}
 	</div>
 
-	<!-- Left rail: base layers, heatmaps, overlays -->
+	<!-- Chart-edge graticule: degrees on the neatline, fixed to the viewport -->
+	{#if isDesktop && !strategicOpen && (edgeTicks.lon.length || edgeTicks.lat.length)}
+		<div class="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
+			{#each edgeTicks.lon as t}
+				<span class="chart-edge chart-edge-top" style:left="{t.at}px">{t.label}</span>
+			{/each}
+			{#each edgeTicks.lat as t}
+				<span class="chart-edge chart-edge-right" style:top="{t.at}px">{t.label}</span>
+			{/each}
+		</div>
+	{/if}
+
+	<!-- Left rail: chart instruments (mode, base chart, overlays, ops) -->
 	<nav
-		class="panel absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-sm p-1 max-md:hidden"
-		aria-label="Map layers"
+		class="map-instruments panel absolute top-2 left-2 z-10 flex max-h-[calc(100%_-_11rem)] w-40 flex-col gap-1 overflow-y-auto rounded-sm p-1.5 max-md:hidden"
+		aria-label="Map layers and overlays"
 		style:display={strategicOpen ? "none" : undefined}
 	>
-		<p class="px-1 pb-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-fg-muted">Map</p>
-		<div class="mb-1 flex flex-col gap-0.5 border-b border-line/20 pb-1" aria-label="Map mode">
-			<IconButton
-				icon={IconNavalMode}
-				label="Naval mode · sea and coasts only"
-				size="sm"
-				shape="square"
-				variant={mode === "naval" ? "soft-blue" : "ghost"}
-				aria-pressed={mode === "naval"}
-				data-tutorial="naval-mode"
-				onclick={() => {
-					mode = "naval";
-					window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "mode-naval" }));
-				}}
-			/>
-			<IconButton
-				icon={IconLandMode}
-				label="Land mode · regions and forces"
-				size="sm"
-				shape="square"
-				variant={mode === "land" ? "soft-blue" : "ghost"}
-				aria-pressed={mode === "land"}
-				onclick={() => (mode = "land")}
-			/>
-			<IconButton
-				icon={IconAerialMode}
-				label="Aerial mode · grouped Luftraum sectors"
-				size="sm"
-				shape="square"
-				variant={mode === "aerial" ? "soft-blue" : "ghost"}
-				aria-pressed={mode === "aerial"}
-				data-tutorial="aerial-mode"
-				onclick={() => {
-					mode = "aerial";
-					window.dispatchEvent(new CustomEvent("psyops:tutorial", { detail: "mode-aerial" }));
-				}}
-			/>
+		<div class="flex items-center justify-between border-b border-line/20 px-0.5 pb-1">
+			<p class="text-[9px] font-bold tracking-[0.18em] text-fg-muted uppercase">Instruments</p>
+			<span class="data text-[9px] text-fg-faint">1/1</span>
 		</div>
-		{#each BASE_LAYERS as l (l.value)}
-			<IconButton
-				icon={l.icon}
-				label={l.label}
-				size="sm"
-				shape="square"
-				variant={base === l.value ? "soft-blue" : "ghost"}
-				aria-pressed={base === l.value}
-				onclick={() => {
-					base = l.value;
-					heatOpen = false;
-				}}
-			/>
-		{/each}
-		<div class="relative">
-			<IconButton
-				icon={IconHeat}
-				label="Heatmaps"
-				size="sm"
-				shape="square"
-				variant={isHeat ? "soft-blue" : "ghost"}
+
+		<div class="map-instrument-group" role="group" aria-label="Map mode">
+			<p class="map-instrument-label">Mode</p>
+			{#each MODES as m (m.value)}
+				<button
+					type="button"
+					class={buttonClass({
+						variant: mode === m.value ? "soft-blue" : "ghost",
+						size: "xs",
+						class: "w-full justify-start gap-2 px-1.5 font-normal"
+					})}
+					aria-pressed={mode === m.value}
+					data-tutorial={m.value === "naval" ? "naval-mode" : m.value === "aerial" ? "aerial-mode" : undefined}
+					onclick={() => setMode(m.value)}
+				>
+					<m.icon class="size-4 shrink-0" />
+					<span class="truncate">{m.label}</span>
+				</button>
+			{/each}
+		</div>
+
+		<div class="map-instrument-group" role="group" aria-label="Base chart">
+			<p class="map-instrument-label">Chart</p>
+			{#each BASE_LAYERS as l (l.value)}
+				<button
+					type="button"
+					class={buttonClass({
+						variant: base === l.value ? "soft-blue" : "ghost",
+						size: "xs",
+						class: "w-full justify-start gap-2 px-1.5 font-normal"
+					})}
+					aria-pressed={base === l.value}
+					onclick={() => {
+						base = l.value;
+						heatOpen = false;
+					}}
+				>
+					<l.icon class="size-4 shrink-0" />
+					<span class="truncate">{l.label}</span>
+				</button>
+			{/each}
+			<button
+				type="button"
+				class={buttonClass({
+					variant: isHeat ? "soft-blue" : "ghost",
+					size: "xs",
+					class: "w-full justify-start gap-2 px-1.5 font-normal"
+				})}
 				aria-expanded={heatOpen}
 				onclick={() => (heatOpen = !heatOpen)}
-			/>
+			>
+				<IconHeat class="size-4 shrink-0" />
+				<span class="truncate">Heatmap</span>
+				<IconChevronRight
+					class="ml-auto size-3 shrink-0 transition-transform motion-reduce:transition-none {heatOpen
+						? 'rotate-90'
+						: ''}"
+				/>
+			</button>
 			{#if heatOpen}
-				<div class="panel absolute left-full top-0 ml-2 w-40 rounded-sm p-1 animate-pop-in">
+				<div class="ml-2 flex flex-col gap-0.5 border-l border-line/20 pl-1.5">
 					{#each HEAT_LAYERS as h (h.value)}
 						<button
 							type="button"
-							class="block w-full rounded-sm px-2 py-1.5 text-left text-xs hover:bg-surface-5 {base === h.value
+							class="rounded-sm px-1.5 py-0.5 text-left text-[10px] transition-colors {base === h.value
 								? 'text-primary-fg font-semibold'
-								: 'text-fg-soft'}"
+								: 'text-fg-muted hover:bg-surface-5 hover:text-fg'}"
+							aria-pressed={base === h.value}
 							onclick={() => {
 								base = h.value;
 								heatOpen = false;
@@ -2634,29 +2762,49 @@
 				</div>
 			{/if}
 		</div>
-		<div class="mx-1 my-1 h-px bg-line/20"></div>
-		{#each OVERLAYS as o (o.key)}
-			<IconButton
-				icon={o.icon}
-				label={o.label}
-				size="sm"
-				shape="square"
-				variant={overlays[o.key] ? "soft-blue" : "ghost"}
-				aria-pressed={overlays[o.key]}
-				onclick={() => (overlays[o.key] = !overlays[o.key])}
-			/>
-		{/each}
-		<div class="mx-1 my-1 h-px bg-line/20"></div>
-		<IconButton
-			icon={IconMultiSelect}
-			label="Multi-select hexes"
-			size="sm"
-			shape="square"
-			variant={multiSelect ? "soft-blue" : "ghost"}
-			aria-pressed={multiSelect}
-			onclick={() => (multiSelect = !multiSelect)}
-		/>
-		<IconButton icon={IconDocument} label="Intel reports" size="sm" shape="square" variant="ghost" href="/intel" />
+
+		<div class="map-instrument-group" role="group" aria-label="Tactical overlays">
+			<p class="map-instrument-label">Overlays</p>
+			{#each OVERLAYS as o (o.key)}
+				<button
+					type="button"
+					class={buttonClass({
+						variant: overlays[o.key] ? "soft-blue" : "ghost",
+						size: "xs",
+						class: "w-full justify-start gap-2 px-1.5 font-normal"
+					})}
+					aria-pressed={overlays[o.key]}
+					onclick={() => (overlays[o.key] = !overlays[o.key])}
+				>
+					<o.icon class="size-4 shrink-0" />
+					<span class="truncate">{o.label}</span>
+				</button>
+			{/each}
+		</div>
+
+		<div class="map-instrument-group" role="group" aria-label="Operations">
+			<p class="map-instrument-label">Ops</p>
+			<button
+				type="button"
+				class={buttonClass({
+					variant: multiSelect ? "soft-blue" : "ghost",
+					size: "xs",
+					class: "w-full justify-start gap-2 px-1.5 font-normal"
+				})}
+				aria-pressed={multiSelect}
+				onclick={() => (multiSelect = !multiSelect)}
+			>
+				<IconMultiSelect class="size-4 shrink-0" />
+				<span class="truncate">Multi-select</span>
+			</button>
+			<a
+				href="/intel"
+				class={buttonClass({ variant: "ghost", size: "xs", class: "w-full justify-start gap-2 px-1.5 font-normal" })}
+			>
+				<IconDocument class="size-4 shrink-0" />
+				<span class="truncate">Intel reports</span>
+			</a>
+		</div>
 	</nav>
 
 	<!-- Selected EEZ band (naval mode) -->
@@ -3085,7 +3233,7 @@
 			</div>
 			<button
 				type="button"
-				class="mt-1 flex w-full items-center justify-between gap-2 rounded-sm border border-line/15 px-1.5 py-1 text-left hover:border-sky-400/50"
+				class="mt-1 flex w-full items-center justify-between gap-2 rounded-sm border border-line/15 px-1.5 py-1 text-left hover:border-friendly/50"
 				onclick={() => {
 					selectedZoneId = selectedHexInfo!.zone.id;
 					selectedHexKey = null;
@@ -3273,54 +3421,98 @@
 		{/if}
 	</form>
 
-	<!-- Right rail: view tools and zoom, mirroring the left layer rail on desktop -->
-	<div class="panel absolute right-2 top-14 z-10 hidden flex-col gap-0.5 rounded-sm p-1 md:flex">
-		<IconButton
-			icon={IconGlobe}
-			label={strategicOpen ? "Command map" : "Strategic view · the same regions as a MapLibre vector map"}
-			size="sm"
-			shape="square"
-			variant={strategicOpen ? "soft-blue" : "ghost"}
+	<!-- Right rail: view instruments -->
+	<div
+		class="map-instruments panel absolute top-14 right-2 z-10 hidden w-32 flex-col gap-1 rounded-sm p-1.5 md:flex"
+		role="group"
+		aria-label="View instruments"
+	>
+		<p class="map-instrument-label px-0.5">View</p>
+		<button
+			type="button"
+			class={buttonClass({
+				variant: strategicOpen ? "soft-blue" : "ghost",
+				size: "xs",
+				class: "w-full justify-start gap-2 px-1.5 font-normal"
+			})}
 			aria-pressed={strategicOpen}
+			aria-label={strategicOpen ? "Command map" : "Strategic view · the same regions as a MapLibre vector map"}
 			data-testid="strategic-toggle"
 			onclick={() => {
 				strategicOpen = !strategicOpen;
 				if (strategicOpen) closeSelections();
 			}}
-		/>
-		<IconButton
-			icon={IconHistory}
-			label="Map history · replay a saved day"
-			size="sm"
-			shape="square"
-			variant={data.history?.requested || historyOpen ? "soft-blue" : "ghost"}
+		>
+			<IconGlobe class="size-4 shrink-0" />
+			<span class="truncate">Strategic</span>
+		</button>
+		<button
+			type="button"
+			class={buttonClass({
+				variant: data.history?.requested || historyOpen ? "soft-blue" : "ghost",
+				size: "xs",
+				class: "w-full justify-start gap-2 px-1.5 font-normal"
+			})}
+			aria-pressed={historyOpen || !!data.history?.requested}
+			aria-label="Map history · replay a saved day"
 			data-tutorial="map-history"
 			onclick={() => (historyOpen = !historyOpen)}
-		/>
+		>
+			<IconHistory class="size-4 shrink-0" />
+			<span class="truncate">History</span>
+		</button>
 		{#if mode !== "land"}
-			<IconButton
-				icon={IconFlash}
-				label="Fleet log · recent naval events"
-				size="sm"
-				shape="square"
-				variant={eventsOpen ? "soft-blue" : "ghost"}
+			<button
+				type="button"
+				class={buttonClass({
+					variant: eventsOpen ? "soft-blue" : "ghost",
+					size: "xs",
+					class: "w-full justify-start gap-2 px-1.5 font-normal"
+				})}
+				aria-pressed={eventsOpen}
 				onclick={() => (eventsOpen = !eventsOpen)}
-			/>
+			>
+				<IconFlash class="size-4 shrink-0" />
+				<span class="truncate">Fleet log</span>
+			</button>
 		{/if}
 		{#if !strategicOpen}
-			<div class="mx-1 my-0.5 h-px bg-line/20"></div>
-			<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
-			<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
+			<div class="my-0.5 h-px bg-line/20"></div>
+			<p class="map-instrument-label px-0.5">Navigate</p>
+			<button
+				type="button"
+				class={buttonClass({ variant: "ghost", size: "xs", class: "w-full justify-start gap-2 px-1.5 font-normal" })}
+				onclick={() => zoomBy(1.6)}
+			>
+				<IconZoomIn class="size-4 shrink-0" />
+				<span class="truncate">Zoom in</span>
+			</button>
+			<button
+				type="button"
+				class={buttonClass({ variant: "ghost", size: "xs", class: "w-full justify-start gap-2 px-1.5 font-normal" })}
+				onclick={() => zoomBy(1 / 1.6)}
+			>
+				<IconZoomOut class="size-4 shrink-0" />
+				<span class="truncate">Zoom out</span>
+			</button>
 			{#if data.currentUserRegionId}
-				<IconButton
-					icon={IconMyLocation}
-					label="Locate me"
-					size="sm"
-					shape="square"
+				<button
+					type="button"
+					class={buttonClass({ variant: "ghost", size: "xs", class: "w-full justify-start gap-2 px-1.5 font-normal" })}
 					onclick={() => data.currentUserRegionId && focusRegion(data.currentUserRegionId, false)}
-				/>
+				>
+					<IconMyLocation class="size-4 shrink-0" />
+					<span class="truncate">Locate</span>
+				</button>
 			{/if}
-			<IconButton icon={IconReset} label="Reset view" size="sm" shape="square" onclick={resetView} />
+			<button
+				type="button"
+				class={buttonClass({ variant: "ghost", size: "xs", class: "w-full justify-start gap-2 px-1.5 font-normal" })}
+				onclick={resetView}
+			>
+				<IconReset class="size-4 shrink-0" />
+				<span class="truncate">Reset</span>
+			</button>
 		{/if}
 	</div>
 
@@ -3349,7 +3541,7 @@
 
 	{#if data.history?.requested}
 		<div
-			class="panel absolute bottom-12 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-sm px-3 py-1.5 text-xs {data
+			class="panel absolute bottom-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-sm px-3 py-1.5 text-xs {data
 				.history.nearest
 				? 'text-warning'
 				: 'text-fg-body'}"
@@ -3410,125 +3602,187 @@
 		</div>
 	{/if}
 
-	<!-- Legend -->
+	<!-- Chart key: grouped, collapsible symbol key -->
 	<div
-		class="panel absolute left-16 bottom-9 z-10 hidden rounded-sm px-2.5 py-1.5 text-[11px] text-fg-soft sm:block"
+		class="chart-key absolute bottom-9 left-1/2 z-10 hidden w-[22rem] max-w-[92vw] -translate-x-1/2 md:block lg:w-[30rem]"
 		style:display={strategicOpen ? "none" : undefined}
 	>
-		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<span class="inline-flex items-center gap-1 text-fg">
-				{mode === "naval"
-					? "NAVAL · sea + coasts"
-					: mode === "aerial"
-						? "AERIAL · Luftraum sectors"
-						: "LAND · regions + forces"}
-			</span>
-			{#if mode === "aerial"}
-				<span class="inline-flex items-center gap-1">
-					<span class="h-2.5 w-3.5 rounded-[2px] border border-primary/70 bg-primary/10"></span>Sector
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="h-2.5 w-3 border-y border-violet-300"></span>Airbase
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-t-full border border-emerald-300/80"></span>Radar
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span
-						class="h-2 w-3.5 rounded-[1px] bg-[linear-gradient(90deg,var(--color-success)_50%,var(--color-error)_50%)]"
-					></span>Air superiority
-				</span>
-			{/if}
-			{#if mode === "naval"}
-				<span class="inline-flex items-center gap-1">
-					<span class="h-2 w-3.5 rounded-[1px] border border-dashed border-sky-300/60"></span>Sea zone
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<svg viewBox="0 0 14 10" class="h-2.5 w-3.5" aria-hidden="true">
-						<path d="M1 1.5 H13 L11 8 H3 Z" fill="none" stroke="#38bdf8" />
-					</svg>Task force
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="size-2 rounded-full bg-error"></span>Fleet event
-				</span>
-			{/if}
-			{#if showSea && overlays.sea}
-				<span class="inline-flex items-center gap-1">
-					<span class="h-2 w-3.5 rounded-[2px] border border-sky-300/80 bg-sky-400/25"></span>EEZ
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<svg viewBox="0 0 14 12" class="h-3 w-3.5" aria-hidden="true">
-						<polygon
-							points="3.5,0.5 10.5,0.5 13.5,6 10.5,11.5 3.5,11.5 0.5,6"
-							fill="none"
-							stroke="#7dd3fc"
-							stroke-opacity="0.6"
-						/>
-					</svg>Open sea
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-[2px] border border-sky-100/40 bg-sky-100/15"></span>Ice
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span
-						class="size-2.5 rounded-[2px] border border-amber-400/50 bg-[repeating-linear-gradient(45deg,rgb(251_191_36/0.5)_0_1px,transparent_1px_3px)]"
-					></span>Storm
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-full border border-sky-400"></span>Port
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-full border border-error bg-base-100"></span>Mines
-				</span>
-			{/if}
-			{#if mode !== "naval" && overlays.friendly}<span class="inline-flex items-center gap-1">
-					<UnitBadge affiliation="friend" size={14} />Own
-				</span>{/if}
-			{#if mode !== "naval" && overlays.hostile}
-				<span class="inline-flex items-center gap-1"><UnitBadge affiliation="hostile" size={14} />Hostile (intel)</span>
-				<span class="inline-flex items-center gap-1"><UnitBadge affiliation="unknown" size={14} />Unknown</span>
-			{/if}
-			{#if mode !== "naval" && overlays.battles}<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-full border border-error"></span>Battle
-				</span>{/if}
-			{#if mode !== "naval" && overlays.recon}<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rounded-full bg-primary/40"></span>Recon cover
-				</span>{/if}
-			{#if mode !== "naval" && overlays.strikes && strikeMarkers.length}<span class="inline-flex items-center gap-1">
-					<span class="size-2.5 rotate-45 bg-warning"></span>Airstrike
-				</span>{/if}
-			{#if base === "weather"}<span class="text-fg-muted">· grey cloud/fog, blue rain</span>{/if}
-			{#if base === "terrain"}<span class="text-fg-muted">· green forest, grey urban, amber mountains</span>{/if}
-			{#if isHeat}<span class="text-fg-muted">
-					· {HEAT_LAYERS.find((h) => h.value === base)?.label}: low → high
-				</span>{/if}
+		{#if keyGroup}
+			<div
+				id="chart-key-body"
+				class="panel animate-pop-in mb-1.5 rounded-sm p-2.5"
+				role="region"
+				aria-label="Chart key · {keyGroup}"
+			>
+				{#if keyGroup === "base"}
+					<div class="chart-key-grid">
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-secondary)"></span>Political · state colour
+						</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-politics)"></span>Blocs · alliance colour
+						</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-friendly)"></span>Wars · own side
+						</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-error)"></span>Wars · hostile
+						</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-warning)"></span>Wars · at war
+						</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-heat"></span>Heat · low → high</span>
+					</div>
+					<p class="chart-key-note">
+						Weather: clear base · grey cloud/fog · blue rain. Terrain: green forest · grey urban · amber mountain.
+					</p>
+				{:else if keyGroup === "tactical"}
+					<div class="chart-key-grid">
+						<span class="chart-key-item"><UnitBadge affiliation="friend" size={14} />Own forces</span>
+						<span class="chart-key-item"><UnitBadge affiliation="hostile" size={14} />Known hostile</span>
+						<span class="chart-key-item"><UnitBadge affiliation="unknown" size={14} />Unknown / no intel</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-ring"></span>Battle range ring</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-arrow"></span>Axis of attack</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-recon"></span>Recon coverage</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch chart-swatch-strike"></span>Airstrike (24 h)
+						</span>
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-politics)"></span>Air sector tint
+						</span>
+					</div>
+				{:else if keyGroup === "naval"}
+					<div class="chart-key-grid">
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-zone"></span>Sea zone</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-eez"></span>EEZ band</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-hex"></span>Open sea hex</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-port"></span>Port</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-mine"></span>Minefield</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-taskforce"></span>Task force</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-event"></span>Fleet event</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-ice"></span>Ice</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-storm"></span>Storm</span>
+					</div>
+				{:else}
+					<div class="chart-key-grid">
+						<span class="chart-key-item">
+							<span class="chart-swatch" style:background="var(--color-politics)"></span>Sector tint
+						</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-airbase"></span>Airbase</span>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-radar"></span>Radar</span>
+						<span class="chart-key-item"
+							><span class="chart-swatch chart-swatch-superiority"></span>Air superiority</span
+						>
+						<span class="chart-key-item"><span class="chart-swatch chart-swatch-wing"></span>Wing assigned</span>
+					</div>
+				{/if}
+			</div>
+		{/if}
+		<div class="panel flex items-center gap-0.5 rounded-sm p-1">
+			<span class="px-1.5 text-[9px] font-bold tracking-[0.18em] text-fg-muted uppercase">Key</span>
+			{#each KEY_GROUPS as g (g.id)}
+				<button
+					type="button"
+					class="rounded-sm px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase transition-colors {keyGroup ===
+					g.id
+						? 'bg-primary/15 text-primary-fg'
+						: 'text-fg-muted hover:bg-surface-5 hover:text-fg'}"
+					aria-expanded={keyGroup === g.id}
+					aria-controls="chart-key-body"
+					onclick={() => toggleKey(g.id)}
+				>
+					{g.label}
+				</button>
+			{/each}
+			<span class="ml-auto px-1.5 text-[9px] tracking-[0.14em] text-fg-faint uppercase">{mode}</span>
 		</div>
 	</div>
 
-	<!-- Status bar -->
+	<!-- Chart title block -->
+	{#if isDesktop && !strategicOpen}
+		<div class="chart-titleblock pointer-events-none absolute bottom-9 left-2 z-10 rounded-sm">
+			<p class="chart-titleblock-title">Situation Map</p>
+			<p class="chart-titleblock-sub">Sheet 1 · {mode} series</p>
+			<dl class="chart-titleblock-rows">
+				<div>
+					<dt>DTG</dt>
+					<dd>{dtg}</dd>
+				</div>
+				<div>
+					<dt>Scale</dt>
+					<dd>{formatScale(scaleDenominator)}</dd>
+				</div>
+				<div>
+					<dt>Proj</dt>
+					<dd>Eq rect · WGS 84</dd>
+				</div>
+				<div>
+					<dt>Graticule</dt>
+					<dd>50 map units</dd>
+				</div>
+				<div>
+					<dt>Source</dt>
+					<dd>{data.history?.requested ? "Archive snapshot" : "Ops feed · live"}</dd>
+				</div>
+			</dl>
+		</div>
+	{/if}
+
+	<!-- Compass rose -->
+	{#if isDesktop && !strategicOpen}
+		<div class="pointer-events-none absolute right-1.5 bottom-9 z-10" aria-hidden="true">
+			<svg viewBox="-50 -50 100 100" class="size-14">
+				<circle r="46" class="chart-compass-ring" />
+				<circle r="38" class="chart-compass-ring-inner" />
+				{#each Array.from({ length: 72 }, (_, i) => i * 5) as deg}
+					<line
+						x1="0"
+						y1="-46"
+						x2="0"
+						y2={deg % 45 === 0 ? -38 : deg % 15 === 0 ? -41 : -43}
+						transform="rotate({deg})"
+						class="chart-compass-tick"
+					/>
+				{/each}
+				<path d="M0 -24 L6 6 L0 1 L-6 6 Z" class="chart-compass-needle" />
+				<circle r="2.5" class="chart-compass-hub" />
+				<text x="0" y="-27" text-anchor="middle" class="chart-compass-label chart-compass-north">N</text>
+				<text x="31" y="3" text-anchor="middle" class="chart-compass-label">E</text>
+				<text x="0" y="34" text-anchor="middle" class="chart-compass-label">S</text>
+				<text x="-31" y="3" text-anchor="middle" class="chart-compass-label">W</text>
+			</svg>
+		</div>
+	{/if}
+
+	<!-- Status bar: plotting readout -->
 	<div
-		class="absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-3 border-t border-line/15 bg-base-200/90 px-3 font-mono text-[11px] text-fg-soft"
+		class="map-status absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-2 border-t border-line/15 bg-base-200/90 px-3 font-mono text-[11px] text-fg-soft"
 		style:display={strategicOpen ? "none" : undefined}
 	>
 		<h1 class="shrink-0 font-semibold tracking-[0.16em] text-fg uppercase">Situation map</h1>
-		<span class="h-3 w-px shrink-0 bg-line/25" aria-hidden="true"></span>
+		<span class="map-status-rule" aria-hidden="true"></span>
+		<span class="shrink-0 text-fg-muted uppercase max-sm:hidden">
+			Mode <span class="text-fg-soft">{mode}</span>
+		</span>
+		<span class="map-status-rule max-sm:hidden" aria-hidden="true"></span>
 		<span class="min-w-0 truncate">
+			<span class="text-fg-faint">LAT/LON</span>
 			{statusCoords ? formatLatLon(statusCoords.lat, statusCoords.lon) : "—"}
 		</span>
-		<span class="hidden sm:inline text-fg-faint">
-			{cursor ? `GRID ${Math.round(cursor.x)}/${Math.round(cursor.y)}` : ""}
+		<span class="hidden shrink-0 text-fg-muted sm:inline">
+			GRID <span class="text-fg-soft">{cursor ? `${Math.round(cursor.x)}/${Math.round(cursor.y)}` : "—"}</span>
 		</span>
 		{#if hoverSector}
 			{const sector = $derived(airspaces.find((x) => x.id === hoverSector))}
 			{#if sector}
-				<span class="hidden sm:inline" style:color={sector.hue}>
+				<span class="hidden min-w-0 truncate sm:inline" style:color={sector.hue}>
 					{sector.id} · {sector.regions.length} regions · {sector.airControl}% air · {sector.air} own / {sector.enemyAir}
 					enemy sorties · {sector.ships} ships
 				</span>
 			{/if}
 		{/if}
 		{#if hoverHexKey}
-			<span class="text-fg-faint">
+			<span class="min-w-0 truncate text-fg-faint">
 				HEX {hoverHexKey}
 				· {eezByHex.has(hoverHexKey) ? "EEZ" : "open sea"}
 				· {seaZoneName(seaZoneOf(parseHexKey(hoverHexKey)))}
@@ -3536,11 +3790,12 @@
 				{selectedHexKeys.has(hoverHexKey) ? " · in order" : ""}
 			</span>
 		{/if}
-		<span class="ml-auto flex items-center gap-1.5">
+		<span class="ml-auto flex shrink-0 items-center gap-1.5" title="Scale bar">
 			<span class="inline-block h-1.5 border-x border-b border-fg-soft" style:width="{scaleBar.px}px"></span>
 			{scaleBar.km >= 1 ? `${scaleBar.km.toLocaleString()} km` : "<1 km"}
 		</span>
-		<span>Z {transform.scale.toFixed(1)}×</span>
+		<span class="shrink-0 text-fg-muted max-sm:hidden">{formatScale(scaleDenominator)}</span>
+		<span class="shrink-0" title="Zoom">Z {transform.scale.toFixed(1)}×</span>
 	</div>
 
 	<!-- Desktop side panel -->
@@ -3570,7 +3825,7 @@
 	</BottomSheet>
 
 	<!-- Phone: every layer and view control in one sheet, opened from the map cluster -->
-	<BottomSheet bind:open={layersOpen} title="Layers & view">
+	<BottomSheet bind:open={layersOpen} title="Chart instruments">
 		<div class="space-y-5 pb-2">
 			<section>
 				<h3 class="section-title mb-2">Mode</h3>
@@ -3802,7 +4057,7 @@
 								: "var(--color-fg-faint)"}
 						></span>
 						<span class="min-w-0 flex-1 truncate">{r.name}</span>
-						{#if coastalIds.has(r.id)}<span class="text-[10px] text-sky-300/80">coast</span>{/if}
+						{#if coastalIds.has(r.id)}<span class="text-[10px] text-friendly-fg">coast</span>{/if}
 					</button>
 				</li>
 			{/each}
@@ -3919,299 +4174,368 @@
 
 {#snippet regionPanel()}
 	{#if sel && selectedId != null}
-		<div class="space-y-4">
-			<header class="flex items-start gap-3">
-				<Logo
-					src={regionCoatUrl(selectedId, 96)}
-					alt={getRegionName(selectedId)}
-					class="size-12 shrink-0 rounded-sm object-cover"
-				/>
-				<div class="min-w-0 flex-1">
-					<h2 class="truncate text-lg font-bold text-fg">{getRegionName(selectedId)}</h2>
-					{#if selState}
-						<a href="/state/{selState.id}" class="flex items-center gap-1.5 text-sm text-fg-soft hover:text-primary-fg">
-							<span class="size-2.5 shrink-0" style:background={data.stateColorMap[selState.id]}></span>
-							<span class="truncate">{selState.name}</span>
-							{#if selOwn}<Badge tone="blue" size="xs">
-									own side
-								</Badge>{:else if sel.stateId && enemyStates.has(sel.stateId)}<Badge tone="red" size="xs">
-									hostile
-								</Badge>{/if}
-						</a>
-					{:else}
-						<p class="text-sm italic text-fg-muted">Unclaimed</p>
+		<article class="contact-card">
+			<header class="contact-head">
+				<div class="flex items-start gap-3">
+					<Logo
+						src={regionCoatUrl(selectedId, 96)}
+						alt={getRegionName(selectedId)}
+						class="contact-coat size-14 shrink-0 rounded-sm object-cover"
+					/>
+					<div class="min-w-0 flex-1">
+						<p class="contact-kicker">Region contact · plate {String(selectedId).padStart(3, "0")}</p>
+						<h2 class="truncate text-lg font-bold text-fg">{getRegionName(selectedId)}</h2>
+						{#if selState}
+							<a
+								href="/state/{selState.id}"
+								class="mt-0.5 flex items-center gap-1.5 text-sm text-fg-soft hover:text-primary-fg"
+							>
+								<span class="size-2.5 shrink-0" style:background={data.stateColorMap[selState.id]}></span>
+								<span class="truncate">{selState.name}</span>
+								{#if selOwn}
+									<Badge tone="blue" size="xs">own side</Badge>
+								{:else if sel.stateId && enemyStates.has(sel.stateId)}
+									<Badge tone="red" size="xs">hostile</Badge>
+								{/if}
+							</a>
+						{:else}
+							<p class="text-sm text-fg-muted italic">Unclaimed</p>
+						{/if}
+					</div>
+					{#if isDesktop}
+						<IconButton icon={IconDismiss} label="Close" size="xs" shape="square" onclick={closeRegion} />
 					{/if}
 				</div>
-				{#if isDesktop}
-					<IconButton icon={IconDismiss} label="Close" size="xs" shape="square" onclick={closeRegion} />
-				{/if}
+				<div class="mt-2 flex items-end justify-between gap-2">
+					<span class="contact-stamp animate-stamp {selStamp.tone}" style="--stamp-tilt: -2.5deg">
+						{selStamp.label}
+					</span>
+					<span class="data text-[9px] tracking-[0.14em] text-fg-faint uppercase">Sheet 1 · {selectedId}</span>
+				</div>
 			</header>
 
 			{#if selConditions}
-				<Conditions {...selConditions} />
+				<dl class="contact-ruled">
+					<div>
+						<dt>Terrain</dt>
+						<dd>{titleCase(sel.terrain)}</dd>
+					</div>
+					<div>
+						<dt>Cover</dt>
+						<dd>{COVER_LABEL[selConditions.cover]}</dd>
+					</div>
+					<div>
+						<dt>Weather</dt>
+						<dd>{WEATHER_LABEL[selConditions.weather]}</dd>
+					</div>
+					<div>
+						<dt>Sky</dt>
+						<dd>
+							{selConditions.night ? "Night" : "Day"}
+							<span class="text-fg-faint">· {skyState(selConditions.weather, selConditions.night)}</span>
+						</dd>
+					</div>
+					<div>
+						<dt>Fix</dt>
+						<dd>{formatLatLon(sel.latitude, sel.longitude, 1)}</dd>
+					</div>
+				</dl>
 			{/if}
 
-			{#if coastalImagery}
-				<section class="rounded-sm border border-line/20 p-2">
+			<div class="contact-tabs" role="tablist" aria-label="Region record">
+				{#each REGION_TABS as t, i (t.id)}
 					<button
 						type="button"
-						class="text-xs font-semibold text-primary-fg hover:underline"
-						onclick={() => (showCoastImage = !showCoastImage)}
+						role="tab"
+						id="region-tab-{t.id}"
+						aria-selected={regionTab === t.id}
+						aria-controls="region-tabpanel"
+						tabindex={regionTab === t.id ? 0 : -1}
+						class="contact-tab"
+						onclick={() => (regionTab = t.id)}
+						onkeydown={(e) => onRegionTabKey(e, i)}
 					>
-						{showCoastImage ? "Hide coastal imagery" : "View coastal imagery"} →
+						{t.label}
 					</button>
-					{#if showCoastImage}
-						<div class="mt-2 overflow-hidden rounded-sm border border-line/20">
-							<SensorImage input={coastalImagery.input} scene={coastalImagery.scene} variant="mini" />
-						</div>
-					{/if}
-				</section>
-			{/if}
+				{/each}
+			</div>
 
-			{#if selBattle}
-				<a
-					href="/battle/{selBattle.id}"
-					class="flex items-center gap-2 rounded-sm border border-error/30 bg-error/10 px-3 py-2 text-sm hover:border-error/60"
-				>
-					<span class="size-2 animate-pulse rounded-full bg-error"></span>
-					<span class="min-w-0 flex-1 truncate text-hostile-fg">
-						Battle · {stateById.get(selBattle.attackerStateId)?.name} → {stateById.get(selBattle.defenderStateId)?.name}
-					</span>
-					<IconChevronRight class="size-4 text-fg-muted" />
-				</a>
-			{/if}
-
-			<!-- Forces -->
-			<section class="space-y-2">
-				<h3 class="section-title text-xs">Forces</h3>
-				{#if selFriendly}
-					<div class="flex flex-wrap gap-2">
-						{#each Object.entries(selFriendly.byType) as [t, n] (t)}
-							<span class="inline-flex items-center gap-1 text-xs text-fg-soft" title={LABEL[t]}>
-								<UnitBadge affiliation="friend" unitType={t} count={n} size={18} />
+			<div id="region-tabpanel" role="tabpanel" aria-labelledby="region-tab-{regionTab}" class="contact-body">
+				{#if regionTab === "situation"}
+					{#if selBattle}
+						<a
+							href="/battle/{selBattle.id}"
+							class="flex items-center gap-2 rounded-sm border border-error/30 bg-error/10 px-3 py-2 text-sm hover:border-error/60"
+						>
+							<span class="size-2 animate-pulse rounded-full bg-error"></span>
+							<span class="min-w-0 flex-1 truncate text-hostile-fg">
+								Battle · {stateById.get(selBattle.attackerStateId)?.name} → {stateById.get(selBattle.defenderStateId)
+									?.name}
 							</span>
-						{/each}
-					</div>
-				{:else if selOwn}
-					<p class="text-xs text-fg-muted">No own units stationed.</p>
-				{/if}
+							<IconChevronRight class="size-4 text-fg-muted" />
+						</a>
+					{/if}
 
-				{#if !selOwn || selBattle}
-					{#if selPicture}
-						<div class="flex items-center gap-2 text-xs">
-							<Badge tone={levelTone[selPicture.level as keyof typeof levelTone] ?? "neutral"} size="xs">
-								Intel {selPicture.level} · {Math.round(selPicture.confidence * 100)}%
-							</Badge>
-							{#if selPicture.observedAt}<span class="font-mono text-fg-muted">
-									{ageLabel(selPicture.observedAt, now) === "now"
-										? "just now"
-										: `${ageLabel(selPicture.observedAt, now)} ago`}
-								</span>{/if}
-						</div>
-						<div class="flex flex-wrap gap-2">
-							{#each UNIT_CATEGORIES as c}
-								{const cat = $derived(selPicture.categories[c])}
-								{#if !cat?.coverage}
-									<UnitBadge affiliation="unknown" size={18} title="{LABEL[c]}: not observed" />
-								{:else if cat.count}
-									<UnitBadge
-										affiliation="hostile"
-										unitType={c}
-										count={cat.count}
-										estimated={cat.estimated}
-										size={18}
-										title={LABEL[c]}
-									/>
-								{/if}
+					<section class="mt-3">
+						<h3 class="contact-section-title">Plot</h3>
+						<dl class="grid grid-cols-3 gap-px overflow-hidden rounded-sm border border-line/15 bg-line/15 text-center">
+							{#each [["FORT", sel.fortifications], ["INFRA", sel.infrastructure], ["PWR", sel.economy], ["EDU", sel.education], ["MED", sel.hospitals], ["RADAR", sel.radar], ["AIRBASE", sel.airbase]] as [label, v] (label)}
+								<div class="bg-surface-1 px-1 py-1.5">
+									<dt class="text-[9px] tracking-wide text-fg-muted uppercase">{label}</dt>
+									<dd class="data text-sm text-fg">{v ?? "?"}</dd>
+								</div>
 							{/each}
-							{#if !selPicture.knownUnits}<span class="text-xs text-fg-muted">No hostile units seen.</span>{/if}
-						</div>
-						{#if selPicture.firing}
-							<p class="text-xs text-hostile-fg">
-								{selPicture.firing} firing position{selPicture.firing === 1 ? "" : "s"} (thermal)
+						</dl>
+						{#if isHeat}
+							<p class="mt-1.5 text-xs text-fg-muted">
+								{HEAT_LAYERS.find((h) => h.value === base)?.label}:
+								<span class="data text-fg">{heatValue(sel).toLocaleString()}</span>
+							</p>
+						{:else if base === "weather" && selConditions}
+							<p class="mt-1.5 text-xs text-fg-muted">{WEATHER_LABEL[selConditions.weather]} for up to 3 h.</p>
+						{:else if base === "terrain" && selConditions}
+							<p class="mt-1.5 text-xs text-fg-muted">
+								{titleCase(sel.terrain)} · {COVER_LABEL[selConditions.cover]} cover.
 							</p>
 						{/if}
-					{:else if sel.stateId && !selOwn}
-						<p class="flex items-center gap-2 text-xs text-fg-muted">
-							<UnitBadge affiliation="unknown" size={18} /> Hostile forces unknown: no fresh intel.
-						</p>
+					</section>
+
+					{#if coastalImagery}
+						<section class="contact-block">
+							<button
+								type="button"
+								class="text-xs font-semibold text-primary-fg hover:underline"
+								onclick={() => (showCoastImage = !showCoastImage)}
+							>
+								{showCoastImage ? "Hide coastal imagery" : "View coastal imagery"} →
+							</button>
+							{#if showCoastImage}
+								<div class="mt-2 overflow-hidden rounded-sm border border-line/20">
+									<SensorImage input={coastalImagery.input} scene={coastalImagery.scene} variant="mini" />
+								</div>
+							{/if}
+						</section>
+					{/if}
+				{:else if regionTab === "forces"}
+					<section class="space-y-2">
+						<h3 class="contact-section-title">Own forces</h3>
+						{#if selFriendly}
+							<div class="flex flex-wrap gap-2">
+								{#each Object.entries(selFriendly.byType) as [t, n] (t)}
+									<span class="inline-flex items-center gap-1 text-xs text-fg-soft" title={LABEL[t]}>
+										<UnitBadge affiliation="friend" unitType={t} count={n} size={18} />
+									</span>
+								{/each}
+							</div>
+						{:else if selOwn}
+							<p class="text-xs text-fg-muted">No own units stationed.</p>
+						{/if}
+					</section>
+
+					<section class="contact-block space-y-2">
+						<h3 class="contact-section-title">Hostile picture</h3>
+						{#if !selOwn || selBattle}
+							{#if selPicture}
+								<div class="flex flex-wrap gap-2">
+									{#each UNIT_CATEGORIES as c}
+										{const cat = $derived(selPicture.categories[c])}
+										{#if !cat?.coverage}
+											<UnitBadge affiliation="unknown" size={18} title="{LABEL[c]}: not observed" />
+										{:else if cat.count}
+											<UnitBadge
+												affiliation="hostile"
+												unitType={c}
+												count={cat.count}
+												estimated={cat.estimated}
+												size={18}
+												title={LABEL[c]}
+											/>
+										{/if}
+									{/each}
+									{#if !selPicture.knownUnits}<span class="text-xs text-fg-muted">No hostile units seen.</span>{/if}
+								</div>
+								{#if selPicture.firing}
+									<p class="text-xs text-hostile-fg">
+										{selPicture.firing} firing position{selPicture.firing === 1 ? "" : "s"} (thermal)
+									</p>
+								{/if}
+							{:else if sel.stateId && !selOwn}
+								<p class="flex items-center gap-2 text-xs text-fg-muted">
+									<UnitBadge affiliation="unknown" size={18} /> Hostile forces unknown: no fresh intel.
+								</p>
+							{/if}
+						{:else}
+							<p class="text-xs text-fg-muted">Own region: no hostile picture.</p>
+						{/if}
+					</section>
+
+					{#if coastalIds.has(selectedId) && data.canCommand}
+						<section class="contact-block">
+							<h3 class="contact-section-title">Beach operations</h3>
+							<p class="text-[10px] leading-tight text-fg-muted">
+								Landings need sea dominance; paradrops need air dominance. Beach AA and fortifications raise the failure
+								risk.
+							</p>
+							<form
+								method="POST"
+								action="?/navalLanding"
+								use:enhance={() =>
+									async ({ result, update }) => {
+										await update();
+										toastResult(result);
+									}}
+								class="mt-2 space-y-1"
+							>
+								<input type="hidden" name="regionId" value={selectedId} />
+								<div class="max-h-16 overflow-y-auto rounded border border-line/20 p-1">
+									{#each data.sea.ships.filter((s) => sideStates.has(s.stateId)) as ship (ship.id)}
+										<label class="flex items-center gap-1 text-[11px]">
+											<input type="checkbox" name="shipIds" value={ship.id} />
+											{SHIP_CLASSES[ship.shipClass]?.short ?? ship.shipClass}
+										</label>
+									{:else}
+										<p class="px-1 text-[10px] text-fg-muted">No ships ready for a landing.</p>
+									{/each}
+								</div>
+								<Button
+									type="submit"
+									size="xs"
+									variant="ghost"
+									block
+									disabled={!data.sea.ships.some((s) => sideStates.has(s.stateId))}
+								>
+									Naval landing
+								</Button>
+							</form>
+							<form
+								method="POST"
+								action="?/paradrop"
+								use:enhance={() =>
+									async ({ result, update }) => {
+										await update();
+										toastResult(result);
+									}}
+								class="mt-1.5 space-y-1"
+							>
+								<input type="hidden" name="regionId" value={selectedId} />
+								<div class="max-h-16 overflow-y-auto rounded border border-line/20 p-1">
+									{#each data.sea.paratroopers as unit (unit.id)}
+										<label class="flex items-center gap-1 text-[11px]">
+											<input type="checkbox" name="unitIds" value={unit.id} />
+											{unit.name}
+										</label>
+									{:else}
+										<p class="px-1 text-[10px] text-fg-muted">No ready paratroopers.</p>
+									{/each}
+								</div>
+								<p class="text-[10px] text-fg-muted">
+									{data.sea.transportsReady > 0
+										? `${data.sea.transportsReady} transport aircraft ready.`
+										: "Needs a ready transport aircraft."}
+								</p>
+								<Button
+									type="submit"
+									size="xs"
+									variant="ghost"
+									block
+									disabled={!data.sea.paratroopers.length || data.sea.transportsReady === 0}
+								>
+									Paradrop
+								</Button>
+							</form>
+						</section>
+					{/if}
+				{:else}
+					<section class="space-y-2">
+						<h3 class="contact-section-title">Intel</h3>
+						{#if selPicture}
+							<div class="flex flex-wrap items-center gap-2 text-xs">
+								<Badge tone={levelTone[selPicture.level as keyof typeof levelTone] ?? "neutral"} size="xs">
+									Intel {selPicture.level} · {Math.round(selPicture.confidence * 100)}%
+								</Badge>
+								{#if selPicture.observedAt}
+									<span class="font-mono text-fg-muted">
+										{ageLabel(selPicture.observedAt, now) === "now"
+											? "just now"
+											: `${ageLabel(selPicture.observedAt, now)} ago`}
+									</span>
+								{/if}
+							</div>
+						{:else}
+							<p class="text-xs text-fg-muted">No intel picture for this region.</p>
+						{/if}
+					</section>
+
+					{#if selCanRecon && sa}
+						<section class="contact-block space-y-2">
+							<h3 class="contact-section-title">Launch recon</h3>
+							<form
+								method="POST"
+								action="?/launchRecon"
+								class="flex gap-2"
+								use:enhance={() => {
+									launching = true;
+									return async ({ result }) => {
+										launching = false;
+										toastResult(result);
+										if (result.type === "success") {
+											await invalidateAll();
+											await tick();
+											celebrate(panelEl);
+										}
+									};
+								}}
+							>
+								<input type="hidden" name="regionId" value={selectedId} />
+								<select
+									name="sensor"
+									bind:value={sensor}
+									aria-label="Recon sensor"
+									class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
+								>
+									{#each sa.sensors as s (s.id)}
+										<option value={s.id} disabled={!!s.blockedReason}>
+											{s.short} · ${s.cost.toLocaleString()} · {s.durationMinutes}m{s.blockedReason
+												? ` · ${s.blockedReason}`
+												: ""}
+										</option>
+									{/each}
+								</select>
+								<Button
+									type="submit"
+									size="sm"
+									icon={IconRadar}
+									loading={launching}
+									disabled={!!chosenCooldown || !!chosenBlocked}
+								>
+									{chosenCooldown ?? "Launch"}
+								</Button>
+							</form>
+							{#if chosenBlocked}
+								<p class="field-hint text-hostile-fg">{chosenBlocked}</p>
+							{:else if chosen}
+								<p class="field-hint">{chosen.label}</p>
+							{/if}
+							<p class="text-[10px] text-fg-muted">
+								Satellites reach any enemy region. Fresh UAV passes spot for artillery near the front.
+							</p>
+							{#each selInFlight as m, i (i)}
+								<p class="font-mono text-xs text-primary-fg">
+									{sa.sensors.find((s) => s.id === m.sensor)?.short ?? m.sensor} en route · {countdown(
+										m.completesAt,
+										now
+									) ?? "landing"}
+								</p>
+							{/each}
+						</section>
 					{/if}
 				{/if}
-			</section>
-
-			<!-- Installations (enemy ones only through fresh intel) -->
-			<section>
-				<h3 class="section-title mb-1.5 text-xs">Installations</h3>
-				<dl class="grid grid-cols-3 gap-1 text-center font-mono">
-					{#each [["FORT", sel.fortifications], ["INFRA", sel.infrastructure], ["PWR", sel.economy], ["EDU", sel.education], ["MED", sel.hospitals], ["RADAR", sel.radar], ["AIRBASE", sel.airbase]] as [label, v] (label)}
-						<div class="rounded-sm border border-line/15 bg-surface-2 px-1 py-1">
-							<dt class="text-[9px] text-fg-muted">{label}</dt>
-							<dd class="text-sm text-fg">{v ?? "?"}</dd>
-						</div>
-					{/each}
-				</dl>
-				{#if isHeat}
-					<p class="mt-1.5 text-xs text-fg-muted">
-						{HEAT_LAYERS.find((h) => h.value === base)?.label}:
-						<span class="font-mono text-fg">{heatValue(sel).toLocaleString()}</span>
-					</p>
-				{:else if base === "weather" && selConditions}
-					<p class="mt-1.5 text-xs text-fg-muted">{WEATHER_LABEL[selConditions.weather]} for up to 3 h.</p>
-				{:else if base === "terrain" && selConditions}
-					<p class="mt-1.5 text-xs text-fg-muted">
-						{sel.terrain ? sel.terrain[0]!.toUpperCase() + sel.terrain.slice(1).replace("_", " ") : "Unknown"} · {COVER_LABEL[
-							selConditions.cover
-						]} cover.
-					</p>
-				{/if}
-			</section>
-
-			<!-- Recon -->
-			{#if selCanRecon && sa}
-				<section class="space-y-2 border-t border-line/15 pt-3">
-					<h3 class="section-title text-xs">Launch recon</h3>
-					<form
-						method="POST"
-						action="?/launchRecon"
-						class="flex gap-2"
-						use:enhance={() => {
-							launching = true;
-							return async ({ result }) => {
-								launching = false;
-								toastResult(result);
-								if (result.type === "success") {
-									await invalidateAll();
-									await tick();
-									celebrate(panelEl);
-								}
-							};
-						}}
-					>
-						<input type="hidden" name="regionId" value={selectedId} />
-						<select
-							name="sensor"
-							bind:value={sensor}
-							aria-label="Recon sensor"
-							class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-xs"
-						>
-							{#each sa.sensors as s (s.id)}
-								<option value={s.id} disabled={!!s.blockedReason}>
-									{s.short} · ${s.cost.toLocaleString()} · {s.durationMinutes}m{s.blockedReason
-										? ` · ${s.blockedReason}`
-										: ""}
-								</option>
-							{/each}
-						</select>
-						<Button
-							type="submit"
-							size="sm"
-							icon={IconRadar}
-							loading={launching}
-							disabled={!!chosenCooldown || !!chosenBlocked}
-						>
-							{chosenCooldown ?? "Launch"}
-						</Button>
-					</form>
-					{#if chosenBlocked}
-						<p class="field-hint text-hostile-fg">{chosenBlocked}</p>
-					{:else if chosen}
-						<p class="field-hint">{chosen.label}</p>
-					{/if}
-					<p class="text-[10px] text-fg-muted">
-						Satellites reach any enemy region. Fresh UAV passes spot for artillery near the front.
-					</p>
-					{#each selInFlight as m, i (i)}
-						<p class="font-mono text-xs text-primary-fg">
-							{sa.sensors.find((s) => s.id === m.sensor)?.short ?? m.sensor} en route · {countdown(
-								m.completesAt,
-								now
-							) ?? "landing"}
-						</p>
-					{/each}
-				</section>
-			{/if}
-
-			{#if coastalIds.has(selectedId) && data.canCommand}
-				<section class="mt-3 border-t border-line/20 pt-2">
-					<div class="mb-1 font-semibold text-heading">Beach operations</div>
-					<p class="text-[10px] leading-tight text-fg-muted">
-						Landings need sea dominance; paradrops need air dominance. Beach AA and fortifications raise the failure
-						risk.
-					</p>
-					<form
-						method="POST"
-						action="?/navalLanding"
-						use:enhance={() =>
-							async ({ result, update }) => {
-								await update();
-								toastResult(result);
-							}}
-						class="mt-2 space-y-1"
-					>
-						<input type="hidden" name="regionId" value={selectedId} />
-						<div class="max-h-16 overflow-y-auto rounded border border-line/20 p-1">
-							{#each data.sea.ships.filter((s) => sideStates.has(s.stateId)) as ship (ship.id)}
-								<label class="flex items-center gap-1 text-[11px]">
-									<input type="checkbox" name="shipIds" value={ship.id} />
-									{SHIP_CLASSES[ship.shipClass]?.short ?? ship.shipClass}
-								</label>
-							{:else}
-								<p class="px-1 text-[10px] text-fg-muted">No ships ready for a landing.</p>
-							{/each}
-						</div>
-						<Button
-							type="submit"
-							size="xs"
-							variant="ghost"
-							block
-							disabled={!data.sea.ships.some((s) => sideStates.has(s.stateId))}
-						>
-							Naval landing
-						</Button>
-					</form>
-					<form
-						method="POST"
-						action="?/paradrop"
-						use:enhance={() =>
-							async ({ result, update }) => {
-								await update();
-								toastResult(result);
-							}}
-						class="mt-1.5 space-y-1"
-					>
-						<input type="hidden" name="regionId" value={selectedId} />
-						<div class="max-h-16 overflow-y-auto rounded border border-line/20 p-1">
-							{#each data.sea.paratroopers as unit (unit.id)}
-								<label class="flex items-center gap-1 text-[11px]">
-									<input type="checkbox" name="unitIds" value={unit.id} />
-									{unit.name}
-								</label>
-							{:else}
-								<p class="px-1 text-[10px] text-fg-muted">No ready paratroopers.</p>
-							{/each}
-						</div>
-						<p class="text-[10px] text-fg-muted">
-							{data.sea.transportsReady > 0
-								? `${data.sea.transportsReady} transport aircraft ready.`
-								: "Needs a ready transport aircraft."}
-						</p>
-						<Button
-							type="submit"
-							size="xs"
-							variant="ghost"
-							block
-							disabled={!data.sea.paratroopers.length || data.sea.transportsReady === 0}
-						>
-							Paradrop
-						</Button>
-					</form>
-				</section>
-			{/if}
-
-			<div class="flex gap-2">
-				<Button href="/region/{selectedId}" size="sm" variant="secondary" grow>Region page</Button>
 			</div>
-		</div>
+
+			<footer class="contact-foot">
+				<Button href="/region/{selectedId}" size="sm" variant="secondary" grow>Region page</Button>
+			</footer>
+		</article>
 	{/if}
 {/snippet}
 
@@ -4287,5 +4611,395 @@
 		:global(#panzoom-element path.region-highlight) {
 			animation: none;
 		}
+	}
+
+	/* ── Chart frame and instrument furniture ─────────────────────── */
+	/* Plain component styles: scoped by Svelte, kept free of utility conflicts. */
+	.chart-neatline {
+		border: 1px solid color-mix(in oklab, var(--color-line) 34%, transparent);
+	}
+	.chart-neatline::before {
+		content: "";
+		position: absolute;
+		inset: 3px;
+		border: 1px solid color-mix(in oklab, var(--color-line) 15%, transparent);
+	}
+	.chart-neatline::after {
+		content: "";
+		position: absolute;
+		inset: -1px;
+		opacity: 0.55;
+		background:
+			linear-gradient(var(--color-line), var(--color-line)) left top / 14px 1px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) left top / 1px 14px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) right top / 14px 1px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) right top / 1px 14px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) left bottom / 14px 1px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) left bottom / 1px 14px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) right bottom / 14px 1px no-repeat,
+			linear-gradient(var(--color-line), var(--color-line)) right bottom / 1px 14px no-repeat;
+		pointer-events: none;
+	}
+
+	.chart-edge {
+		position: absolute;
+		padding: 0 3px;
+		border: 1px solid color-mix(in oklab, var(--color-line) 14%, transparent);
+		border-radius: 2px;
+		background: color-mix(in oklab, var(--color-surface-0) 84%, transparent);
+		color: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.08em;
+		line-height: 1.35;
+		white-space: nowrap;
+	}
+	.chart-edge-top {
+		top: 10px;
+		transform: translateX(-50%);
+	}
+	.chart-edge-right {
+		right: 10px;
+		transform: translateY(-50%);
+	}
+
+	.map-instrument-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+	}
+	.map-instrument-label {
+		padding: 0.25rem 0.375rem 0.125rem;
+		color: var(--color-fg-faint);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	.map-status-rule {
+		display: inline-block;
+		width: 1px;
+		height: 0.75rem;
+		flex: none;
+		background: color-mix(in oklab, var(--color-line) 25%, transparent);
+	}
+
+	/* Chart key */
+	.chart-key-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.375rem 1rem;
+		color: var(--color-fg-soft);
+		font-size: 11px;
+	}
+	.chart-key-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
+		white-space: nowrap;
+	}
+	.chart-key-note {
+		margin-top: 0.5rem;
+		padding-top: 0.375rem;
+		border-top: 1px dotted color-mix(in oklab, var(--color-line) 22%, transparent);
+		color: var(--color-fg-muted);
+		font-size: 10px;
+		line-height: 1.4;
+	}
+	.chart-swatch {
+		display: inline-block;
+		width: 14px;
+		height: 10px;
+		flex: none;
+		border: 1px solid color-mix(in oklab, var(--color-line) 32%, transparent);
+		border-radius: 1px;
+	}
+	.chart-swatch-heat {
+		border-color: transparent;
+		background: linear-gradient(
+			90deg,
+			color-mix(in oklab, var(--color-primary) 18%, transparent),
+			var(--color-primary)
+		);
+	}
+	.chart-swatch-ring {
+		border-color: var(--color-error);
+		border-radius: 999px;
+		background: none;
+	}
+	.chart-swatch-recon {
+		border-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--color-primary) 22%, transparent);
+	}
+	.chart-swatch-arrow {
+		position: relative;
+		border: 0;
+		background: none;
+	}
+	.chart-swatch-arrow::before {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 1px;
+		right: 3px;
+		height: 1px;
+		background: var(--color-error);
+		transform: rotate(-18deg);
+	}
+	.chart-swatch-arrow::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		right: 1px;
+		width: 4px;
+		height: 4px;
+		border-top: 1px solid var(--color-error);
+		border-right: 1px solid var(--color-error);
+		transform: translateY(-60%) rotate(45deg);
+	}
+	.chart-swatch-eez {
+		border-color: color-mix(in oklab, var(--color-friendly) 45%, transparent);
+		background: color-mix(in oklab, var(--color-friendly) 18%, transparent);
+	}
+	.chart-swatch-hex {
+		border-color: color-mix(in oklab, var(--color-friendly) 55%, transparent);
+		clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	}
+	.chart-swatch-taskforce {
+		border-color: color-mix(in oklab, var(--color-friendly) 60%, transparent);
+		clip-path: polygon(0 20%, 100% 20%, 82% 100%, 18% 100%);
+	}
+	.chart-swatch-storm {
+		border-color: color-mix(in oklab, var(--color-warning) 50%, transparent);
+		background: repeating-linear-gradient(
+			45deg,
+			color-mix(in oklab, var(--color-warning) 55%, transparent) 0 1px,
+			transparent 1px 3px
+		);
+	}
+	.chart-swatch-airbase {
+		border: 0;
+		border-top: 1px solid var(--color-politics);
+		border-bottom: 1px solid var(--color-politics);
+		background: none;
+	}
+	.chart-swatch-radar {
+		border-color: color-mix(in oklab, var(--color-positive) 70%, transparent);
+		border-radius: 999px 999px 0 0;
+	}
+	.chart-swatch-superiority {
+		border-color: transparent;
+		background: linear-gradient(90deg, var(--color-positive) 50%, var(--color-hostile) 50%);
+	}
+
+	/* Title block */
+	.chart-titleblock {
+		width: 12.5rem;
+		padding: 0.4rem 0.55rem;
+		border: 1px solid color-mix(in oklab, var(--color-line) 32%, transparent);
+		background: color-mix(in oklab, var(--color-surface-1) 88%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-line) 8%, transparent);
+		font-family: var(--font-mono);
+	}
+	.chart-titleblock-title {
+		color: var(--color-fg);
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+	}
+	.chart-titleblock-sub {
+		margin-bottom: 0.25rem;
+		padding-bottom: 0.25rem;
+		border-bottom: 1px solid color-mix(in oklab, var(--color-line) 28%, transparent);
+		color: var(--color-fg-muted);
+		font-size: 9px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+	.chart-titleblock-rows > div {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		font-size: 9px;
+		line-height: 1.5;
+	}
+	.chart-titleblock-rows dt {
+		color: var(--color-fg-faint);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.chart-titleblock-rows dd {
+		color: var(--color-fg-soft);
+		text-align: right;
+	}
+
+	/* Compass rose */
+	.chart-compass-ring {
+		fill: color-mix(in oklab, var(--color-surface-1) 75%, transparent);
+		stroke: color-mix(in oklab, var(--color-line) 40%, transparent);
+		stroke-width: 0.6;
+	}
+	.chart-compass-ring-inner {
+		fill: none;
+		stroke: color-mix(in oklab, var(--color-line) 20%, transparent);
+		stroke-width: 0.5;
+	}
+	.chart-compass-tick {
+		stroke: color-mix(in oklab, var(--color-fg-muted) 55%, transparent);
+		stroke-width: 0.5;
+	}
+	.chart-compass-needle {
+		fill: var(--color-primary);
+	}
+	.chart-compass-hub {
+		fill: var(--color-fg);
+	}
+	.chart-compass-label {
+		fill: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 11px;
+	}
+	.chart-compass-north {
+		fill: var(--color-fg);
+		font-size: 13px;
+		font-weight: 700;
+	}
+
+	/* Region contact card */
+	.contact-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+	.contact-head {
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid color-mix(in oklab, var(--color-line) 22%, transparent);
+	}
+	.contact-kicker {
+		color: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+	.contact-coat {
+		border: 1px solid color-mix(in oklab, var(--color-line) 25%, transparent);
+		background: var(--color-surface-2);
+	}
+	.contact-stamp {
+		display: inline-block;
+		padding: 1px 6px;
+		border: 1px solid;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		transform: rotate(var(--stamp-tilt, -2deg));
+		opacity: 0.9;
+	}
+	.contact-ruled > div {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.25rem 0;
+		border-bottom: 1px dotted color-mix(in oklab, var(--color-line) 25%, transparent);
+		font-size: 11px;
+	}
+	.contact-ruled > div:first-child {
+		border-top: 1px solid color-mix(in oklab, var(--color-line) 22%, transparent);
+	}
+	.contact-ruled dt {
+		color: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+	.contact-ruled dd {
+		color: var(--color-fg-soft);
+		font-family: var(--font-mono);
+		text-align: right;
+	}
+	.contact-tabs {
+		display: flex;
+		border-bottom: 1px solid color-mix(in oklab, var(--color-line) 22%, transparent);
+	}
+	.contact-tab {
+		flex: 1;
+		margin-bottom: -1px;
+		padding: 0.35rem 0.25rem;
+		border-bottom: 2px solid transparent;
+		color: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 10px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+	.contact-tab:hover {
+		color: var(--color-fg);
+	}
+	.contact-tab[aria-selected="true"] {
+		border-bottom-color: var(--color-primary);
+		color: var(--color-primary-fg);
+	}
+	.contact-tab:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: -2px;
+	}
+	.contact-section-title {
+		margin-bottom: 0.375rem;
+		color: var(--color-fg-muted);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+	.contact-block {
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-line) 18%, transparent);
+	}
+	.contact-foot {
+		padding-top: 0.5rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-line) 18%, transparent);
+	}
+	.chart-swatch-zone {
+		border-style: dashed;
+		border-color: color-mix(in oklab, var(--color-friendly) 60%, transparent);
+	}
+	.chart-swatch-port {
+		border-color: var(--color-friendly);
+		border-radius: 999px;
+	}
+	.chart-swatch-mine {
+		border-color: var(--color-error);
+		border-radius: 999px;
+		background: var(--color-surface-1);
+	}
+	.chart-swatch-event {
+		border: 0;
+		border-radius: 999px;
+		background: var(--color-error);
+	}
+	.chart-swatch-ice {
+		border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
+		background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+	}
+	.chart-swatch-strike {
+		border-color: var(--color-warning);
+		background: color-mix(in oklab, var(--color-warning) 30%, transparent);
+		transform: rotate(45deg) scale(0.8);
+	}
+	.chart-swatch-wing {
+		border: 0;
+		border-radius: 999px;
+		background: var(--color-primary);
 	}
 </style>
