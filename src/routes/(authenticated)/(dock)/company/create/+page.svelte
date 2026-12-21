@@ -376,7 +376,7 @@
 					<span class="text-fg-muted">Registered in</span>
 					<span class="font-mono {data.registrationRegion ? 'text-fg-body' : 'text-hostile-fg'}">
 						{#if data.registrationRegion}
-							<a href="/region/{data.registrationRegion.id}" class="hover:underline">
+							<a href="/region/{data.registrationRegion.id}" class="tap-target hover:underline">
 								{data.registrationRegion.name}
 							</a>
 						{:else}
