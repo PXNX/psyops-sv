@@ -8,7 +8,6 @@
 	import { cubicOut } from "svelte/easing";
 	import { enhance } from "$app/forms";
 	import { invalidate } from "$app/navigation";
-	import FluentSend20Filled from "~icons/fluent/send-20-filled";
 	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
 	import FluentArrowDown20Filled from "~icons/fluent/arrow-down-20-filled";
 	import FluentCopy20Filled from "~icons/fluent/copy-20-filled";
@@ -193,6 +192,11 @@
 	function stamp(iso: string) {
 		if (now == null) return clockTime(iso);
 		return now - new Date(iso).getTime() < 6 * 3_600_000 ? relativeTime(iso, now) : clockTime(iso);
+	}
+
+	/** UTC transmission stamp for the signal log: "14:32:07Z". */
+	function utcStamp(iso: string) {
+		return `${new Date(iso).toISOString().slice(11, 19)}Z`;
 	}
 
 	function onKeydown(e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
@@ -524,7 +528,10 @@
 							<span class="station-lamp" aria-hidden="true"></span>
 							{station.status}
 						</span>
-						<span class="ml-auto">UTC</span>
+						<span class="station-on-air">On air</span>
+						<span class="ml-auto hidden truncate sm:inline">Op. {selfName ?? "console"}</span>
+						<span class="hidden text-fg-faint md:inline" aria-hidden="true">·</span>
+						<span class="hidden md:inline">UTC</span>
 					</div>
 					<div class="flex items-center gap-2">
 						<IconButton icon={FluentArrowLeft20Filled} label="Back to messages" href="/chat" size="sm" />
@@ -592,6 +599,14 @@
 								</div>
 							{/if}
 
+							{#if log && timeline.rows.length}
+								<div class="log-head" aria-hidden="true">
+									<span>Time</span>
+									<span>Signal</span>
+									<span>Traffic</span>
+								</div>
+							{/if}
+
 							{#each timeline.rows as row (row.key)}
 								<div
 									in:arrive={{ mine: row.kind === "msg" && row.mine }}
@@ -627,9 +642,13 @@
 										>
 											{#if log}
 												<time class="log-time" datetime={new Date(msg.sentAt).toISOString()}>
-													{clockTime(msg.sentAt)}
+													<span class="log-clock">{utcStamp(msg.sentAt)}</span>
+													<span class="log-id">
+														{row.optimistic ? "···" : `#${String(msg.id).padStart(4, "0")}`}
+													</span>
 												</time>
 												<span class="log-sender" title={msg.senderName}>
+													<span class="log-dir" aria-hidden="true">{row.mine ? "TX" : "RX"}</span>
 													{row.mine ? "YOU" : msg.senderName}{#if msg.senderPersona}
 														· BOT{/if}{#if msg.isLeader}
 														· LEADER{/if}
@@ -712,6 +731,14 @@
 									{/if}
 								</div>
 							{/each}
+
+							{#if log && timeline.rows.length}
+								<div class="log-end" aria-hidden="true">
+									<span class="h-px flex-1 bg-line/10"></span>
+									<span>End of record</span>
+									<span class="h-px flex-1 bg-line/10"></span>
+								</div>
+							{/if}
 						{/key}
 					</div>
 				</div>
@@ -829,17 +856,16 @@
 								<span>{draftWords} {draftWords === 1 ? "word" : "words"}</span>
 								<span aria-hidden="true" class="text-fg-faint">·</span>
 								<span class="hidden sm:inline">Enter to transmit</span>
-								<Button
+								<button
 									type="submit"
-									size="sm"
-									variant={canSend ? "primary" : "subtle"}
+									class="tx-key ml-auto"
 									disabled={!canSend || sending}
-									loading={sending}
-									icon={FluentSend20Filled}
-									class="ml-auto"
+									aria-label={sending ? "Transmitting" : "Transmit message"}
 								>
-									Transmit
-								</Button>
+									<span class="tx-key-base" aria-hidden="true"></span>
+									<span class="tx-key-lever" aria-hidden="true"></span>
+									<span class="tx-key-cap" aria-hidden="true">{sending ? "···" : "TX"}</span>
+								</button>
 							</div>
 						</form>
 						<p class="composer-hint">
@@ -915,6 +941,11 @@
 		@apply size-1.5 shrink-0 rounded-full bg-positive;
 		box-shadow: 0 0 6px var(--color-positive);
 	}
+	.station-on-air {
+		@apply shrink-0 border px-1 text-[8px];
+		color: var(--color-hostile-fg);
+		border-color: color-mix(in oklab, var(--color-hostile) 45%, transparent);
+	}
 
 	/* Global wire as a signal log: time gutter, mono sender, flat body. */
 	.log-row {
@@ -922,10 +953,26 @@
 		grid-template-columns: 3.25rem 6.5rem minmax(0, 1fr);
 	}
 	.log-time {
-		@apply text-[10px] tabular-nums text-fg-faint;
+		@apply flex flex-col text-[10px] tabular-nums text-fg-faint;
+	}
+	.log-clock {
+		@apply whitespace-nowrap;
+	}
+	.log-id {
+		@apply text-[8px] tracking-wide opacity-60;
 	}
 	.log-sender {
-		@apply truncate text-[10px] uppercase tracking-[0.12em] text-fg-muted;
+		@apply flex min-w-0 items-baseline gap-1.5 truncate text-[10px] uppercase tracking-[0.12em] text-fg-muted;
+	}
+	.log-dir {
+		@apply shrink-0 border border-line/25 px-1 text-[8px] leading-4;
+	}
+	.log-head {
+		@apply grid gap-x-3 border-b border-line/15 pb-1 font-mono text-[8px] uppercase tracking-[0.2em] text-fg-faint;
+		grid-template-columns: 3.25rem 6.5rem minmax(0, 1fr);
+	}
+	.log-end {
+		@apply mt-3 flex items-center gap-3 font-mono text-[8px] uppercase tracking-[0.24em] text-fg-faint;
 	}
 	.log-body {
 		@apply min-w-0 cursor-pointer text-[13px] leading-relaxed text-fg-body outline-none;
@@ -944,6 +991,9 @@
 	}
 	@media (max-width: 640px) {
 		.log-row {
+			grid-template-columns: 2.5rem 4.5rem minmax(0, 1fr);
+		}
+		.log-head {
 			grid-template-columns: 2.5rem 4.5rem minmax(0, 1fr);
 		}
 	}
@@ -1071,6 +1121,90 @@
 	}
 	.composer-count.over {
 		@apply text-red-400;
+	}
+
+	/* Telegrapher's key: a base, a lever and the knob that sends. */
+	.tx-key {
+		position: relative;
+		width: 3.5rem;
+		height: 2.4rem;
+		flex: none;
+		border: 0;
+		background: transparent;
+		padding: 0;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.tx-key-base {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 0.5rem;
+		border: 1px solid color-mix(in oklab, var(--color-line) 20%, transparent);
+		background: var(--color-surface-5);
+	}
+	.tx-key-lever {
+		position: absolute;
+		right: 1rem;
+		bottom: 0.95rem;
+		left: 0.35rem;
+		height: 2px;
+		background: color-mix(in oklab, var(--color-fg-muted) 70%, transparent);
+		transform: rotate(-5deg);
+		transform-origin: right center;
+	}
+	.tx-key-cap {
+		position: absolute;
+		right: 0;
+		bottom: 1.15rem;
+		display: grid;
+		place-items: center;
+		width: 1.7rem;
+		height: 1.7rem;
+		border-radius: 50%;
+		background: var(--color-primary);
+		color: var(--color-primary-content);
+		font-family: var(--font-mono);
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		box-shadow:
+			0 3px 0 color-mix(in oklab, var(--color-primary) 55%, black),
+			inset 0 1px 1px rgb(255 255 255 / 0.35);
+		transition:
+			transform 90ms ease,
+			box-shadow 90ms ease;
+	}
+	.tx-key:active:not(:disabled) .tx-key-cap {
+		transform: translateY(0.2rem);
+		box-shadow:
+			0 1px 0 color-mix(in oklab, var(--color-primary) 55%, black),
+			inset 0 1px 1px rgb(255 255 255 / 0.25);
+	}
+	.tx-key:focus-visible {
+		outline: none;
+	}
+	.tx-key:focus-visible .tx-key-cap {
+		outline: 2px solid var(--color-primary-hi);
+		outline-offset: 2px;
+	}
+	.tx-key:disabled {
+		cursor: default;
+	}
+	.tx-key:disabled .tx-key-cap {
+		background: var(--color-surface-7);
+		color: var(--color-fg-faint);
+		box-shadow: none;
+	}
+	.tx-key:disabled .tx-key-lever {
+		opacity: 0.4;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tx-key-cap {
+			transition: none;
+		}
+		.tx-key:active:not(:disabled) .tx-key-cap {
+			transform: none;
+		}
 	}
 	.composer-error {
 		@apply mb-1 flex items-center gap-1.5 rounded-sm border border-red-500/25 bg-red-500/10 px-2 py-1 text-xs text-red-300;

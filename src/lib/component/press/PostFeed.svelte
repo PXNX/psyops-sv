@@ -1,17 +1,18 @@
 <!-- src/lib/component/press/PostFeed.svelte -->
-<!-- The reading feed behind /posts and /posts/subscribed: a front-page
-     masthead, the edition finder, and the stories set as a lead plus ruled
-     columns (later pages come from /posts/feed). -->
+<!-- The reading feed behind /posts and /posts/subscribed, set as a broadsheet
+     front page: nameplate and edition line, the lead story across the page,
+     secondary stories in ruled columns and a wire rail of briefs. Later pages
+     come from /posts/feed. -->
 <script lang="ts">
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
-	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Button, IconButton } from "#lib/component/ui/index.js";
+	import { Button } from "#lib/component/ui/index.js";
 	import { dtgDate } from "#lib/utils/dtg.js";
 	import ArticleCard, { type CardArticle } from "./ArticleCard.svelte";
+	import { stamp } from "./time";
 
 	interface Props {
 		data: {
@@ -55,7 +56,13 @@
 	// print the same date and it never goes stale while the page is open.
 	const latestArticle = $derived(data.articles[0]);
 	const editionDate = $derived(latestArticle ? dtgDate(latestArticle.createdAt) : null);
+	const editionNo = $derived(String(latestArticle?.id ?? 0).padStart(4, "0"));
 	const searching = $derived(!!searchQuery.trim());
+
+	// Front-page split: one lead, the next stories as ruled columns, the rest
+	// as short wire briefs.
+	const columnStories = $derived(filteredArticles.slice(1, 7));
+	const wireStories = $derived(filteredArticles.slice(7));
 
 	async function loadMore() {
 		if (isLoading || !nextCursor) return;
@@ -104,68 +111,75 @@
 	<title>{subscribed ? "Subscribed" : "Posts"} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="3xl">
-	<!-- Masthead -->
+<PageContainer maxWidth="5xl">
+	<!-- Broadsheet head -->
 	<header class="animate-rise-in">
-		<div
-			class="flex items-center gap-3 border-b border-line/15 pb-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted"
-		>
-			<span class="shrink-0">PsyOps Press Bureau</span>
-			<span class="mx-auto hidden truncate md:inline">All the dispatches fit to transmit</span>
-			<span class="ml-auto shrink-0 md:ml-0">{editionDate ?? "Wire service"} · UTC</span>
-		</div>
-
-		<div class="py-4 text-center sm:py-5">
-			<h1 class="font-serif text-[2.4rem] leading-none tracking-tight text-heading sm:text-6xl">The PsyOps Wire</h1>
-			<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.3em] text-fg-muted">
-				{subscribed ? "Subscriber edition" : "Late edition"}{#if editionDate}
-					· {editionDate}{/if}
-				· English
+		<div class="grid grid-cols-3 items-end gap-3 border-b border-line/15 pb-2">
+			<p class="hidden font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block">
+				Late edition<br />Printed in UTC
+			</p>
+			<p class="col-span-3 text-center font-mono text-[9px] uppercase tracking-[0.28em] text-fg-muted sm:col-span-1">
+				PsyOps Press Bureau
+			</p>
+			<p
+				class="hidden text-right font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block"
+			>
+				Price 10¢<br />Weather: overcast
 			</p>
 		</div>
 
-		<div class="border-y-[3px] border-double border-line/25">
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-1.5">
-				<nav class="flex items-center gap-4" aria-label="Feed">
-					{#each tabs as tab (tab.href)}
-						<a
-							href={tab.href}
-							aria-current={tab.active ? "page" : undefined}
-							class="tap-target font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors {tab.active
-								? 'text-fg underline decoration-2 underline-offset-4'
-								: 'text-fg-muted hover:text-fg'}"
-						>
-							{tab.label}
-						</a>
-					{/each}
-				</nav>
-				<span class="hidden h-3 w-px bg-line/20 sm:block" aria-hidden="true"></span>
-				<span class="hidden truncate font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint sm:inline">
-					{subtitle}
-				</span>
-				<div class="ml-auto flex items-center gap-1.5">
-					<IconButton href="/moderators" icon={FluentShield20Filled} label="Moderators" variant="secondary" size="sm" />
-					<IconButton href="/newspaper" icon={MdiNewspaper} label="Newspapers" variant="secondary" size="sm" />
-					<Button variant="primary" size="xs" href="/posts/new" icon={FluentAdd20Filled}>Write</Button>
-				</div>
-			</div>
+		<h1 class="py-4 text-center font-serif text-[2.75rem] leading-none tracking-tight text-heading sm:py-5 sm:text-7xl">
+			The PsyOps Wire
+		</h1>
+
+		<!-- Edition line -->
+		<div
+			class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y-[3px] border-double border-line/25 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+		>
+			<span>Vol. IV</span>
+			<span aria-hidden="true">·</span>
+			<span>No. {editionNo}</span>
+			<span aria-hidden="true">·</span>
+			<span>{editionDate ?? "Continuous dispatch"}</span>
+			<span aria-hidden="true">·</span>
+			<span>Price 10¢</span>
+			<span class="ml-auto hidden md:inline">Weather: overcast · signal fair</span>
 		</div>
 
-		<!-- In this edition: the feed's find field -->
-		<div class="mt-3 flex items-center gap-2">
-			<label for="edition-find" class="shrink-0 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted">
-				In this edition
-			</label>
-			<div class="relative min-w-0 flex-1 sm:max-w-xs">
+		<!-- Page furniture: section nav and the edition finder -->
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/15 py-1.5">
+			<nav
+				class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em]"
+				aria-label="Sections"
+			>
+				{#each tabs as tab (tab.href)}
+					<a
+						href={tab.href}
+						aria-current={tab.active ? "page" : undefined}
+						class="transition-colors {tab.active
+							? 'font-semibold text-fg underline decoration-2 underline-offset-4'
+							: 'text-fg-muted hover:text-fg'}">{tab.label}</a
+					>
+				{/each}
+				<span class="text-fg-faint" aria-hidden="true">·</span>
+				<a href="/newspaper" class="text-fg-muted transition-colors hover:text-fg">Newspapers</a>
+				<span class="text-fg-faint" aria-hidden="true">·</span>
+				<a href="/moderators" class="text-fg-muted transition-colors hover:text-fg">Moderators</a>
+				<span class="text-fg-faint" aria-hidden="true">·</span>
+				<a href="/posts/new" class="font-semibold text-fg transition-colors hover:text-primary-fg">Write</a>
+			</nav>
+
+			<div class="relative ml-auto min-w-0 sm:w-56">
+				<label for="edition-find" class="sr-only">In this edition</label>
 				<FluentSearch20Filled
-					class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-muted"
+					class="pointer-events-none absolute left-0 top-1/2 size-3.5 -translate-y-1/2 text-fg-muted"
 				/>
 				<input
 					id="edition-find"
-					class="field-control w-full rounded-sm py-1.5 pl-8 pr-3 text-xs"
-					placeholder="Find a story, writer or paper"
 					type="search"
 					bind:value={searchQuery}
+					placeholder="In this edition…"
+					class="w-full border-0 border-b border-line/25 bg-transparent py-1 pr-1 pl-5 font-mono text-[11px] text-fg placeholder:uppercase placeholder:tracking-[0.14em] placeholder:text-fg-faint focus:border-fg focus:outline-none"
 				/>
 			</div>
 		</div>
@@ -187,41 +201,68 @@
 				{/snippet}
 			</EmptyState>
 		{/if}
-	{:else if searching}
-		<section class="space-y-3">
-			<div class="flex items-center gap-3">
-				<h2 class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">Search results</h2>
-				<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
-				<span class="font-mono text-[10px] text-fg-muted">{filteredArticles.length}</span>
-			</div>
-			<div class="edition-grid">
-				{#each filteredArticles as article (article.id)}
-					<ArticleCard {article} liked={liked.has(article.id)} variant="column" />
-				{/each}
-			</div>
-		</section>
 	{:else}
-		<section>
-			<div class="flex items-center gap-3">
-				<h2 class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">
-					{subscribed ? "From papers you follow" : "Front page"}
-				</h2>
-				<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
-				<span class="font-mono text-[10px] text-fg-muted">{filteredArticles.length}</span>
-			</div>
+		<div class="broadsheet">
+			<!-- Lead story, across the page -->
+			<section class="lead-region" aria-label={searching ? "First match" : "Lead story"}>
+				<div
+					class="flex items-baseline gap-2 border-b border-line/15 pb-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted"
+				>
+					<span>{searching ? "Search results" : subscribed ? "From papers you follow" : "Front page"}</span>
+					<span class="ml-auto truncate">{subtitle}</span>
+				</div>
+				<div class="mt-3">
+					<ArticleCard article={filteredArticles[0]} liked={liked.has(filteredArticles[0].id)} variant="lead" />
+				</div>
+			</section>
 
-			<div class="mt-4">
-				<ArticleCard article={filteredArticles[0]} liked={liked.has(filteredArticles[0].id)} variant="lead" />
-			</div>
-
-			{#if filteredArticles.length > 1}
-				<div class="edition-grid mt-6">
-					{#each filteredArticles.slice(1) as article (article.id)}
-						<ArticleCard {article} liked={liked.has(article.id)} variant="column" />
-					{/each}
+			<!-- Secondary stories in ruled columns -->
+			{#if columnStories.length}
+				<div class="column-wrap">
+					<div class="flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">
+						<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
+						<span>{searching ? "More matches" : "More from the edition"}</span>
+						<span class="h-px flex-1 bg-line/15" aria-hidden="true"></span>
+					</div>
+					<div class="column-region mt-3">
+						{#each columnStories as article (article.id)}
+							<ArticleCard {article} liked={liked.has(article.id)} variant="column" />
+						{/each}
+					</div>
 				</div>
 			{/if}
-		</section>
+
+			<!-- Wire rail: short briefs -->
+			<aside class="wire-rail" aria-label={searching ? "More matches" : "The wire"}>
+				<div class="flex items-baseline gap-2 border-y-[3px] border-double border-line/25 py-1">
+					<h2 class="font-serif text-lg leading-none text-fg">{searching ? "Also found" : "The Wire"}</h2>
+					<span class="ml-auto font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"> Briefs </span>
+				</div>
+				{#if wireStories.length}
+					<ul class="divide-y divide-line/10">
+						{#each wireStories as article (article.id)}
+							<li class="py-2.5">
+								<div class="flex items-baseline gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+									<span class="truncate">{article.newspaperName ?? "The Wire"}</span>
+									<time class="ml-auto shrink-0" datetime={new Date(article.createdAt).toISOString()}>
+										{stamp(article.createdAt)}
+									</time>
+								</div>
+								<h3 class="mt-1 font-serif text-[15px] leading-snug text-fg">
+									<a href="/posts/{article.id}" class="transition-colors hover:text-friendly-fg">
+										{article.title}
+									</a>
+								</h3>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="py-3 font-serif text-sm italic text-fg-muted">
+						{searching ? "No further matches." : "No further traffic on the wire."}
+					</p>
+				{/if}
+			</aside>
+		</div>
 
 		{#if nextCursor}
 			<div {@attach whenVisible} class="flex justify-center py-6" aria-live="polite">
@@ -240,19 +281,47 @@
 </PageContainer>
 
 <style>
-	/* Two printed columns on wide screens, split by one vertical rule. */
-	.edition-grid {
+	/* Broadsheet body: lead across the top, then ruled columns beside the wire. */
+	.broadsheet {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 1.5rem;
+	}
+	@media (min-width: 1024px) {
+		.broadsheet {
+			grid-template-columns: minmax(0, 1fr) 15rem;
+			column-gap: 2rem;
+		}
+		.lead-region {
+			grid-column: 1 / -1;
+		}
+		.column-wrap {
+			grid-column: 1;
+		}
+		.wire-rail {
+			grid-column: 2;
+			grid-row: 2;
+			padding-left: 1.25rem;
+			border-left: 1px solid color-mix(in oklab, var(--color-line) 15%, transparent);
+		}
+	}
+	.wire-rail {
+		min-width: 0;
+	}
+
+	/* Two printed columns, split by one vertical rule. */
+	.column-region {
 		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		column-gap: 2rem;
+		column-gap: 1.75rem;
 		row-gap: 1rem;
 	}
 	@media (min-width: 640px) {
-		.edition-grid {
+		.column-region {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.edition-grid::before {
+		.column-region::before {
 			content: "";
 			position: absolute;
 			inset-block: 0;

@@ -60,6 +60,16 @@
 	const layout = $derived(variant === "default" && lead ? "lead" : variant);
 	const flavour = $derived(article.flavour ? POST_FLAVOURS[article.flavour as PostFlavourId] : null);
 	const created = $derived(new Date(article.createdAt));
+	// A long excerpt runs as a deck (first sentence) over the drop-cap body;
+	// a short one keeps the whole text as the body and the standfirst as deck.
+	const leadDeck = $derived.by(() => {
+		const text = article.excerpt?.trim() ?? "";
+		const split = text.match(/^(.{24,180}?[.!?])\s+([\s\S]+)$/);
+		return split ? { line: split[1], body: split[2] } : { line: null, body: text };
+	});
+	const standfirst = $derived(
+		`${showNewspaper && article.newspaperName ? `Special to ${article.newspaperName}` : "Staff report"} · ${article.minutes ?? 1} min read`
+	);
 </script>
 
 {#snippet kicker()}
@@ -129,9 +139,14 @@
 			<a href="/posts/{article.id}" class="after:absolute after:inset-0 after:content-['']">{article.title}</a>
 		</h2>
 
-		{#if article.excerpt}
-			<p class="lead-deck mt-3 text-[15px] leading-relaxed text-fg-soft sm:text-[17px]">
-				{article.excerpt}
+		{#if article.excerpt || standfirst}
+			<p class="lead-deck mt-3 font-serif text-base italic leading-snug text-fg-soft sm:text-lg">
+				{leadDeck.line ?? standfirst}
+			</p>
+		{/if}
+		{#if leadDeck.body}
+			<p class="lead-body mt-2 text-[15px] leading-relaxed text-fg-soft sm:text-[17px]">
+				{leadDeck.body}
 			</p>
 		{/if}
 
@@ -210,10 +225,10 @@
 {/if}
 
 <style>
-	/* The lead's deck starts with a serif initial sunk into two lines, on the
+	/* The lead's body starts with a serif initial sunk into two lines, on the
 	   console as well as on paper (so it follows the text colour, not the ink
 	   token that the paper-only `drop-cap` utility uses). */
-	.lead-deck::first-letter {
+	.lead-body::first-letter {
 		float: left;
 		margin: 0.08em 0.1em 0 0;
 		font-family: var(--font-serif);
