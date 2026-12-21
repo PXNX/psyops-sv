@@ -1,6 +1,6 @@
 // src/routes/(authenticated)/(dock)/chat/global/+page.server.ts
 import { db, messageNotifier } from "#lib/server/db.js";
-import { chatMessages, userProfiles, politicalParties, partyMembers } from "#lib/server/schema.js";
+import { chatMessages, userProfiles, politicalParties, partyMembers, botProfiles } from "#lib/server/schema.js";
 import { eq, and, desc, inArray, notInArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
 import { getLogoUrl } from "#lib/server/backblaze.js";
@@ -32,10 +32,13 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 			senderId: chatMessages.senderId,
 			senderName: userProfiles.name,
 			senderLogo: userProfiles.logo,
-			senderLastSeenAt: userProfiles.lastSeenAt
+			senderLastSeenAt: userProfiles.lastSeenAt,
+			/** Set only for bot residents: their persona id. */
+			senderPersona: botProfiles.persona
 		})
 		.from(chatMessages)
 		.leftJoin(userProfiles, eq(chatMessages.senderId, userProfiles.accountId))
+		.leftJoin(botProfiles, eq(chatMessages.senderId, botProfiles.accountId))
 		.where(
 			and(
 				eq(chatMessages.messageType, "global"),
@@ -81,6 +84,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		senderLogo: senderLogoUrls[i],
 		senderPartyAbbreviation: partyBySenderId.get(msg.senderId)?.abbreviation ?? null,
 		senderPartyColor: partyBySenderId.get(msg.senderId)?.color ?? null,
+		senderPersona: msg.senderPersona,
 		isFromCurrentUser: msg.senderId === account.id
 	}));
 

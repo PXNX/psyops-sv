@@ -20,6 +20,7 @@
 	import FluentPeopleCommunity20Filled from "~icons/fluent/people-community-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
+	import FluentBot20Regular from "~icons/fluent/bot-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
 	import Modal from "#lib/component/Modal.svelte";
@@ -589,6 +590,9 @@
 											/>
 											{#if row.msg.isLeader}
 												<Badge tone="amber" size="xs" icon={FluentShield20Filled}>Leader</Badge>
+											{/if}
+											{#if row.msg.senderPersona}
+												<Badge tone="neutral" size="xs" icon={FluentBot20Regular}>Bot</Badge>
 											{/if}
 										</div>
 									{:else}

@@ -10,6 +10,8 @@ export interface ChatMessage {
 	senderLogo?: string | null;
 	senderPartyAbbreviation?: string | null;
 	senderPartyColor?: string | null;
+	/** Set for bot residents: the persona driving the account (bots.ts). */
+	senderPersona?: string | null;
 	isFromCurrentUser: boolean;
 	isLeader?: boolean;
 }
