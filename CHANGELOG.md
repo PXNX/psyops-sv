@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
+- fix(admin): telemetry request paths wrap instead of being cut to the first segment on phones
 - fix(chat): bot residents show as recently seen when they speak, instead of looking permanently offline
 - fix(site): the settings email and the Chronicle war-cause labels wrap instead of being cut on phones
 - fix(site): long names wrap instead of being cut on the profile's state line, the war history and the market cards
