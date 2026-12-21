@@ -1920,7 +1920,6 @@
 	</style>
 </svelte:head>
 
-<h1 class="sr-only">Situation map</h1>
 <svelte:window
 	onclick={(e) => !(e.target as Element).closest?.(".map-search") && (searchFocused = false)}
 	onkeydown={onMapKeydown}
@@ -3511,6 +3510,8 @@
 		class="absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-3 border-t border-line/15 bg-base-200/90 px-3 font-mono text-[11px] text-fg-soft"
 		style:display={strategicOpen ? "none" : undefined}
 	>
+		<h1 class="shrink-0 font-semibold tracking-[0.16em] text-fg uppercase">Situation map</h1>
+		<span class="h-3 w-px shrink-0 bg-line/25" aria-hidden="true"></span>
 		<span class="min-w-0 truncate">
 			{statusCoords ? formatLatLon(statusCoords.lat, statusCoords.lon) : "—"}
 		</span>
