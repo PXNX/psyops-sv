@@ -26,6 +26,7 @@ import {
 import { regionOpinions } from "./politics/civic.service";
 import { regionsCivilianNeeds } from "./civilians/supply";
 import { statesPressure } from "./civilians/pressure";
+import { moodsForStates } from "../chronicle-bridge";
 import { ihlScores } from "./military/ihl";
 import { activeEffects } from "./military/state-effects";
 
@@ -72,7 +73,7 @@ export async function stateStabilitiesInfo(
 	const out = new Map<number, StateStabilityInfo>();
 	if (!ids.length) return out;
 
-	const [stateRows, regionRows, wageRows, effects, activeWars, ihl, pressure] = await Promise.all([
+	const [stateRows, regionRows, wageRows, effects, activeWars, ihl, pressure, moods] = await Promise.all([
 		db
 			.select({ id: states.id, policy: states.exploitationPolicy, blocId: states.blocId, rent: states.rentPerUnit })
 			.from(states)
@@ -106,7 +107,8 @@ export async function stateStabilitiesInfo(
 			.from(wars)
 			.where(eq(wars.status, "active")),
 		ihlScores(db, ids, now),
-		statesPressure(db, ids, now)
+		statesPressure(db, ids, now),
+		moodsForStates(db, ids)
 	]);
 
 	const regionIds = regionRows.map((r) => r.id);
@@ -157,7 +159,8 @@ export async function stateStabilitiesInfo(
 			propagandaAgainst,
 			defending,
 			hardship,
-			hospital: pressure.get(s.id)?.hospital
+			hospital: pressure.get(s.id)?.hospital,
+			chronicleMood: moods.get(s.id)?.mood
 		});
 
 		out.set(s.id, {

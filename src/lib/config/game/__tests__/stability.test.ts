@@ -46,6 +46,16 @@ describe("regimeStability", () => {
 		expect(high.breakdown.find((c) => c.key === "housing")!.value).toBe(-HOUSING.rentPenaltyCap);
 	});
 
+	it("lets a Chronicle council's mood sway the score, capped, and only when linked", () => {
+		const happy = regimeStability({ ...neutral, chronicleMood: 100 });
+		const grim = regimeStability({ ...neutral, chronicleMood: 0 });
+		expect(happy.breakdown.find((c) => c.key === "chronicle")!.value).toBe(STABILITY.CHRONICLE_CAP);
+		expect(grim.breakdown.find((c) => c.key === "chronicle")!.value).toBe(-STABILITY.CHRONICLE_CAP);
+		expect(happy.score - grim.score).toBe(2 * STABILITY.CHRONICLE_CAP);
+		// No Chronicle link: no contribution and no extra breakdown line.
+		expect(regimeStability(neutral).breakdown.some((c) => c.key === "chronicle")).toBe(false);
+	});
+
 	it("rewards a well-run, defended state", () => {
 		const r = regimeStability({
 			...neutral,

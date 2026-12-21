@@ -71,7 +71,11 @@ export const STABILITY = {
 	/** Unmet food, electricity, heat and water needs — civilians blame the state. */
 	SERVICES_PENALTY: -14,
 	/** A population that cannot get care blames its government too. */
-	HOSPITAL_SHORTFALL_PENALTY: -12
+	HOSPITAL_SHORTFALL_PENALTY: -12,
+
+	/** The Chronicle council's mood for this state, if one simulates it. */
+	CHRONICLE_WEIGHT: 0.16,
+	CHRONICLE_CAP: 8
 } as const;
 
 export type StabilityLabel = "collapsing" | "unrest" | "uneasy" | "stable" | "loyal";
@@ -134,6 +138,8 @@ export interface StabilityFactors {
 	hardship: number;
 	/** Share of hospital demand that can be met (0-1); 1 = no strain. */
 	hospital?: number;
+	/** 0-100 civilian mood from the Chronicle polity simulating this state, when linked. */
+	chronicleMood?: number;
 }
 
 /** One labelled, signed contribution to the score (for tooltips and panels). */
@@ -228,7 +234,23 @@ export function regimeStability(f: StabilityFactors): StabilityResult {
 			key: "hospital",
 			label: "Healthcare availability",
 			value: round1(Math.min(0, (1 - (f.hospital ?? 1)) * STABILITY.HOSPITAL_SHORTFALL_PENALTY))
-		}
+		},
+		// Only states simulated by a Chronicle polity have a mood to speak of.
+		...(f.chronicleMood == null
+			? []
+			: [
+					{
+						key: "chronicle",
+						label: "Chronicle council mood",
+						value: round1(
+							clamp(
+								(f.chronicleMood - STABILITY.BASE) * STABILITY.CHRONICLE_WEIGHT,
+								-STABILITY.CHRONICLE_CAP,
+								STABILITY.CHRONICLE_CAP
+							)
+						)
+					}
+				])
 	];
 
 	const score = clampStability(STABILITY.BASE + contributions.reduce((s, c) => s + c.value, 0));
