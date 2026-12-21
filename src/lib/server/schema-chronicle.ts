@@ -16,7 +16,8 @@
 // the fork runs a single Postgres (DATABASE_URL) for both its game
 // tables and its worlds.
 
-import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { states } from "./schema";
 
 export const chronicleWorlds = pgTable("chronicle_worlds", {
 	seed: text("seed").primaryKey(),
@@ -29,3 +30,29 @@ export const chronicleWorlds = pgTable("chronicle_worlds", {
 	shared: boolean("shared").default(false).notNull(),
 	updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
+
+/**
+ * The bridge from a real PsyOps state to the Chronicle polity that simulates
+ * it: one Chronicle polity may feed exactly one state, and a state has
+ * exactly one source. The Chronicle world keeps running on its own seed; this
+ * table only says whose civilian mood it is allowed to speak for.
+ */
+export const chronicleLinks = pgTable(
+	"chronicle_links",
+	{
+		id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+		/** The real state whose mood this Chronicle polity feeds. */
+		stateId: integer("state_id")
+			.notNull()
+			.references(() => states.id, { onDelete: "cascade" }),
+		/** Which stored Chronicle world (chronicle_worlds.seed). */
+		worldSeed: text("world_seed").notNull(),
+		/** Which polity inside that world (e.g. "pol1"). */
+		polityId: text("polity_id").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull()
+	},
+	(t) => ({
+		stateIdx: uniqueIndex("idx_chronicle_link_state").on(t.stateId),
+		seedPolityIdx: uniqueIndex("idx_chronicle_link_seed_polity").on(t.worldSeed, t.polityId)
+	})
+);
