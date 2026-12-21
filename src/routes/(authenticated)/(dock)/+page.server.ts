@@ -24,7 +24,12 @@ import { deleteWorld, MAX_SEED_LENGTH } from "#lib/server/worlds.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, parent }) => {
-	const account = locals.account!;
+	const account = locals.account;
+	// The authenticated layout redirects anonymous visitors to the login page.
+	// Page loads run in parallel with layouts, so leave before the floating
+	// lookups below ever dereference the missing account (they used to reject
+	// unhandled and take the whole server process down).
+	if (!account) return;
 	// Profile and unread count are already loaded by the authenticated layout.
 	const layout = parent();
 
