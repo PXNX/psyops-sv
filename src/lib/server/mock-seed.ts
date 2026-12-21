@@ -38,6 +38,7 @@ import {
 	regionProgrammes,
 	regionResourceInventory,
 	presidents,
+	botProfiles,
 	stateResourceInventory,
 	reconMissions,
 	intelReports,
@@ -53,6 +54,8 @@ import {
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { eq, inArray } from "drizzle-orm";
 import {
+	BOT_PERSONAS,
+	BOT_PERSONA_IDS,
 	hash32,
 	hexKey,
 	portHexForRegion,
@@ -385,7 +388,14 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		{ id: "user-5", email: "eve@example.com", role: "user" },
 		// Oligarchs of the independent states of New York and Texas.
 		{ id: "user-6", email: "cornelius@example.com", role: "user" },
-		{ id: "user-7", email: "augusta@example.com", role: "user" }
+		{ id: "user-7", email: "augusta@example.com", role: "user" },
+		// Bot residents: ordinary accounts the activity cron speaks through
+		// (see bot_profiles below and services/bots.ts).
+		...BOT_PERSONA_IDS.map((id) => ({
+			id: BOT_PERSONAS[id].accountId,
+			email: `${BOT_PERSONAS[id].accountId}@bots.example.com`,
+			role: "user" as const
+		}))
 	]);
 
 	// ============ User Profiles ============
@@ -411,8 +421,23 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			name: "Augusta Sterling",
 			bio: "Cattle, oil and a long memory; Texas is her ranch",
 			theme: "dark"
-		}
+		},
+		...BOT_PERSONA_IDS.map((id) => ({
+			accountId: BOT_PERSONAS[id].accountId,
+			name: BOT_PERSONAS[id].name,
+			bio: BOT_PERSONAS[id].blurb,
+			theme: "dark"
+		}))
 	]);
+
+	// Bot residents and their personalities. Last acted two days ago, so the
+	// first activity run in a fresh mock world has something to say.
+	const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+	await db
+		.insert(botProfiles)
+		.values(
+			BOT_PERSONA_IDS.map((id) => ({ accountId: BOT_PERSONAS[id].accountId, persona: id, lastActedAt: twoDaysAgo }))
+		);
 
 	// ============ Sessions ============
 	await db.insert(sessions).values([
@@ -441,15 +466,18 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 	]);
 
 	// ============ Wallets ============
-	await db.insert(userWallets).values([
-		{ userId: "user-1", balance: 50000 },
-		{ userId: "user-2", balance: 25000 },
-		{ userId: "user-3", balance: 10000 },
-		{ userId: "user-4", balance: 35000 },
-		{ userId: "user-5", balance: 100000 },
-		{ userId: "user-6", balance: 250000 },
-		{ userId: "user-7", balance: 180000 }
-	]);
+	await db
+		.insert(userWallets)
+		.values([
+			{ userId: "user-1", balance: 50000 },
+			{ userId: "user-2", balance: 25000 },
+			{ userId: "user-3", balance: 10000 },
+			{ userId: "user-4", balance: 35000 },
+			{ userId: "user-5", balance: 100000 },
+			{ userId: "user-6", balance: 250000 },
+			{ userId: "user-7", balance: 180000 },
+			...BOT_PERSONA_IDS.map((id) => ({ userId: BOT_PERSONAS[id].accountId, balance: 20000 }))
+		]);
 
 	// ============ Personal stockpile ============
 	// Enough for some workshop recipes but not others, so the production page

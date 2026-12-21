@@ -310,6 +310,20 @@ export const userProfiles = pgTable("user_profiles", {
 	updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
 
+// A resident played by the simulation rather than a person. The account stays
+// an ordinary account (profile, wallet, chat identity); this table only marks
+// it as a bot and holds the personality that drives its activity.
+export const botProfiles = pgTable("bot_profiles", {
+	accountId: text("account_id")
+		.primaryKey()
+		.references(() => accounts.id, { onDelete: "cascade" }),
+	/** A BotPersonaId from bot-personas.config.ts. */
+	persona: text("persona").notNull(),
+	/** Last time the bot acted; the activity cron paces it from this. */
+	lastActedAt: timestamp("last_acted_at").defaultNow().notNull(),
+	createdAt: timestamp("created_at").defaultNow().notNull()
+});
+
 export const sessions = pgTable(
 	"sessions",
 	{
