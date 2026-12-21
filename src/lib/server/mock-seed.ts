@@ -112,6 +112,26 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			rating: 3
 		})
 		.returning();
+	// Two independent states, no bloc: the oligarch demo accounts live and
+	// govern here (see residences and presidents below).
+	const [state4] = await db
+		.insert(states)
+		.values({
+			name: "New York",
+			description: "An independent state on the Atlantic seaboard",
+			population: 120,
+			rating: 6
+		})
+		.returning();
+	const [state5] = await db
+		.insert(states)
+		.values({
+			name: "Texas",
+			description: "An independent state on the Gulf plain",
+			population: 110,
+			rating: 5
+		})
+		.returning();
 
 	// ============ Regions ============
 	const [region1] = await db
@@ -300,6 +320,37 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		})
 		.returning();
 
+	// The independent states' heartlands: one strong region each, where the
+	// oligarchs reside and govern.
+	const [newYorkRegion] = await db
+		.insert(regions)
+		.values({
+			latitude: "40.7128",
+			terrain: "urban",
+			longitude: "-74.0060",
+			stateId: state4!.id,
+			rating: 6,
+			infrastructure: 4,
+			economy: 4,
+			education: 3,
+			hospitals: 2
+		})
+		.returning();
+	const [texasRegion] = await db
+		.insert(regions)
+		.values({
+			latitude: "29.7604",
+			terrain: "plains",
+			longitude: "-95.3698",
+			stateId: state5!.id,
+			rating: 5,
+			infrastructure: 3,
+			economy: 4,
+			education: 2,
+			hospitals: 1
+		})
+		.returning();
+
 	// ============ Region Borders ============
 	const borders = [
 		[region1!.id, region2!.id, "450.00"],
@@ -331,7 +382,10 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		{ id: "user-2", email: "bob@example.com", role: "moderator" },
 		{ id: "user-3", email: "charlie@example.com", role: "user" },
 		{ id: "user-4", email: "diana@example.com", role: "user", notifyNewspaperPosts: false },
-		{ id: "user-5", email: "eve@example.com", role: "user" }
+		{ id: "user-5", email: "eve@example.com", role: "user" },
+		// Oligarchs of the independent states of New York and Texas.
+		{ id: "user-6", email: "cornelius@example.com", role: "user" },
+		{ id: "user-7", email: "augusta@example.com", role: "user" }
 	]);
 
 	// ============ User Profiles ============
@@ -345,6 +399,18 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 			name: "Eve Entrepreneur",
 			bio: "Building the economy one factory at a time",
 			theme: "light"
+		},
+		{
+			accountId: "user-6",
+			name: "Cornelius Vane",
+			bio: "Old money on the Hudson; the harbour answers to him",
+			theme: "dark"
+		},
+		{
+			accountId: "user-7",
+			name: "Augusta Sterling",
+			bio: "Cattle, oil and a long memory; Texas is her ranch",
+			theme: "dark"
 		}
 	]);
 
@@ -368,7 +434,10 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		{ userId: "user-2", regionId: region1!.id, homeRegionId: region1!.id },
 		{ userId: "user-3", regionId: region3!.id, homeRegionId: region3!.id },
 		{ userId: "user-4", regionId: region5!.id, homeRegionId: region5!.id },
-		{ userId: "user-5", regionId: region3!.id, homeRegionId: region3!.id }
+		{ userId: "user-5", regionId: region3!.id, homeRegionId: region3!.id },
+		// The two oligarchs of the independent states live in either.
+		{ userId: "user-6", regionId: newYorkRegion!.id, homeRegionId: newYorkRegion!.id },
+		{ userId: "user-7", regionId: texasRegion!.id, homeRegionId: texasRegion!.id }
 	]);
 
 	// ============ Wallets ============
@@ -377,7 +446,9 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		{ userId: "user-2", balance: 25000 },
 		{ userId: "user-3", balance: 10000 },
 		{ userId: "user-4", balance: 35000 },
-		{ userId: "user-5", balance: 100000 }
+		{ userId: "user-5", balance: 100000 },
+		{ userId: "user-6", balance: 250000 },
+		{ userId: "user-7", balance: 180000 }
 	]);
 
 	// ============ Personal stockpile ============
@@ -395,7 +466,9 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 	await db.insert(stateTreasury).values([
 		{ stateId: state1!.id, balance: 500000, totalCollected: 750000, totalSpent: 250000 },
 		{ stateId: state2!.id, balance: 1200000, totalCollected: 2000000, totalSpent: 800000 },
-		{ stateId: state3!.id, balance: 100000, totalCollected: 150000, totalSpent: 50000 }
+		{ stateId: state3!.id, balance: 100000, totalCollected: 150000, totalSpent: 50000 },
+		{ stateId: state4!.id, balance: 250000, totalCollected: 300000, totalSpent: 50000 },
+		{ stateId: state5!.id, balance: 180000, totalCollected: 220000, totalSpent: 40000 }
 	]);
 
 	// ============ Leaders + state stockpile ============
@@ -403,7 +476,10 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 	// actions (construction, proposals) in mock mode.
 	await db.insert(presidents).values([
 		{ userId: "user-1", stateId: state1!.id },
-		{ userId: "user-3", stateId: state2!.id }
+		{ userId: "user-3", stateId: state2!.id },
+		// The oligarchs reign in the independent states they live in.
+		{ userId: "user-6", stateId: state4!.id },
+		{ userId: "user-7", stateId: state5!.id }
 	]);
 	// Alice also governs Freedonia's second region, so mock mode shows the
 	// regional budget with its spending actions; region 1 shows it read-only.
