@@ -66,13 +66,14 @@ export async function putWorld(dbh: Database, seed: string, tick: number, state:
 export const MAX_SEED_LENGTH = 200;
 
 /**
- * Remove one stored world. Returns false when no row had that seed, so a
- * repeated delete is a harmless no-op rather than an error.
+ * Remove one stored world. Returns false when nothing was removed, so a
+ * repeated delete is a harmless no-op rather than an error. With `keepShared`
+ * a world that players are seated in stays, even if they sat down just now.
  */
-export async function deleteWorld(dbh: Database, seed: string): Promise<boolean> {
+export async function deleteWorld(dbh: Database, seed: string, { keepShared = false } = {}): Promise<boolean> {
 	const deleted = await dbh
 		.delete(chronicleWorlds)
-		.where(eq(chronicleWorlds.seed, seed))
+		.where(and(eq(chronicleWorlds.seed, seed), keepShared ? eq(chronicleWorlds.shared, false) : undefined))
 		.returning({ seed: chronicleWorlds.seed });
 	return deleted.length > 0;
 }

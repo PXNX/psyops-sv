@@ -20,7 +20,8 @@ import { fetchFeed } from "#lib/server/services/content/feed.js";
 import { playerProgress } from "#lib/server/services/progress.js";
 import { fail } from "@sveltejs/kit";
 import { WAR_CONFIG } from "#lib/config/index.js";
-import { deleteWorld, MAX_SEED_LENGTH } from "#lib/server/worlds.js";
+import { playNow } from "#lib/server/services/play-now.js";
+import { deleteWorld, getWorld, MAX_SEED_LENGTH } from "#lib/server/worlds.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, parent }) => {
@@ -80,6 +81,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	// Progression snapshot: the same aggregate pass the achievements page uses,
 	// shared here for the milestones card and the next-steps checklist.
 	const progressPromise = playerProgress(db, account.id);
+	const playPromise = playNow(db, account.id);
 
 	// --- Personal at-a-glance stats and the latest dispatches ---
 	// These are the numbers a player actually comes back to check: money,
@@ -319,6 +321,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 			globalConflictPromise
 		]);
 	const chronicleWorlds = await chronicleWorldsPromise;
+	const play = await playPromise;
 
 	return {
 		account: {
@@ -338,6 +341,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		activeWars,
 		leaflets,
 		chronicleWorlds,
+		play,
 		birthdayInfo,
 		globalConflict,
 		progress,
@@ -368,14 +372,18 @@ export const actions: Actions = {
 
 	// Remove one of the Chronicle's stored worlds. The dock layout already
 	// guarantees a signed-in account; the seed is the row's only key.
-	deleteWorld: async ({ request }) => {
+	deleteWorld: async ({ request, locals }) => {
 		const form = await request.formData();
 		const seed = form.get("seed");
 		if (typeof seed !== "string" || seed.trim() === "" || seed.length > MAX_SEED_LENGTH) {
 			return fail(400, { error: "A valid world seed is required" });
 		}
 		try {
-			const deleted = await deleteWorld(db, seed);
+			// Other players live in a shared world: only an administrator may end it.
+			const deleted = await deleteWorld(db, seed, { keepShared: locals.account?.role !== "admin" });
+			if (!deleted && (await getWorld(db, seed))) {
+				return fail(403, { error: "Players are seated in this world, so it stays." });
+			}
 			return {
 				success: true,
 				message: deleted ? `World "${seed}" deleted` : `World "${seed}" was already gone`

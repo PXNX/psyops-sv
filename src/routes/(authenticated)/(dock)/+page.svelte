@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Directives from "#lib/component/career/Directives.svelte";
+	import PlayNow from "./PlayNow.svelte";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
@@ -100,7 +101,9 @@
 
 	// The briefing's condition line: red when something urgent, amber when
 	// there is anything to look at, green when the front is quiet.
-	const condition = $derived(hasUrgentSituation ? "Action required" : situation.length > 0 ? "Attention" : "All quiet");
+	const condition = $derived(
+		hasUrgentSituation ? "The front needs you" : situation.length > 0 ? "Matters await you" : "All quiet at the front"
+	);
 
 	// DTG of the briefing: the newest signal on the page, so server and client
 	// render the same date instead of a live clock.
@@ -154,6 +157,8 @@
 		subtitle="Welcome back, {data.account.profile?.name || 'User'}!"
 	/>
 
+	{#if data.play}<PlayNow play={data.play} />{/if}
+
 	<!-- ======================= BRIEFING SHEET ======================= -->
 	<section class="panel overflow-hidden" aria-label="Commander's briefing">
 		<!-- Sitrep header: condition, DTG, classification, world pulse -->
@@ -170,7 +175,7 @@
 					></span>
 					<div>
 						<p class="font-mono text-[9px] tracking-[0.28em] text-fg-faint uppercase">Situation report</p>
-						<p class="font-serif text-lg leading-tight text-heading">The front is {condition.toLowerCase()}</p>
+						<p class="font-serif text-lg leading-tight text-heading">{condition}</p>
 					</div>
 				</div>
 				<dl class="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.14em] uppercase">
@@ -765,35 +770,38 @@
 											world.updatedAt
 										)}
 									</span>
-									<form
-										method="POST"
-										action="?/deleteWorld"
-										use:confirmSubmit={{
-											title: "Delete this world?",
-											body: `"${world.seed}" will be removed from the server. A copy saved in this browser is not affected.`,
-											confirmLabel: "Delete world",
-											danger: true
-										}}
-										use:enhance={() => {
-											return async ({ result, update }) => {
-												await update();
-												toastResult(result);
-												if (result.type === "success" && typeof result.data?.message === "string") {
-													toast.success(result.data.message);
-												}
-											};
-										}}
-									>
-										<input type="hidden" name="seed" value={world.seed} />
-										<IconButton
-											type="submit"
-											icon={FluentDelete20Filled}
-											label="Delete world {world.seed}"
-											variant="soft-red"
-											size="xs"
-											shape="square"
-										/>
-									</form>
+									{#if world.shared}<Badge tone="blue">Players inside</Badge>{/if}
+									{#if !world.shared || data.account.role === "admin"}
+										<form
+											method="POST"
+											action="?/deleteWorld"
+											use:confirmSubmit={{
+												title: "Delete this world?",
+												body: `"${world.seed}" will be removed from the server. A copy saved in this browser is not affected.`,
+												confirmLabel: "Delete world",
+												danger: true
+											}}
+											use:enhance={() => {
+												return async ({ result, update }) => {
+													await update();
+													toastResult(result);
+													if (result.type === "success" && typeof result.data?.message === "string") {
+														toast.success(result.data.message);
+													}
+												};
+											}}
+										>
+											<input type="hidden" name="seed" value={world.seed} />
+											<IconButton
+												type="submit"
+												icon={FluentDelete20Filled}
+												label="Delete world {world.seed}"
+												variant="soft-red"
+												size="xs"
+												shape="square"
+											/>
+										</form>
+									{/if}
 								</div>
 							</li>
 						{/each}
