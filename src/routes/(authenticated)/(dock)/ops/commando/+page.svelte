@@ -273,216 +273,239 @@
 		</dl>
 
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-			<!-- Planner -->
-			<section class="panel p-4" aria-labelledby="planner-title">
-				<h2 id="planner-title" class="text-sm font-semibold text-fg">Plan a mission</h2>
-				<p class="mt-1 text-xs text-fg-muted">
-					The team crosses the border, does the job and comes back. Or doesn't: garrison, radar and fortifications
-					decide the odds, and a failed raid can cost the team.
-				</p>
-
-				<h3 class="section-title mt-4 mb-2"><IconTarget class="size-4" /> Mission</h3>
-				<div class="grid gap-2 sm:grid-cols-2">
-					{#each COMMANDO_MISSION_KINDS as kind (kind)}
-						{const Icon = $derived(MISSION_ICON[kind])}
-						{const s = $derived(COMMANDO_MISSIONS[kind])}
-						{const o = $derived(oddsFor(kind))}
-						{const selected = $derived(mission === kind)}
-						<button
-							type="button"
-							class="flex flex-col gap-2 rounded-sm border p-3 text-left transition-colors {selected
-								? 'border-primary/60 bg-primary/10'
-								: 'border-line/25 bg-surface-2 hover:bg-surface-3'}"
-							onclick={() => (mission = kind)}
-							aria-pressed={selected}
-						>
-							<span class="flex items-start justify-between gap-2">
-								<span class="grid size-8 shrink-0 place-items-center rounded-full {MISSION_TINT[kind]}">
-									<Icon class="size-4" />
-								</span>
-								{#if o}
-									<OddsRing value={o.success} size={34} textClass="text-[10px]" label="Success chance" />
-								{:else}
-									<OddsRing
-										value={s.baseSuccess}
-										size={34}
-										dim={true}
-										textClass="text-[10px]"
-										label="Base success chance"
-									/>
-								{/if}
-							</span>
-							<span class="min-w-0">
-								<span class="block text-sm leading-tight font-medium text-fg">{s.label}</span>
-								<span class="mt-0.5 block text-[11px] leading-snug text-fg-muted">{s.blurb}</span>
-							</span>
-							<span class="mt-auto flex flex-wrap gap-1">
-								<Badge size="xs">{money(s.cost)}</Badge>
-								<Badge size="xs">{s.cooldownHours} h cooldown</Badge>
-								<Badge size="xs" icon={IconTarget}>{s.maxHops} hop{s.maxHops === 1 ? "" : "s"}</Badge>
-								{#if s.needsWar}<Badge size="xs" tone="amber">war only</Badge>{/if}
-							</span>
-						</button>
-					{/each}
-				</div>
-
-				<form
-					method="POST"
-					action="?/launch"
-					class="mt-4 space-y-3"
-					use:enhance={() => {
-						launching = true;
-						return async ({ update }) => {
-							await update();
-							launching = false;
-						};
-					}}
+			<!-- Orders sheet -->
+			<section class="panel overflow-hidden" aria-labelledby="planner-title">
+				<header
+					class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
 				>
-					<input type="hidden" name="kind" value={mission} />
-					<div class="grid gap-3 sm:grid-cols-2">
-						<label class="block">
-							<span class="section-title">Team</span>
-							<SearchSelect
-								name="unitId"
-								items={unitItems}
-								bind:value={unitId}
-								placeholder={readyUnits.length ? "Choose a team" : "No team ready"}
-								searchPlaceholder="Search teams…"
-							/>
-						</label>
-						<label class="block">
-							<span class="section-title">Target region</span>
-							<SearchSelect
-								name="regionId"
-								items={regionItems}
-								bind:value={regionId}
-								showId
-								placeholder={regionItems.length ? "Choose a region" : "Nothing in reach"}
-								searchPlaceholder="Search regions…"
-							/>
-						</label>
+					<h2 id="planner-title" class="flex items-center gap-1.5">
+						<IconTarget class="size-3.5" /> Special operations orders
+					</h2>
+					<span class="data">Form SO-1</span>
+				</header>
+				<div class="p-4">
+					<p class="text-xs text-fg-muted">
+						The team crosses the border, does the job and comes back. Or doesn't: garrison, radar and fortifications
+						decide the odds, and a failed raid can cost the team.
+					</p>
+
+					<h3 class="section-title mt-4 mb-2"><IconTarget class="size-4" /> Mission</h3>
+					<div class="grid gap-2 sm:grid-cols-2">
+						{#each COMMANDO_MISSION_KINDS as kind (kind)}
+							{const Icon = $derived(MISSION_ICON[kind])}
+							{const s = $derived(COMMANDO_MISSIONS[kind])}
+							{const o = $derived(oddsFor(kind))}
+							{const selected = $derived(mission === kind)}
+							<button
+								type="button"
+								class="flex flex-col gap-2 rounded-sm border p-3 text-left transition-colors {selected
+									? 'border-primary/60 bg-primary/10'
+									: 'border-line/25 bg-surface-2 hover:bg-surface-3'}"
+								onclick={() => (mission = kind)}
+								aria-pressed={selected}
+							>
+								<span class="flex items-start justify-between gap-2">
+									<span class="grid size-8 shrink-0 place-items-center rounded-full {MISSION_TINT[kind]}">
+										<Icon class="size-4" />
+									</span>
+									{#if o}
+										<OddsRing value={o.success} size={34} textClass="text-[10px]" label="Success chance" />
+									{:else}
+										<OddsRing
+											value={s.baseSuccess}
+											size={34}
+											dim={true}
+											textClass="text-[10px]"
+											label="Base success chance"
+										/>
+									{/if}
+								</span>
+								<span class="min-w-0">
+									<span class="block text-sm leading-tight font-medium text-fg">{s.label}</span>
+									<span class="mt-0.5 block text-[11px] leading-snug text-fg-muted">{s.blurb}</span>
+								</span>
+								<span class="mt-auto flex flex-wrap gap-1">
+									<Badge size="xs">{money(s.cost)}</Badge>
+									<Badge size="xs">{s.cooldownHours} h cooldown</Badge>
+									<Badge size="xs" icon={IconTarget}>{s.maxHops} hop{s.maxHops === 1 ? "" : "s"}</Badge>
+									{#if s.needsWar}<Badge size="xs" tone="amber">war only</Badge>{/if}
+								</span>
+							</button>
+						{/each}
 					</div>
 
-					{#if chosen}
-						<dl class="grid grid-cols-4 gap-2 text-center">
-							<div class="rounded-sm bg-surface-2 px-2 py-1.5">
-								<dt class="section-title justify-center">Hops</dt>
-								<dd class="data text-sm text-fg">{chosen.hops}</dd>
-							</div>
-							<div class="rounded-sm bg-surface-2 px-2 py-1.5">
-								<dt class="section-title justify-center">Radar</dt>
-								<dd class="data text-sm text-fg">{chosen.radar}</dd>
-							</div>
-							<div class="rounded-sm bg-surface-2 px-2 py-1.5">
-								<dt class="section-title justify-center">Forts</dt>
-								<dd class="data text-sm text-fg">{chosen.fortifications}</dd>
-							</div>
-							<div class="rounded-sm bg-surface-2 px-2 py-1.5">
-								<dt class="section-title justify-center">Garrison</dt>
-								<dd class="data text-sm text-fg">{chosen.garrison}</dd>
-							</div>
-						</dl>
-						<p class="flex items-center gap-1.5 text-[11px] text-fg-muted">
-							<IconRegion class="size-3.5 shrink-0" />
-							<span class="truncate">{chosen.name}, {chosen.stateName}</span>
-							{#if chosen.atWar}
-								<Badge size="xs" tone="red">at war</Badge>
-							{:else if chosen.casusBelli}
-								<Badge size="xs" tone="amber">casus belli</Badge>
-							{:else}
-								<Badge size="xs">peace</Badge>
-							{/if}
-						</p>
-					{/if}
-
-					<ResourceRequirements {costs} {available} labels={{ cooldown: "Cooldown" }} />
-
-					{#if blocked}
-						<p class="flex items-center gap-2 text-xs text-fg-muted">
-							<IconWarning class="size-3.5 shrink-0" />
-							{blocked}
-						</p>
-					{/if}
-
-					<!-- Live odds: the same pure maths the server rolls against. -->
-					{#if odds}
-						<div class="rounded-sm border border-line/15 bg-surface-2 p-3">
-							<div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
-								<div class="flex flex-col items-center gap-1">
-									<OddsRing value={odds.success} size={54} textClass="text-xs" label="Success chance" />
-									<span class="section-title">Success</span>
-								</div>
-								<div class="flex flex-col items-center gap-1">
-									<OddsRing
-										value={odds.detection}
-										color="var(--color-hostile)"
-										size={54}
-										textClass="text-xs"
-										label="Chance of detection"
-									/>
-									<span class="section-title">Seen</span>
-								</div>
-								<div class="flex flex-col items-center gap-1">
-									<OddsRing
-										value={odds.attribution}
-										color="var(--color-warning)"
-										size={54}
-										textClass="text-xs"
-										label="Chance of being traced"
-									/>
-									<span class="section-title">Traced</span>
-								</div>
-								<div class="flex flex-col items-center gap-1">
-									<OddsRing
-										value={odds.loss}
-										color="var(--color-hostile)"
-										size={54}
-										textClass="text-xs"
-										label="Chance the team is lost on failure"
-									/>
-									<span class="section-title">Lost</span>
-								</div>
-							</div>
-							{#if odds.factors.length}
-								<ul class="mt-2 flex flex-wrap gap-1.5" aria-label="What moves the odds">
-									{#each odds.factors as f (f.label)}
-										<li
-											class="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-surface-3 py-0.5 pr-1.5 pl-2.5 text-[11px] text-fg-soft"
-										>
-											{f.label}
-											<span
-												class="data inline-flex items-center gap-0.5 {f.success > 0
-													? 'text-positive-fg'
-													: f.success < 0
-														? 'text-hostile-fg'
-														: 'text-fg-muted'}"
-												title="Success"
-											>
-												<IconCheck class="size-3" />{signed(f.success)}
-											</span>
-											{#if f.detection}
-												<span
-													class="data inline-flex items-center gap-0.5 {f.detection > 0
-														? 'text-warning'
-														: 'text-positive-fg'}"
-													title="Detection"
-												>
-													<IconEye class="size-3" />{signed(f.detection)}
-												</span>
-											{/if}
-										</li>
-									{/each}
-								</ul>
-							{/if}
+					<form
+						method="POST"
+						action="?/launch"
+						class="mt-4 space-y-3"
+						use:enhance={() => {
+							launching = true;
+							return async ({ update }) => {
+								await update();
+								launching = false;
+							};
+						}}
+					>
+						<input type="hidden" name="kind" value={mission} />
+						<div class="grid gap-3 sm:grid-cols-2">
+							<label class="block">
+								<span class="section-title">Team</span>
+								<SearchSelect
+									name="unitId"
+									items={unitItems}
+									bind:value={unitId}
+									placeholder={readyUnits.length ? "Choose a team" : "No team ready"}
+									searchPlaceholder="Search teams…"
+								/>
+							</label>
+							<label class="block">
+								<span class="section-title">Target region</span>
+								<SearchSelect
+									name="regionId"
+									items={regionItems}
+									bind:value={regionId}
+									showId
+									placeholder={regionItems.length ? "Choose a region" : "Nothing in reach"}
+									searchPlaceholder="Search regions…"
+								/>
+							</label>
 						</div>
-					{:else}
-						<p class="text-[11px] text-fg-muted">Pick a team and a region to see the live odds.</p>
-					{/if}
 
-					<Button type="submit" disabled={!!blocked || launching} class="w-full">
-						{launching ? "Mission running…" : `Launch: ${spec.label}`}
-					</Button>
-				</form>
+						{#if chosen}
+							<!-- Route diagram: from the team's station to the target region -->
+							<div class="rounded-sm border border-line/15 bg-surface-2 p-2.5">
+								<div
+									class="flex items-center justify-between gap-2 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase"
+								>
+									<span>Route · {chosen.hops} hop{chosen.hops === 1 ? "" : "s"}</span>
+									<span class={chosen.atWar ? "text-hostile-fg" : chosen.casusBelli ? "text-warning" : ""}>
+										{chosen.atWar ? "At war" : chosen.casusBelli ? "Casus belli" : "Peace"}
+									</span>
+								</div>
+								<div class="mt-1.5 flex items-center gap-2">
+									<span class="flex max-w-24 min-w-0 items-center gap-1 text-xs text-fg-soft sm:max-w-32">
+										<IconRegion class="size-3.5 shrink-0" />
+										<span class="truncate">{regionName(unit?.regionId ?? null)}</span>
+									</span>
+									<span class="relative h-3 flex-1" aria-hidden="true">
+										<span class="absolute inset-x-0 top-1/2 border-t border-dashed border-line/40"></span>
+										{#each Array(Math.min(chosen.hops, 10)) as _, i (i)}
+											<span
+												class="absolute top-1/2 size-1 -translate-y-1/2 rounded-full {i ===
+												Math.min(chosen.hops, 10) - 1
+													? 'bg-hostile'
+													: 'bg-warning'}"
+												style:left="{((i + 1) / (Math.min(chosen.hops, 10) + 1)) * 100}%"
+											></span>
+										{/each}
+										<span class="absolute top-1/2 right-0 -translate-y-1/2 font-mono text-[8px] text-fg-faint">▶</span>
+									</span>
+									<span
+										class="flex max-w-24 min-w-0 items-center justify-end gap-1 text-right text-xs text-fg-soft sm:max-w-32"
+									>
+										<span class="truncate">{chosen.name}</span>
+									</span>
+								</div>
+								<div
+									class="mt-1.5 grid grid-cols-3 gap-1 border-t border-dashed border-line/15 pt-1.5 text-center font-mono text-[9px] tracking-wide text-fg-faint uppercase"
+								>
+									<span>Radar <span class="text-fg-soft">{chosen.radar}</span></span>
+									<span>Forts <span class="text-fg-soft">{chosen.fortifications}</span></span>
+									<span>Garrison <span class="text-fg-soft">{chosen.garrison}</span></span>
+								</div>
+								<p class="mt-1 truncate text-[10px] text-fg-faint">{chosen.name}, {chosen.stateName}</p>
+							</div>
+						{/if}
+
+						<ResourceRequirements {costs} {available} labels={{ cooldown: "Cooldown" }} />
+
+						{#if blocked}
+							<p class="flex items-center gap-2 text-xs text-fg-muted">
+								<IconWarning class="size-3.5 shrink-0" />
+								{blocked}
+							</p>
+						{/if}
+
+						<!-- Live odds: the same pure maths the server rolls against. -->
+						{#if odds}
+							<div class="rounded-sm border border-line/15 bg-surface-2 p-3">
+								<div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
+									<div class="flex flex-col items-center gap-1">
+										<OddsRing value={odds.success} size={54} textClass="text-xs" label="Success chance" />
+										<span class="section-title">Success</span>
+									</div>
+									<div class="flex flex-col items-center gap-1">
+										<OddsRing
+											value={odds.detection}
+											color="var(--color-hostile)"
+											size={54}
+											textClass="text-xs"
+											label="Chance of detection"
+										/>
+										<span class="section-title">Seen</span>
+									</div>
+									<div class="flex flex-col items-center gap-1">
+										<OddsRing
+											value={odds.attribution}
+											color="var(--color-warning)"
+											size={54}
+											textClass="text-xs"
+											label="Chance of being traced"
+										/>
+										<span class="section-title">Traced</span>
+									</div>
+									<div class="flex flex-col items-center gap-1">
+										<OddsRing
+											value={odds.loss}
+											color="var(--color-hostile)"
+											size={54}
+											textClass="text-xs"
+											label="Chance the team is lost on failure"
+										/>
+										<span class="section-title">Lost</span>
+									</div>
+								</div>
+								{#if odds.factors.length}
+									<ul class="mt-2 flex flex-wrap gap-1.5" aria-label="What moves the odds">
+										{#each odds.factors as f (f.label)}
+											<li
+												class="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-surface-3 py-0.5 pr-1.5 pl-2.5 text-[11px] text-fg-soft"
+											>
+												{f.label}
+												<span
+													class="data inline-flex items-center gap-0.5 {f.success > 0
+														? 'text-positive-fg'
+														: f.success < 0
+															? 'text-hostile-fg'
+															: 'text-fg-muted'}"
+													title="Success"
+												>
+													<IconCheck class="size-3" />{signed(f.success)}
+												</span>
+												{#if f.detection}
+													<span
+														class="data inline-flex items-center gap-0.5 {f.detection > 0
+															? 'text-warning'
+															: 'text-positive-fg'}"
+														title="Detection"
+													>
+														<IconEye class="size-3" />{signed(f.detection)}
+													</span>
+												{/if}
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</div>
+						{:else}
+							<p class="text-[11px] text-fg-muted">Pick a team and a region to see the live odds.</p>
+						{/if}
+
+						<Button type="submit" disabled={!!blocked || launching} class="w-full">
+							{launching ? "Mission running…" : `Launch: ${spec.label}`}
+						</Button>
+					</form>
+				</div>
 			</section>
 
 			<div class="space-y-4">

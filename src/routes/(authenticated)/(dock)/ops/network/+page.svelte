@@ -232,6 +232,7 @@
 	};
 
 	const heatText = (heat: number) => (heat >= 75 ? "text-hostile-fg" : heat >= 45 ? "text-warning" : "text-fg-soft");
+	const cellNo = (id: number) => `C-${String(id).padStart(3, "0")}`;
 
 	function oddsFor(kind: InfiltrationActionKind, site: any): number | null {
 		if (!selectedAsset) return null;
@@ -480,15 +481,23 @@
 							{#if burnedCells}<Badge size="xs">{burnedCells} burned</Badge>{/if}
 							<span class="data ml-auto text-[11px] text-fg-muted">avg exposure {avgHeat}°</span>
 						</div>
-						<div class="space-y-4">
+						<div class="space-y-3">
 							{#each board as group (group.key)}
-								<div>
-									<h3 class="mb-2 flex items-center gap-1.5 text-xs font-medium text-fg-soft">
-										<IconRegion class="size-3.5 text-fg-muted" />
-										{group.region}
-										<span class="data text-fg-faint">{group.cells.length}</span>
-										<span class="h-px flex-1 bg-line/10"></span>
-									</h3>
+								<div class="grid gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+									<!-- Station gutter: one row of the cell chart per station -->
+									<div
+										class="flex items-center gap-1.5 border-line/15 sm:flex-col sm:items-start sm:justify-center sm:border-r sm:pr-2"
+									>
+										<span
+											class="flex items-center gap-1 font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase"
+										>
+											<IconRegion class="size-3" /> Station
+										</span>
+										<span class="min-w-0 flex-1 truncate text-xs font-medium text-fg-soft sm:w-full sm:flex-none">
+											{group.region}
+										</span>
+										<span class="data shrink-0 text-[10px] text-fg-faint">{group.cells.length} cells</span>
+									</div>
 									<ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
 										{#each group.cells as asset (asset.id)}
 											{const selected = $derived(selectedAsset?.id === asset.id)}
@@ -512,7 +521,20 @@
 													</OddsRing>
 													<span class="min-w-0 flex-1">
 														<span class="flex items-start justify-between gap-2">
-															<span class="truncate text-sm font-medium text-fg">“{asset.codename}”</span>
+															<span class="min-w-0">
+																<span class="flex items-center gap-1.5">
+																	<span
+																		class="size-1.5 shrink-0 rounded-full {asset.usable
+																			? 'bg-positive'
+																			: 'bg-fg-faint'}"
+																		aria-hidden="true"
+																	></span>
+																	<span class="font-mono text-[8px] tracking-[0.14em] text-fg-faint uppercase">
+																		{cellNo(asset.id)}
+																	</span>
+																</span>
+																<span class="block truncate text-sm font-medium text-fg">“{asset.codename}”</span>
+															</span>
 															<Badge size="xs" tone={status.tone}>{status.label}</Badge>
 														</span>
 														<span class="block truncate text-[11px] text-fg-muted">{asset.name}</span>

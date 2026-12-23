@@ -1,13 +1,13 @@
 <!-- src/routes/(authenticated)/(dock)/ops/OpsLedger.svelte -->
-<!-- The operations ledger as a timeline: ours (→ target) and those against
-     us (← origin, named only once attributed). Each entry is an icon on the
-     rail, coloured by outcome, with its result chips. Shows the latest
-     entries and expands on demand. -->
+<!-- The operations ledger as a station log: fixed mono columns (record, DTG,
+     operation, verdict) with a stamped verdict per entry, and a visibility
+     note when the other side noticed something. Shows the latest entries and
+     expands on demand. -->
 <script lang="ts">
-	import { Badge } from "#lib/component/ui/index.js";
 	import { COVERT_OPS } from "#lib/config/index.js";
 	import { dtg } from "#lib/utils/military.js";
 	import { OP_ICON } from "./opIcons.js";
+	import VerdictStamp from "./VerdictStamp.svelte";
 	import type { PageData } from "./$types";
 
 	type Row = PageData["ledger"][number];
@@ -17,61 +17,78 @@
 	let expanded = $state(false);
 	const shown = $derived(expanded ? rows : rows.slice(0, LIMIT));
 
-	const dot = (o: Row) =>
-		!o.succeeded
-			? "border-line/30 bg-surface-4 text-fg-muted"
-			: o.ours
-				? "border-positive/50 bg-positive/15 text-positive-fg"
-				: "border-hostile/50 bg-hostile/15 text-hostile-fg";
+	const recNo = (o: Row) => `${o.ours ? "OUR" : "ENY"}-${String(o.id).padStart(4, "0")}`;
+	const verdict = (o: Row) =>
+		o.ours
+			? o.succeeded
+				? { label: "Success", tone: "positive" as const }
+				: { label: "Failed", tone: "neutral" as const }
+			: o.succeeded
+				? { label: "Struck", tone: "hostile" as const }
+				: { label: "Thwarted", tone: "positive" as const };
+	const visibility = (o: Row) =>
+		o.ours
+			? o.self
+				? null
+				: o.attributed
+					? { label: "Traced", tone: "text-hostile-fg" }
+					: o.detected
+						? { label: "Noticed", tone: "text-warning" }
+						: { label: "Unseen", tone: "text-fg-faint" }
+			: o.attributed
+				? { label: "Attributed", tone: "text-hostile-fg" }
+				: null;
+
+	const COLS = "grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-x-3 sm:grid-cols-[5rem_4.5rem_minmax(0,1fr)_auto]";
 </script>
 
 {#if rows.length}
-	<ol class="relative">
-		{#each shown as o, i (`${o.ours}-${o.id}`)}
-			{const Icon = $derived(OP_ICON[o.kind])}
-			<li class="relative flex gap-3 pb-3 last:pb-0">
-				{#if i < shown.length - 1}
-					<span class="absolute top-8 bottom-0 left-[15px] w-px bg-line/20" aria-hidden="true"></span>
-				{/if}
-				<span class="relative grid size-8 shrink-0 place-items-center rounded-full border {dot(o)}">
-					<Icon class="size-4" />
-				</span>
-				<div class="min-w-0 flex-1 pt-0.5">
-					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<span class="text-sm font-medium text-fg">{COVERT_OPS[o.kind].label}</span>
-						{#if o.self}
-							<span class="text-xs text-fg-muted">home front</span>
-						{:else if o.ours}
-							<span class="text-xs text-fg-soft">→ {o.other}</span>
-						{:else}
-							<span class="text-xs text-hostile-fg">← {o.other ?? "unknown origin"}</span>
-						{/if}
-						<span class="ml-auto flex flex-wrap items-center gap-1">
-							<Badge size="xs" tone={o.succeeded ? (o.ours ? "green" : "red") : "neutral"}>
-								{o.succeeded ? "Success" : o.ours ? "Failed" : "Thwarted"}
-							</Badge>
-							{#if o.ours && !o.self}
-								{#if o.attributed}<Badge size="xs" tone="orange">Traced</Badge>
-								{:else if o.detected}<Badge size="xs" tone="amber">Noticed</Badge>
-								{:else}<Badge size="xs" tone="neutral">Unseen</Badge>{/if}
-							{:else if !o.ours && o.attributed}
-								<Badge size="xs" tone="orange">Attributed</Badge>
-							{/if}
-						</span>
-					</div>
-					<p class="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-fg-muted">
-						<span class="data shrink-0">{dtg(o.launchedAt)}</span>
-						<span class="data hidden shrink-0 text-fg-faint sm:inline" title="Success / attribution odds">
-							{o.successChance}% · {o.attributionChance}%
-						</span>
-						{#if o.region}<span class="truncate">{o.region}</span>{/if}
-						{#if o.amount}<span class="data shrink-0 text-fg-soft">${o.amount.toLocaleString()} taken</span>{/if}
-						{#if o.message}<span class="truncate italic" title={o.message}>“{o.message}”</span>{/if}
-					</p>
-				</div>
+	<div class="overflow-x-auto">
+		<ol class="min-w-0">
+			<li
+				class="{COLS} border-b border-line/15 px-1 pb-1 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase"
+				aria-hidden="true"
+			>
+				<span>Record</span>
+				<span class="hidden sm:block">DTG</span>
+				<span>Operation</span>
+				<span class="text-right">Verdict</span>
 			</li>
-		{/each}
-	</ol>
+			{#each shown as o, i (`${o.ours}-${o.id}`)}
+				{const Icon = $derived(OP_ICON[o.kind])}
+				{const v = $derived(verdict(o))}
+				{const vis = $derived(visibility(o))}
+				<li class="{COLS} items-center border-b border-line/10 py-1.5 last:border-0">
+					<span class="data flex items-center gap-1 text-[10px] {o.ours ? 'text-fg-soft' : 'text-hostile-fg'}">
+						<Icon class="size-3 shrink-0" />
+						{recNo(o)}
+					</span>
+					<span class="data hidden text-[10px] text-fg-faint sm:block">{dtg(o.launchedAt)}</span>
+					<span class="min-w-0">
+						<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+							<span class="truncate text-xs text-fg">{COVERT_OPS[o.kind].label}</span>
+							<span class="truncate text-[10px] {o.ours ? 'text-fg-muted' : 'text-hostile-fg'}">
+								{o.self ? "home front" : o.ours ? `→ ${o.other}` : `← ${o.other ?? "unknown origin"}`}
+							</span>
+						</span>
+						<span class="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[9px] text-fg-faint">
+							<span class="sm:hidden">{dtg(o.launchedAt)}</span>
+							<span title="Success / attribution odds">{o.successChance}% / {o.attributionChance}%</span>
+							{#if o.region}<span class="truncate">· {o.region}</span>{/if}
+							{#if o.amount}<span class="text-fg-soft">· ${o.amount.toLocaleString()}</span>{/if}
+							{#if o.message}<span class="truncate italic" title={o.message}>· “{o.message}”</span>{/if}
+						</span>
+					</span>
+					<span class="flex flex-col items-end gap-0.5">
+						<VerdictStamp label={v.label} tone={v.tone} tilt={i % 2 ? 3 : -3} />
+						{#if vis}
+							<span class="font-mono text-[8px] tracking-[0.12em] uppercase {vis.tone}">{vis.label}</span>
+						{/if}
+					</span>
+				</li>
+			{/each}
+		</ol>
+	</div>
 	{#if rows.length > LIMIT}
 		<button
 			type="button"

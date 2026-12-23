@@ -37,6 +37,7 @@
 	import OpsTerminal from "./OpsTerminal.svelte";
 	import OpsLedger from "./OpsLedger.svelte";
 	import OddsRing from "./OddsRing.svelte";
+	import OpSeal from "./OpSeal.svelte";
 	import { OP_ICON } from "./opIcons.js";
 	import IconShield from "~icons/fluent/shield-keyhole-20-regular";
 	import IconNetwork from "~icons/fluent/connected-20-regular";
@@ -235,8 +236,10 @@
 
 	const defenceMax = CYBER_DEFENCE.MAX_LEVEL;
 	const defenceTip = `Each level makes cyber attacks on us ${Math.round(CYBER_DEFENCE.SUCCESS_PER_LEVEL * 100)}% less likely to work and ${Math.round(CYBER_DEFENCE.ATTRIBUTION_PER_LEVEL * 100)}% likelier to be traced.`;
-	const domainTint = (d: CovertDomain) =>
-		d === "cyber" ? "bg-primary/15 text-primary-fg" : "bg-politics-bg/20 text-politics-fg";
+	/** File code and clearance of an operation, for its dossier entry. */
+	const codeOf = (k: CovertOpKind) => `OP-${String(COVERT_OP_KINDS.indexOf(k) + 1).padStart(2, "0")}`;
+	const clearanceOf = (k: CovertOpKind) =>
+		COVERT_OPS[k].self ? "Home front" : COVERT_OPS[k].needsWar ? "War powers" : "Ministerial";
 </script>
 
 <svelte:head>
@@ -306,101 +309,109 @@
 			</a>
 		</div>
 	{:else}
-		<!-- Status tiles -->
-		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-			{#if data.state.treasury !== null}
-				<div class="panel flex items-center gap-3 p-3">
-					<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
-						<IconWallet class="size-5" />
-					</span>
-					<div class="min-w-0">
-						<dt class="section-title">Treasury</dt>
-						<dd class="data truncate text-lg text-fg">{money(data.state.treasury)}</dd>
-						{#if data.planner}
-							<dd class="text-[11px] text-fg-faint">{affordable}/{COVERT_OP_KINDS.length} ops affordable</dd>
-						{/if}
+		<!-- Console status rail -->
+		<section class="panel overflow-hidden rounded-sm" aria-label="Console status">
+			<div
+				class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+			>
+				<span>Console status · J3</span>
+				<span class="data">{data.state.name}</span>
+			</div>
+			<dl class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 [&>*]:bg-surface-4">
+				{#if data.state.treasury !== null}
+					<div class="flex items-center gap-3 px-3 py-2.5">
+						<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
+							<IconWallet class="size-5" />
+						</span>
+						<div class="min-w-0">
+							<dt class="section-title">Treasury</dt>
+							<dd class="data truncate text-lg text-fg">{money(data.state.treasury)}</dd>
+							{#if data.planner}
+								<dd class="text-[11px] text-fg-faint">{affordable}/{COVERT_OP_KINDS.length} ops affordable</dd>
+							{/if}
+						</div>
 					</div>
-				</div>
-			{/if}
-			<div class="panel p-3" title={defenceTip}>
-				<div class="flex items-center gap-3">
-					<OddsRing
-						value={data.state.defenceLevel / defenceMax}
-						segments={defenceMax}
-						color="var(--color-positive)"
-						size={40}
-						label="Cyber defence"
-					>
-						<IconShield class="size-4 text-fg-muted" />
-					</OddsRing>
-					<div class="min-w-0">
-						<dt class="section-title">Cyber defence</dt>
-						<dd class="data text-lg text-fg">
-							L{data.state.defenceLevel}<span class="text-sm text-fg-faint">/{defenceMax}</span>
-						</dd>
-					</div>
-				</div>
-				{#if data.state.canUpgrade && data.state.upgradeCost !== null}
-					<form
-						method="POST"
-						action="?/upgradeDefence"
-						class="mt-3 space-y-2 border-t border-line/15 pt-3"
-						use:enhance={({ formElement }) => {
-							upgrading = true;
-							return async ({ result, update }) => {
-								upgrading = false;
-								await update();
-								toastResult(result);
-								if (result.type === "success") celebrate(formElement.closest(".panel"));
-							};
-						}}
-					>
-						<ResourceRequirements
-							inline
-							title="Upgrade cost"
-							costs={{ currency: data.state.upgradeCost }}
-							available={{ currency: treasury }}
-						/>
-						<Button
-							type="submit"
-							variant="secondary"
-							size="sm"
-							block
-							loading={upgrading}
-							disabled={treasury < data.state.upgradeCost}
+				{/if}
+				<div class="px-3 py-2.5" title={defenceTip}>
+					<div class="flex items-center gap-3">
+						<OddsRing
+							value={data.state.defenceLevel / defenceMax}
+							segments={defenceMax}
+							color="var(--color-positive)"
+							size={40}
+							label="Cyber defence"
 						>
-							Raise to L{data.state.defenceLevel + 1}
-						</Button>
-					</form>
-				{:else if data.state.upgradeCost === null}
-					<p class="mt-2 text-[11px] text-positive-fg">At the highest level.</p>
-				{/if}
-			</div>
-			<div class="panel flex items-center gap-3 p-3">
-				<span
-					class="grid size-10 shrink-0 place-items-center rounded-full {footholds
-						? 'bg-positive/15 text-positive-fg'
-						: 'bg-surface-7 text-fg-muted'}"
-				>
-					<IconPulse class="size-5" />
-				</span>
-				{#if data.planner}
-					<div class="min-w-0">
-						<dt class="section-title">Footholds abroad</dt>
-						<dd class="data text-lg {footholds ? 'text-positive-fg' : 'text-fg'}">{footholds}</dd>
-						<dd class="truncate text-[11px] text-fg-faint">
-							{footholds ? `across ${footholdStates} state${footholdStates === 1 ? "" : "s"}` : "None yet"}
-						</dd>
+							<IconShield class="size-4 text-fg-muted" />
+						</OddsRing>
+						<div class="min-w-0">
+							<dt class="section-title">Cyber defence</dt>
+							<dd class="data text-lg text-fg">
+								L{data.state.defenceLevel}<span class="text-sm text-fg-faint">/{defenceMax}</span>
+							</dd>
+						</div>
 					</div>
-				{:else}
-					<div class="min-w-0">
-						<dt class="section-title">Ops against us</dt>
-						<dd class="data text-lg text-fg">{againstUs}</dd>
-						<dd class="text-[11px] text-fg-faint">On record</dd>
-					</div>
-				{/if}
-			</div>
-		</dl>
+					{#if data.state.canUpgrade && data.state.upgradeCost !== null}
+						<form
+							method="POST"
+							action="?/upgradeDefence"
+							class="mt-3 space-y-2 border-t border-line/15 pt-3"
+							use:enhance={({ formElement }) => {
+								upgrading = true;
+								return async ({ result, update }) => {
+									upgrading = false;
+									await update();
+									toastResult(result);
+									if (result.type === "success") celebrate(formElement.closest(".panel"));
+								};
+							}}
+						>
+							<ResourceRequirements
+								inline
+								title="Upgrade cost"
+								costs={{ currency: data.state.upgradeCost }}
+								available={{ currency: treasury }}
+							/>
+							<Button
+								type="submit"
+								variant="secondary"
+								size="sm"
+								block
+								loading={upgrading}
+								disabled={treasury < data.state.upgradeCost}
+							>
+								Raise to L{data.state.defenceLevel + 1}
+							</Button>
+						</form>
+					{:else if data.state.upgradeCost === null}
+						<p class="mt-2 text-[11px] text-positive-fg">At the highest level.</p>
+					{/if}
+				</div>
+				<div class="panel flex items-center gap-3 p-3">
+					<span
+						class="grid size-10 shrink-0 place-items-center rounded-full {footholds
+							? 'bg-positive/15 text-positive-fg'
+							: 'bg-surface-7 text-fg-muted'}"
+					>
+						<IconPulse class="size-5" />
+					</span>
+					{#if data.planner}
+						<div class="min-w-0">
+							<dt class="section-title">Footholds abroad</dt>
+							<dd class="data text-lg {footholds ? 'text-positive-fg' : 'text-fg'}">{footholds}</dd>
+							<dd class="truncate text-[11px] text-fg-faint">
+								{footholds ? `across ${footholdStates} state${footholdStates === 1 ? "" : "s"}` : "None yet"}
+							</dd>
+						</div>
+					{:else}
+						<div class="min-w-0">
+							<dt class="section-title">Ops against us</dt>
+							<dd class="data text-lg text-fg">{againstUs}</dd>
+							<dd class="text-[11px] text-fg-faint">On record</dd>
+						</div>
+					{/if}
+				</div>
+			</dl>
+		</section>
 
 		{#if data.planner}
 			<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
@@ -414,7 +425,7 @@
 								{d.label}
 								<span class="h-px flex-1 bg-line/15"></span>
 							</h3>
-							<ul class="grid grid-cols-2 gap-2 {kindsOf(d.id).length % 3 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}">
+							<ul class="grid gap-1.5 sm:grid-cols-2">
 								{#each kindsOf(d.id) as k (k)}
 									{const s = $derived(COVERT_OPS[k])}
 									{const Icon = $derived(OP_ICON[k])}
@@ -423,44 +434,48 @@
 									{const warLocked = $derived(!s.self && s.needsWar && target && !target.atWar && !target.casusBelli)}
 									{const short = $derived(s.cost > treasury)}
 									<li class="min-w-0">
-										<label title={s.blurb} class={["group relative flex h-full cursor-pointer flex-col gap-2.5 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60", { "opacity-60": cd || warLocked || short }]}>
+										<label
+											title={s.blurb}
+											class="group relative flex h-full cursor-pointer items-stretch gap-2.5 border border-line/15 bg-surface-2 p-2.5 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60 {cd ||
+											warLocked ||
+											short
+												? 'opacity-60'
+												: ''}"
+										>
 											<input type="radio" name="op-kind" value={k} bind:group={kind} class="sr-only" />
-											<span class="flex items-start justify-between gap-2">
-												<span
-													class="grid size-9 shrink-0 place-items-center rounded-sm transition-colors {domainTint(
-														s.domain
-													)} group-has-[:checked]:bg-primary group-has-[:checked]:text-primary-content"
-												>
-													<Icon class="size-5" />
+											<OpSeal icon={Icon} domain={s.domain} size="sm" />
+											<span class="min-w-0 flex-1">
+												<span class="flex items-baseline justify-between gap-2">
+													<span class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">{codeOf(k)}</span
+													>
+													{#if cd}
+														<span class="data flex items-center gap-1 text-[10px] text-warning">
+															<IconClock class="size-3" />{cd}
+														</span>
+													{:else if warLocked}
+														<span class="flex items-center gap-1 text-[10px] text-fg-muted">
+															<IconLock class="size-3" />War
+														</span>
+													{:else if s.self}
+														<span class="flex items-center gap-1 text-[10px] text-positive-fg">
+															<IconHome class="size-3" />Home
+														</span>
+													{:else}
+														<OddsRing
+															value={o?.success ?? s.baseSuccess}
+															dim={!o}
+															size={26}
+															textClass="text-[9px]"
+															label="Success chance"
+														/>
+													{/if}
 												</span>
-												{#if cd}
-													<span class="data flex items-center gap-1 text-[11px] text-warning">
-														<IconClock class="size-3.5" />{cd}
-													</span>
-												{:else if warLocked}
-													<span class="flex items-center gap-1 text-[11px] text-fg-muted">
-														<IconLock class="size-3.5" />War
-													</span>
-												{:else if s.self}
-													<span class="flex items-center gap-1 text-[11px] text-positive-fg">
-														<IconHome class="size-3.5" />Home
-													</span>
-												{:else}
-													<OddsRing
-														value={o?.success ?? s.baseSuccess}
-														dim={!o}
-														size={34}
-														textClass="text-[10px]"
-														label="Success chance"
-													/>
-												{/if}
-											</span>
-											<span class="text-sm leading-tight font-medium text-fg">{s.label}</span>
-											<span class="data mt-auto flex items-center gap-2.5 text-[11px] text-fg-muted">
-												<span class={{ "text-error": short }}>{money(s.cost)}</span>
-												{#if s.durationHours}
-													<span class="flex items-center gap-0.5"><IconClock class="size-3" />{s.durationHours}h</span>
-												{/if}
+												<span class="mt-0.5 block text-xs leading-tight font-medium text-fg">{s.label}</span>
+												<span class="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[9px] text-fg-muted">
+													<span class={short ? "text-error" : ""}>{money(s.cost)}</span>
+													{#if s.durationHours}<span>· {s.durationHours}h</span>{/if}
+													<span class="truncate text-fg-faint">· {clearanceOf(k)}</span>
+												</span>
 											</span>
 										</label>
 									</li>
@@ -501,21 +516,66 @@
 					>
 						<input type="hidden" name="kind" value={kind} />
 
-						<!-- What -->
+						<!-- Op-folder cover -->
 						<div
-							class="flex items-start gap-3 border-b border-line/15 bg-linear-to-br p-4 {spec.domain === 'cyber'
-								? 'from-primary/15'
-								: 'from-politics-bg/20'} to-transparent"
+							class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/60 px-3 py-1 font-mono text-[8px] tracking-[0.2em] text-fg-muted uppercase"
 						>
-							<span class="grid size-12 shrink-0 place-items-center rounded-sm {domainTint(spec.domain)}">
-								<SpecIcon class="size-6" />
-							</span>
+							<span class="font-bold text-hostile-fg">Secret // {spec.domain === "cyber" ? "CYB" : "PSY"}</span>
+							<span class="data">{codeOf(kind)}</span>
+						</div>
+						<div class="flex items-start gap-3 border-b border-line/15 p-4">
+							<OpSeal icon={SpecIcon} domain={spec.domain} />
 							<div class="min-w-0">
-								<p class="section-title">{spec.domain === "cyber" ? "Cyber operation" : "Psychological operation"}</p>
+								<p class="font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
+									{spec.domain === "cyber" ? "Cyber operation" : "Psychological operation"}
+								</p>
 								<h2 class="text-lg leading-tight font-semibold text-fg">{spec.label}</h2>
 								<p class="mt-1 text-xs text-fg-muted">{spec.blurb}</p>
 							</div>
 						</div>
+
+						<!-- Target cover -->
+						{#if !spec.self}
+							<div class="border-b border-line/15 px-4 py-2.5">
+								<div class="flex items-center gap-2.5">
+									<span
+										class="relative grid size-9 shrink-0 place-items-center overflow-hidden border border-line/25 bg-surface-2"
+									>
+										{#if target?.logo}
+											<img src={target.logo} alt="" class="size-full object-cover" />
+										{:else}
+											<IconTarget class="size-4 text-fg-faint" />
+										{/if}
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Target</p>
+										<p class="truncate text-sm font-medium text-fg">{target?.name ?? "No target designated"}</p>
+									</div>
+									{#if target}
+										<div
+											class="shrink-0 space-y-0.5 text-right font-mono text-[8px] tracking-[0.08em] text-fg-faint uppercase"
+										>
+											<p>Defence <span class="text-fg-soft">L{target.defenceLevel}</span></p>
+											<p>Footholds <span class="text-fg-soft">{target.networkAssets ?? 0}</span></p>
+											<p>Recent ops <span class="text-fg-soft">{target.recentOps}</span></p>
+										</div>
+									{/if}
+								</div>
+								{#if target}
+									<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+										{#if target.atWar}
+											<Badge tone="red" size="xs">at war</Badge>
+										{:else if target.casusBelli}
+											<Badge tone="amber" size="xs">casus belli</Badge>
+										{:else}
+											<Badge tone="neutral" size="xs">peace</Badge>
+										{/if}
+										{#if target.ally}<Badge tone="blue" size="xs">bloc partner</Badge>{/if}
+										{#if target.resilient}<Badge tone="purple" size="xs">resilient</Badge>{/if}
+									</div>
+								{/if}
+							</div>
+						{/if}
 
 						<div class="space-y-4 p-4">
 							<!-- Where -->
@@ -699,63 +759,72 @@
 			</p>
 		{/if}
 
-		<!-- Situation -->
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-			<section class="panel p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="on-us-title">
-				<h2 id="on-us-title" class="section-title mb-1">
-					<IconAlert class="size-4" /> On {data.state.name}
-					{#if effectsOnUs.length}<span class="data ml-auto tracking-normal">{effectsOnUs.length}</span>{/if}
+		<!-- Station record: effects on us, our running ops, and the log -->
+		<section class="panel overflow-hidden rounded-sm" aria-labelledby="station-title">
+			<div
+				class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+			>
+				<h2 id="station-title" class="flex items-center gap-1.5">
+					<IconHistory class="size-3.5" /> Station record
 				</h2>
-				{#if effectsOnUs.length}
-					<ul class="divide-y divide-line/10">
-						{#each effectsOnUs as e (e.id)}
-							{@render effectRow(
-								e,
-								e.kind === "casus_belli"
-									? `On ${e.source ?? "an unknown state"}`
-									: e.kind === "morale_boost"
-										? "Our own campaign"
-										: e.source
-											? `By ${e.source}`
-											: "Origin unknown",
-								e.kind !== "morale_boost" && e.kind !== "casus_belli"
-							)}
-						{/each}
-					</ul>
-				{:else}
-					<div class="flex flex-col items-center gap-1.5 py-5 text-center">
-						<IconRadar class="size-7 text-fg-faint" />
-						<p class="text-xs text-fg-muted">Nothing detected.<br />Which isn't the same as nothing.</p>
-					</div>
-				{/if}
-			</section>
-
-			{#if data.planner}
-				<section class="panel p-4" aria-labelledby="running-title">
-					<h2 id="running-title" class="section-title mb-1">
-						<IconTarget class="size-4" /> Our ops running
-						{#if running.length}<span class="data ml-auto tracking-normal">{running.length}</span>{/if}
+				<span class="data">{data.ledger.length} entries</span>
+			</div>
+			<div class="grid gap-px bg-line/12 md:grid-cols-2 [&>*]:bg-surface-4">
+				<section class="p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="on-us-title">
+					<h2 id="on-us-title" class="section-title mb-1">
+						<IconAlert class="size-4" /> On {data.state.name}
+						{#if effectsOnUs.length}<span class="data ml-auto tracking-normal">{effectsOnUs.length}</span>{/if}
 					</h2>
-					{#if running.length}
+					{#if effectsOnUs.length}
 						<ul class="divide-y divide-line/10">
-							{#each running as e (e.id)}
-								{@render effectRow(e, `On ${e.target}`, false)}
+							{#each effectsOnUs as e (e.id)}
+								{@render effectRow(
+									e,
+									e.kind === "casus_belli"
+										? `On ${e.source ?? "an unknown state"}`
+										: e.kind === "morale_boost"
+											? "Our own campaign"
+											: e.source
+												? `By ${e.source}`
+												: "Origin unknown",
+									e.kind !== "morale_boost" && e.kind !== "casus_belli"
+								)}
 							{/each}
 						</ul>
 					{:else}
 						<div class="flex flex-col items-center gap-1.5 py-5 text-center">
-							<IconPulse class="size-7 text-fg-faint" />
-							<p class="text-xs text-fg-muted">None running.<br />Pick an operation to start.</p>
+							<IconRadar class="size-7 text-fg-faint" />
+							<p class="text-xs text-fg-muted">Nothing detected.<br />Which isn't the same as nothing.</p>
 						</div>
 					{/if}
 				</section>
-			{/if}
-		</div>
 
-		<!-- Ledger -->
-		<section class="panel p-4" aria-labelledby="ledger-title">
-			<h2 id="ledger-title" class="section-title mb-2"><IconHistory class="size-4" /> Operations ledger</h2>
-			<OpsLedger rows={data.ledger} />
+				{#if data.planner}
+					<section class="p-4" aria-labelledby="running-title">
+						<h2 id="running-title" class="section-title mb-1">
+							<IconTarget class="size-4" /> Our ops running
+							{#if running.length}<span class="data ml-auto tracking-normal">{running.length}</span>{/if}
+						</h2>
+						{#if running.length}
+							<ul class="divide-y divide-line/10">
+								{#each running as e (e.id)}
+									{@render effectRow(e, `On ${e.target}`, false)}
+								{/each}
+							</ul>
+						{:else}
+							<div class="flex flex-col items-center gap-1.5 py-5 text-center">
+								<IconPulse class="size-7 text-fg-faint" />
+								<p class="text-xs text-fg-muted">None running.<br />Pick an operation to start.</p>
+							</div>
+						{/if}
+					</section>
+				{/if}
+			</div>
+
+			<div class="border-t border-line/15 p-4" aria-labelledby="ledger-title">
+				<h2 id="ledger-title" class="section-title mb-2"><IconHistory class="size-4" /> Station log</h2>
+				<OpsLedger rows={data.ledger} />
+			</div>
 		</section>
 	{/if}
 </PageContainer>
