@@ -1,11 +1,20 @@
 // src/lib/server/services/forecasts.ts
-// Players' calls on battles, bills and elections. A call is settled the first
-// time anyone looks after the outcome is known, or when the news breaks.
-import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
-import { type ForecastView, liveTopic, parseForecast } from "#lib/config/index.js";
+// Players' calls on battles, bills, elections and prices. A call is settled the
+// first time anyone looks after the outcome is known, or when the news breaks.
+import { and, count, desc, eq, inArray, isNull, like, lt } from "drizzle-orm";
+import { type ForecastView, liveTopic, parseForecast, priceDay } from "#lib/config/index.js";
 import type { Database } from "../db";
 import { complain, publish } from "../live/publish";
-import { battles, electionVotes, parliamentaryElections, parliamentaryProposals, politicalParties } from "../schema";
+import {
+	battles,
+	electionVotes,
+	marketPriceHistory,
+	parliamentaryElections,
+	parliamentaryProposals,
+	politicalParties,
+	productTypeEnum,
+	resourceTypeEnum
+} from "../schema";
 import { forecasts } from "../schema-play";
 import { creditCareer } from "./career";
 
@@ -19,9 +28,41 @@ interface Subject {
 	page: string;
 }
 
+const GOODS: ReadonlySet<string> = new Set([...resourceTypeEnum.enumValues, ...productTypeEnum.enumValues]);
+
+/** Whether a good's last trade of a day was dearer than its last one before it. */
+async function lookAtPrice(db: Database, item: string, day: string, now: Date): Promise<Subject | null> {
+	if (!GOODS.has(item)) return null;
+	const { from, to } = priceDay(day);
+	const lastBefore = async (moment: Date) => {
+		const [row] = await db
+			.select({ price: marketPriceHistory.pricePerUnit })
+			.from(marketPriceHistory)
+			.where(and(eq(marketPriceHistory.itemName, item), lt(marketPriceHistory.recordedAt, moment)))
+			.orderBy(desc(marketPriceHistory.recordedAt), desc(marketPriceHistory.id))
+			.limit(1);
+		return row ? Number(row.price) : null;
+	};
+	let outcome: string | null = null;
+	if (now >= to) {
+		const [opened, closed] = await Promise.all([lastBefore(from), lastBefore(to)]);
+		// The first trade ever has nothing to be compared with.
+		const moved = opened === null || closed === null ? 0 : closed - opened;
+		outcome = moved > 0 ? "up" : moved < 0 ? "down" : "flat";
+	}
+	return {
+		// Only the coming day can be called, so nobody calls what they already see.
+		open: now < from && to.getTime() - now.getTime() <= 2 * (to.getTime() - from.getTime()),
+		outcome,
+		picks: ["up", "flat", "down"],
+		page: `/market/${item}`
+	};
+}
+
 async function look(db: Database, subject: string, now: Date): Promise<Subject | null> {
 	const parsed = parseForecast(subject);
 	if (!parsed) return null;
+	if (parsed.kind === "price") return lookAtPrice(db, parsed.item, parsed.day, now);
 	const { kind, id } = parsed;
 	if (kind === "battle") {
 		const [row] = await db
@@ -109,6 +150,19 @@ export async function settleForecasts(db: Database, subject: string, now = new D
 		if (found?.outcome != null) await settle(db, subject, found.outcome, now);
 	} catch (err) {
 		complain(`could not settle ${subject}`, err);
+	}
+}
+
+/** A day ends without any news to settle its prices, so a job asks for them. */
+export async function settlePrices(db: Database, now = new Date()): Promise<void> {
+	try {
+		const waiting = await db
+			.selectDistinct({ subject: forecasts.subject })
+			.from(forecasts)
+			.where(and(like(forecasts.subject, "price:%"), isNull(forecasts.settledAt)));
+		for (const { subject } of waiting) await settleForecasts(db, subject, now);
+	} catch (err) {
+		complain("could not settle price calls", err);
 	}
 }
 

@@ -28,6 +28,9 @@ import { eq, and, gt, gte, isNull, sql } from "drizzle-orm";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { error, fail } from "@sveltejs/kit";
 import { calculateAndCollectTax } from "#lib/server/taxes.js";
+import { priceForecast } from "#lib/config/index.js";
+import { reportTrade } from "#lib/server/live/news.js";
+import { forecastViews } from "#lib/server/services/forecasts.js";
 import type { Actions, PageServerLoad } from "./$types";
 import { sendNotificationIfEnabled } from "#lib/server/services/push-notification.service.js";
 import { addStateItem, addUserItem, takeUserItem } from "#lib/server/services/economy/inventory.js";
@@ -218,7 +221,13 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		cooldownRemaining = Math.max(0, hourInMs - timeSinceRemoval);
 	}
 
+	// Tomorrow's price can be called; today's call is running and yesterday's is decided.
+	const subjects = [1, 0, -1].map((ahead) => priceForecast(itemName, new Date(now), ahead));
+	const views = await forecastViews(db, subjects, account.id, new Date(now));
+	const calls = subjects.flatMap((subject) => views[subject] ?? []).filter((view) => view.open || view.mine);
+
 	return {
+		calls,
 		wallet: wallet || { balance: 10000, userId: account.id },
 		itemName,
 		itemType,
@@ -421,6 +430,11 @@ export const actions: Actions = {
 		}
 
 		await updateMarketStatistics(listing.itemType, listing.itemName);
+		await reportTrade(
+			db,
+			{ sellerId: listing.sellerId, item: listing.itemName, quantity, amount: grossAmount },
+			account.id
+		);
 
 		sendNotificationIfEnabled(listing.sellerId, "notifyMarketSales", {
 			title: "💰 Market Sale",
@@ -507,6 +521,11 @@ export const actions: Actions = {
 		}
 
 		await updateMarketStatistics(listing.itemType, listing.itemName);
+		await reportTrade(
+			db,
+			{ sellerId: listing.sellerId, item: listing.itemName, quantity, amount: listing.pricePerUnit * quantity },
+			account.id
+		);
 		return {
 			success: true,
 			message: `State purchased ${quantity}x ${listing.itemName} for $${totalCost.toLocaleString()}`

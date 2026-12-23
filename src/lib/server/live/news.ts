@@ -3,7 +3,7 @@
 // looked up here, so callers stay short. Like all publishing this is best
 // effort: call it after the change is committed, and it never throws.
 import { eq, inArray } from "drizzle-orm";
-import { liveTopic } from "#lib/config/game/live.config.js";
+import { goodLabel, LIVE, liveTopic } from "#lib/config/index.js";
 import type { Database } from "../db";
 import { getRegionName } from "#lib/utils/region-name.js";
 import { battles, parliamentaryProposals, states, wars } from "../schema";
@@ -228,6 +228,28 @@ export const reportLaunch = (db: Database, stateId: number, actorId: string) =>
 			db,
 			spread("space.launch", { a: names.get(stateId), href: "/domains" }, actorId, [liveTopic.at("/domains")])
 		);
+	});
+
+/** A sale: the seller hears of it at once, the world only when it was a big one. */
+export const reportTrade = (
+	db: Database,
+	trade: { sellerId: string | null; item: string; quantity: number; amount: number },
+	buyerId: string
+) =>
+	quietly("a trade", async () => {
+		const item = goodLabel(trade.item).toLowerCase();
+		const href = `/market/${trade.item}`;
+		const notices: LiveNotice[] = [{ topic: liveTopic.at("/market"), kind: "changed", actorId: buyerId }];
+		if (trade.amount >= LIVE.LARGE_TRADE) {
+			// Who bought stays out of the news, as it does on the market itself.
+			const data = { quantity: trade.quantity, item, href };
+			notices.push({ topic: liveTopic.world, kind: "trade.large", data });
+		}
+		await publish(db, notices);
+		if (trade.sellerId) {
+			const text = `Sold: ${trade.quantity.toLocaleString("en-US")} ${item} for $${trade.amount.toLocaleString("en-US")}`;
+			await tellPlayer(db, trade.sellerId, { text, href });
+		}
 	});
 
 /** Mail or something else that concerns one player. */

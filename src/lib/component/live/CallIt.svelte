@@ -63,7 +63,13 @@
 				{/if}
 			</span>
 		</p>
-		<div class="grid gap-1.5 {options.length === 2 ? 'grid-cols-2' : 'sm:grid-cols-2'}">
+		<div
+			class="grid gap-1.5 {options.length === 2
+				? 'grid-cols-2'
+				: options.length === 3
+					? 'sm:grid-cols-3'
+					: 'sm:grid-cols-2'}"
+		>
 			{#each options as option (option.id)}
 				{const mine = $derived(current.mine === option.id)}
 				<button

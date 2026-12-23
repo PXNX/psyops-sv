@@ -5,6 +5,7 @@
 	import type { SubmitFunction } from "$app/forms";
 	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
+	import CallIt from "#lib/component/live/CallIt.svelte";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
@@ -358,6 +359,26 @@
 			<span>Vol {rangeVolume.toLocaleString()}</span>
 		</div>
 	</section>
+
+	{#if data.calls.length}
+		<section class="panel space-y-4 p-4" aria-label="Price calls">
+			{#each data.calls as call (call.subject)}
+				<CallIt
+					view={call}
+					question={call.open
+						? "Where does tomorrow close?"
+						: call.outcome === null
+							? "Your call for today"
+							: "Your call for yesterday"}
+					options={[
+						{ id: "up", label: "Higher" },
+						{ id: "flat", label: "Unchanged" },
+						{ id: "down", label: "Lower" }
+					]}
+				/>
+			{/each}
+		</section>
+	{/if}
 
 	{#if data.governedRegions.length}
 		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />

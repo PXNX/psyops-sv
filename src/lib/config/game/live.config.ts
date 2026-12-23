@@ -30,7 +30,9 @@ export const LIVE = {
 	/** A hidden tab hangs up after this long and catches up when it returns. */
 	HIDDEN_CLOSE_MS: 60_000,
 	/** How often the browser asks when a network blocks the live stream. */
-	FALLBACK_POLL_MS: 6_000
+	FALLBACK_POLL_MS: 6_000,
+	/** A sale worth this much makes the world news. */
+	LARGE_TRADE: 25_000
 } as const;
 
 // ── Topics ──────────────────────────────────────────────────────────────────

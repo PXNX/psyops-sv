@@ -1,6 +1,6 @@
 // src/routes/(authenticated)/api/cron/elections/+server.ts
 
-import { settleForecasts } from "#lib/server/services/forecasts.js";
+import { settleForecasts, settlePrices } from "#lib/server/services/forecasts.js";
 import { reportElection } from "#lib/server/live/news.js";
 import type { RequestHandler } from "./$types";
 import { cronCrash, cronResponse } from "#lib/server/cron.js";
@@ -122,6 +122,7 @@ export const GET: RequestHandler = async ({ request }) => {
 		// Automatic dividend policies piggyback on this hourly schedule (each
 		// company still pays at most once per dividend cooldown).
 		const dividends = await runAutomaticDividends(db, { now });
+		await settlePrices(db, now);
 
 		return cronResponse(
 			"elections",
