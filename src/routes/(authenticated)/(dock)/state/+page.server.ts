@@ -27,7 +27,8 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 				blocId: states.blocId,
 				createdAt: states.createdAt
 			})
-			.from(states),
+			.from(states)
+			.where(eq(states.capitulated, false)),
 		// Get population counts for all states (count residences in regions belonging to each state)
 		db
 			.select({

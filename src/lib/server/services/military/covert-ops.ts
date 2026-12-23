@@ -153,7 +153,10 @@ export interface TargetIntel {
 export async function targetsFor(db: Db, stateId: number, now = new Date()): Promise<TargetIntel[]> {
 	const side = await sideOf(db, stateId);
 	const [all, enemies, defence, boosts, beliCause, heat, populations, footholds] = await Promise.all([
-		db.select({ id: states.id, name: states.name, logo: states.logo }).from(states),
+		db
+			.select({ id: states.id, name: states.name, logo: states.logo })
+			.from(states)
+			.where(eq(states.capitulated, false)),
 		enemiesOf(db, side),
 		db.select({ stateId: stateCyberDefence.stateId, level: stateCyberDefence.level }).from(stateCyberDefence),
 		db
@@ -262,7 +265,7 @@ export async function launchOperation(db: Database, input: LaunchInput): Promise
 		const [target] = await tx
 			.select({ id: states.id, name: states.name })
 			.from(states)
-			.where(eq(states.id, targetStateId));
+			.where(and(eq(states.id, targetStateId), eq(states.capitulated, false)));
 		if (!target) throw new CovertOpError("That state doesn't exist.");
 
 		const side = await sideOf(tx, stateId);

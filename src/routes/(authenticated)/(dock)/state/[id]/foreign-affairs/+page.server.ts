@@ -71,7 +71,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	] = await Promise.all([
 		// Get all other states
 		db.query.states.findMany({
-			where: ne(states.id, stateId)
+			where: and(ne(states.id, stateId), eq(states.capitulated, false))
 		}),
 		// Get active sanctions
 		db.query.stateSanctions.findMany({
