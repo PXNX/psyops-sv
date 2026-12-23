@@ -1,6 +1,6 @@
 <!-- src/routes/(authenticated)/(dock)/market/[item]/+page.svelte -->
-<!-- One commodity: a large price chart with time ranges and key stats, the
-     order book of asks and your own sell order. -->
+<!-- One instrument: a ticker header with the quote strip, a framed market
+     chart, the broker's desk, the best offer and a numbered sell ticket. -->
 <script lang="ts">
 	import type { SubmitFunction } from "$app/forms";
 	import { untrack } from "svelte";
@@ -160,10 +160,31 @@
 		const low = data.statistics?.lowestPrice;
 		if (!low) return null;
 		const diff = price - low;
-		if (diff < 0) return { label: `$${Math.abs(diff).toLocaleString()} under the low`, cls: "text-positive-fg" };
-		if (diff > 0) return { label: `$${diff.toLocaleString()} over the low`, cls: "text-warning" };
+		if (diff < 0) return { label: `$${Math.abs(diff).toLocaleString()} under the low`, cls: "text-primary-fg" };
+		if (diff > 0) return { label: `$${diff.toLocaleString()} over the low`, cls: "text-[color:var(--color-stamp)]" };
 		return { label: "At the market low", cls: "text-primary-fg" };
 	}
+
+	const ticker = $derived(
+		data.itemName
+			.replace(/[^a-zA-Z]/g, "")
+			.slice(0, 4)
+			.toUpperCase()
+	);
+	const ticketNo = $derived(data.myListing ? String(data.myListing.id).padStart(5, "0") : "OPEN");
+	const ticketStatus = $derived(data.myListing ? "Listed" : coolingDown ? "Cooldown" : "Open");
+	const ticketStampInk = $derived(
+		data.myListing ? "var(--color-positive-bg)" : coolingDown ? "var(--color-accent)" : "var(--color-ink)"
+	);
+
+	const quoteCells = $derived([
+		{ label: "Last", value: lastTrade !== null ? money(lastTrade) : "—", cls: "text-fg" },
+		{ label: `Low ${range}`, value: rangeLow !== null ? money(rangeLow) : "—", cls: "text-hostile-fg" },
+		{ label: `High ${range}`, value: rangeHigh !== null ? money(rangeHigh) : "—", cls: "text-positive-fg" },
+		{ label: `Volume ${range}`, value: rangeVolume.toLocaleString(), cls: "text-fg" },
+		{ label: "Best ask", value: bestAskPrice !== null ? money(bestAskPrice) : "—", cls: "text-warning" },
+		{ label: "On offer", value: unitsOnOffer.toLocaleString(), cls: "text-fg" }
+	]);
 </script>
 
 <svelte:head>
@@ -181,7 +202,9 @@
 )}
 	<div class="grid grid-cols-2 gap-3">
 		<div class="min-w-0">
-			<label for={qtyId} class="field-label">Units <span class="font-normal text-fg-muted">max {max}</span></label>
+			<label for={qtyId} class="field-label">
+				<span class="font-mono opacity-60">1.</span> Units <span class="font-normal opacity-60">max {max}</span>
+			</label>
 			<div class="join w-full">
 				<input
 					type="number"
@@ -191,7 +214,7 @@
 					{max}
 					value={qty}
 					oninput={(e) => setQty(parseInt(e.currentTarget.value) || 0)}
-					class="field-control join-item rounded-sm h-9 flex-1 min-w-0 px-2 text-sm font-mono"
+					class="field-control join-item h-9 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
 				/>
 				<Button type="button" variant="secondary" size="sm" class="join-item h-9" onclick={() => setQty(max)}>
 					MAX
@@ -199,10 +222,10 @@
 			</div>
 		</div>
 		<div class="min-w-0">
-			<label for={priceId} class="field-label">Price / unit</label>
+			<label for={priceId} class="field-label"><span class="font-mono opacity-60">2.</span> Price / unit</label>
 			<div class="join w-full">
 				<span
-					class="join-item h-9 px-2.5 flex items-center border border-line/20 bg-base-200 text-fg-muted text-sm font-mono rounded-sm"
+					class="join-item flex h-9 items-center rounded-sm border border-line/20 bg-surface-2 px-2.5 font-mono text-sm text-fg-muted"
 				>
 					$
 				</span>
@@ -213,7 +236,7 @@
 					min="1"
 					value={price}
 					oninput={(e) => setPrice(parseInt(e.currentTarget.value) || 0)}
-					class="field-control join-item rounded-sm h-9 flex-1 min-w-0 px-2 text-sm font-mono"
+					class="field-control join-item h-9 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
 				/>
 			</div>
 		</div>
@@ -223,67 +246,98 @@
 <PageContainer maxWidth="5xl">
 	<BackLink href="/market" label="Market" class="-ml-3 self-start" />
 
-	<section class="panel rounded-sm overflow-hidden">
-		<div class="px-4 pt-4 sm:px-5 sm:pt-5 flex flex-wrap items-center justify-between gap-3">
-			<div class="flex items-center gap-3 min-w-0">
-				<div class="size-12 shrink-0 flex items-center justify-center rounded-sm panel-muted">
+	<!-- Ticker header -->
+	<header class="panel animate-rise-in overflow-hidden rounded-sm">
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 bg-surface-0/40 px-4 py-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+		>
+			<span>PsyOps Exchange · {data.itemType === "resource" ? "Commodities" : "Goods"} desk</span>
+			<span class="text-fg-faint">{ticker} · {data.itemName} · UTC</span>
+		</div>
+
+		<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-4 pt-3 sm:px-5">
+			<div class="flex min-w-0 items-center gap-3">
+				<div class="panel-muted flex size-11 shrink-0 items-center justify-center rounded-sm">
 					<ResourceIcon name={data.itemName} class="size-7" />
 				</div>
 				<div class="min-w-0">
-					<h1 class="font-sans text-xl sm:text-2xl font-semibold text-fg truncate">{goodLabel(data.itemName)}</h1>
-					<p class="text-xs text-fg-muted">
+					<h1 class="truncate font-serif text-xl font-bold text-fg sm:text-2xl">{goodLabel(data.itemName)}</h1>
+					<p class="font-mono text-[10px] uppercase tracking-wide text-fg-muted">
 						{data.itemType === "resource" ? "Raw material" : "Goods"} ·
-						<span class="font-mono text-fg-soft">{data.userItemQuantity.toLocaleString()}</span> in stock
+						<span class="text-fg-soft">{data.userItemQuantity.toLocaleString()}</span> in stock
 					</p>
 				</div>
 			</div>
-			<div class="flex rounded-sm bg-white/[0.04] border border-white/10 p-1" role="tablist" aria-label="Time range">
-				{#each Object.keys(RANGES) as Range[] as r}
-					<button
-						type="button"
-						role="tab"
-						aria-selected={range === r}
-						class="tap-target press-spring rounded-xs px-3 py-1 font-mono text-xs font-semibold transition-colors {range ===
-						r
-							? 'bg-primary text-primary-content'
-							: 'text-fg-muted hover:text-fg'}"
-						onclick={() => {
-							range = r;
-							hover = null;
-						}}
-					>
-						{r}
-					</button>
-				{/each}
+
+			<div class="flex flex-wrap items-end gap-3">
+				<div class="text-right">
+					<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint">
+						{hover ? pointTime(hover.t) : "Last quote"}
+					</p>
+					{#key shownPrice}
+						<p class="animate-tick data text-3xl font-bold tabular-nums text-fg sm:text-4xl">
+							{shownPrice !== null ? money(shownPrice) : "—"}
+						</p>
+					{/key}
+					{#if hover}
+						<p class="font-mono text-[10px] text-fg-muted">
+							{#if hover.volume}
+								{hover.volume.toLocaleString()} {hover.volume === 1 ? "unit" : "units"}
+							{/if}
+						</p>
+					{:else if rangeChange !== null}
+						<p
+							class="font-mono text-[10px] font-semibold tabular-nums {rangeChange >= 0
+								? 'text-positive'
+								: 'text-hostile'}"
+						>
+							{rangeChange >= 0 ? "▲" : "▼"}
+							{Math.abs(rangeChange).toFixed(1)}% <span class="font-normal opacity-70">{range}</span>
+						</p>
+					{/if}
+				</div>
+
+				<!-- Range selector -->
+				<div class="flex rounded-sm border border-line/15 bg-surface-2 p-0.5" role="tablist" aria-label="Time range">
+					{#each Object.keys(RANGES) as Range[] as r}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={range === r}
+							class="tap-target press-spring rounded-xs px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition-colors {range ===
+							r
+								? 'bg-primary text-primary-content'
+								: 'text-fg-muted hover:text-fg'}"
+							onclick={() => {
+								range = r;
+								hover = null;
+							}}
+						>
+							{r}
+						</button>
+					{/each}
+				</div>
 			</div>
 		</div>
 
-		<div class="px-4 sm:px-5 mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			{#key shownPrice}
-				<p class="animate-tick font-mono text-3xl sm:text-4xl font-bold tabular-nums text-fg">
-					{shownPrice !== null ? money(shownPrice) : "—"}
-				</p>
-			{/key}
-			{#if hover}
-				<p class="font-mono text-xs text-fg-muted">
-					<span>{pointTime(hover.t)}</span>
-					{#if hover.volume}
-						<span>· {hover.volume.toLocaleString()} {hover.volume === 1 ? "unit" : "units"}</span>
-					{/if}
-				</p>
-			{:else if rangeChange !== null}
-				<p
-					class="rounded-sm px-2 py-0.5 font-mono text-xs font-semibold tabular-nums {rangeChange >= 0
-						? 'bg-success/15 text-positive-fg'
-						: 'bg-error/10 text-hostile-fg'}"
-				>
-					{rangeChange >= 0 ? "▲" : "▼"}
-					{Math.abs(rangeChange).toFixed(1)}% <span class="font-sans font-normal opacity-70">{range}</span>
-				</p>
-			{/if}
-		</div>
+		<!-- Quote strip -->
+		<dl class="mt-3 grid grid-cols-3 divide-x divide-line/10 border-t border-line/10 sm:grid-cols-6">
+			{#each quoteCells as cell (cell.label)}
+				<div class="min-w-0 px-3 py-2">
+					<dt class="truncate text-[9px] uppercase tracking-wide text-fg-faint">{cell.label}</dt>
+					<dd class="truncate font-mono text-sm font-bold tabular-nums {cell.cls}">{cell.value}</dd>
+				</div>
+			{/each}
+		</dl>
+	</header>
 
-		<div class="mt-2 px-1 sm:px-2">
+	<!-- Market chart, framed -->
+	<section class="panel animate-rise-in overflow-hidden rounded-sm">
+		<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/10 px-4 py-2">
+			<h2 class="section-title">Market chart · {range}</h2>
+			<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint">{ticker} · $ per unit</span>
+		</div>
+		<div class="px-1 py-1">
 			<PriceChart
 				points={series}
 				start={rangeStart}
@@ -294,28 +348,28 @@
 				bind:active={hover}
 			/>
 		</div>
-
-		<dl class="grid grid-cols-3 sm:grid-cols-6 gap-y-4 border-t border-white/10 px-2 py-4">
-			{#each [{ label: "Last", value: lastTrade !== null ? money(lastTrade) : "—", cls: "text-fg" }, { label: `Low ${range}`, value: rangeLow !== null ? money(rangeLow) : "—", cls: "text-hostile-fg" }, { label: `High ${range}`, value: rangeHigh !== null ? money(rangeHigh) : "—", cls: "text-positive-fg" }, { label: `Volume ${range}`, value: rangeVolume.toLocaleString(), cls: "text-fg" }, { label: "Best ask", value: bestAskPrice !== null ? money(bestAskPrice) : "—", cls: "text-warning" }, { label: "On offer", value: unitsOnOffer.toLocaleString(), cls: "text-fg" }] as cell}
-				<div class="px-2 text-center min-w-0">
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted truncate">{cell.label}</dt>
-					<dd class="font-mono text-sm font-bold tabular-nums truncate {cell.cls}">{cell.value}</dd>
-				</div>
-			{/each}
-		</dl>
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/10 px-4 py-1.5 font-mono text-[9px] uppercase tracking-wide text-fg-faint"
+		>
+			<span>
+				O {data.openingPrice != null ? money(data.openingPrice) : "—"} · H {rangeHigh !== null ? money(rangeHigh) : "—"} ·
+				L {rangeLow !== null ? money(rangeLow) : "—"} · C {lastTrade !== null ? money(lastTrade) : "—"}
+			</span>
+			<span>Vol {rangeVolume.toLocaleString()}</span>
+		</div>
 	</section>
 
 	{#if data.governedRegions.length}
 		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />
 	{/if}
 
-	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
 		<!-- Best offer: the market shows only the cheapest ask, never the rest of the book. -->
-		<section class="panel rounded-sm overflow-hidden">
-			<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
-				<h2 class="section-title">Best offer</h2>
+		<section class="panel animate-rise-in overflow-hidden rounded-sm">
+			<div class="flex items-center justify-between gap-3 border-b border-line/10 px-4 py-2">
+				<h2 class="section-title">Order book · best offer</h2>
 				{#if data.taxRate}
-					<span class="text-xs text-warning">+{data.taxRate}% tax</span>
+					<span class="font-mono text-[10px] text-warning">+{data.taxRate}% tax</span>
 				{/if}
 			</div>
 
@@ -324,28 +378,28 @@
 				{const buyQty = $derived(buyQuantities[listing.id] || 1)}
 				{const itemCost = $derived(listing.pricePerUnit * buyQty)}
 				{const taxAmount = $derived(data.taxRate ? Math.floor((itemCost * data.taxRate) / 100) : 0)}
-				<ol class="divide-y divide-white/[0.06]">
+				<ol class="divide-y divide-line/10">
 					<li
 						out:vanish
 						bind:this={rowEls[listing.id]}
-						class="relative animate-rise-in px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4"
+						class="relative flex animate-rise-in flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
 					>
 						<span
 							aria-hidden="true"
-							class="pointer-events-none absolute inset-y-1 right-0 bg-success/10 transition-[width] duration-500"
+							class="pointer-events-none absolute inset-y-1 right-0 bg-positive/10 transition-[width] duration-500"
 							style="width: {Math.max(4, (listing.quantity / deepest) * 100)}%"
 						></span>
-						<div class="relative flex items-center gap-3 min-w-0 flex-1">
+						<div class="relative flex min-w-0 flex-1 items-center gap-3">
 							<div class="w-24 shrink-0">
-								<p class="font-mono text-lg font-bold tabular-nums leading-tight text-positive-fg">
+								<p class="data text-lg font-bold leading-tight text-positive-fg">
 									${listing.pricePerUnit.toLocaleString()}
 								</p>
-								<p class="text-xs text-fg-muted">
+								<p class="text-[10px] text-fg-muted">
 									<span class="font-mono">{listing.quantity.toLocaleString()}</span> units
 								</p>
 							</div>
 							<UserLink id={listing.sellerId} name={listing.sellerName} avatar={listing.sellerAvatar} size="sm" />
-							<Badge tone="green" size="xs" class="ml-auto sm:ml-0 shrink-0">Best</Badge>
+							<Badge tone="green" size="xs" class="ml-auto shrink-0 sm:ml-0">Best</Badge>
 						</div>
 
 						<div class="relative flex items-center gap-2">
@@ -353,7 +407,7 @@
 								method="POST"
 								action="?/buyListing"
 								use:enhance={submitWith(() => rowEls[listing.id] ?? ticketEl)}
-								class="flex items-center gap-2 flex-1 sm:flex-none"
+								class="flex flex-1 items-center gap-2 sm:flex-none"
 							>
 								<input type="hidden" name="listingId" value={listing.id} />
 								<input
@@ -363,13 +417,13 @@
 									max={listing.quantity}
 									value={buyQty}
 									aria-label="Units to buy"
-									class="field-control rounded-sm h-9 w-16 px-2 text-sm text-center font-mono"
+									class="field-control h-9 w-16 rounded-sm px-2 text-center font-mono text-sm"
 									oninput={(e) => {
 										buyQuantities[listing.id] = parseInt(e.currentTarget.value) || 1;
 									}}
 								/>
 								<span
-									class="flex-1 sm:w-24 text-right font-mono text-sm tabular-nums text-fg"
+									class="flex-1 text-right font-mono text-sm tabular-nums text-fg sm:w-24"
 									title={taxAmount ? `incl. $${taxAmount.toLocaleString()} tax` : undefined}
 								>
 									${(itemCost + taxAmount).toLocaleString()}
@@ -401,33 +455,44 @@
 			{/if}
 		</section>
 
-		<!-- Your sell order ticket -->
-		<section bind:this={ticketEl} class="panel rounded-sm overflow-hidden">
-			<div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10">
-				<h2 class="section-title">Sell order</h2>
-				{#if data.myListing}
-					<span class="font-mono text-xs text-fg-muted">No. {String(data.myListing.id).padStart(5, "0")}</span>
-				{/if}
+		<!-- Sell order ticket -->
+		<section bind:this={ticketEl} class="paper animate-rise-in overflow-hidden rounded-sm">
+			<div class="flex items-start justify-between gap-2 border-b-2 border-double border-ink/40 px-4 py-2">
+				<div class="min-w-0">
+					<p class="font-serif text-lg font-bold leading-none">Sell Order</p>
+					<p class="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.18em] opacity-60">
+						Exchange ticket · {goodLabel(data.itemName)}
+					</p>
+				</div>
+				<div class="shrink-0 text-right">
+					<p class="font-mono text-[8px] uppercase tracking-wide opacity-55">Ticket no.</p>
+					<p class="font-mono text-xs font-bold">{ticketNo}</p>
+					<span class="stamp mt-1 inline-block text-[8px]" style="--stamp-tilt: -4deg; --color-stamp: {ticketStampInk}">
+						{ticketStatus}
+					</span>
+				</div>
 			</div>
 
-			<div class="p-4">
+			<div class="px-4 py-3">
 				{#if data.myListing && !isEditing}
 					{const cmp = $derived(priceVsMarket(data.myListing.pricePerUnit))}
 					<dl class="space-y-2 text-sm">
-						<div class="flex justify-between gap-3">
-							<dt class="text-fg-muted">Units</dt>
-							<dd class="font-mono text-fg">{data.myListing.quantity.toLocaleString()}</dd>
+						<div class="flex justify-between gap-3 border-b border-dashed border-ink/20 pb-1.5">
+							<dt class="opacity-60"><span class="font-mono opacity-60">1.</span> Units</dt>
+							<dd class="font-mono">{data.myListing.quantity.toLocaleString()}</dd>
 						</div>
-						<div class="flex justify-between gap-3">
-							<dt class="text-fg-muted">Ask</dt>
+						<div class="flex justify-between gap-3 border-b border-dashed border-ink/20 pb-1.5">
+							<dt class="opacity-60"><span class="font-mono opacity-60">2.</span> Ask</dt>
 							<dd class="text-right">
-								<span class="font-mono font-bold text-warning">${data.myListing.pricePerUnit.toLocaleString()}</span>
-								{#if cmp}<span class="block text-xs {cmp.cls}">{cmp.label}</span>{/if}
+								<span class="font-mono font-bold text-[color:var(--color-stamp)]"
+									>${data.myListing.pricePerUnit.toLocaleString()}</span
+								>
+								{#if cmp}<span class="block text-[10px] {cmp.cls}">{cmp.label}</span>{/if}
 							</dd>
 						</div>
-						<div class="flex justify-between gap-3 pt-2 border-t border-white/10">
-							<dt class="text-fg-muted">Value</dt>
-							<dd class="font-mono font-bold text-fg">
+						<div class="flex justify-between gap-3 pt-1">
+							<dt class="opacity-60"><span class="font-mono opacity-60">3.</span> Value</dt>
+							<dd class="font-mono font-bold">
 								${(data.myListing.quantity * data.myListing.pricePerUnit).toLocaleString()}
 							</dd>
 						</div>
@@ -444,7 +509,7 @@
 								danger: true
 							}}
 							use:enhance={withToast}
-							class="flex-1 flex"
+							class="flex flex-1"
 						>
 							<input type="hidden" name="listingId" value={data.myListing.id} />
 							<Button type="submit" variant="soft-red" size="sm" grow icon={FluentDelete20Filled} disabled={submitting}>
@@ -473,10 +538,10 @@
 							editPrice,
 							(n) => (editPrice = n)
 						)}
-						{#if cmp}<p class="text-xs {cmp.cls}">{cmp.label}</p>{/if}
-						<p class="flex justify-between text-sm pt-2 border-t border-white/10">
-							<span class="text-fg-muted">Value</span>
-							<span class="font-mono font-bold text-fg">${(editQty * editPrice).toLocaleString()}</span>
+						{#if cmp}<p class="text-[10px] {cmp.cls}">{cmp.label}</p>{/if}
+						<p class="flex justify-between border-t border-dashed border-ink/20 pt-2 text-sm">
+							<span class="opacity-60"><span class="font-mono opacity-60">3.</span> Value</span>
+							<span class="font-mono font-bold">${(editQty * editPrice).toLocaleString()}</span>
 						</p>
 						<div class="flex gap-2">
 							<Button
@@ -504,10 +569,10 @@
 							createPrice,
 							(n) => (createPrice = n)
 						)}
-						{#if cmp}<p class="text-xs {cmp.cls}">{cmp.label}</p>{/if}
-						<p class="flex justify-between text-sm pt-2 border-t border-white/10">
-							<span class="text-fg-muted">Value</span>
-							<span class="font-mono font-bold text-fg">${(createQty * createPrice).toLocaleString()}</span>
+						{#if cmp}<p class="text-[10px] {cmp.cls}">{cmp.label}</p>{/if}
+						<p class="flex justify-between border-t border-dashed border-ink/20 pt-2 text-sm">
+							<span class="opacity-60"><span class="font-mono opacity-60">3.</span> Value</span>
+							<span class="font-mono font-bold">${(createQty * createPrice).toLocaleString()}</span>
 						</p>
 						<Button
 							type="submit"
@@ -520,13 +585,23 @@
 						</Button>
 					</form>
 				{:else if cooldownTimeRemaining > 0}
-					<p class="flex items-center gap-2 text-sm text-warning">
+					<p class="flex items-center gap-2 text-sm text-[color:var(--color-stamp)]">
 						<FluentClock20Filled class="size-4 shrink-0" />
 						Next order in <span class="font-mono">{cooldownDisplay}</span>
 					</p>
 				{:else}
 					<p class="text-sm text-fg-muted">No {goodLabel(data.itemName)} in stock to sell.</p>
 				{/if}
+			</div>
+
+			<!-- Ticket stub -->
+			<div
+				class="flex items-center justify-between gap-2 border-t border-dashed border-ink/35 px-4 py-1.5 font-mono text-[8px] uppercase tracking-[0.16em] opacity-55"
+			>
+				<span>
+					Good for {data.myListing && !isEditing ? data.myListing.quantity : isEditing ? editQty : createQty} units
+				</span>
+				<span>{data.myListing ? "Void if amended" : "Void unless signed"}</span>
 			</div>
 		</section>
 	</div>

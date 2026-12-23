@@ -181,6 +181,12 @@
 
 	const previewName = $derived($form.name?.trim() || "Untitled filing");
 	const previewDescription = $derived($form.description?.trim() || "The objects of the company will appear here.");
+	const docketNo = $derived(
+		`C-${String(data.registrationRegion?.id ?? 0).padStart(3, "0")}-${String(data.account?.id ?? "0000")
+			.replace(/[^a-zA-Z0-9]/g, "")
+			.slice(-4)
+			.toUpperCase()}`
+	);
 </script>
 
 <PageContainer maxWidth="4xl">
@@ -227,11 +233,35 @@
 			class="panel order-2 rounded-sm p-5 sm:p-7 lg:order-1"
 			aria-describedby="filing-help"
 		>
-			<div class="text-center border-b-2 border-double border-line/40 pb-3">
-				<h2 class="mt-1 font-serif text-xl sm:text-2xl font-bold text-fg">Application for Registration</h2>
-				<p id="filing-help" class="mt-1 text-xs text-fg-muted">
-					Fields marked with a number are filed in order. Only the name is required.
-				</p>
+			<!-- Docket head -->
+			<div class="border-b-2 border-double border-line/40 pb-3">
+				<div
+					class="flex flex-wrap items-center justify-between gap-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
+				>
+					<span>Form C-1 · Commercial register</span>
+					<span>Docket {docketNo}</span>
+				</div>
+				<div class="mt-2 flex items-end justify-between gap-3">
+					<div class="min-w-0">
+						<h2 class="font-serif text-xl font-bold text-fg sm:text-2xl">Application for Registration</h2>
+						<p id="filing-help" class="mt-1 text-xs text-fg-muted">
+							Only the company name is required. Numbered sections are filed in order.
+						</p>
+					</div>
+					<div
+						class="hidden shrink-0 rotate-[-8deg] rounded-full border-2 border-double border-primary/45 p-0.5 sm:block"
+						aria-hidden="true"
+					>
+						<div class="grid size-14 place-items-center rounded-full border border-primary/35 text-center leading-none">
+							<div>
+								<p class="font-serif text-[7px] font-black uppercase tracking-wide text-primary-fg">
+									Register<br />Office
+								</p>
+								<p class="mt-1 font-mono text-[5px] uppercase tracking-[0.25em] text-fg-muted">PsyOps</p>
+							</div>
+						</div>
+					</div>
+				</div>
 			</div>
 
 			{#if errorList.length > 0}
@@ -245,95 +275,104 @@
 				</div>
 			{/if}
 
-			<div class="mt-5 grid grid-cols-[1fr_auto] gap-4 items-start">
-				<!-- 1. Name -->
-				<div class="min-w-0">
-					<label for="name" class="field-label"><span class="font-mono text-fg-muted">1.</span> Company name</label>
-					<input
-						type="text"
-						id="name"
-						name="name"
-						bind:value={$form.name}
-						placeholder="e.g. Acme Corporation"
-						maxlength={nameMax}
-						class={[
-							"field-control rounded-sm px-3 py-2.5 w-full font-serif text-lg",
-							{ "border-hostile": $errors.name }
-						]}
-						disabled={$submitting || !canCreate}
-					/>
-					{#if $errors.name}
-						<p class="field-error">{$errors.name}</p>
-					{:else}
-						<div class="flex items-baseline justify-between gap-2">
-							<p class="field-hint">At least {nameMin} characters · unique on the register</p>
-							<p class="field-hint shrink-0 font-mono">{$form.name?.length || 0}/{nameMax}</p>
-						</div>
-					{/if}
-				</div>
-
-				<!-- 2. Seal / logo -->
-				<div class="w-24 sm:w-28">
-					<span class="field-label"><span class="font-mono text-fg-muted">2.</span> Seal</span>
-					<div
-						class="relative"
-						role="region"
-						aria-label="Upload company logo by dropping a file here"
-						ondrop={handleDrop}
-						ondragover={handleDragOver}
-						ondragleave={handleDragLeave}
+			<div class="mt-5">
+				<div class="mb-2 flex items-center gap-2 border-b border-line/15 pb-1">
+					<span
+						class="grid size-5 shrink-0 place-items-center rounded-xs border border-line/30 font-mono text-[10px] text-fg-muted"
+						>1</span
 					>
+					<h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">Identity &amp; seal</h3>
+				</div>
+				<div class="mt-2 grid grid-cols-[1fr_auto] gap-4 items-start">
+					<!-- Name -->
+					<div class="min-w-0">
+						<label for="name" class="field-label">Company name</label>
 						<input
-							bind:this={fileInput}
-							type="file"
-							data-crop="own"
-							id="logo"
-							name="logo"
-							accept="image/*"
-							class="hidden"
-							onchange={handleFileSelect}
+							type="text"
+							id="name"
+							name="name"
+							bind:value={$form.name}
+							placeholder="e.g. Acme Corporation"
+							maxlength={nameMax}
+							class={[
+								"field-control rounded-sm px-3 py-2.5 w-full font-serif text-lg",
+								{ "border-hostile": $errors.name }
+							]}
 							disabled={$submitting || !canCreate}
 						/>
-						<button
-							type="button"
-							onclick={() => fileInput?.click()}
-							disabled={$submitting || !canCreate}
-							class="{dropzoneClass} aspect-square tap-target"
-							aria-label={$form.logo ? "Change logo" : "Upload logo"}
+						{#if $errors.name}
+							<p class="field-error">{$errors.name}</p>
+						{:else}
+							<div class="flex items-baseline justify-between gap-2">
+								<p class="field-hint">At least {nameMin} characters · unique on the register</p>
+								<p class="field-hint shrink-0 font-mono">{$form.name?.length || 0}/{nameMax}</p>
+							</div>
+						{/if}
+					</div>
+
+					<!-- Seal / logo -->
+					<div class="w-24 sm:w-28">
+						<span class="field-label">Company seal</span>
+						<div
+							class="relative"
+							role="region"
+							aria-label="Upload company logo by dropping a file here"
+							ondrop={handleDrop}
+							ondragover={handleDragOver}
+							ondragleave={handleDragLeave}
 						>
-							{#if !$form.logo}
-								<div class="size-full flex flex-col items-center justify-center gap-1 p-2 text-center">
-									<FluentImage20Filled class="size-7 text-primary-fg" />
-									<span class="text-[10px] text-fg-muted leading-tight">
-										{dragActive ? "Drop here" : "Optional"}
-										<span class="block text-[9px] text-fg-muted leading-tight">Images only · {logoMaxMb}MB max</span>
-									</span>
-								</div>
-							{:else}
-								<img
-									decoding="async"
-									src={previewUrl}
-									alt="Logo preview"
-									class="size-full object-contain p-1.5 animate-pop-in"
-								/>
-							{/if}
-						</button>
-						{#if $form.logo}
+							<input
+								bind:this={fileInput}
+								type="file"
+								data-crop="own"
+								id="logo"
+								name="logo"
+								accept="image/*"
+								class="hidden"
+								onchange={handleFileSelect}
+								disabled={$submitting || !canCreate}
+							/>
 							<button
 								type="button"
-								onclick={clearImage}
+								onclick={() => fileInput?.click()}
 								disabled={$submitting || !canCreate}
-								aria-label="Remove logo"
-								class={buttonClass({
-									variant: "secondary",
-									size: "xs",
-									shape: "circle",
-									class: "absolute -top-2 -right-2"
-								})}
+								class="{dropzoneClass} aspect-square tap-target"
+								aria-label={$form.logo ? "Change logo" : "Upload logo"}
 							>
-								✕
+								{#if !$form.logo}
+									<div class="size-full flex flex-col items-center justify-center gap-1 p-2 text-center">
+										<FluentImage20Filled class="size-7 text-primary-fg" />
+										<span class="text-[10px] text-fg-muted leading-tight">
+											{dragActive ? "Drop here" : "Optional"}
+											<span class="block text-[9px] text-fg-muted leading-tight">Images only · {logoMaxMb}MB max</span>
+										</span>
+									</div>
+								{:else}
+									<img
+										decoding="async"
+										src={previewUrl}
+										alt="Logo preview"
+										class="size-full object-contain p-1.5 animate-pop-in"
+									/>
+								{/if}
 							</button>
-						{/if}
+							{#if $form.logo}
+								<button
+									type="button"
+									onclick={clearImage}
+									disabled={$submitting || !canCreate}
+									aria-label="Remove logo"
+									class={buttonClass({
+										variant: "secondary",
+										size: "xs",
+										shape: "circle",
+										class: "absolute -top-2 -right-2"
+									})}
+								>
+									✕
+								</button>
+							{/if}
+						</div>
 					</div>
 				</div>
 			</div>
@@ -341,11 +380,16 @@
 				<p class="field-error">{$errors.logo}</p>
 			{/if}
 
-			<!-- 3. Objects -->
+			<!-- Objects -->
 			<div class="mt-4">
-				<label for="description" class="field-label">
-					<span class="font-mono text-fg-muted">3.</span> Objects of the company
-				</label>
+				<div class="mb-2 flex items-center gap-2 border-b border-line/15 pb-1">
+					<span
+						class="grid size-5 shrink-0 place-items-center rounded-xs border border-line/30 font-mono text-[10px] text-fg-muted"
+						>2</span
+					>
+					<h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">Objects of the company</h3>
+				</div>
+				<label for="description" class="sr-only">Objects of the company</label>
 				<textarea
 					id="description"
 					name="description"
@@ -367,6 +411,13 @@
 
 			<!-- Fee and where it is registered -->
 			<div class="mt-5 border-t border-dashed border-line/25 pt-4 space-y-2">
+				<div class="mb-1 flex items-center gap-2 border-b border-line/15 pb-1">
+					<span
+						class="grid size-5 shrink-0 place-items-center rounded-xs border border-line/30 font-mono text-[10px] text-fg-muted"
+						>3</span
+					>
+					<h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">Fee &amp; registered office</h3>
+				</div>
 				<ResourceRequirements
 					costs={{ currency: data.companyCost }}
 					available={{ currency: data.userBalance }}
@@ -398,6 +449,27 @@
 				{/if}
 			</div>
 
+			<!-- Attestation -->
+			<div class="mt-5 border-t border-dashed border-line/25 pt-4">
+				<div class="mb-2 flex items-center gap-2 border-b border-line/15 pb-1">
+					<span
+						class="grid size-5 shrink-0 place-items-center rounded-xs border border-line/30 font-mono text-[10px] text-fg-muted"
+						>4</span
+					>
+					<h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">Attestation</h3>
+				</div>
+				<p class="text-xs text-fg-muted">
+					I certify that the particulars above are true and that the company is registered in my region of residence.
+				</p>
+				<div class="mt-3 flex items-end gap-4">
+					<div class="min-w-0 flex-1">
+						<div class="h-6 border-b border-line/40"></div>
+						<p class="mt-1 font-mono text-[9px] uppercase tracking-wide text-fg-muted">Signature of applicant</p>
+					</div>
+					<p class="shrink-0 font-mono text-[9px] uppercase tracking-wide text-fg-faint">Docket {docketNo}</p>
+				</div>
+			</div>
+
 			<div class="mt-5 flex gap-3">
 				<Button href="/company" variant="secondary" grow disabled={$submitting}>Cancel</Button>
 				<Button
@@ -419,9 +491,17 @@
 			{/if}
 		</form>
 
-		<!-- Live preview of the entry the register will show -->
+		<!-- Specimen of the entry the register will show -->
 		<aside class="panel order-1 rounded-sm p-4 lg:order-2 lg:sticky lg:top-4" aria-label="Registration preview">
-			<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Register preview</p>
+			<div class="flex items-start justify-between gap-2">
+				<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">Specimen entry</p>
+				<span
+					class="stamp shrink-0 text-[8px]"
+					style="--stamp-tilt: 6deg; --color-stamp: var(--color-fg-muted); mix-blend-mode: normal"
+				>
+					Draft
+				</span>
+			</div>
 			<div class="mt-3 flex items-start gap-3">
 				<div
 					class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line/15 bg-surface-2"
@@ -439,6 +519,10 @@
 			</div>
 			<p class="mt-3 text-sm text-fg-soft">{previewDescription}</p>
 			<dl class="mt-4 space-y-1.5 border-t border-line/15 pt-3 text-xs">
+				<div class="flex justify-between gap-2">
+					<dt class="text-fg-muted">Entry no.</dt>
+					<dd class="text-right font-mono text-fg-body">HRB · assigned on filing</dd>
+				</div>
 				<div class="flex justify-between gap-2">
 					<dt class="text-fg-muted">Registered office</dt>
 					<dd class="text-right text-fg-body">{data.registrationRegion?.name ?? "No residence"}</dd>
