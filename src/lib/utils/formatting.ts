@@ -56,3 +56,11 @@ export const getRegionName = (regionId: number, locale?: "en" | "de"): string =>
 /** URL of a region's coat of arms (SVG, from tools/map/fetch-coats.ts). */
 export const regionCoatUrl = (regionId: number | string, width?: number): string =>
 	width ? `/coats/${regionId}.webp?w=${width}` : `/coats/${regionId}.svg`;
+
+/** A state's name as a document prints it: "Republic of X", unless the name already says what it is. */
+export const formalStateName = (name: string) =>
+	/\b(republic|kingdom|empire|union|federation|confederation|duchy|principality|commonwealth|states|emirate|sultanate|caliphate)\b/i.test(
+		name
+	)
+		? name
+		: `Republic of ${name}`;

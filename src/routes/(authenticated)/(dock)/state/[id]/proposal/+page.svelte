@@ -16,7 +16,7 @@
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismissCircle20Filled from "~icons/fluent/dismiss-circle-20-filled";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
-	import { formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { formalStateName, formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button } from "#lib/component/ui/index.js";
@@ -261,7 +261,7 @@
 					<!-- Bill header -->
 					<header class="border-b-[3px] border-double border-line/50 pb-2.5 text-center">
 						<p class="font-serif text-[11px] leading-tight uppercase tracking-[0.24em]">
-							Republic of {data.state.name}
+							{formalStateName(data.state.name)}
 						</p>
 						<p class="mt-0.5 font-serif text-[10px] leading-tight uppercase tracking-[0.3em] text-fg-muted">
 							Legislative Assembly
@@ -294,7 +294,7 @@
 
 					<!-- Enacting clause and clause 1 -->
 					<p class="mt-3 font-serif text-sm italic text-fg-soft">
-						Be it enacted by the Legislative Assembly of the Republic of {data.state.name} as follows:
+						Be it enacted by the Legislative Assembly of the {formalStateName(data.state.name)} as follows:
 					</p>
 					<p class="mt-1.5 text-sm leading-relaxed text-fg-soft">
 						<span class="mr-1 font-serif font-bold text-fg">§ 1.</span>{selected.changeDescription}{#if selected.region}
@@ -329,7 +329,8 @@
 						<div class="flex items-baseline justify-between gap-2">
 							<p class="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">Division</p>
 							<p class="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-								{selected.votesCast} ballots · {selected.totalVotes} decided
+								{selected.votesCast}
+								{selected.votesCast === 1 ? "ballot" : "ballots"} · {selected.totalVotes} decided
 							</p>
 						</div>
 						<table class="mt-1 w-full border-y-2 border-double border-line/50">

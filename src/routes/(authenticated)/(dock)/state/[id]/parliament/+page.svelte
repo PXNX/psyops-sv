@@ -27,7 +27,7 @@
 	import ParliamentArt from "./ParliamentArt.svelte";
 	import Hemicycle from "./Hemicycle.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
-	import { formatDate, formatDateTime, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { formalStateName, formatDate, formatDateTime, regionCoatUrl } from "#lib/utils/formatting.js";
 
 	const { data } = $props();
 
@@ -390,7 +390,7 @@
 							<!-- Bill masthead -->
 							<div class="mt-1 border-b-[3px] border-double border-line/50 pb-2.5 text-center">
 								<p class="font-serif text-[11px] leading-tight uppercase tracking-[0.24em]">
-									Republic of {data.state.name}
+									{formalStateName(data.state.name)}
 								</p>
 								<p class="mt-0.5 font-serif text-[10px] leading-tight uppercase tracking-[0.3em] text-fg-muted">
 									Legislative Assembly
