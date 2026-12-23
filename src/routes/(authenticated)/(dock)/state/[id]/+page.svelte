@@ -3,6 +3,7 @@
      and cabinet, regions, resources, tax schedule and the travel papers the
      viewer holds for this state. -->
 <script lang="ts">
+	import Muster from "#lib/component/live/Muster.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
 	import WarHistory from "#lib/component/WarHistory.svelte";
@@ -444,6 +445,9 @@
 			</span>
 		</a>
 	{/if}
+
+	<!-- Today's roll call -->
+	<Muster kind="state" id={data.state.id} class="mt-4" />
 
 	<!-- Document index: the dossier is read by section -->
 	<nav class="mt-5 flex items-stretch gap-1 overflow-x-auto border-b border-line/25" aria-label="Dossier sections">

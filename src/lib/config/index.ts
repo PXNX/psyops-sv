@@ -74,6 +74,7 @@ export * from "./game/regional-budget.config";
 export * from "./game/research.config";
 export * from "./game/live.config";
 export * from "./game/social.config";
+export * from "./game/muster.config";
 export * from "./game/career.config";
 export * from "./game/orders.config";
 export * from "./game/forecast.config";

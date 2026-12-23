@@ -89,7 +89,7 @@
 	onLive(
 		() => pageTopic(page.url.pathname),
 		(event) => {
-			if (event.kind === "typing" || event.kind === "cheer" || event.kind === "ping") return;
+			if (["typing", "cheer", "ping", "muster"].includes(event.kind)) return;
 			if (event.actorId !== selfId || !document.hasFocus()) refreshPageGently();
 		}
 	);

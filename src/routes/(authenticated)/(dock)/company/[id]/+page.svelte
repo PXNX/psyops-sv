@@ -3,6 +3,7 @@
      balance sheet, the share capital (certificates, register, order book)
      and the works it operates. -->
 <script lang="ts">
+	import Muster from "#lib/component/live/Muster.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { tick, untrack } from "svelte";
 	import { enhance, type SubmitFunction } from "$app/forms";
@@ -319,6 +320,9 @@
 			</div>
 		</dl>
 	</header>
+
+	<!-- Today's roll call -->
+	<Muster kind="company" id={data.company.id} />
 
 	<!-- The register at a glance: valuation and issued capital -->
 	<dl class="grid grid-cols-2 gap-2">

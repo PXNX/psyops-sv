@@ -4,6 +4,7 @@
      arms, stat tiles, then the situation and intel tasking, governor and
      industry. Travel & entry pairs the visa passport page with the ticket. -->
 <script lang="ts">
+	import Muster from "#lib/component/live/Muster.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { enhance } from "$app/forms";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
@@ -374,6 +375,9 @@
 			<div class="flex-1 text-sm">{form.message}</div>
 		</div>
 	{/if}
+
+	<!-- Today's roll call -->
+	<Muster kind="region" id={data.region.id} />
 
 	<!-- Gazetteer index -->
 	<nav

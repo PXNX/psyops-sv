@@ -35,6 +35,8 @@ export const CAREER_KINDS = {
 	chat: { label: "Spoke on the radio", xp: 3, daily: 10 },
 	react: { label: "Reacted", xp: 2, daily: 10 },
 	saluted: { label: "Received a salute", xp: 4, daily: 10 },
+	muster: { label: "Answered a muster", xp: 5, daily: 5 },
+	mustered: { label: "Muster complete", xp: 15, daily: 5 },
 	travel: { label: "Set out on a journey", xp: 10, daily: 3 },
 	found: { label: "Founded something", xp: 40, daily: 2 },
 	season: { label: "Fought a scenario", xp: 6, daily: 20 },

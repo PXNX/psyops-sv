@@ -2,6 +2,7 @@
 <!-- A party as a rally poster: emblem, name, manifesto and leadership, with
      the roster kept on its own page. -->
 <script lang="ts">
+	import Muster from "#lib/component/live/Muster.svelte";
 	import { enhance } from "$app/forms";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentPersonAdd20Filled from "~icons/fluent/person-add-20-filled";
@@ -203,6 +204,9 @@
 			</div>
 		</div>
 	</article>
+
+	<!-- Today's roll call -->
+	<Muster kind="party" id={data.party.id} class="mt-4" />
 
 	<!-- Feedback -->
 	{#if form?.error}

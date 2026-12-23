@@ -10,6 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
+- **Daily muster:** Parties, blocs, companies, regions and states now hold a roll call every day. Sign in on the group's page, watch the places fill live, and when enough members have come everyone present earns experience. Complete days in a row build a streak.
 - feat(live): the world moves while you watch - when another player acts on a page you have open, it updates by itself, headers show who else is there, the status bar lists who is online and carries a news wire of wars, battles, votes and stories, and mail or a direct message announces itself on any page. Settings can hide you from the lists and stop moving scenes
 - feat(chat): chats show who is listening and who is typing, messages take reactions, and /roll, /flip and /me put dice, a coin or a deed on the table
 - feat(career): every commander has a rank with its own insignia - what you do across the game earns XP, five daily directives keep a streak alive, residents fill a weekly state effort together, and promotions are pinned on for everyone to read

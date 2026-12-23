@@ -2,6 +2,7 @@
 <!-- A bloc as a treaty organisation: the charter with its signatories'
      flags, the leader, ballots on admissions and expulsions, and its wars. -->
 <script lang="ts">
+	import Muster from "#lib/component/live/Muster.svelte";
 	import SearchSelect from "#lib/component/ui/SearchSelect.svelte";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
@@ -266,6 +267,9 @@
 			</div>
 		</div>
 	</article>
+
+	<!-- Today's roll call -->
+	<Muster kind="bloc" id={data.bloc.id} class="mt-4" />
 
 	<!-- Your state's standing in this alliance -->
 	<section class="panel mt-4 rounded-sm p-4 sm:p-5">
