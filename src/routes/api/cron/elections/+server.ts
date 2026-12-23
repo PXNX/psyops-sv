@@ -1,5 +1,6 @@
 // src/routes/(authenticated)/api/cron/elections/+server.ts
 
+import { settleForecasts } from "#lib/server/services/forecasts.js";
 import { reportElection } from "#lib/server/live/news.js";
 import type { RequestHandler } from "./$types";
 import { cronCrash, cronResponse } from "#lib/server/cron.js";
@@ -477,6 +478,7 @@ async function processElectionResults(election: any) {
 
 	const winnerName = partyResults.reduce((prev, current) => (current.votes > prev.votes ? current : prev)).partyName;
 	await reportElection(db, election.stateId, winnerName);
+	await settleForecasts(db, `election:${election.id}`);
 	notifyStateCitizens(
 		election.stateId,
 		{

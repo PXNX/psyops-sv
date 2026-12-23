@@ -24,6 +24,7 @@ import { fail } from "@sveltejs/kit";
 import type { Actions } from "./$types";
 import { executeProposal } from "#lib/server/services/politics/execute-proposal.js";
 import { ConstructionError } from "#lib/server/services/politics/construction.service.js";
+import { forecastViews } from "#lib/server/services/forecasts.js";
 import { getRegionName } from "#lib/utils/formatting.js";
 
 export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) => {
@@ -364,7 +365,14 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 		}))
 	);
 
+	const calls = await forecastViews(
+		db,
+		activeProposals.map(({ id }) => `bill:${id}`),
+		account.id
+	);
+
 	return {
+		calls,
 		state,
 		parliamentMembers: processedMembers,
 		partyDistribution,

@@ -18,6 +18,8 @@ import {
 } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import {
+	BATTLE_ORDERS,
+	isBattleOrder,
 	MILITARY_UNIT_TEMPLATES,
 	commanderModifiers,
 	formationStats,
@@ -33,6 +35,8 @@ import {
 	type IntelPicture
 } from "#lib/server/services/military/recon.js";
 import { imageryInputs } from "#lib/server/services/military/imagery.js";
+import { giveOrder, ordersView } from "#lib/server/services/military/battle-orders.js";
+import { forecastViews } from "#lib/server/services/forecasts.js";
 import { getRegionName } from "#lib/utils/formatting.js";
 import { forecastBattle } from "#lib/utils/battle-forecast.js";
 import { battleStrikeModifiers, strikeLog } from "#lib/server/services/military/strike.js";
@@ -317,6 +321,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 	};
 
+	const [orders, forecasts] = await Promise.all([
+		ordersView(db, battle, account.id, eligibility.side),
+		forecastViews(db, [`battle:${battleId}`], account.id)
+	]);
+
 	// After-action analysis: project the remaining fight from recent damage.
 	const attackerForces = forces("attacker");
 	const defenderForces = forces("defender");
@@ -486,6 +495,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			...defenderForces
 		},
 		forecast,
+		orders,
+		call: forecasts[`battle:${battleId}`] ?? null,
 		rounds: battle.rounds.map((r) => ({
 			number: r.roundNumber,
 			attackerDamage: r.attackerTotalDamage,
@@ -533,6 +544,19 @@ const battleErrorMessage = (err: unknown) =>
 	err instanceof BattleError ? err.message : "Something went wrong on the battlefield.";
 
 export const actions: Actions = {
+	order: async ({ request, params, locals }) => {
+		const accountId = locals.account!.id;
+		const battleId = Number(params.id);
+		const order = (await request.formData()).get("order");
+		if (!isBattleOrder(order)) return fail(400, { error: "Pick one of the three orders." });
+		const [battle] = await db.select().from(battles).where(eq(battles.id, battleId)).limit(1);
+		if (!battle) return fail(404, { error: "Battle not found." });
+		const { side, reason } = await battleSide(db, accountId, battle);
+		if (!side) return fail(403, { error: reason ?? "You don't fight in this battle." });
+		const given = await giveOrder(db, battleId, accountId, side, order);
+		if (!given) return fail(400, { error: "This battle is over." });
+		return { success: true, message: `${BATTLE_ORDERS[order].label} it is. Sealed for round ${given.round}.` };
+	},
 	deploy: async ({ request, params, locals }) => {
 		const form = await request.formData();
 		const selections = parseDeployments(form.getAll("deploy"));

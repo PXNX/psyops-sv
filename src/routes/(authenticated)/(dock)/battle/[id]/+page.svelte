@@ -27,6 +27,7 @@
 	import FluentAirplane20Regular from "~icons/fluent/airplane-20-regular";
 	import FluentPeople20Regular from "~icons/fluent/people-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
+	import WarRoom from "./WarRoom.svelte";
 	import BattleIntel from "./BattleIntel.svelte";
 	import BattleAfterAction from "./BattleAfterAction.svelte";
 	import BattleReplay from "./BattleReplay.svelte";
@@ -292,7 +293,7 @@
 									{/if}
 									{#if f.isMine}<Badge tone="green" size="xs">yours</Badge>{/if}
 								</div>
-								<p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-fg-muted">
+								<div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-fg-muted">
 									{#if f.kind}<span class="capitalize">{f.kind}</span><span>·</span>{/if}
 									<span>{f.memberCount} unit{f.memberCount === 1 ? "" : "s"}</span>
 									{#if f.commander}
@@ -311,7 +312,7 @@
 											avatar={f.units[0]!.ownerAvatar}
 										/>
 									{/if}
-								</p>
+								</div>
 								<div class="flex flex-wrap items-center gap-1.5 text-[10px]">
 									{#if f.commanderMods}
 										<span
@@ -505,6 +506,17 @@
 			</div>
 		</div>
 	</section>
+
+	<WarRoom
+		battleId={data.battle.id}
+		orders={data.orders}
+		call={data.call}
+		side={data.me.side}
+		reason={data.me.reason}
+		names={{ attacker: data.attacker.name, defender: data.defender.name }}
+		selfId={data.account?.id ?? null}
+		ended={data.battle.phase === "ended"}
+	/>
 
 	<!-- Intel and targeting per side -->
 	<h2 class="section-title">Part II · Intelligence &amp; targeting</h2>

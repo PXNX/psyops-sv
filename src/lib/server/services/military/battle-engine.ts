@@ -31,6 +31,7 @@ import {
 	unitTerrainModifier
 } from "#lib/config/index.js";
 import { regionSupplies } from "./logistics";
+import { openOrders, recordOrders } from "./battle-orders";
 import { selectEngagedUnits } from "./combat";
 import { applyConquestDamage } from "../politics/construction.service";
 import { battleIntel, type BattleIntel } from "./recon";
@@ -203,27 +204,42 @@ export async function processCombatRound(db: Database, battleId: number): Promis
 			)
 		);
 		const roundIntel = { attacker: intel.attacker, defender: intel.defender };
-		const attackerDamage = attackerOutput.reduce((a, b) => a + b, 0);
-		const defenderDamage = defenderOutput.reduce((a, b) => a + b, 0);
 
 		const [{ value: previousRounds }] = await tx
 			.select({ value: count() })
 			.from(battleRounds)
 			.where(eq(battleRounds.battleId, battleId));
 		const roundNumber = previousRounds + 1;
-		await tx.insert(battleRounds).values({
-			battleId,
-			roundNumber,
-			battlePhase: battle.phase,
-			attackerUnitsEngaged: attackers.length,
-			defenderUnitsEngaged: defenders.length,
-			attackerTotalDamage: attackerDamage,
-			defenderTotalDamage: defenderDamage,
-			attackerOrgLoss: 0,
-			defenderOrgLoss: 0,
-			attackerPlanningBonus: 0,
-			defenderPlanningBonus: fortLevel
-		});
+		// The sealed orders both sides handed in since the last round
+		// (orders.config.ts) scale what every unit does in this one.
+		const orders = await openOrders(tx as unknown as Database, battleId, roundNumber);
+		if (orders) {
+			for (const [i, value] of attackerOutput.entries()) {
+				attackerOutput[i] = Math.floor((value * orders.attackerPercent) / 100);
+			}
+			for (const [i, value] of defenderOutput.entries()) {
+				defenderOutput[i] = Math.floor((value * orders.defenderPercent) / 100);
+			}
+		}
+		const attackerDamage = attackerOutput.reduce((a, b) => a + b, 0);
+		const defenderDamage = defenderOutput.reduce((a, b) => a + b, 0);
+		const [round] = await tx
+			.insert(battleRounds)
+			.values({
+				battleId,
+				roundNumber,
+				battlePhase: battle.phase,
+				attackerUnitsEngaged: attackers.length,
+				defenderUnitsEngaged: defenders.length,
+				attackerTotalDamage: attackerDamage,
+				defenderTotalDamage: defenderDamage,
+				attackerOrgLoss: 0,
+				defenderOrgLoss: 0,
+				attackerPlanningBonus: 0,
+				defenderPlanningBonus: fortLevel
+			})
+			.returning({ id: battleRounds.id });
+		if (orders) await recordOrders(tx as unknown as Database, round!.id, orders);
 
 		// Credit each unit with the damage it dealt.
 		const credit = async (units: typeof attackers, amounts: number[]) => {

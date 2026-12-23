@@ -5,6 +5,7 @@
      the same sheet under a COUNTED stamp. -->
 <script lang="ts">
 	import { invalidateAll } from "$app/navigation";
+	import CallIt from "#lib/component/live/CallIt.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -379,6 +380,16 @@
 				<p class="mt-1.5 text-center text-[10px] text-fg-muted">Final once cast</p>
 			{/if}
 		</form>
+	{/if}
+
+	{#if data.call && data.parties.length > 1}
+		<section class="panel rounded-sm p-4">
+			<CallIt
+				view={data.call}
+				question="Who comes out on top?"
+				options={data.parties.map((party) => ({ id: String(party.id), label: party.name, color: party.color }))}
+			/>
+		</section>
 	{/if}
 
 	{#if data.outlook}

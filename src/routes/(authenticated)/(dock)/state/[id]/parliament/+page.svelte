@@ -2,6 +2,7 @@
 <!-- The chamber: a hemicycle of seats coloured by party, the members, and the
      bills on the order paper with their live tally. -->
 <script lang="ts">
+	import CallIt from "#lib/component/live/CallIt.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -457,6 +458,18 @@
 									<span>{proposal.percentageFor.toFixed(0)}% aye of {proposal.totalVotes} decided</span>
 								</div>
 							</div>
+
+							{#if data.calls[`bill:${proposal.id}`]}
+								<CallIt
+									class="mt-3 border-t border-line/25 pt-3"
+									view={data.calls[`bill:${proposal.id}`]!}
+									question="Will it pass?"
+									options={[
+										{ id: "pass", label: "It passes" },
+										{ id: "fail", label: "It falls" }
+									]}
+								/>
+							{/if}
 
 							<!-- Division vote -->
 							{#if data.isParliamentMember || data.canAutoAccept}

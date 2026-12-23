@@ -7,6 +7,7 @@ import { liveTopic } from "#lib/config/game/live.config.js";
 import type { Database } from "../db";
 import { getRegionName } from "#lib/utils/region-name.js";
 import { battles, parliamentaryProposals, states, wars } from "../schema";
+import { settleForecasts } from "../services/forecasts";
 import { complain, publish, type LiveNotice } from "./publish";
 
 async function quietly(what: string, tell: () => Promise<void>): Promise<void> {
@@ -121,6 +122,7 @@ export const reportBattleRound = (
 			loser: won ? facts.defender : facts.attacker
 		};
 		await publish(db, spread("battle.ended", data, null, facts.topics));
+		await settleForecasts(db, `battle:${battleId}`);
 	});
 
 /** A battle left preparation: only its own page cares. */
@@ -191,6 +193,7 @@ export const reportBillDecided = (db: Database, proposalId: number, passed: bool
 	quietly("a vote", async () => {
 		const facts = await billFacts(db, proposalId);
 		if (facts) await publish(db, spread("bill.decided", { ...facts.data, passed }, null, facts.topics));
+		await settleForecasts(db, `bill:${proposalId}`);
 	});
 
 export const reportElection = (db: Database, stateId: number, winner: string) =>

@@ -15,6 +15,7 @@ import {
 	userProfiles,
 	partyMembers
 } from "#lib/server/schema.js";
+import { forecastViews } from "#lib/server/services/forecasts.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { isMartialLaw } from "#lib/server/services/politics/martial-law.js";
 import { campaignOutlook } from "#lib/server/services/politics/election-scoring.js";
@@ -149,7 +150,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// No need to compute it once the real result is out.
 	const outlook = hasEnded ? null : await campaignOutlook(db, parseInt(params.id), election.totalSeats, now);
 
+	const subject = `election:${election.id}`;
+	const call = (await forecastViews(db, [subject], account.id))[subject] ?? null;
+
 	return {
+		call,
 		state: {
 			...state,
 			logo: stateLogo
