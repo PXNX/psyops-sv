@@ -24,8 +24,21 @@ export const REACTIONS: readonly ReactionKind[] = [
 export const isReaction = (value: unknown): value is string =>
 	typeof value === "string" && REACTIONS.some((reaction) => reaction.id === value);
 
+/** What is lit for a fallen state or bloc, in place of the ordinary reactions. */
+export const CANDLE = "candle";
+
 /** What can be reacted to. Each kind has its own access check on the server. */
-export const REACTION_SUBJECTS = ["chat", "article", "battle", "war", "proposal", "duel", "event"] as const;
+export const REACTION_SUBJECTS = [
+	"chat",
+	"article",
+	"battle",
+	"war",
+	"proposal",
+	"duel",
+	"event",
+	"state",
+	"bloc"
+] as const;
 export type ReactionSubjectKind = (typeof REACTION_SUBJECTS)[number];
 
 export function parseReactionSubject(subject: unknown): { kind: ReactionSubjectKind; id: number } | null {
@@ -35,6 +48,10 @@ export function parseReactionSubject(subject: unknown): { kind: ReactionSubjectK
 	const kind = REACTION_SUBJECTS.find((known) => known === match[1]);
 	return kind ? { kind, id: Number(match[2]) } : null;
 }
+
+/** Candles burn for the fallen and for nothing else; everything else takes the usual reactions. */
+export const fitsSubject = (kind: ReactionSubjectKind, reaction: unknown): reaction is string =>
+	kind === "state" || kind === "bloc" ? reaction === CANDLE : isReaction(reaction);
 
 export interface ReactionTally {
 	counts: Record<string, number>;

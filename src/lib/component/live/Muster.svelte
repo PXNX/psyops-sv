@@ -91,7 +91,7 @@
 {#if !failed}
 	<section
 		bind:this={root}
-		class={["panel min-h-[7.25rem] rounded-sm p-4 sm:min-h-[5.5rem]", className]}
+		class={["panel grid min-h-[7.25rem] items-center rounded-sm p-4 sm:min-h-[5.5rem]", className]}
 		aria-label="Daily muster"
 		aria-busy={view === null}
 	>
@@ -110,8 +110,10 @@
 					<p class="text-xs text-fg-muted" aria-live="polite">
 						{#if view.complete}
 							Complete: {view.present} of {view.members} signed in
-						{:else}
+						{:else if view.member}
 							{missing} more to sign, then everyone here gets {CAREER_KINDS.mustered.xp} XP
+						{:else}
+							{view.present} of {view.goal} signed in so far
 						{/if}
 					</p>
 				</div>

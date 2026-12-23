@@ -14,6 +14,7 @@ import {
 	politicalParties
 } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
+import { reactionsFor } from "#lib/server/services/content/reactions.js";
 import { getRegionName } from "#lib/utils/formatting.js";
 
 export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) => {
@@ -272,8 +273,15 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]) =>
 	// Only include non-active proposals in the history
 	const historicalProposals = proposalsWithVotes.filter((p) => !p.isActive);
 
+	const reactions = await reactionsFor(
+		db,
+		proposalsWithVotes.map((p) => `proposal:${p.id}`),
+		account.id
+	);
+
 	return {
 		state,
+		reactions,
 		activeProposals,
 		passedProposals,
 		rejectedProposals,

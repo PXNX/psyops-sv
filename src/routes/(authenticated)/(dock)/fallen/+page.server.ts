@@ -2,9 +2,10 @@ import { db } from "#lib/server/db.js";
 import { states, blocs } from "#lib/server/schema.js";
 import { eq, desc, sql } from "drizzle-orm";
 import { getLogoUrl } from "#lib/server/backblaze.js";
+import { reactionsFor } from "#lib/server/services/content/reactions.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ locals }) => {
 	// Fallen states, member counts and fallen blocs are independent, so fetch them in parallel
 	const [fallenStates, memberCounts, fallenBlocsRaw] = await Promise.all([
 		// --- Fallen (capitulated) states ---
@@ -63,5 +64,11 @@ export const load: PageServerLoad = async () => {
 		}))
 	);
 
-	return { fallenStates, fallenBlocs };
+	const candles = await reactionsFor(
+		db,
+		[...fallenStates.map((s) => `state:${s.id}`), ...fallenBlocs.map((b) => `bloc:${b.id}`)],
+		locals.account?.id ?? null
+	);
+
+	return { fallenStates, fallenBlocs, candles };
 };

@@ -136,6 +136,29 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		})
 		.returning();
 
+	// Two that did not last, so the memorial page has something to remember.
+	const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+	const [fallenBloc] = await db
+		.insert(blocs)
+		.values({
+			name: "Danubian League",
+			color: "#a16207",
+			description: "A customs union that outlived its members' patience",
+			createdAt: daysAgo(210),
+			capitulated: true,
+			capitulated_at: daysAgo(30)
+		})
+		.returning();
+	await db.insert(states).values({
+		name: "Kingdom of Ruritania",
+		description: "Conquered after a short winter war",
+		population: 90,
+		blocId: fallenBloc!.id,
+		createdAt: daysAgo(200),
+		capitulated: true,
+		capitulated_at: daysAgo(34)
+	});
+
 	// ============ Regions ============
 	const [region1] = await db
 		.insert(regions)

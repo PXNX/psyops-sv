@@ -7,6 +7,8 @@
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
+	import ReactionBar from "#lib/component/live/ReactionBar.svelte";
+	import { liveTopic } from "#lib/config/index.js";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
@@ -373,6 +375,16 @@
 						{#if outcome === "failed"}
 							<p class="mt-1 text-xs text-[var(--color-stamp)]">Passed the vote, but could not be carried out.</p>
 						{/if}
+					</div>
+
+					<!-- The gallery: anyone may make themselves heard -->
+					<div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+						<span class="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">From the gallery</span>
+						<ReactionBar
+							subject="proposal:{selected.id}"
+							tally={data.reactions[`proposal:${selected.id}`]}
+							topic={liveTopic.state(data.state.id)}
+						/>
 					</div>
 
 					<!-- Signature lines -->

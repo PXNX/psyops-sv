@@ -10,7 +10,6 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Added
 
-- **Daily muster:** Parties, blocs, companies, regions and states now hold a roll call every day. Sign in on the group's page, watch the places fill live, and when enough members have come everyone present earns experience. Complete days in a row build a streak.
 - feat(live): the world moves while you watch - when another player acts on a page you have open, it updates by itself, headers show who else is there, the status bar lists who is online and carries a news wire of wars, battles, votes and stories, and mail or a direct message announces itself on any page. Settings can hide you from the lists and stop moving scenes
 - feat(chat): chats show who is listening and who is typing, messages take reactions, and /roll, /flip and /me put dice, a coin or a deed on the table
 - feat(career): every commander has a rank with its own insignia - what you do across the game earns XP, five daily directives keep a streak alive, residents fill a weekly state effort together, and promotions are pinned on for everyone to read
@@ -22,6 +21,10 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(map): put a mark on the situation map - look here, attack here, hold this, danger - and everyone in your state sees it drop at once
 - feat(chronicle): shared worlds move for everybody at once - see who else is in the world, and follow their orders, seats and steps of the clock as they happen
 - feat(site): the dashboard opens with something to play - the match that waits for your move, open tables and the drills you haven't run today - and sanctions make the news wire
+- feat(social): parties, blocs, companies, regions and states hold a roll call every day - sign in, watch the places fill live, and once enough have come everyone present earns XP and the group's streak grows
+- feat(social): light a candle for a fallen state or bloc on the memorial, and make yourself heard from the gallery on any bill in the docket
+- feat(ops): orders that can't be called back - covert operations, commando missions, strikes, air missions and declarations of war - are given by pressing and holding, so a stray tap never starts one
+- feat(site): the glossary has a word drill - read a definition, pick its term and see how long a run you can keep
 
 ### Fixed
 

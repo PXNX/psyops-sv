@@ -3,6 +3,7 @@
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import SectionCard from "#lib/component/SectionCard.svelte";
 	import Logo from "#lib/component/Logo.svelte";
+	import Candle from "#lib/component/live/Candle.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
@@ -182,56 +183,63 @@
 						</div>
 						<div class="grid gap-2">
 							{#each group.states as state (state.id)}
-								<a
-									href="/state/{state.id}"
-									class="paper group relative block rounded-sm border-2 border-line/60 p-4 transition-colors hover:border-line"
+								<article
+									class="paper relative rounded-sm border-2 border-line/60 p-4 transition-colors focus-within:border-line hover:border-line"
 								>
-									<div class="flex items-start gap-4">
-										<Logo
-											src={state.logo}
-											alt={state.name}
-											class="size-12 shrink-0 rounded-sm border border-line/30 opacity-80 grayscale"
-											placeholderIcon={FluentBuildingGovernment20Filled}
-											placeholderGradient="from-surface-11 to-surface-11"
-										/>
-										<div class="min-w-0 flex-1">
-											<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
-											<div class="flex flex-wrap items-center gap-2">
-												<span class="truncate font-serif text-lg leading-tight text-fg group-hover:underline">
-													{state.name}
-												</span>
-												{#if state.bloc}
-													<span
-														class="border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] uppercase"
-														style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
-													>
-														{state.bloc.name}
+									<a href="/state/{state.id}" class="group block">
+										<div class="flex items-start gap-4">
+											<Logo
+												src={state.logo}
+												alt={state.name}
+												class="size-12 shrink-0 rounded-sm border border-line/30 opacity-80 grayscale"
+												placeholderIcon={FluentBuildingGovernment20Filled}
+												placeholderGradient="from-surface-11 to-surface-11"
+											/>
+											<div class="min-w-0 flex-1">
+												<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
+												<div class="flex flex-wrap items-center gap-2">
+													<span class="truncate font-serif text-lg leading-tight text-fg group-hover:underline">
+														{state.name}
 													</span>
-												{/if}
+													{#if state.bloc}
+														<span
+															class="border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] uppercase"
+															style="color: {state.bloc.color}; border-color: {state.bloc.color}40;"
+														>
+															{state.bloc.name}
+														</span>
+													{/if}
+												</div>
+												<p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase">
+													Est. {formatDate(state.createdAt)}{#if state.capitulatedAt}
+														– Fell {formatDate(state.capitulatedAt)}{/if}
+												</p>
+												<p class="mt-1 flex items-center gap-1 text-xs text-fg-muted">
+													<FluentPeople20Filled class="size-3.5" />
+													{state.population.toLocaleString()} souls
+												</p>
+												<div class="mt-2 h-1 overflow-hidden bg-line/20" aria-hidden="true">
+													<div
+														class="h-full bg-hostile-fg/50"
+														style="width: {lifespanShare(state.createdAt, state.capitulatedAt)}%"
+													></div>
+												</div>
 											</div>
-											<p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase">
-												Est. {formatDate(state.createdAt)}{#if state.capitulatedAt}
-													– Fell {formatDate(state.capitulatedAt)}{/if}
-											</p>
-											<p class="mt-1 flex items-center gap-1 text-xs text-fg-muted">
-												<FluentPeople20Filled class="size-3.5" />
-												{state.population.toLocaleString()} souls
-											</p>
-											<div class="mt-2 h-1 overflow-hidden bg-line/20" aria-hidden="true">
-												<div
-													class="h-full bg-hostile-fg/50"
-													style="width: {lifespanShare(state.createdAt, state.capitulatedAt)}%"
-												></div>
+											<div class="shrink-0 text-right">
+												<div class="font-serif text-xl leading-none text-fg-soft">
+													{getDurationText(state.createdAt, state.capitulatedAt)}
+												</div>
+												<div class="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase">Existed</div>
 											</div>
 										</div>
-										<div class="shrink-0 text-right">
-											<div class="font-serif text-xl leading-none text-fg-soft">
-												{getDurationText(state.createdAt, state.capitulatedAt)}
-											</div>
-											<div class="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase">Existed</div>
-										</div>
-									</div>
-								</a>
+									</a>
+									<Candle
+										subject="state:{state.id}"
+										name={state.name}
+										tally={data.candles[`state:${state.id}`]}
+										class="mt-3 w-full sm:w-auto"
+									/>
+								</article>
 							{/each}
 						</div>
 					</div>
@@ -255,7 +263,7 @@
 			<div class="grid gap-2 sm:grid-cols-2">
 				{#each data.fallenBlocs as bloc (bloc.id)}
 					<div
-						class="paper animate-rise-in relative flex items-start gap-4 rounded-sm border-2 border-line/60 p-4"
+						class="paper animate-rise-in relative flex flex-wrap items-start gap-4 rounded-sm border-2 border-line/60 p-4"
 						style="border-left: 3px solid {bloc.color};"
 					>
 						<Logo
@@ -285,6 +293,7 @@
 							</div>
 							<div class="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase">Existed</div>
 						</div>
+						<Candle subject="bloc:{bloc.id}" name={bloc.name} tally={data.candles[`bloc:${bloc.id}`]} class="w-full" />
 					</div>
 				{/each}
 			</div>

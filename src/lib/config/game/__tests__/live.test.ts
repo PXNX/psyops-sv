@@ -2,6 +2,8 @@ import { describe, expect, it } from "@rstest/core";
 import { describeLiveEvent, isPresenceTopic, liveTopic, pageTopic, parseTopic } from "../live.config";
 import {
 	COMMAND_MARK,
+	CANDLE,
+	fitsSubject,
 	parseReactionSubject,
 	parseSignal,
 	readCommandMessage,
@@ -50,6 +52,7 @@ describe("live topics", () => {
 
 	it("never shows who is on a private page", () => {
 		expect(pageTopic("/battle/1")).toBe("at:/battle/1");
+		expect(pageTopic("/fallen")).toBe(liveTopic.at("/fallen"));
 		expect(pageTopic("/map/")).toBe("at:/map");
 		for (const path of ["/inbox", "/chat/user/a", "/settings", "/admin", "/warp"]) expect(pageTopic(path)).toBeNull();
 	});
@@ -85,6 +88,10 @@ describe("signals", () => {
 	it("reads reaction subjects", () => {
 		expect(parseReactionSubject("article:12")).toEqual({ kind: "article", id: 12 });
 		for (const bad of ["article", "article:x", "account:1", 5]) expect(parseReactionSubject(bad)).toBeNull();
+		expect(fitsSubject("state", CANDLE)).toBe(true);
+		expect(fitsSubject("state", "fire")).toBe(false);
+		expect(fitsSubject("article", "fire")).toBe(true);
+		expect(fitsSubject("article", CANDLE)).toBe(false);
 	});
 });
 

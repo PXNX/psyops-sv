@@ -6,7 +6,8 @@ import { allowedTopics } from "../live/access";
 import { LiveHub, type LiveListener } from "../live/hub";
 import { markPresent, readPresence } from "../live/presence";
 import { publish } from "../live/publish";
-import { chatMessages } from "../schema";
+import { eq } from "drizzle-orm";
+import { chatMessages, states } from "../schema";
 import { liveEvents } from "../schema-play";
 import { reactionsFor, toggleReaction } from "../services/content/reactions";
 
@@ -145,5 +146,17 @@ describe("live link", () => {
 			.returning({ id: chatMessages.id });
 		expect(await toggleReaction(handle.db, `chat:${secret!.id}`, "fire", "user-3")).toBeNull();
 		expect(await toggleReaction(handle.db, `chat:${secret!.id}`, "fire", "user-2")).not.toBeNull();
+	});
+
+	it("lights candles for the fallen only", async () => {
+		const subject = "state:2";
+		expect(await toggleReaction(handle.db, subject, "candle", "user-1")).toBeNull();
+		await handle.db.update(states).set({ capitulated: true }).where(eq(states.id, 2));
+		expect(await toggleReaction(handle.db, subject, "candle", "user-1")).toEqual({
+			counts: { candle: 1 },
+			mine: ["candle"]
+		});
+		expect(await toggleReaction(handle.db, subject, "fire", "user-1")).toBeNull();
+		expect(await toggleReaction(handle.db, "state:99999", "candle", "user-1")).toBeNull();
 	});
 });

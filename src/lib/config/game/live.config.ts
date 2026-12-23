@@ -102,7 +102,7 @@ export function isPresenceTopic(topic: string): boolean {
  * settings, staff areas) are left out, so nobody can see that you are there.
  */
 const SHARED_PAGES =
-	/^\/(?:$|map|war|battle|region|state|market|bonds|armaments|domains|ops|intel|supply|training|production|civic|parliament|bloc|party|seasons|duels|chronicle|posts|newspaper|company|factory)(?:\/|$)/;
+	/^\/(?:$|map|war|battle|region|state|market|bonds|armaments|domains|ops|intel|supply|training|production|civic|parliament|bloc|party|seasons|duels|chronicle|posts|newspaper|company|factory|fallen|drills|glossary)(?:\/|$)/;
 
 /** The presence topic of a page, or null when it is private. */
 export function pageTopic(pathname: string): string | null {

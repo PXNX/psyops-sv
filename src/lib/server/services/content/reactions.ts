@@ -2,9 +2,18 @@
 // Reactions on messages, articles, battles and the rest. One row per player,
 // subject and kind, so pressing the same reaction again takes it back.
 import { and, count, eq, inArray } from "drizzle-orm";
-import { liveTopic, parseReactionSubject, type ReactionTally } from "#lib/config/index.js";
+import { fitsSubject, liveTopic, parseReactionSubject, type ReactionTally } from "#lib/config/index.js";
 import type { Database } from "#lib/server/db.js";
-import { articles, battles, chatMessages, parliamentaryProposals, partyMembers, wars } from "#lib/server/schema.js";
+import {
+	articles,
+	battles,
+	blocs,
+	chatMessages,
+	parliamentaryProposals,
+	partyMembers,
+	states,
+	wars
+} from "#lib/server/schema.js";
 import { duels, liveEvents, liveReactions } from "#lib/server/schema-play.js";
 import { publish } from "#lib/server/live/publish.js";
 
@@ -87,6 +96,11 @@ async function announceTopic(db: Database, subject: string, accountId: string): 
 			.limit(1);
 		return row ? [liveTopic.state(row.stateId)] : null;
 	}
+	if (kind === "state" || kind === "bloc") {
+		const group = kind === "state" ? states : blocs;
+		const [row] = await db.select({ fallen: group.capitulated }).from(group).where(eq(group.id, id)).limit(1);
+		return row?.fallen ? [liveTopic.at("/fallen")] : null;
+	}
 	const [row] = await db
 		.select({ id: liveEvents.id })
 		.from(liveEvents)
@@ -102,6 +116,8 @@ export async function toggleReaction(
 	kind: string,
 	accountId: string
 ): Promise<ReactionTally | null> {
+	const parsed = parseReactionSubject(subject);
+	if (!parsed || !fitsSubject(parsed.kind, kind)) return null;
 	const topics = await announceTopic(db, subject, accountId);
 	if (!topics) return null;
 	const added = await db
