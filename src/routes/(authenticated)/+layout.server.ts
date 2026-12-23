@@ -1,5 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import { db } from "#lib/server/db.js";
+import { careerView } from "#lib/server/services/career.js";
 import { recentHeadlines } from "#lib/server/live/index.js";
 import { inboxMessages, residences, regions, states, userProfiles } from "#lib/server/schema.js";
 import { and, count, eq } from "drizzle-orm";
@@ -21,7 +22,7 @@ export const load: LayoutServerLoad = async (event) => {
 	// invalidated (form actions, refreshAll) — not on every page change. The
 	// pathname-based onboarding/welcome redirects live in ./+layout.ts, which
 	// runs in the browser without a server round trip.
-	const [profile, userResidence, unreadInbox, headlines] = await Promise.all([
+	const [profile, userResidence, unreadInbox, headlines, career] = await Promise.all([
 		db.query.userProfiles.findFirst({
 			where: eq(userProfiles.accountId, account.id)
 		}),
@@ -44,7 +45,8 @@ export const load: LayoutServerLoad = async (event) => {
 			.from(inboxMessages)
 			.where(and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false)))
 			.then((rows) => rows[0]?.value ?? 0),
-		recentHeadlines(db)
+		recentHeadlines(db),
+		careerView(db, account.id)
 	]);
 
 	// Keep the theme cookie in sync with the stored profile so server-side
@@ -70,6 +72,7 @@ export const load: LayoutServerLoad = async (event) => {
 		needsOnboarding,
 		onboardingStep,
 		unreadInbox,
-		headlines
+		headlines,
+		career
 	};
 };

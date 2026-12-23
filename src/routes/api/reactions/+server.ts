@@ -4,6 +4,7 @@ import { json } from "@sveltejs/kit";
 import { isReaction } from "#lib/config/index.js";
 import { db } from "#lib/server/db.js";
 import { toggleReaction } from "#lib/server/services/content/reactions.js";
+import { creditCareer } from "#lib/server/services/career.js";
 import type { RequestHandler } from "./$types";
 
 export const POST: RequestHandler = async ({ locals, request }) => {
@@ -15,5 +16,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	}
 	const tally = await toggleReaction(db, body.subject, body.kind, account.id);
 	if (!tally) return json({ error: "You can't react to that" }, { status: 404 });
+	if (tally.mine?.includes(body.kind)) await creditCareer(db, account.id, "react");
 	return json(tally);
 };

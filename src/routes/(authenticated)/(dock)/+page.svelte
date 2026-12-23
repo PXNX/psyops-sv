@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Directives from "#lib/component/career/Directives.svelte";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
@@ -302,6 +303,9 @@
 		<div class="grid gap-px bg-line/15 lg:grid-cols-12">
 			<!-- Standing orders: broadcasts, next steps, milestones -->
 			<div class="bg-surface-4 p-4 lg:col-span-4">
+				{#if data.career}
+					<div class="mb-5"><Directives career={data.career} /></div>
+				{/if}
 				<h2 class="board-heading"><FluentMegaphone20Filled class="size-3.5" /> Standing orders</h2>
 				<div class="mt-3 space-y-3">
 					{#if data.systemBroadcast}

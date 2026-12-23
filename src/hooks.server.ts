@@ -1,4 +1,4 @@
-import { announceAction } from "#lib/server/live/page-changes.js";
+import { actionName, announceAction } from "#lib/server/live/page-changes.js";
 import { error, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
@@ -330,13 +330,13 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 		);
 	});
 
-// Other players on the same page see what this one just did.
+// Other players on the same page see what this one just did, and it counts
+// towards the player's career.
 const liveChangesHandle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
-	if (event.request.method === "POST") {
-		const { pathname, search } = event.url;
-		await announceAction(db, { pathname, search, method: "POST" }, response, event.locals.account?.id ?? null);
-	}
+	const action = actionName(event.request, event.url);
+	const actorId = event.locals.account?.id;
+	if (action && actorId) await announceAction(db, { pathname: event.url.pathname, action }, response, actorId);
 	return response;
 };
 

@@ -9,7 +9,7 @@ import { announceAction, pagesChangedBy } from "../live/page-changes";
 import { battles, parliamentaryProposals, wars } from "../schema";
 import { liveEvents } from "../schema-play";
 
-const action = (pathname: string) => ({ pathname, search: "?/vote", method: "POST" });
+const action = (pathname: string) => ({ pathname, action: "vote" });
 const answer = (type: string) =>
 	new Response(JSON.stringify({ type, status: 200 }), { headers: { "content-type": "application/json" } });
 
@@ -60,7 +60,6 @@ describe("world news", () => {
 	it("tells everyone on a page about an action, but only when it worked", async () => {
 		await announceAction(handle.db, action("/state/1/parliament"), answer("failure"), "user-2");
 		await announceAction(handle.db, action("/settings"), answer("success"), "user-2");
-		await announceAction(handle.db, { ...action("/state/1/parliament"), search: "" }, answer("success"), "user-2");
 		expect((await onTopic("at:/state/1/parliament")).filter((event) => event.kind === "changed")).toHaveLength(0);
 		await announceAction(handle.db, action("/state/1/parliament"), answer("success"), "user-2");
 		for (const topic of ["at:/state/1/parliament", "at:/state/1"]) {

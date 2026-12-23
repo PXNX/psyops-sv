@@ -14,6 +14,7 @@
 	import FluentSearch from "~icons/fluent/search-20-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
+	import CareerChip from "#lib/component/career/CareerChip.svelte";
 	import CommandPalette from "#lib/component/CommandPalette.svelte";
 	import InstallPrompt from "#lib/component/InstallPrompt.svelte";
 	import LinkLamp from "#lib/component/live/LinkLamp.svelte";
@@ -235,6 +236,9 @@
 				{dtg(now)}
 			</span>
 			<InstallPrompt />
+			{#if data.career && selfId}
+				<CareerChip career={data.career} {selfId} name={data.profile?.name ?? "The commander"} />
+			{/if}
 			<AideDeCamp />
 			<a
 				href="/inbox"
