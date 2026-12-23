@@ -26,18 +26,17 @@
 
 	let picking = $state(false);
 	let busy = $state(false);
-	/** What this browser knows on top of the loaded page: own presses and live news. */
-	let heard = $state.raw<ReactionTally | null>(null);
+	/**
+	 * What this browser knows on top of the loaded page: own presses and live
+	 * news. It holds for the tally it was built on, so fresh page data replaces
+	 * it, while a refresh of anything else on the page leaves it alone.
+	 */
+	let news = $state.raw<{ subject: string; base: ReactionTally | undefined; tally: ReactionTally } | null>(null);
 	let landed = $state<string | null>(null);
 
-	// Fresh page data replaces whatever was patched in before.
-	$effect(() => {
-		void tally;
-		void subject;
-		heard = null;
-	});
-
+	const heard = $derived(news && news.subject === subject && news.base === tally ? news.tally : null);
 	const current = $derived(heard ?? tally ?? { counts: {}, mine: [] });
+	const hear = (next: ReactionTally) => (news = { subject, base: tally, tally: next });
 	const visible = $derived(REACTIONS.filter((reaction) => (current.counts[reaction.id] ?? 0) > 0));
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
 
@@ -45,7 +44,7 @@
 		() => topic,
 		(event) => {
 			if (event.kind !== "reaction" || event.data.subject !== subject || busy) return;
-			heard = { counts: event.data.counts as Record<string, number>, mine: current.mine };
+			hear({ counts: event.data.counts as Record<string, number>, mine: current.mine });
 		}
 	);
 
@@ -55,10 +54,10 @@
 		busy = true;
 		const before = current;
 		const had = before.mine.includes(kind);
-		heard = {
+		hear({
 			counts: { ...before.counts, [kind]: Math.max(0, (before.counts[kind] ?? 0) + (had ? -1 : 1)) },
 			mine: had ? before.mine.filter((id) => id !== kind) : [...before.mine, kind]
-		};
+		});
 		if (!had) {
 			landed = kind;
 			feedback("tap");
@@ -71,9 +70,9 @@
 			});
 			const answer = await response.json();
 			if (!response.ok) throw new Error(answer.error ?? "Reaction not saved");
-			heard = answer as ReactionTally;
+			hear(answer as ReactionTally);
 		} catch (err) {
-			heard = before;
+			hear(before);
 			toast.error(err instanceof Error ? err.message : "Reaction not saved");
 		} finally {
 			busy = false;
