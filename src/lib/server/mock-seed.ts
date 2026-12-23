@@ -49,7 +49,10 @@ import {
 	seaDocks,
 	fleetShips,
 	navalMines,
-	fleetEvents
+	fleetEvents,
+	parliamentaryProposals,
+	parliamentaryVotes,
+	proposalTaxDetails
 } from "./schema";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { eq, inArray } from "drizzle-orm";
@@ -1474,6 +1477,37 @@ export async function seedMockDatabase(db: PgDatabase<any>) {
 		message: "Port Liberty commissioned. The sea lanes are open.",
 		createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000)
 	});
+
+	// One bill on the floor and one that failed, so the docket has both.
+	const [openBill, lostBill] = await db
+		.insert(parliamentaryProposals)
+		.values([
+			{
+				stateId: state1!.id,
+				proposalType: "tax" as const,
+				proposedBy: "user-1",
+				votingEndsAt: new Date(Date.now() + 40 * 60 * 60 * 1000)
+			},
+			{
+				stateId: state1!.id,
+				proposalType: "tax" as const,
+				proposedBy: "user-2",
+				status: "rejected" as const,
+				createdAt: daysAgo(6),
+				votingStartsAt: daysAgo(6),
+				votingEndsAt: daysAgo(4)
+			}
+		])
+		.returning();
+	await db.insert(proposalTaxDetails).values([
+		{ proposalId: openBill!.id, taxType: "income", taxRate: 12 },
+		{ proposalId: lostBill!.id, taxType: "income", taxRate: 45 }
+	]);
+	await db.insert(parliamentaryVotes).values([
+		{ proposalId: openBill!.id, voterId: "user-2", voteType: "for" },
+		{ proposalId: lostBill!.id, voterId: "user-1", voteType: "against" },
+		{ proposalId: lostBill!.id, voterId: "user-2", voteType: "for" }
+	]);
 
 	console.log("🌱 Mock database seeded successfully");
 }
