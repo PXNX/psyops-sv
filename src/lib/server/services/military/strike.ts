@@ -821,7 +821,12 @@ export async function launchStrike(db: Database, input: LaunchInput): Promise<La
 	const { strike } = result;
 	await reportStrike(
 		db,
-		{ attackerStateId: strike.attackerStateId, regionId: strike.regionId, warId: strike.warId, battleId: strike.battleId },
+		{
+			attackerStateId: strike.attackerStateId,
+			regionId: strike.regionId,
+			warId: strike.warId,
+			battleId: strike.battleId
+		},
 		input.userId
 	);
 	return { strike: result.strike, plan: result.plan, roll: result.roll, violations: result.violations };

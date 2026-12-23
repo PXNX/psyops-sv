@@ -102,7 +102,7 @@ export function linkify(content: string) {
 export const isImageUrl = (url: string) => /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(url);
 
 const EMOJI_ONLY =
-	/^(?:\p{Extended_Pictographic}[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*(?:‍\p{Extended_Pictographic}[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*)*\s*){1,3}$/u;
+	/^(?:\p{Extended_Pictographic}(?:\u{FE0F}|[\u{1F3FB}-\u{1F3FF}])*(?:‍\p{Extended_Pictographic}(?:\u{FE0F}|[\u{1F3FB}-\u{1F3FF}])*)*\s*){1,3}$/u;
 
 /** One to three emoji and nothing else: shown large, without a bubble. */
 export const isEmojiOnly = (content: string) => EMOJI_ONLY.test(content.trim());
