@@ -9,6 +9,7 @@
 	import FluentTrophy20Regular from "~icons/fluent/trophy-20-regular";
 	import {
 		SCENARIO_DIFFICULTIES,
+		duelTargets,
 		hexDistance,
 		scenarioDifficulty,
 		scenarioReachable,
@@ -19,7 +20,7 @@
 		type ScenarioDifficultyId,
 		type ScenarioTile
 	} from "#lib/config/index.js";
-	import ScenarioMap from "./ScenarioMap.svelte";
+	import HexBoard from "#lib/component/duel/HexBoard.svelte";
 
 	let { data, form } = $props();
 
@@ -33,7 +34,8 @@
 	const playerSide = $derived(run ? scenarioSide(battle, run.side) : null);
 	const enemySide = $derived(run ? battle.sides.find((side) => side.id !== run.side) : null);
 	const selected = $derived(run?.units.find((unit) => unit.id === selectedId) ?? null);
-	const reachable = $derived(selected && run ? scenarioReachable(battle, run, selected) : []);
+	const reachable = $derived(selected && run && !selected.acted ? scenarioReachable(battle, run, selected) : []);
+	const targets = $derived(selected && run ? duelTargets(battle, run, selected) : new Map<string, number>());
 	// The lobby shows the opening position of the first side as a preview.
 	const preview = $derived(run ?? startScenarioRun(battle, battle.sides[0]!.id));
 
@@ -186,7 +188,7 @@
 
 		<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
 			<div class="panel min-w-0 rounded-sm p-3">
-				<ScenarioMap {battle} state={preview} />
+				<HexBoard {battle} board={preview} label="Opening position" />
 			</div>
 
 			<aside class="min-w-0 space-y-4">
@@ -259,10 +261,22 @@
 
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<div class="panel min-w-0 rounded-sm p-3">
-				<ScenarioMap {battle} state={run} selectedId={selected?.id ?? null} {reachable} {onhex} />
+				<div class="overflow-x-auto">
+					<div class="min-w-[34rem]">
+						<HexBoard
+							{battle}
+							board={run}
+							selectedId={selected?.id ?? null}
+							{reachable}
+							{targets}
+							ownSide={run.outcome === "playing" ? run.side : null}
+							{onhex}
+						/>
+					</div>
+				</div>
 				<p class="mt-2 px-1 text-[11px] text-fg-muted">
 					{#if selected}
-						Click a highlighted hex to move, or an adjacent enemy to attack.
+						Pick a highlighted hex to move, or a marked enemy to attack.
 					{:else}
 						Click one of your units (or a card on the right) to give it an order.
 					{/if}

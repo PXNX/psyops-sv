@@ -510,11 +510,9 @@ export function applyScenarioAttack(
 	const defenderName = scenarioSide(battle, defender.side)?.name ?? defender.side;
 	if (defender.hp <= 0) {
 		next.units = next.units.filter((u) => u.id !== defender.id);
-		next.log.push(
-			`${attackerName} destroyed a ${scenarioUnitSpec(defender.kind).label.toLowerCase()} (${defenderName}).`
-		);
+		next.log.push(`${attackerName} destroyed ${defenderName} ${scenarioUnitSpec(defender.kind).label.toLowerCase()}.`);
 	} else {
-		next.log.push(`${attackerName} hit a ${scenarioUnitSpec(defender.kind).label.toLowerCase()} for ${damage}.`);
+		next.log.push(`${attackerName} hit ${scenarioUnitSpec(defender.kind).label.toLowerCase()} for ${damage}.`);
 	}
 	next.outcome = scenarioOutcome(next);
 	return { state: next };

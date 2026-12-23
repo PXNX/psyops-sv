@@ -20,7 +20,7 @@ import {
 	timestamp,
 	varchar
 } from "drizzle-orm/pg-core";
-import type { ScenarioRunState } from "#lib/config/game/seasons.config.js";
+import type { DuelEnd, DuelState, DuelStatus } from "#lib/config/game/duels.config.js";
 import { accounts, battleRounds, battles, states } from "./schema";
 
 // ── Live updates ────────────────────────────────────────────────────────────
@@ -209,15 +209,17 @@ export const duels = pgTable(
 		invitedId: text("invited_id").references(() => accounts.id, { onDelete: "cascade" }),
 		hostSide: varchar("host_side", { length: 40 }).notNull(),
 		/** The board. `state.side` is always the side whose turn it is. */
-		state: jsonb("state").$type<ScenarioRunState>().notNull(),
+		state: jsonb("state").$type<DuelState>().notNull(),
 		/** open → active → finished, or cancelled before anyone joined. */
-		status: varchar("status", { length: 12 }).default("open").notNull(),
+		status: varchar("status", { length: 12 }).$type<DuelStatus>().default("open").notNull(),
+		/** How long a player has for one turn. */
+		turnSeconds: integer("turn_seconds").notNull(),
 		turnEndsAt: timestamp("turn_ends_at"),
 		winnerId: text("winner_id").references(() => accounts.id, { onDelete: "set null" }),
-		endReason: varchar("end_reason", { length: 20 }),
+		endReason: varchar("end_reason", { length: 20 }).$type<DuelEnd>(),
 		/** The match opened from this one's rematch button. */
 		rematchId: integer("rematch_id"),
-		/** Bumped by every write, so two commands sent at once cannot both land. */
+		/** Bumped by every write; a page ignores a board older than the one it shows. */
 		revision: integer("revision").default(0).notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at").defaultNow().notNull()

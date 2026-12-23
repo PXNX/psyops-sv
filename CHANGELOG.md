@@ -15,6 +15,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(career): every commander has a rank with its own insignia - what you do across the game earns XP, five daily directives keep a streak alive, residents fill a weekly state effort together, and promotions are pinned on for everyone to read
 - feat(battle): each combat round takes a sealed order from both sides, shown once the round is fought and worth an edge when it reads the enemy right - and battles, bills and elections take your call on how they end
 - feat(drills): seven short drills to play between orders - break a cipher, lay a gun, hold a press at pressure, tune in a signal, route a convoy, spot changes in an aerial photo and pick the false line on the wire - with a daily list to climb
+- feat(duels): play another commander head to head on the scenario maps - open a table or send a challenge, take turns against the clock, hold cities for points, climb the rated ladder and ask for a rematch, while others watch and cheer. The scenarios themselves are fought on the same board, with counters that move and damage you can see before you strike
 
 ### Fixed
 
