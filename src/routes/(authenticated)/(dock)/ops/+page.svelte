@@ -5,6 +5,7 @@
      resolve in the console. Below: what is working on our state, our running
      operations, cyber defence and the ledger. -->
 <script lang="ts">
+	import HoldButton from "#lib/component/ui/HoldButton.svelte";
 	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { fade } from "svelte/transition";
@@ -740,8 +741,7 @@
 							<div class="space-y-2">
 								<ResourceRequirements inline costs={costsOf(kind)} {available} labels={INLINE_LABELS} />
 								{#if blocked}<p class="text-xs text-error" role="status">{blocked}</p>{/if}
-								<Button
-									type="submit"
+								<HoldButton
 									block
 									variant={spec.domain === "cyber" ? "primary" : "soft-purple"}
 									disabled={!!blocked}
@@ -749,7 +749,7 @@
 									loadingText="Executing…"
 								>
 									{spec.self ? "Launch campaign" : `Launch ${spec.label.toLowerCase()}`}
-								</Button>
+								</HoldButton>
 							</div>
 						</div>
 					</form>

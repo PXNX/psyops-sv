@@ -6,6 +6,7 @@
      maths the server resolves with (strike.config.ts), on what your side
      knows; the truth (e.g. unseen air defence) may differ. -->
 <script lang="ts">
+	import HoldButton from "#lib/component/ui/HoldButton.svelte";
 	import EmojiBalance from "~icons/fluent-emoji/balance-scale";
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
@@ -13,7 +14,7 @@
 	import type { StrikeOptions } from "#lib/server/services/military/strike.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { feedback } from "#lib/utils/feedback.js";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Badge } from "#lib/component/ui/index.js";
 	import { Conditions } from "#lib/component/tactical/index.js";
 	import {
 		GUIDANCE_LABEL,
@@ -355,16 +356,9 @@
 			<input type="hidden" name="weapon" value={weapon} />
 			{#if !affordable && chosen}<span class="text-xs text-warning">The treasury can't pay {money(chosen.cost)}.</span
 				>{/if}
-			<Button
-				type="submit"
-				variant="danger"
-				size="sm"
-				icon={IconTarget}
-				loading={launching}
-				disabled={!canLaunch || launching}
-			>
+			<HoldButton variant="danger" size="sm" icon={IconTarget} loading={launching} disabled={!canLaunch || launching}>
 				{cooldown ? `Re-arming · ${cooldown}` : `Order strike${chosen ? ` · ${money(chosen.cost)}` : ""}`}
-			</Button>
+			</HoldButton>
 		</form>
 
 		{#if result}

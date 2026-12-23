@@ -3,6 +3,7 @@
      and cabinet, regions, resources, tax schedule and the travel papers the
      viewer holds for this state. -->
 <script lang="ts">
+	import HoldButton from "#lib/component/ui/HoldButton.svelte";
 	import Muster from "#lib/component/live/Muster.svelte";
 	import { goodLabel } from "#lib/config/index.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
@@ -1057,16 +1058,16 @@
 				>
 					Cancel
 				</Button>
-				<Button
-					type="submit"
+				<HoldButton
 					variant="danger"
 					size="sm"
+					holdMs={1_400}
 					icon={FluentShieldError20Filled}
 					loading={isDeclaringWar}
 					loadingText="Declaring..."
 				>
 					Declare War
-				</Button>
+				</HoldButton>
 			</div>
 		</form>
 	</div>

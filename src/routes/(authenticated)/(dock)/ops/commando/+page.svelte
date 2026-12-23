@@ -5,6 +5,7 @@
      (services/military/special-operations.ts) enforces every rule; this page
      only reflects them. -->
 <script lang="ts">
+	import HoldButton from "#lib/component/ui/HoldButton.svelte";
 	import { enhance } from "$app/forms";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -501,9 +502,9 @@
 							<p class="text-[11px] text-fg-muted">Pick a team and a region to see the live odds.</p>
 						{/if}
 
-						<Button type="submit" disabled={!!blocked || launching} class="w-full">
-							{launching ? "Mission running…" : `Launch: ${spec.label}`}
-						</Button>
+						<HoldButton disabled={!!blocked} loading={launching} loadingText="Mission running…" block>
+							{`Launch: ${spec.label}`}
+						</HoldButton>
 					</form>
 				</div>
 			</section>

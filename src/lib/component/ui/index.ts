@@ -2,6 +2,7 @@
 // Shared UI primitives. Import from here so every screen uses the same surfaces:
 //   import { Button, IconButton, Badge } from "#lib/component/ui/index.js";
 export { default as Button } from "./Button.svelte";
+export { default as HoldButton } from "./HoldButton.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as FormActions } from "./FormActions.svelte";

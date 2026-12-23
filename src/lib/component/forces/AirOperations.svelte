@@ -1,6 +1,7 @@
 <!-- The aviation console: task ready squadrons with air missions. Shared by
      the Aviation tab of the Forces page and the (redirected) fleet console. -->
 <script lang="ts">
+	import HoldButton from "#lib/component/ui/HoldButton.svelte";
 	import { untrack } from "svelte";
 	import { enhance, type SubmitFunction } from "$app/forms";
 	import {
@@ -284,7 +285,7 @@
 				<p class="min-w-0 flex-1 text-[11px] text-fg-muted">
 					{mission.blurb} · {mission.fuelCost} fuel · ~{mission.durationHours}h
 				</p>
-				<Button type="submit" size="sm" disabled={!verdict?.ok}>Launch mission</Button>
+				<HoldButton size="sm" disabled={!verdict?.ok}>Launch mission</HoldButton>
 			</div>
 		</form>
 		{#if unit}
