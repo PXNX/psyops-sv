@@ -45,6 +45,7 @@
 	import { compactNumber } from "#lib/utils/intel-estimate.js";
 	import Logo from "#lib/component/Logo.svelte";
 	import { Button, IconButton, ActionListItem } from "#lib/component/ui/index.js";
+	import ServicePlate from "#lib/component/career/ServicePlate.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import { medalInfo } from "./medals.js";
 
@@ -784,6 +785,15 @@
 					</form>
 				{/if}
 			</section>
+		{/if}
+
+		{#if data.service}
+			<ServicePlate
+				record={data.service}
+				userId={data.user.id}
+				name={data.user.name ?? "them"}
+				own={data.isOwnProfile}
+			/>
 		{/if}
 
 		<!-- Inserts: holdings and press book, filed behind the cover sheet -->

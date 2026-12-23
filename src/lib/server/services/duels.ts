@@ -419,12 +419,14 @@ interface SeatRow {
 
 async function toView({ duel, host, guest, invited }: ViewRow, logoUrl: LogoResolver): Promise<DuelView> {
 	const seat = async (id: string | null, who: SeatRow | null): Promise<DuelSeat | null> =>
-		id && {
-			id,
-			name: who?.name ?? "Unknown",
-			logo: await logoUrl(who?.logo ?? null).catch(() => null),
-			rating: who?.rating ?? DUEL.RATING_START
-		};
+		id
+			? {
+					id,
+					name: who?.name ?? "Unknown",
+					logo: await logoUrl(who?.logo ?? null).catch(() => null),
+					rating: who?.rating ?? DUEL.RATING_START
+				}
+			: null;
 	const [hostSeat, guestSeat, invitedSeat] = await Promise.all([
 		seat(duel.hostId, host),
 		seat(duel.guestId, guest),

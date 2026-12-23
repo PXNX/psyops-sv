@@ -2,6 +2,8 @@
 <!-- The duel lobby: set a table, take a seat, watch, and climb the ladder. -->
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { page } from "$app/state";
+	import { untrack } from "svelte";
 	import { flip } from "svelte/animate";
 	import { fly } from "svelte/transition";
 	import { prefersReducedMotion } from "svelte/motion";
@@ -25,7 +27,8 @@
 	let mapId = $state(DUEL_MAPS[0]!.id);
 	let side = $state("");
 	let turnSeconds = $state(DUEL_PACES[0]!.seconds);
-	let invitedId = $state("");
+	// A profile's Challenge button brings its player along.
+	let invitedId = $state(untrack(() => page.url.searchParams.get("rival") ?? ""));
 	let busy = $state<string | null>(null);
 
 	const map = $derived(DUEL_MAPS.find(({ id }) => id === mapId)!);

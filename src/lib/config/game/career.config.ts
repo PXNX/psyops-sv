@@ -34,6 +34,7 @@ export const CAREER_KINDS = {
 	comment: { label: "Joined a discussion", xp: 5, daily: 6 },
 	chat: { label: "Spoke on the radio", xp: 3, daily: 10 },
 	react: { label: "Reacted", xp: 2, daily: 10 },
+	saluted: { label: "Received a salute", xp: 4, daily: 10 },
 	travel: { label: "Set out on a journey", xp: 10, daily: 3 },
 	found: { label: "Founded something", xp: 40, daily: 2 },
 	season: { label: "Fought a scenario", xp: 6, daily: 20 },
@@ -366,6 +367,16 @@ export interface EffortView {
 	share: number;
 	complete: boolean;
 	claimed: boolean;
+}
+
+/** What everyone can see of a player's career. */
+export interface ServiceRecord {
+	xp: number;
+	bestStreak: number;
+	duel: { rating: number; wins: number; losses: number };
+	salutes: number;
+	/** The viewer already saluted today. */
+	saluted: boolean;
 }
 
 export interface CareerView {

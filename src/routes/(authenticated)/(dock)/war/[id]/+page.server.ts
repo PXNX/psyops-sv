@@ -4,6 +4,7 @@
 import { error, fail } from "@sveltejs/kit";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { reactionsFor } from "#lib/server/services/content/reactions.js";
 import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
 import {
@@ -162,8 +163,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.orderBy(desc(warCeasefires.createdAt))
 		.limit(6);
 
+	const reactions = await reactionsFor(db, [`war:${warId}`], account.id);
 	return {
 		strikes,
+		reactions: reactions[`war:${warId}`],
 		war: {
 			id: war.id,
 			status: war.status,

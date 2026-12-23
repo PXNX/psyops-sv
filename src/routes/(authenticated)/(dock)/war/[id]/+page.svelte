@@ -3,6 +3,9 @@
      clock, front line, engagements with results, the air war, order of battle,
      communiqués, and the ceasefire/surrender desks for the two presidents. -->
 <script lang="ts">
+	import CheerBar from "#lib/component/live/CheerBar.svelte";
+	import ReactionBar from "#lib/component/live/ReactionBar.svelte";
+	import { liveTopic } from "#lib/config/game/live.config.js";
 	import { enhance } from "$app/forms";
 	import { onMount } from "svelte";
 	import { formatDateTime, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
@@ -386,6 +389,10 @@
 					<dd class="data text-lg leading-none font-bold text-fg">{data.strikes.length}</dd>
 				</div>
 			</dl>
+			<div class="flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-3">
+				<ReactionBar subject="war:{data.war.id}" tally={data.reactions} topic={liveTopic.war(data.war.id)} />
+				{#if active}<CheerBar topic={liveTopic.war(data.war.id)} selfId={data.account?.id} />{/if}
+			</div>
 		</div>
 	</article>
 

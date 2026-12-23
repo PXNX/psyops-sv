@@ -204,7 +204,7 @@
 	<progress class="progress progress-primary fixed inset-x-0 top-0 z-50 h-0.5 w-full" aria-hidden="true"></progress>
 {/if}
 
-<div class="flex h-dvh flex-col overflow-hidden">
+<div class="flex h-dvh flex-col overflow-clip">
 	<header
 		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-line/15 bg-surface-2 px-3 [padding-top:env(safe-area-inset-top)] md:px-4"
 	>

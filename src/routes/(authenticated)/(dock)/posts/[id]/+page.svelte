@@ -1,5 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/posts/[id]/+page.svelte -->
 <script lang="ts">
+	import ReactionBar from "#lib/component/live/ReactionBar.svelte";
+	import { liveTopic } from "#lib/config/index.js";
 	import { page } from "$app/state";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -273,6 +275,12 @@
 				<span class="font-mono" use:countUp={upvoteCount}>{upvoteCount}</span>
 			</button>
 			<span class="text-sm text-fg-muted">{upvoteCount === 1 ? "like" : "likes"}</span>
+			<ReactionBar
+				subject="article:{data.article.id}"
+				tally={data.reactions}
+				topic={liveTopic.article(data.article.id)}
+				class="ml-auto"
+			/>
 		</footer>
 
 		<!-- Letters to the editor -->

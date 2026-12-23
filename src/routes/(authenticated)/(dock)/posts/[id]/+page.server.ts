@@ -5,6 +5,7 @@ import { eq, sql, and, gt } from "drizzle-orm";
 import { error, fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
 import { getLogoUrl, getSignedDownloadUrl } from "#lib/server/backblaze.js";
+import { reactionsFor } from "#lib/server/services/content/reactions.js";
 import { readingMinutes } from "#lib/server/services/content/article-text.js";
 import { sanitizeArticleHtml } from "#lib/utils/safe-html.js";
 import { parsePostFlavour } from "#lib/config/index.js";
@@ -52,7 +53,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	// Upvote check, view tracking and author logo are independent, so run them in parallel
-	const [hasUpvoted, poll, commentList, , authorLogo, newspaperLogo] = await Promise.all([
+	const [hasUpvoted, poll, commentList, , authorLogo, newspaperLogo, reactions] = await Promise.all([
 		// Check if user has upvoted
 		(async () => {
 			if (!locals.account) return false;
@@ -91,7 +92,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 		articleData.authorLogoKey ? getSignedDownloadUrl(articleData.authorLogoKey) : null,
 
-		articleData.newspaperId ? getLogoUrl(articleData.newspaperLogoId) : null
+		articleData.newspaperId ? getLogoUrl(articleData.newspaperLogoId) : null,
+
+		reactionsFor(db, [`article:${articleId}`], locals.account?.id ?? null)
 	]);
 
 	const parsed = parsePostFlavour(articleData.content);
@@ -107,6 +110,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			minutes: readingMinutes(parsed.body)
 		},
 		hasUpvoted,
+		reactions: reactions[`article:${articleId}`],
 		poll,
 		comments: commentList,
 		isAuthor: locals.account?.id === articleData.authorId
