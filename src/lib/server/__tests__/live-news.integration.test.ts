@@ -4,9 +4,15 @@ import { eq } from "drizzle-orm";
 import { describeLiveEvent, type LiveEvent } from "#lib/config/game/live.config.js";
 import { createMockDb, type MockDbHandle } from "../mock-db";
 import { recentHeadlines } from "../live/headlines";
-import { reportBattleRound, reportBattleStarted, reportBillDecided, reportWarDeclared } from "../live/news";
+import {
+	reportBattleRound,
+	reportBattleStarted,
+	reportBillDecided,
+	reportSanction,
+	reportWarDeclared
+} from "../live/news";
 import { announceAction, pagesChangedBy } from "../live/page-changes";
-import { battles, parliamentaryProposals, wars } from "../schema";
+import { battles, parliamentaryProposals, states, wars } from "../schema";
 import { liveEvents } from "../schema-play";
 
 const action = (pathname: string) => ({ pathname, action: "vote" });
@@ -32,6 +38,13 @@ describe("world news", () => {
 		expect(line?.text).toMatch(/^.+ declares war on .+$/);
 		expect(line?.text).not.toContain("a rival");
 		expect(line?.href).toBe(`/war/${war!.id}`);
+	});
+
+	it("names both sides of a sanction and tells the state it hits", async () => {
+		const [from, target] = await handle.db.select().from(states).orderBy(states.id).limit(2);
+		await reportSanction(handle.db, from!.id, target!.id, "user-1");
+		expect(describeLiveEvent(await newest())?.text).toBe(`${from!.name} sanctions ${target!.name}`);
+		expect(await onTopic(`at:/state/${target!.id}`)).toHaveLength(1);
 	});
 
 	it("follows a battle from the first shot to the last", async () => {

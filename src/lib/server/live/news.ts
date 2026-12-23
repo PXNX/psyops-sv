@@ -230,6 +230,20 @@ export const reportLaunch = (db: Database, stateId: number, actorId: string) =>
 		);
 	});
 
+export const reportSanction = (db: Database, stateId: number, targetId: number, actorId: string) =>
+	quietly("a sanction", async () => {
+		const names = await stateNames(db, [stateId, targetId]);
+		const data = { a: names.get(stateId), b: names.get(targetId), href: `/state/${targetId}` };
+		await publish(
+			db,
+			spread("sanction.imposed", data, actorId, [
+				liveTopic.state(targetId),
+				liveTopic.at(`/state/${stateId}`),
+				liveTopic.at(`/state/${targetId}`)
+			])
+		);
+	});
+
 /** A sale: the seller hears of it at once, the world only when it was a big one. */
 export const reportTrade = (
 	db: Database,
@@ -251,6 +265,14 @@ export const reportTrade = (
 			await tellPlayer(db, trade.sellerId, { text, href });
 		}
 	});
+
+/** A shared Chronicle world changed: everyone looking at it reads it again. */
+export const reportWorldChange = (
+	db: Database,
+	seed: string,
+	change: { what: "joined" | "left" | "order" | "influence" | "time"; who?: string },
+	actorId: string
+) => publish(db, { topic: liveTopic.chronicle(seed), kind: "changed", actorId, data: { ...change } });
 
 /** Mail or something else that concerns one player. */
 export const tellPlayer = (

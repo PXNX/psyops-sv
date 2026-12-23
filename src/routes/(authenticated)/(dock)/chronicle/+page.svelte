@@ -25,6 +25,9 @@
 	import NewsIcon from "~icons/fluent/news-24-regular";
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
 	import PlayerCourt from "#lib/component/chronicle/PlayerCourt.svelte";
+	import PresenceStack from "#lib/component/live/PresenceStack.svelte";
+	import { liveTopic } from "#lib/config/index.js";
+	import { live, onLive } from "#lib/live.svelte.js";
 	import ExplainNumber from "#lib/component/ExplainNumber.svelte";
 	import DismissIcon from "~icons/fluent/dismiss-24-regular";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
@@ -302,6 +305,22 @@
 		} catch {
 			// Offline: the local copy stays.
 		}
+	}
+
+	let following = false;
+	let followAgain = false;
+	/** Mirror the server's world; changes that arrive meanwhile cost one more read, not one each. */
+	async function followWorld(force = false) {
+		if (following) {
+			followAgain = true;
+			return;
+		}
+		following = true;
+		do {
+			followAgain = false;
+			await refreshFromServer(world.seed, force);
+		} while (followAgain);
+		following = false;
 	}
 
 	/** Advance a shared world on the server, then mirror the new state. */
@@ -819,13 +838,28 @@
 		return () => clearInterval(id);
 	});
 
+	// Another player's order, seat or step of the clock shows here at once, also
+	// for somebody who only watches the world.
+	const worldTopic = $derived(ready ? liveTopic.chronicle(world.seed) : null);
+	onLive(
+		() => worldTopic,
+		(event) => {
+			if (event.kind !== "changed" || event.actorId === accountId) return;
+			const { what, who } = event.data;
+			if (what === "joined") toast.info(`${typeof who === "string" ? who : "Someone"} takes a seat in this world`);
+			if (what === "left") toast.info("A player gave up their seat");
+			// The first seat hands the world to the server, whose copy may be older.
+			void followWorld(what === "joined");
+		}
+	);
+
 	$effect(() => {
-		// While seated in a shared world, poll for other players' orders and
-		// the background tick. The seed is read untracked so a world update
-		// does not restart the interval.
+		// The background tick makes no news, and a blocked live link hears
+		// nothing: look now and then as well. The seed is read untracked so a
+		// world update does not restart the interval.
 		if (!ready || !shared) return;
 		const seed = untrack(() => world.seed);
-		const id = setInterval(() => void refreshFromServer(seed), 6000);
+		const id = setInterval(() => void refreshFromServer(seed), live.status === "live" ? 30_000 : 6_000);
 		return () => clearInterval(id);
 	});
 
@@ -1193,6 +1227,7 @@
 					<span class="text-xs">{seasonAt(world.tick)} · tick {fmt(world.tick)}</span>
 				</div>
 				<div class="font-serif text-lg text-heading sm:text-xl">{formatDate(world.tick)}</div>
+				<PresenceStack topic={worldTopic} label="in this world" selfId={accountId} class="justify-end" />
 				<div
 					class="data mt-1 hidden text-xs text-fg-faint sm:block"
 					title="Hash of the full world state. Same seed + same ticks = same hash."

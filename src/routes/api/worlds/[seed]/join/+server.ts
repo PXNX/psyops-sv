@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from "@sveltejs/kit";
 import { joinWorld } from "#lib/sim";
 import { db } from "#lib/server/db.js";
+import { reportWorldChange } from "#lib/server/live/news.js";
 import { databaseConfigured, MAX_SEED_LENGTH, mutateWorld } from "#lib/server/worlds";
 
 /**
@@ -41,5 +42,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 	if (!outcome.result.ok) return json({ error: outcome.result.error }, { status: 400 });
+	await reportWorldChange(db, seed, { what: "joined", who: outcome.result.seat.name }, account.id);
 	return json({ ok: true, seat: outcome.result.seat, tick: outcome.world.tick });
 };

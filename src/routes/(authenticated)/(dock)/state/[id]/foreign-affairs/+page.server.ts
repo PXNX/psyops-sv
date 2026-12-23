@@ -4,6 +4,7 @@ import type { PageServerLoad, Actions } from "./$types";
 import { creditTreasury, debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { db } from "#lib/server/db.js";
+import { reportSanction } from "#lib/server/live/news.js";
 import { eq, and, ne, or } from "drizzle-orm";
 import {
 	states,
@@ -235,6 +236,7 @@ export const actions: Actions = {
 			reason,
 			isActive: true
 		});
+		await reportSanction(db, stateId, targetStateId, account.id);
 
 		return { success: true, message: "Sanction imposed successfully" };
 	},

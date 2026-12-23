@@ -59,7 +59,10 @@ export const liveTopic = {
 	article: (id: number) => `article:${id}`,
 	drill: (id: string) => `drill:${id}`,
 	/** A Chronicle world. Seeds are free text, so they travel encoded. */
-	chronicle: (seed: string) => `chronicle:${encodeURIComponent(seed).slice(0, 60)}`,
+	chronicle: (seed: string) =>
+		`chronicle:${encodeURIComponent(seed)
+			.replace(/[!'()*]/g, "_")
+			.slice(0, 60)}`,
 	/** Who else is on this page. */
 	at: (path: string) => `at:${path}`
 } as const;
@@ -91,7 +94,7 @@ export function parseTopic(topic: string): ParsedTopic | null {
 
 /** Topics that record who is there. The rest only carry events. */
 export function isPresenceTopic(topic: string): boolean {
-	return topic === liveTopic.online || /^(?:at|chat|duel):/.test(topic);
+	return topic === liveTopic.online || /^(?:at|chat|duel|chronicle):/.test(topic);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from "@sveltejs/kit";
 import { leaveWorld } from "#lib/sim";
 import { db } from "#lib/server/db.js";
+import { reportWorldChange } from "#lib/server/live/news.js";
 import { databaseConfigured, MAX_SEED_LENGTH, mutateWorld } from "#lib/server/worlds";
 
 /** Give up a seat: the notable stays in the world and the bots resume it. */
@@ -18,5 +19,6 @@ export const POST: RequestHandler = async ({ params, locals }) => {
 		);
 	}
 	if (!outcome.result) return json({ error: "you hold no seat in this world" }, { status: 404 });
+	await reportWorldChange(db, seed, { what: "left" }, account.id);
 	return json({ ok: true, tick: outcome.world.tick });
 };

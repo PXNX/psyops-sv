@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from "@sveltejs/kit";
 import { seatByAccount, stepDays } from "#lib/sim";
 import { db } from "#lib/server/db.js";
+import { reportWorldChange } from "#lib/server/live/news.js";
 import { databaseConfigured, MAX_SEED_LENGTH, mutateWorld } from "#lib/server/worlds";
 
 /**
@@ -35,5 +36,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 	if (!outcome.result) return json({ error: "take a seat before running the world" }, { status: 403 });
+	await reportWorldChange(db, seed, { what: "time" }, account.id);
 	return json({ ok: true, tick: outcome.world.tick });
 };

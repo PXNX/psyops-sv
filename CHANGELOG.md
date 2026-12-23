@@ -19,6 +19,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(social): profiles show a player's rank, duel record and best streak, and take a salute a day or a challenge to a duel - and stories and wars take reactions
 - feat(market): call where a good closes tomorrow, hear at once when your listing sells, and read about the biggest trades on the news wire
 - feat(map): put a mark on the situation map - look here, attack here, hold this, danger - and everyone in your state sees it drop at once
+- feat(chronicle): shared worlds move for everybody at once - see who else is in the world, and follow their orders, seats and steps of the clock as they happen
 
 ### Fixed
 
