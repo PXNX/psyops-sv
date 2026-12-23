@@ -209,7 +209,12 @@
 				{#each data.buildings as item (item.type)}
 					{const tooDear = $derived(item.cost > data.walletBalance)}
 					<li class="min-w-0">
-						<label class={["group flex h-full cursor-pointer flex-col gap-2 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60", { "opacity-60": tooDear }]}>
+						<label
+							class={[
+								"group flex h-full cursor-pointer flex-col gap-2 rounded-sm border border-line/15 bg-surface-2 p-3 transition-colors hover:border-line/40 hover:bg-surface-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60",
+								{ "opacity-60": tooDear }
+							]}
+						>
 							<input type="radio" name="civic-type" value={item.type} bind:group={type} class="sr-only" />
 							<span class="flex items-start justify-between gap-2">
 								<span class="grid size-14 shrink-0 place-items-center rounded-sm bg-surface-1/60">

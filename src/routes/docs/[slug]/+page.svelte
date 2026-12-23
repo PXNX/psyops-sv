@@ -73,10 +73,7 @@
 	class="not-prose mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/15 pt-4 text-xs text-fg-muted"
 >
 	<span>Something unclear?</span>
-	<a
-		href="/support"
-		class="inline-flex items-center gap-1 text-primary-fg hover:text-primary-hover hover:underline"
-	>
+	<a href="/support" class="inline-flex items-center gap-1 text-primary-fg hover:text-primary-hover hover:underline">
 		<FluentChat20Filled class="size-3" /> Ask support
 	</a>
 </footer>
