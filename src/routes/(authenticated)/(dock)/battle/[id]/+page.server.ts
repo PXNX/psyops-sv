@@ -3,6 +3,7 @@
 // and for players who can fight here, deploying whole divisions/airgroups and
 // withdrawing them. Combat itself runs hourly in the battle job
 // (services/military/battle-engine.ts).
+import { reportBattleRound } from "#lib/server/live/news.js";
 import { error, fail } from "@sveltejs/kit";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
@@ -566,6 +567,7 @@ export const actions: Actions = {
 		if (locals.account?.role !== "admin") return fail(403, { error: "Rounds are fought automatically every hour." });
 		const result = await processCombatRound(db, Number(params.id));
 		if (!result) return fail(400, { error: "This battle isn't in its fighting phase." });
+		await reportBattleRound(db, Number(params.id), result);
 		return {
 			success: true,
 			message: result.battleEnded

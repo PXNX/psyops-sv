@@ -5,6 +5,7 @@ import { cronCrash, cronResponse } from "#lib/server/cron.js";
 import { db } from "#lib/server/db.js";
 import { parliamentaryProposals, parliamentaryVotes, stateTaxes, parliamentMembers } from "#lib/server/schema.js";
 import { eq, and, lte } from "drizzle-orm";
+import { reportBillDecided } from "#lib/server/live/news.js";
 import { executeProposal } from "#lib/server/services/politics/execute-proposal.js";
 import { completePendingConstructions, ConstructionError } from "#lib/server/services/politics/construction.service.js";
 import { resolveCommanderTrainings } from "#lib/server/services/military/commanders.js";
@@ -46,8 +47,10 @@ export const GET: RequestHandler = async ({ request }) => {
 				.limit(1);
 
 			if (updatedProposal[0]?.status === "passed") {
+				await reportBillDecided(db, proposal.id, true);
 				passed++;
 			} else if (updatedProposal[0]?.status === "rejected") {
+				await reportBillDecided(db, proposal.id, false);
 				rejected++;
 			}
 		}

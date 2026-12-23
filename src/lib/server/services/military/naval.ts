@@ -8,6 +8,7 @@
 // `amphibious` flag set, so the existing battle engine fights it.
 //
 // No SvelteKit virtual modules at the top level (tests import this file).
+import { reportBattleStarted } from "#lib/server/live/news.js";
 import { and, desc, eq, gt, inArray, lte, or, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import { cached } from "../../request-cache";
@@ -232,7 +233,7 @@ export async function launchNavalOperation(db: Database, input: LaunchNavalInput
 	const spec = NAVAL_OPS[input.kind];
 	if (!spec) throw new NavalOpError("Unknown naval operation.");
 
-	return db.transaction(async (tx) => {
+	const outcome = await db.transaction(async (tx) => {
 		const [state] = await tx
 			.select({ name: states.name, blocId: states.blocId })
 			.from(states)
@@ -485,6 +486,8 @@ export async function launchNavalOperation(db: Database, input: LaunchNavalInput
 
 		return { operationId: operation.id, kind: input.kind, succeeded, message, damage, strength };
 	});
+	if (outcome.damage.battleId) await reportBattleStarted(db, outcome.damage.battleId, input.orderedBy);
+	return outcome;
 }
 
 /** The operations ledger for a state (most recent first). */

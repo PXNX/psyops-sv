@@ -9,6 +9,7 @@
 //
 // No SvelteKit virtual modules at the top level (tests import this file);
 // notifications are loaded lazily.
+import { reportStrike } from "#lib/server/live/news.js";
 import { and, desc, eq, gt, gte, inArray, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
@@ -817,6 +818,12 @@ export async function launchStrike(db: Database, input: LaunchInput): Promise<La
 			console.error("Strike notification error:", err)
 		);
 	}
+	const { strike } = result;
+	await reportStrike(
+		db,
+		{ attackerStateId: strike.attackerStateId, regionId: strike.regionId, warId: strike.warId, battleId: strike.battleId },
+		input.userId
+	);
 	return { strike: result.strike, plan: result.plan, roll: result.roll, violations: result.violations };
 }
 

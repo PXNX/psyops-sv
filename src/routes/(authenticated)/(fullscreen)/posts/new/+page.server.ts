@@ -1,6 +1,7 @@
 // src/routes/(authenticated)/(fullscreen)/posts/new/+page.server.ts
+import { reportArticle } from "#lib/server/live/news.js";
 import { db } from "#lib/server/db.js";
-import { journalists, newspapers, files, articles, polls } from "#lib/server/schema.js";
+import { journalists, newspapers, files, articles, polls, userProfiles } from "#lib/server/schema.js";
 import { and, eq } from "drizzle-orm";
 import { fail, redirect } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
@@ -118,6 +119,7 @@ export const actions: Actions = {
 				});
 			}
 
+			let paper: string | null = null;
 			// Send push notifications to newspaper subscribers
 			if (newspaperId) {
 				const newspaper = await db
@@ -127,6 +129,7 @@ export const actions: Actions = {
 					.limit(1);
 
 				if (newspaper.length > 0) {
+					paper = newspaper[0].name;
 					// Send notifications asynchronously - don't wait for it
 					notifyNewspaperSubscribers({
 						newspaperId: parseInt(newspaperId),
@@ -138,6 +141,12 @@ export const actions: Actions = {
 					});
 				}
 			}
+			const [author] = await db
+				.select({ name: userProfiles.name })
+				.from(userProfiles)
+				.where(eq(userProfiles.accountId, account.id))
+				.limit(1);
+			await reportArticle(db, { id: articleId, title, paper, who: author?.name ?? null }, account.id);
 		} catch (error) {
 			console.error("Failed to create article:", error);
 			return fail(500, { error: "Failed to create article" });

@@ -5,8 +5,9 @@ import { DATABASE_URL, USE_MOCK } from "$app/env/private";
 import * as schema from "./schema";
 import * as investments from "./schema-investments";
 import * as chronicle from "./schema-chronicle";
+import * as play from "./schema-play";
 
-const fullSchema = { ...schema, ...investments, ...chronicle };
+const fullSchema = { ...schema, ...investments, ...chronicle, ...play };
 
 export type Database = PostgresJsDatabase<typeof fullSchema>;
 
@@ -42,54 +43,3 @@ function createRealDb(): Database {
 // The condition is spelled out (not `isMockMode`) so the bundler can fold it
 // to `false` in production builds and drop the mock branch entirely.
 export const db: Database = import.meta.env.DEV && USE_MOCK === "true" ? await createMockDb() : createRealDb();
-
-// In-memory event emitter for real-time notifications
-class MessageNotifier {
-	private listeners = new Map<string, Set<(data: any) => void>>();
-
-	subscribe(userId: string, callback: (data: any) => void) {
-		if (!this.listeners.has(userId)) {
-			this.listeners.set(userId, new Set());
-		}
-		this.listeners.get(userId)!.add(callback);
-
-		return () => {
-			const userListeners = this.listeners.get(userId);
-			if (userListeners) {
-				userListeners.delete(callback);
-				if (userListeners.size === 0) {
-					this.listeners.delete(userId);
-				}
-			}
-		};
-	}
-
-	notify(userIds: string[], data: any) {
-		for (const userId of userIds) {
-			const userListeners = this.listeners.get(userId);
-			if (userListeners) {
-				userListeners.forEach((callback) => {
-					try {
-						callback(data);
-					} catch (error) {
-						console.error("Notification error:", error);
-					}
-				});
-			}
-		}
-	}
-
-	notifyAll(data: any) {
-		this.listeners.forEach((callbacks) => {
-			callbacks.forEach((callback) => {
-				try {
-					callback(data);
-				} catch (error) {
-					console.error("Notification error:", error);
-				}
-			});
-		});
-	}
-}
-
-export const messageNotifier = new MessageNotifier();

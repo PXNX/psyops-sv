@@ -1,4 +1,5 @@
 // src/routes/(authenticated)/(dock)/region/[id]/+page.server.ts
+import { reportBattleStarted } from "#lib/server/live/news.js";
 import { debitWallet, InsufficientFundsError } from "#lib/server/money.js";
 import { db } from "#lib/server/db.js";
 import { purchaseVisa, VisaError } from "#lib/server/services/politics/visa.js";
@@ -1181,14 +1182,18 @@ export const actions: Actions = {
 			return fail(400, { error: "This region's state is not the defender in this war" });
 		}
 
-		await db.insert(battles).values({
-			warId,
-			regionId,
-			terrain: regionTerrain(region) as typeof battles.$inferInsert.terrain,
-			attackerStateId: presidentStateId,
-			defenderStateId: region.stateId,
-			startedBy: account.id
-		});
+		const [battle] = await db
+			.insert(battles)
+			.values({
+				warId,
+				regionId,
+				terrain: regionTerrain(region) as typeof battles.$inferInsert.terrain,
+				attackerStateId: presidentStateId,
+				defenderStateId: region.stateId,
+				startedBy: account.id
+			})
+			.returning({ id: battles.id });
+		await reportBattleStarted(db, battle!.id, account.id);
 
 		return { success: true, message: "Attack launched!" };
 	}

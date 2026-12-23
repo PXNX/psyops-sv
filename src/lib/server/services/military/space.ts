@@ -7,6 +7,7 @@
 // cron is needed. A destroyed satellite stays in the ledger as history.
 //
 // No SvelteKit virtual modules at the top level (tests import this file).
+import { reportLaunch } from "#lib/server/live/news.js";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
@@ -158,7 +159,7 @@ export async function launchSatellite(db: Database, input: LaunchSatelliteInput)
 	const name = input.name.trim();
 	if (name.length < 3) throw new SpaceError("Give the satellite a name (at least 3 characters).");
 
-	return db.transaction(async (tx) => {
+	const launched = await db.transaction(async (tx) => {
 		const [state] = await tx.select({ id: states.id }).from(states).where(eq(states.id, input.stateId));
 		if (!state) throw new SpaceError("That state doesn't exist.");
 
@@ -233,6 +234,8 @@ export async function launchSatellite(db: Database, input: LaunchSatelliteInput)
 
 		return { satelliteId: sat.id, operationalAt, cost: spec.cost };
 	});
+	await reportLaunch(db, input.stateId, input.launchedBy);
+	return launched;
 }
 
 /** Raise space defence by one level. */

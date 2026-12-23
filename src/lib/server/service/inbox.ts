@@ -2,6 +2,7 @@
 // Helper functions for sending inbox messages
 
 import { db } from "#lib/server/db.js";
+import { tellPlayer } from "#lib/server/live/news.js";
 import { inboxMessages } from "#lib/server/schema.js";
 
 /**
@@ -25,6 +26,7 @@ export async function sendMedalNotification(params: {
 		content: `Congratulations! You have been awarded the ${medalType.replace("_", " ").toUpperCase()} medal.\n\nReason: ${reason}`,
 		isRead: false
 	});
+	await tellPlayer(db, recipientId, { text: "New mail in your inbox", href: "/inbox" });
 }
 
 /**
@@ -92,6 +94,7 @@ export async function sendModerationNotification(params: {
 		content,
 		isRead: false
 	});
+	await tellPlayer(db, recipientId, { text: "New mail in your inbox", href: "/inbox" });
 }
 
 /**
@@ -113,4 +116,5 @@ export async function sendSystemNotification(params: {
 		content,
 		isRead: false
 	});
+	await tellPlayer(db, recipientId, { text: "New mail in your inbox", href: "/inbox" });
 }

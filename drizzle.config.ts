@@ -8,7 +8,8 @@ export default defineConfig({
 	schema: [
 		"./src/lib/server/schema.ts",
 		"./src/lib/server/schema-investments.ts",
-		"./src/lib/server/schema-chronicle.ts"
+		"./src/lib/server/schema-chronicle.ts",
+		"./src/lib/server/schema-play.ts"
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

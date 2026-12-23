@@ -10,6 +10,7 @@
 //
 // No SvelteKit virtual modules at the top level (tests import this file);
 // push notifications are loaded lazily.
+import { tellPlayer } from "#lib/server/live/news.js";
 import { and, desc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
@@ -555,6 +556,10 @@ async function notifyTarget(db: Database, op: CovertOperation, sourceName: strin
 			content: `${what} ${who}${cb} See /ops for details.`
 		}))
 	);
+	for (const recipientId of recipients) {
+		await tellPlayer(db, recipientId, { text: "An intelligence report is in your inbox", href: "/inbox" });
+	}
+
 	void (async () => {
 		const { sendNotificationIfEnabled } = await import("../push-notification.service");
 		await Promise.allSettled(

@@ -10,6 +10,7 @@
 // 4. Exhaustion — war weariness reached WAR_CONFIG.EXHAUSTION_LIMIT; the war
 //    ends in a white peace with the borders unchanged.
 
+import { reportWarEnded } from "#lib/server/live/news.js";
 import { db } from "#lib/server/db.js";
 import { wars, battles, warSurrenders, states, regions, residences } from "#lib/server/schema.js";
 import { and, count, desc, eq, max, sql } from "drizzle-orm";
@@ -211,6 +212,7 @@ export async function surrenderWar(
 }
 
 async function notifyWarEnd(warId: number, reason: WarEndReason, now: Date): Promise<void> {
+	await reportWarEnded(db, warId);
 	const war = await db.query.wars.findFirst({
 		where: eq(wars.id, warId),
 		with: { attacker: true, defender: true }

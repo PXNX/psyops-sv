@@ -1,3 +1,4 @@
+import { announceAction } from "#lib/server/live/page-changes.js";
 import { error, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
@@ -113,8 +114,14 @@ function createMockAuthHandle(): Handle {
 		// gated on an established account (onboarding, company creation) can be
 		// reached without editing the seed. Mock mode only - this handle never
 		// runs against a real database.
-		const as = event.url.searchParams.get("as");
-		if (as) {
+		//
+		// ?play-as=<accountId> does the same but sticks, in a cookie. Cookies are
+		// kept per host name, so opening the app as localhost in one window and
+		// 127.0.0.1 in another gives two players side by side.
+		const playAs = event.url.searchParams.get("play-as");
+		if (playAs) event.cookies.set("mock-player", playAs, { path: "/", httpOnly: true, sameSite: "lax", secure: false });
+		const as = event.url.searchParams.get("as") ?? playAs ?? event.cookies.get("mock-player");
+		if (as && as !== mockAccount.id) {
 			const [switched] = await db.select().from(accounts).where(eq(accounts.id, as)).limit(1);
 			if (switched) {
 				event.locals.account = switched;
@@ -323,6 +330,16 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 		);
 	});
 
+// Other players on the same page see what this one just did.
+const liveChangesHandle: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	if (event.request.method === "POST") {
+		const { pathname, search } = event.url;
+		await announceAction(db, { pathname, search, method: "POST" }, response, event.locals.account?.id ?? null);
+	}
+	return response;
+};
+
 export const handle = sequence(
 	telemetryHandle,
 	rateLimitHandle,
@@ -330,6 +347,7 @@ export const handle = sequence(
 	cronGuardHandle,
 	legacyRedirectHandle,
 	staffGuardHandle,
+	liveChangesHandle,
 	paraglideHandle,
 	themesHandle
 );

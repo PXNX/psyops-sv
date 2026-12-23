@@ -5,6 +5,7 @@
 
 import type { RequestHandler } from "./$types";
 import { cronCrash, cronResponse } from "#lib/server/cron.js";
+import { reportBattleJoined, reportBattleRound } from "#lib/server/live/news.js";
 import { PREPARATION_HOURS, processCombatRound } from "#lib/server/services/military/battle-engine.js";
 import { resolveReconMissions } from "#lib/server/services/military/recon.js";
 import { db } from "#lib/server/db.js";
@@ -43,6 +44,7 @@ export const GET: RequestHandler = async ({ request }) => {
 				if (now >= preparationEndsAt) {
 					await db.update(battles).set({ phase: "active" }).where(eq(battles.id, battle.id));
 					phasesTransitioned++;
+					await reportBattleJoined(db, battle.id);
 					console.log(`✅ Transitioned battle ${battle.id} to active phase`);
 				}
 			} catch (error) {
@@ -60,6 +62,7 @@ export const GET: RequestHandler = async ({ request }) => {
 			try {
 				const result = await processCombatRound(db, battle.id);
 				if (!result) continue; // ended or moved on since we listed it
+				await reportBattleRound(db, battle.id, result);
 				if (result.battleEnded) {
 					battlesEnded++;
 					console.log(`🏁 Battle ${battle.id} ended - Winner: ${result.winner}`);

@@ -1,4 +1,5 @@
 // src/routes/(authenticated)/(dock)/state/[id]/proposal/create/+page.server.ts
+import { reportBillDecided, reportBillTabled } from "#lib/server/live/news.js";
 import { error, redirect, fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
 import { db } from "#lib/server/db.js";
@@ -334,6 +335,8 @@ export const actions: Actions = {
 				.catch((err) => console.error("Proposal notification error:", err));
 		}
 
+		if (!shouldAutoExecute) await reportBillTabled(db, proposal.id, null);
+
 		// Auto-execute if minister/president
 		if (shouldAutoExecute) {
 			try {
@@ -343,6 +346,7 @@ export const actions: Actions = {
 				await db.delete(parliamentaryProposals).where(eq(parliamentaryProposals.id, proposal.id));
 				return fail(400, { form, error: err.message });
 			}
+			await reportBillDecided(db, proposal.id, true);
 		}
 
 		throw redirect(302, `/state/${params.id}/parliament`);

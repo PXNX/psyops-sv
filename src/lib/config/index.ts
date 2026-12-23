@@ -72,3 +72,5 @@ export * from "./game/civilian-supply.config";
 export * from "./game/government.config";
 export * from "./game/regional-budget.config";
 export * from "./game/research.config";
+export * from "./game/live.config";
+export * from "./game/social.config";

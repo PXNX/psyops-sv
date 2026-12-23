@@ -1,6 +1,7 @@
 // Declaring war: shared by the president's button on a state page and by a
 // passed parliament proposal. Throws WarDeclarationError with a reason the
 // player should see.
+import { reportWarDeclared } from "#lib/server/live/news.js";
 import { and, eq, or } from "drizzle-orm";
 import type { Database } from "#lib/server/db.js";
 import { regions, residences, states, wars } from "#lib/server/schema.js";
@@ -58,6 +59,8 @@ export async function declareWar(
 			status: "active"
 		})
 		.returning({ id: wars.id });
+
+	await reportWarDeclared(db, war.id, input.declaredBy);
 
 	// The population that was just attacked blames the aggressor. Recorded
 	// separately from the war itself so the stance survives the peace.
