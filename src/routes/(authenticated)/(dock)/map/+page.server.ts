@@ -5,6 +5,8 @@
 import type { IntelPicture } from "#lib/server/services/military/intel.js";
 import { recentlyStruckRegions } from "#lib/server/services/military/strike.js";
 import { db } from "#lib/server/db.js";
+import { recentPings } from "#lib/server/live/index.js";
+import type { LiveEvent } from "#lib/config/index.js";
 import {
 	regions,
 	states,
@@ -704,6 +706,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			warDefenderStateIds,
 			currentUserRegionId,
 			sa,
+			pings: sa?.side ? await recentPings(db, sa.side.stateId) : [],
 			canCommand,
 			// Airstrikes in the last 24 h (public: an air raid is no secret).
 			strikes: Object.fromEntries(await recentlyStruckRegions(db)),
@@ -876,6 +879,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			warDefenderStateIds: new Set<number>(),
 			currentUserRegionId: null,
 			sa: null,
+			pings: [] as LiveEvent[],
 			canCommand: false,
 			strikes: {},
 			sea: {

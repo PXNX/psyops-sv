@@ -18,6 +18,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 - feat(duels): play another commander head to head on the scenario maps - open a table or send a challenge, take turns against the clock, hold cities for points, climb the rated ladder and ask for a rematch, while others watch and cheer. The scenarios themselves are fought on the same board, with counters that move and damage you can see before you strike
 - feat(social): profiles show a player's rank, duel record and best streak, and take a salute a day or a challenge to a duel - and stories and wars take reactions
 - feat(market): call where a good closes tomorrow, hear at once when your listing sells, and read about the biggest trades on the news wire
+- feat(map): put a mark on the situation map - look here, attack here, hold this, danger - and everyone in your state sees it drop at once
 
 ### Fixed
 

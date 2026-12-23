@@ -4,7 +4,7 @@ import { getLogoUrl } from "../backblaze";
 import { db } from "../db";
 import { LiveHub } from "./hub";
 
-export { recentHeadlines } from "./headlines";
+export { recentHeadlines, recentPings } from "./headlines";
 export { allowedTopics } from "./access";
 export { publish, type LiveNotice } from "./publish";
 

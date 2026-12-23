@@ -96,7 +96,8 @@
 	import IconAerialMode from "~icons/fluent/airplane-24-regular";
 	import IconGlobe from "~icons/fluent/globe-20-regular";
 	import IconLayers from "~icons/fluent/layer-20-regular";
-	import { StrategicMap } from "#lib/component/map/index.js";
+	import IconPing from "~icons/fluent/location-ripple-20-filled";
+	import { mapPings, PingLayer, PingTool, StrategicMap } from "#lib/component/map/index.js";
 	import SensorImage from "#lib/component/recon/SensorImage.svelte";
 	import { buildSeaScene, seaFrameInput, type SeaImageryInput } from "#lib/utils/sea-image.js";
 
@@ -327,6 +328,11 @@
 	const sa = $derived(data.sa);
 	const sideStates = $derived(new Set(sa?.side?.stateIds ?? []));
 	const enemyStates = $derived(new Set(sa?.enemyStateIds ?? []));
+	const pings = mapPings(
+		() => sa?.side?.stateId ?? null,
+		() => data.pings,
+		() => now
+	);
 	/** Coastal regions, minus the ones whose only water is an inland lake. */
 	const coastalIds = $derived(
 		new Set(data.sea.coastalRegions.filter((r) => !lakeOnlyRegionIds.has(r.id)).map((r) => r.id))
@@ -791,6 +797,11 @@
 	}
 	function onPointerUp(e: PointerEvent) {
 		if (!e.isPrimary || Math.hypot(e.clientX - downX, e.clientY - downY) > DRAG_THRESHOLD) return;
+		if (pings.mark) {
+			const point = mapPoint(e);
+			void pings.place(point.x, point.y);
+			return;
+		}
 		if (mode === "aerial") {
 			selectedSectorId = sectorAt(e);
 			selectedId = null;
@@ -2014,6 +2025,10 @@
 			searchFocused = false;
 			return;
 		}
+		if (pings.open) {
+			pings.toggle(false);
+			return;
+		}
 		// The sheets close themselves on Escape; don't also clear the selection under them.
 		if (!isDesktop && (layersOpen || sheetOpen)) return;
 		closeSelections();
@@ -2644,6 +2659,8 @@
 						/>
 					{/each}
 				{/if}
+
+				<PingLayer pings={pings.shown} {k} {now} />
 			</svg>
 		</div>
 
@@ -3478,6 +3495,22 @@
 		{/if}
 		{#if !strategicOpen}
 			<div class="my-0.5 h-px bg-line/20"></div>
+			{#if pings.available}
+				<button
+					type="button"
+					class={buttonClass({
+						variant: pings.open ? "soft-blue" : "ghost",
+						size: "xs",
+						class: "w-full justify-start gap-2 px-1.5 font-normal"
+					})}
+					aria-pressed={pings.open}
+					onclick={() => pings.toggle()}
+				>
+					<IconPing class="size-4 shrink-0" />
+					<span class="truncate">Ping</span>
+					{#if pings.shown.length}<span class="data ml-auto text-[10px]">{pings.shown.length}</span>{/if}
+				</button>
+			{/if}
 			<p class="map-instrument-label px-0.5">Navigate</p>
 			<button
 				type="button"
@@ -3516,6 +3549,16 @@
 		{/if}
 	</div>
 
+	{#if pings.open && !strategicOpen}
+		<PingTool
+			{pings}
+			{now}
+			onlocate={(ping) => flyTo({ x: ping.x - 20, y: ping.y - 20, w: 40, h: 40 }, 8)}
+			oncentre={() =>
+				pings.place((viewW / 2 - transform.x) / transform.scale, (viewH / 2 - transform.y) / transform.scale)}
+		/>
+	{/if}
+
 	<!-- Phone: one compact cluster; the full set lives in the layers sheet -->
 	<div class="panel absolute right-2 bottom-9 z-10 flex flex-col gap-0.5 rounded-sm p-1 md:hidden">
 		<IconButton
@@ -3525,6 +3568,16 @@
 			shape="square"
 			onclick={() => (layersOpen = true)}
 		/>
+		{#if pings.available && !strategicOpen}
+			<IconButton
+				icon={IconPing}
+				label="Mark the map for your state"
+				size="sm"
+				shape="square"
+				aria-pressed={pings.open}
+				onclick={() => pings.toggle()}
+			/>
+		{/if}
 		<IconButton icon={IconZoomIn} label="Zoom in" size="sm" shape="square" onclick={() => zoomBy(1.6)} />
 		<IconButton icon={IconZoomOut} label="Zoom out" size="sm" shape="square" onclick={() => zoomBy(1 / 1.6)} />
 		{#if data.currentUserRegionId}
@@ -4539,7 +4592,7 @@
 	{/if}
 {/snippet}
 
-<Tutorial id="map" title="Karten-Kurzanleitung" steps={mapSteps} />
+<Tutorial id="map" title="Map guide" steps={mapSteps} />
 
 <style>
 	:global(#panzoom-element) {
