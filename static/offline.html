@@ -192,26 +192,63 @@
 				var retry = document.getElementById("retry");
 				var dot = document.getElementById("dot");
 				var statusText = document.getElementById("status-text");
+				var heading = document.querySelector("h1");
+				var detail = document.querySelector("p");
+				var delay = 2000;
+				var timer = null;
 
-				function reload() {
+				// Being online only means there is a network. Ask the server whether it
+				// answers before reloading, or this page would reload itself forever
+				// while the server is down.
+				function probe() {
+					return fetch("/manifest.json?probe=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(
+						function (response) {
+							return response.ok;
+						},
+						function () {
+							return false;
+						}
+					);
+				}
+
+				function show() {
+					var online = navigator.onLine;
+					heading.textContent = online ? "The server isn't answering" : "You're offline";
+					detail.textContent = online
+						? "Your connection is fine, but PsyOps can't be reached right now. This page keeps trying and opens the game as soon as it is back."
+						: "We couldn't reach the network and this page isn't available offline yet. Check your connection — we'll reconnect automatically.";
+					statusText.textContent = online ? "Waiting for the server" : "No connection";
+				}
+
+				function check(byHand) {
+					clearTimeout(timer);
 					retry.disabled = true;
 					retry.textContent = "Reconnecting…";
-					window.location.reload();
+					probe().then(function (up) {
+						if (up) {
+							dot.classList.add("online");
+							statusText.textContent = "Back online";
+							window.location.reload();
+							return;
+						}
+						show();
+						retry.disabled = false;
+						retry.textContent = "Try again";
+						delay = byHand ? 2000 : Math.min(30000, delay * 1.6);
+						timer = setTimeout(check, delay);
+					});
 				}
 
-				function setOnline() {
-					dot.classList.add("online");
-					statusText.textContent = "Back online";
-					// Give the network a beat to settle, then reload.
-					setTimeout(reload, 500);
-				}
+				retry.addEventListener("click", function () {
+					check(true);
+				});
+				window.addEventListener("online", function () {
+					check(true);
+				});
+				window.addEventListener("offline", show);
 
-				retry.addEventListener("click", reload);
-				window.addEventListener("online", setOnline);
-
-				if (navigator.onLine) {
-					setOnline();
-				}
+				show();
+				timer = setTimeout(check, delay);
 			})();
 		</script>
 	</body>

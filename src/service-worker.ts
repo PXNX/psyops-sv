@@ -126,7 +126,7 @@ async function networkFirst(
 			throw new Error("invalid response from fetch");
 		}
 
-		if (response.status === 200) {
+		if (response.status === 200 && !/no-store/i.test(response.headers.get("cache-control") ?? "")) {
 			cache.put(event.request, response.clone());
 		}
 
@@ -148,6 +148,12 @@ sw.addEventListener("fetch", (event) => {
 
 	const url = new URL(event.request.url);
 	const isSameOrigin = url.origin === sw.location.origin;
+
+	// An event stream never ends, so a cached copy of it would never finish
+	// either: it has to go straight to the network.
+	if (event.request.headers.get("accept")?.includes("text/event-stream")) {
+		return;
+	}
 
 	// `build`/`files` are content-hashed and immutable: always cache-first.
 	if (isSameOrigin && ASSET_SET.has(url.pathname)) {
