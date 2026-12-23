@@ -16,10 +16,13 @@ export interface Toast {
 	message: string;
 	/** Milliseconds before it hides itself; 0 keeps it until dismissed. */
 	duration: number;
+	/** Where the message leads; the whole text becomes a link. */
+	href?: string;
 }
 
 interface ToastOptions {
 	duration?: number;
+	href?: string;
 	/** Play the matching sound/haptic. Defaults to true for success and error. */
 	feedback?: boolean;
 }
@@ -55,7 +58,7 @@ class ToastStore {
 
 		const duration = options.duration ?? DEFAULT_DURATION[tone];
 		const id = this.#nextId++;
-		const next = [...this.items, { id, tone, message: text, duration }];
+		const next = [...this.items, { id, tone, message: text, duration, href: options.href }];
 		for (const dropped of next.slice(0, -MAX_TOASTS)) this.dismiss(dropped.id);
 		this.items = next.slice(-MAX_TOASTS);
 		this.#schedule(id, duration);

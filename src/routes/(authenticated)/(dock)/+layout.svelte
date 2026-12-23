@@ -16,6 +16,13 @@
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import CommandPalette from "#lib/component/CommandPalette.svelte";
 	import InstallPrompt from "#lib/component/InstallPrompt.svelte";
+	import LinkLamp from "#lib/component/live/LinkLamp.svelte";
+	import PresenceStack from "#lib/component/live/PresenceStack.svelte";
+	import WorldTicker from "#lib/component/live/WorldTicker.svelte";
+	import { liveTopic, pageTopic } from "#lib/config/game/live.config.js";
+	import { live, onLive, refreshPageGently, refreshSoon } from "#lib/live.svelte.js";
+	import { settings } from "#lib/settings.svelte.js";
+	import { toast } from "#lib/ui/toast.svelte.js";
 	import { APP_SECTIONS } from "#lib/config/sections.js";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
@@ -69,6 +76,39 @@
 		return () => clearInterval(t);
 	});
 	let mainEl: HTMLElement | undefined;
+
+	// One live link per tab, opened here and shared by every page.
+	const selfId = $derived(data.account?.id ?? null);
+	onMount(() => {
+		settings.hydrateAmbient();
+		return live.start(selfId ? liveTopic.user(selfId) : null);
+	});
+
+	// Whatever another player does on this page shows up here too.
+	onLive(
+		() => pageTopic(page.url.pathname),
+		(event) => {
+			if (event.kind === "typing" || event.kind === "cheer" || event.kind === "ping") return;
+			if (event.actorId !== selfId || !document.hasFocus()) refreshPageGently();
+		}
+	);
+	$effect(() => live.onResync(refreshPageGently));
+
+	// Things that concern this player reach them on any page.
+	onLive(
+		() => selfId && liveTopic.user(selfId),
+		(event) => {
+			const { with: other, name, href, text } = event.data as Record<string, string | undefined>;
+			if (event.kind === "chat.message" && event.actorId !== selfId) {
+				if (page.url.pathname !== `/chat/user/${other}`) {
+					toast.info(`${name ?? "Someone"} sent you a message`, { href: `/chat/user/${other}` });
+				}
+			} else if (event.kind === "notice" && text) {
+				toast.info(text, { href, duration: 8_000 });
+			}
+			if (event.kind === "inbox" || event.kind === "notice") refreshSoon("app:shell");
+		}
+	);
 
 	function pageKeyFor(pathname: string): string {
 		const seg = pathname.split("/")[1] || "";
@@ -215,6 +255,8 @@
 		</div>
 	</header>
 
+	<WorldTicker mode="flash" {selfId} />
+
 	<div class="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
 		<!-- Dock targets are the most common destinations: preload the code of
 		     the ones currently on screen so a tap only waits for data. "viewport"
@@ -257,16 +299,21 @@
 	<footer
 		class="hidden items-center gap-4 border-t border-line/15 bg-surface-2 px-4 text-[11px] tracking-wider text-fg-muted uppercase md:flex"
 	>
-		<span class="flex items-center gap-1.5">
-			<span class="size-1.5 animate-pulse rounded-full bg-positive" aria-hidden="true"></span>
-			LINK OK
-		</span>
+		<LinkLamp />
+		<PresenceStack
+			topic={liveTopic.online}
+			label="online"
+			{selfId}
+			evenAlone
+			above
+			class="tracking-normal normal-case"
+		/>
 		{#if data.residence?.stateName}
-			<span class="truncate">AO · {data.residence.stateName}</span>
+			<span class="shrink-0">AO · {data.residence.stateName}</span>
 		{/if}
+		<WorldTicker recent={data.headlines} />
 		<!-- The simulation clock: one real week is one game year. -->
-		<span class="hidden truncate normal-case tracking-normal text-fg-faint lg:inline">{gameDate(now)}</span>
-		<span class="data ml-auto">{dtg(now)}</span>
+		<span class="ml-auto hidden shrink-0 normal-case tracking-normal text-fg-faint lg:inline">{gameDate(now)}</span>
 	</footer>
 </div>
 

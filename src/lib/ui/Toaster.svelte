@@ -57,7 +57,15 @@
 		>
 			<div class="flex items-start gap-3 py-3 pr-2 pl-3.5">
 				<tone.icon class="mt-0.5 size-5 shrink-0 toast-icon {tone.icon_}" />
-				<p class="min-w-0 flex-1 text-sm font-medium break-words text-fg">{item.message}</p>
+				<p class="min-w-0 flex-1 text-sm font-medium break-words text-fg">
+					{#if item.href}
+						<a href={item.href} class="block underline-offset-2 hover:underline" onclick={() => toast.dismiss(item.id)}>
+							{item.message}
+						</a>
+					{:else}
+						{item.message}
+					{/if}
+				</p>
 				<button
 					type="button"
 					class="press-spring -my-1 grid size-8 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-primary/10 hover:text-fg"

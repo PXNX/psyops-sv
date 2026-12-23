@@ -1,5 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import { db } from "#lib/server/db.js";
+import { recentHeadlines } from "#lib/server/live/index.js";
 import { inboxMessages, residences, regions, states, userProfiles } from "#lib/server/schema.js";
 import { and, count, eq } from "drizzle-orm";
 
@@ -13,12 +14,14 @@ export const load: LayoutServerLoad = async (event) => {
 	}
 
 	const account = event.locals.account;
+	// The live link asks for this again when mail or news arrives.
+	event.depends("app:shell");
 
 	// This load intentionally doesn't depend on the URL, so it only reruns when
 	// invalidated (form actions, refreshAll) — not on every page change. The
 	// pathname-based onboarding/welcome redirects live in ./+layout.ts, which
 	// runs in the browser without a server round trip.
-	const [profile, userResidence, unreadInbox] = await Promise.all([
+	const [profile, userResidence, unreadInbox, headlines] = await Promise.all([
 		db.query.userProfiles.findFirst({
 			where: eq(userProfiles.accountId, account.id)
 		}),
@@ -40,7 +43,8 @@ export const load: LayoutServerLoad = async (event) => {
 			.select({ value: count() })
 			.from(inboxMessages)
 			.where(and(eq(inboxMessages.recipientId, account.id), eq(inboxMessages.isRead, false)))
-			.then((rows) => rows[0]?.value ?? 0)
+			.then((rows) => rows[0]?.value ?? 0),
+		recentHeadlines(db)
 	]);
 
 	// Keep the theme cookie in sync with the stored profile so server-side
@@ -65,6 +69,7 @@ export const load: LayoutServerLoad = async (event) => {
 		residence: userResidence,
 		needsOnboarding,
 		onboardingStep,
-		unreadInbox
+		unreadInbox,
+		headlines
 	};
 };

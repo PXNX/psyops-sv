@@ -2,6 +2,9 @@
 	import { untrack } from "svelte";
 	import { get } from "svelte/store";
 	import type { Snippet, Component } from "svelte";
+	import { page } from "$app/state";
+	import PresenceStack from "./live/PresenceStack.svelte";
+	import { pageTopic } from "#lib/config/game/live.config.js";
 	import BackLink from "./ui/BackLink.svelte";
 	import { viewTransitionActive } from "#lib/utils/motion.js";
 
@@ -67,11 +70,11 @@
 				<p class="text-fg-muted mt-1">{subtitle}</p>
 			{/if}
 		</div>
-		{#if actions}
-			<div class="flex flex-wrap gap-2 shrink-0">
-				{@render actions()}
-			</div>
-		{/if}
+		<div class="flex shrink-0 flex-wrap items-center gap-2">
+			<!-- Other players looking at the same page; nothing while alone. -->
+			<PresenceStack topic={pageTopic(page.url.pathname)} label="here" selfId={page.data.account?.id ?? null} />
+			{@render actions?.()}
+		</div>
 	</div>
 	<!-- Brass trim under the title bar; draws itself in on arrival. -->
 	<div

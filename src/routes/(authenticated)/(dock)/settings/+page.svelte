@@ -30,6 +30,7 @@
 	import FluentAirplane20Filled from "~icons/fluent/airplane-20-filled";
 	import FluentBuildingFactory20Filled from "~icons/fluent/building-factory-20-filled";
 	import FluentCart20Filled from "~icons/fluent/cart-20-filled";
+	import { live } from "#lib/live.svelte.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { getLocale, setLocale, locales } from "#lib/paraglide/runtime.js";
 	import TelegramLoginWidget from "#lib/components/TelegramLoginWidget.svelte";
@@ -473,6 +474,32 @@
 							<input type="checkbox" checked={settings.loadImages} onchange={toggleLoadImages} class={toggleClass} />
 						</label>
 					</div>
+
+					{#snippet deviceToggle(title: string, hint: string, checked: boolean, onchange: () => void)}
+						<div class="instrument rounded-sm border border-line/15 bg-surface-1 p-3">
+							<label class="group flex cursor-pointer items-center justify-between gap-4">
+								<span class="min-w-0">
+									<span class="block text-sm font-medium text-fg-soft transition-colors group-hover:text-fg"
+										>{title}</span
+									>
+									<span class="block text-xs text-fg-muted">{hint}</span>
+								</span>
+								<input type="checkbox" {checked} {onchange} class={toggleClass} />
+							</label>
+						</div>
+					{/snippet}
+					{@render deviceToggle(
+						"Moving scenes",
+						"The news wire and animated scenes keep moving. Saved on this device.",
+						settings.ambient,
+						() => settings.setAmbient(!settings.ambient)
+					)}
+					{@render deviceToggle(
+						"Appear offline",
+						"Other players don't see you online or on a page. Saved on this device.",
+						live.quiet,
+						() => live.setQuiet(!live.quiet)
+					)}
 
 					<div class="instrument rounded-sm border border-line/15 bg-surface-1 p-3">
 						<p class="field-label">Time display</p>

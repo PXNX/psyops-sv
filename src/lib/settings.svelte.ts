@@ -14,6 +14,8 @@ class Settings {
 	loadImages = $state(true);
 	/** Absolute moments read on the real clock or on the game calendar. */
 	timeFormat = $state<TimeFormat>("real");
+	/** Scenes and tickers that keep moving by themselves. Off for reduced motion. */
+	ambient = $state(true);
 
 	setTheme(theme: string) {
 		if (!themes.includes(theme)) return;
@@ -39,6 +41,18 @@ class Settings {
 			window.localStorage.setItem("timeFormat", value);
 			persistCookie("timeFormat", value);
 		}
+	}
+
+	setAmbient(value: boolean) {
+		this.ambient = value;
+		if (browser) window.localStorage.setItem("ambient", value ? "1" : "0");
+	}
+
+	/** This choice belongs to the device, so it is never sent to the server. */
+	hydrateAmbient() {
+		if (!browser) return;
+		const stored = window.localStorage.getItem("ambient");
+		this.ambient = stored === null ? !matchMedia("(prefers-reduced-motion: reduce)").matches : stored === "1";
 	}
 
 	/** Initialise from persisted client storage (used on unauthenticated pages). */

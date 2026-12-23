@@ -6,6 +6,17 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-23]
+
+### Added
+
+- feat(live): the world moves while you watch - when another player acts on a page you have open, it updates by itself, headers show who else is there, the status bar lists who is online and carries a news wire of wars, battles, votes and stories, and mail or a direct message announces itself on any page. Settings can hide you from the lists and stop moving scenes
+- feat(chat): chats show who is listening and who is typing, messages take reactions, and /roll, /flip and /me put dice, a coin or a deed on the table
+
+### Fixed
+
+- fix(site): the offline page waits for the server to answer again instead of reloading over and over
+
 ## [2026-12-21]
 
 ### Added
