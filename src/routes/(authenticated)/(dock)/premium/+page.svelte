@@ -20,39 +20,51 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Premium Membership</title>
-</svelte:head>
-
 <PageContainer maxWidth="3xl">
 	<!-- Header -->
 	<PageHeader
-		documentTitle={false}
 		title="Premium Membership"
 		subtitle="Automate production, military training and factory work"
 		icon={FluentStar20Filled}
 	/>
 
-	<!-- Status -->
-	<div class="rounded-sm p-5 space-y-4 {data.status.active ? 'border border-primary/35 bg-primary/12' : 'panel'}">
-		<div class="flex items-center justify-between gap-3">
-			<div>
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Membership status</p>
-				{#if data.status.active}
-					<p class="text-lg font-bold text-primary-fg">Active</p>
-					<p class="text-xs text-fg-muted">Expires {formatDate(data.status.premiumUntil)}</p>
-				{:else}
-					<p class="text-lg font-bold text-fg-soft">Inactive</p>
-				{/if}
+	<!-- The warrant: a document, not a status card -->
+	<div class="paper relative overflow-hidden rounded-sm px-5 py-5 sm:px-7">
+		<div class="flex items-start gap-4 border-b-[3px] border-double border-line/40 pb-3">
+			<div class="min-w-0 flex-1">
+				<p class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">
+					Automation warrant · PsyOps Command
+				</p>
+				<h2 class="mt-0.5 font-serif text-2xl font-black uppercase tracking-[0.06em] text-fg">Premium Membership</h2>
 			</div>
-			<div
-				class="size-12 rounded-sm flex items-center justify-center {data.status.active
-					? 'bg-primary border border-primary-hover'
-					: 'bg-surface-4 border border-line/15'}"
+			<span
+				class="stamp animate-stamp shrink-0"
+				style="--stamp-tilt: 7deg; --color-stamp: {data.status.active
+					? 'var(--color-positive)'
+					: 'var(--color-fg-muted)'}"
 			>
-				<FluentStar20Filled class="size-6 {data.status.active ? 'text-primary-content' : 'text-fg-muted'}" />
-			</div>
+				{data.status.active ? "Active" : "Inactive"}
+			</span>
 		</div>
+
+		<dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] sm:grid-cols-3">
+			<div>
+				<dt class="text-fg-muted">Standing</dt>
+				<dd class="mt-0.5 font-bold text-fg">{data.status.active ? "Privileged" : "Standard"}</dd>
+			</div>
+			<div>
+				<dt class="text-fg-muted">Automation</dt>
+				<dd class="mt-0.5 font-bold text-fg">
+					{data.status.active ? (automation ? "Engaged" : "Manual") : "Not issued"}
+				</dd>
+			</div>
+			<div class="col-span-2 sm:col-span-1">
+				<dt class="text-fg-muted">Valid until</dt>
+				<dd class="mt-0.5 font-bold text-fg">
+					{data.status.active ? formatDate(data.status.premiumUntil) : "Not yet issued"}
+				</dd>
+			</div>
+		</dl>
 
 		{#if data.status.active}
 			<form
@@ -61,16 +73,19 @@
 				use:enhance={() => {
 					return async ({ update }) => await update({ reset: false });
 				}}
+				class="mt-4 border-t border-line/25 pt-3"
 			>
 				<input type="hidden" name="enabled" value={(!automation).toString()} />
-				<label class="flex items-center justify-between cursor-pointer group">
-					<div>
-						<p class="text-sm font-medium text-fg-body">Automation</p>
-						<p class="text-xs text-fg-muted">Runs in the background</p>
-					</div>
+				<label class="flex cursor-pointer items-center justify-between gap-3 group">
+					<span class="min-w-0">
+						<span class="block text-sm font-semibold text-fg">Run automation</span>
+						<span class="block text-xs text-fg-muted">
+							Collects wages and starts new shifts, batches and training in the background.
+						</span>
+					</span>
 					<input
 						type="checkbox"
-						class="toggle border-line/25 checked:border-primary/60 checked:bg-primary checked:text-primary-content"
+						class="toggle border-line/30 checked:border-primary/60 checked:bg-primary checked:text-primary-content"
 						bind:checked={automation}
 						onchange={(e) => e.currentTarget.form?.requestSubmit()}
 					/>
@@ -79,48 +94,61 @@
 		{/if}
 	</div>
 
-	<!-- What you get -->
-	<div class="panel rounded-sm p-5 space-y-2">
-		<h2 class="section-title mb-2">What automation does for you</h2>
-		{#each ["Collects factory wages and starts new shifts", "Collects finished production and starts new affordable batches", "Completes finished military training and trains new affordable units"] as feature}
-			<div class="flex items-center gap-3 text-sm text-fg-soft">
-				<FluentCheckmarkCircle20Filled class="size-5 text-positive shrink-0" />
-				<span>{feature}</span>
-			</div>
-		{/each}
+	<!-- Entitlements, printed as clauses -->
+	<div class="panel rounded-sm p-5">
+		<h2 class="section-title mb-3">The bearer is entitled to</h2>
+		<ol class="space-y-2.5">
+			{#each ["Collects factory wages and starts new shifts", "Collects finished production and starts new affordable batches", "Completes finished military training and trains new affordable units"] as feature, index}
+				<li class="flex items-start gap-3 text-sm text-fg-soft">
+					<span class="mt-px shrink-0 font-mono text-[11px] tabular-nums text-fg-faint">§ {index + 1}</span>
+					<FluentCheckmarkCircle20Filled class="size-4 shrink-0 text-positive" />
+					<span>{feature}</span>
+				</li>
+			{/each}
+		</ol>
 	</div>
 
-	<!-- Get premium via Telegram -->
+	<!-- Issue desk: plans as a tariff -->
 	<div class="panel rounded-sm p-5 space-y-3">
-		<h2 class="section-title">
-			<FluentBot20Filled class="size-5 text-friendly" />
-			Get premium via Telegram
-		</h2>
-		<p class="text-xs text-primary-fg/80">Payments are mocked for now — premium via the bot is free.</p>
-		<div class="grid gap-2 sm:grid-cols-2">
-			{#each data.plans as plan}
-				<div class="rounded-sm p-3 {plan.id === 'starter' ? 'border border-primary/35 bg-primary/8' : 'panel-muted'}">
-					<div class="flex items-center justify-between gap-2">
-						<p class="font-semibold text-fg">{plan.label}</p>
-						{#if plan.id === "starter"}
-							<span class="text-[10px] uppercase tracking-wide text-primary-fg">Start here</span>
-						{/if}
-					</div>
-					{#if plan.blurb}
-						<p class="text-xs text-fg-soft mt-1">{plan.blurb}</p>
-					{/if}
-					<p class="text-xs text-fg-muted mt-2">
-						{plan.days} days · ⭐ {plan.telegramStars} — send
-						<code class="px-1 rounded-sm bg-surface-6 text-fg-soft font-mono">/premium {plan.id}</code>
-					</p>
-				</div>
-			{/each}
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h2 class="section-title">
+				<FluentBot20Filled class="size-5 text-friendly" />
+				Issue desk · via Telegram
+			</h2>
+			<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">Payments mocked · free</span>
 		</div>
+		<ul class="divide-y divide-line/15 rounded-sm border border-line/15 bg-surface-2/40">
+			{#each data.plans as plan}
+				<li
+					class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2.5 {plan.id === 'starter'
+						? 'bg-primary/8'
+						: ''}"
+				>
+					<span class="font-semibold text-fg">{plan.label}</span>
+					{#if plan.id === "starter"}
+						<span
+							class="badge badge-xs border border-primary/35 bg-primary/15 font-mono uppercase tracking-[0.12em] text-primary-fg"
+						>
+							Start here
+						</span>
+					{/if}
+					<span class="ml-auto font-mono text-[11px] tabular-nums text-fg-muted">
+						{plan.days}d · ⭐ {plan.telegramStars}
+					</span>
+					<code class="w-full rounded-sm bg-surface-6 px-1.5 py-0.5 font-mono text-[11px] text-fg-soft sm:w-auto"
+						>/premium {plan.id}</code
+					>
+					{#if plan.blurb}
+						<span class="w-full text-xs text-fg-muted">{plan.blurb}</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
 		{#if !data.telegramLinked}
 			<p class="text-sm text-fg-muted">
 				Connect your Telegram account in <a
 					href="/settings"
-					class="text-primary-fg underline hover:text-primary-hover transition-colors"
+					class="text-primary-fg underline transition-colors hover:text-primary-hover"
 				>
 					Settings
 				</a> first, then request premium directly in the bot.
