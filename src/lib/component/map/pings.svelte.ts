@@ -37,7 +37,10 @@ export function mapPings(stateId: () => number | null, earlier: () => LiveEvent[
 	let sending = false;
 
 	onLive(
-		() => stateId() && liveTopic.allies(stateId()!),
+		() => {
+			const id = stateId();
+			return id ? liveTopic.allies(id) : null;
+		},
 		(event) => {
 			if (event.kind === "ping") heard = [...heard, event].slice(-40);
 		}
