@@ -1,4 +1,5 @@
 // Client helpers shared by the chat list and the conversation views.
+import type { ReactionTally } from "#lib/config/game/social.config.js";
 import { dtg, dtgDate, dtgDayKey, dtgDaysAgo, dtgTime } from "#lib/utils/dtg.js";
 
 export interface ChatMessage {
@@ -14,6 +15,7 @@ export interface ChatMessage {
 	senderPersona?: string | null;
 	isFromCurrentUser: boolean;
 	isLeader?: boolean;
+	reactions?: ReactionTally;
 }
 
 /** Someone in a room: a speaker, a party member or the other side of a DM. */

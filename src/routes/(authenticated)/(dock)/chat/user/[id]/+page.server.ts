@@ -1,5 +1,7 @@
 // src/routes/(authenticated)/chat/user/[id]/+page.server.ts
-import { db, messageNotifier } from "#lib/server/db.js";
+import { liveTopic } from "#lib/config/game/live.config.js";
+import { db } from "#lib/server/db.js";
+import { publish } from "#lib/server/live/index.js";
 import {
 	chatMessages,
 	accounts,
@@ -18,6 +20,7 @@ import {
 	checkCanSend,
 	deleteMessage,
 	readContent,
+	withReactions,
 	reportMessage,
 	unblockUser
 } from "../../chat.server";
@@ -136,7 +139,7 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 			partyColor: otherUserParty?.color ?? null,
 			lastSeenAt: otherUserProfile?.lastSeenAt?.toISOString() ?? null
 		},
-		messages: processedMessages,
+		messages: await withReactions(processedMessages, account.id),
 		currentUserId: account.id,
 		canModerate: canModerate(account),
 		isBlocked: !!blockCheck,
@@ -145,6 +148,19 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 		selfLogo: currentUserLogo
 	};
 };
+
+/** Tell both ends of a private line that it changed. */
+function notifyPair(accountId: string, otherId: string, kind: string, data: Record<string, unknown> = {}) {
+	return publish(
+		db,
+		[accountId, otherId].map((id) => ({
+			topic: liveTopic.user(id),
+			kind,
+			actorId: accountId,
+			data: { ...data, with: id === accountId ? otherId : accountId }
+		}))
+	);
+}
 
 export const actions: Actions = {
 	postMessage: async ({ request, locals, params }) => {
@@ -171,14 +187,12 @@ export const actions: Actions = {
 			.values({ senderId: account.id, recipientId: otherUserId, messageType: "direct", content })
 			.returning({ id: chatMessages.id });
 
-		// Notify both users (sender and recipient) instantly
-		messageNotifier.notify([account.id, otherUserId], { messageType: "direct" });
-
 		const senderProfile = await db.query.userProfiles.findFirst({
 			where: eq(userProfiles.accountId, account.id)
 		});
 		const senderName = senderProfile?.name || "Someone";
 
+		await notifyPair(account.id, otherUserId, "chat.message", { name: senderName });
 		await sendNotificationIfEnabled(otherUserId, "notifyDirectMessages", {
 			title: "💬 New Message",
 			body: `${senderName}: ${content.slice(0, 100)}${content.length > 100 ? "…" : ""}`,
@@ -201,7 +215,7 @@ export const actions: Actions = {
 		});
 		if (error) return error;
 
-		messageNotifier.notify([account.id, params.id], { messageType: "direct" });
+		await notifyPair(account.id, params.id, "chat.deleted");
 		return { success: true };
 	},
 
@@ -219,7 +233,7 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const formData = await request.formData();
 		const result = await blockUser(account, (formData.get("blockedUserId") as string) || params.id);
-		messageNotifier.notify([account.id, params.id], { messageType: "direct" });
+		await notifyPair(account.id, params.id, "chat.blocked");
 		return result;
 	},
 
@@ -227,7 +241,7 @@ export const actions: Actions = {
 		const account = locals.account!;
 		const formData = await request.formData();
 		const result = await unblockUser(account, (formData.get("blockedUserId") as string) || params.id);
-		messageNotifier.notify([account.id, params.id], { messageType: "direct" });
+		await notifyPair(account.id, params.id, "chat.blocked");
 		return result;
 	}
 };

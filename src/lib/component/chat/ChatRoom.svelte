@@ -28,6 +28,13 @@
 	import UserLink from "#lib/component/UserLink.svelte";
 	import LinkPreview from "#lib/component/LinkPreview.svelte";
 	import ChatRoomRail from "./ChatRoomRail.svelte";
+	import CommandMessage from "./CommandMessage.svelte";
+	import PresenceStack from "#lib/component/live/PresenceStack.svelte";
+	import ReactionBar from "#lib/component/live/ReactionBar.svelte";
+	import TypingLine from "#lib/component/live/TypingLine.svelte";
+	import { liveTopic } from "#lib/config/game/live.config.js";
+	import { CHAT_COMMANDS, readCommandMessage, REACTIONS, TYPING_EVERY_MS } from "#lib/config/game/social.config.js";
+	import { presenceAt, refreshOnLive } from "#lib/live.svelte.js";
 	import { Button, IconButton, Badge, ActionListItem } from "#lib/component/ui/index.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { toast, toastResult } from "#lib/ui/toast.svelte.js";
@@ -329,20 +336,44 @@
 	});
 
 	// ---- Live updates ------------------------------------------------------------
-	onMount(() => {
-		const source = new EventSource("/chat/stream");
-		let connectedOnce = false;
-		source.addEventListener("message", (event) => {
-			const payload = JSON.parse(event.data);
-			if (payload.type === "new_messages") invalidate("app:chat");
-			// Catch up on anything missed while the stream was reconnecting.
-			if (payload.type === "connected") {
-				if (connectedOnce) invalidate("app:chat");
-				connectedOnce = true;
-			}
-		});
-		return () => source.close();
+	// A direct line is heard on the reader's own topic, a channel on its own.
+	const partnerId = $derived(conversation.startsWith("user:") ? conversation.slice(5) : null);
+	const topicOf = $derived.by(() => {
+		if (partnerId) return liveTopic.user(currentUserId);
+		if (conversation.startsWith("party:")) return liveTopic.partyChat(Number(conversation.slice(6)));
+		return liveTopic.globalChat;
 	});
+
+	refreshOnLive(() => topicOf, {
+		dependency: "app:chat",
+		self: currentUserId,
+		when: (event) => event.kind.startsWith("chat.") && (!partnerId || event.data.with === partnerId)
+	});
+
+	const online = presenceAt(() => (partnerId ? liveTopic.online : null));
+	const partnerOnline = $derived(online.people.some((person) => person.id === partnerId));
+
+	let typingSentAt = 0;
+	function onDraft() {
+		sendError = null;
+		const at = Date.now();
+		if (!draft.trim() || draft.startsWith("/") || at - typingSentAt < TYPING_EVERY_MS) return;
+		typingSentAt = at;
+		void fetch("/api/live/signal", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ kind: "typing", topic: partnerId ? liveTopic.user(partnerId) : topicOf })
+		}).catch(() => {});
+	}
+
+	// ---- Commands: offered once a message starts with a slash ---------------------
+	const commandHints = $derived(
+		draft.startsWith("/")
+			? CHAT_COMMANDS.filter((command) => command.usage.split(" ")[0]!.startsWith(draft.split(" ")[0]!))
+			: []
+	);
+
+	const reactionBars: Record<number, ReactionBar | undefined> = $state({});
 
 	// ---- Arrival animation: bubbles pop up from their own side -------------------
 	function arrive(node: Element, { mine }: { mine: boolean }) {
@@ -452,6 +483,22 @@
 <BottomSheet bind:open={sheetOpen} title="Message">
 	{#if sheetFor}
 		{const msg = $derived(sheetFor)}
+		<div class="mb-2 flex justify-between gap-1 border-b border-line/10 pb-2" role="group" aria-label="React">
+			{#each REACTIONS as reaction (reaction.id)}
+				<button
+					type="button"
+					class="press-spring grid size-11 place-items-center rounded-sm text-2xl hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-primary"
+					aria-label={reaction.label}
+					title={reaction.label}
+					onclick={() => {
+						sheetOpen = false;
+						void reactionBars[msg.id]?.press(reaction.id);
+					}}
+				>
+					{reaction.emoji}
+				</button>
+			{/each}
+		</div>
 		<div class="space-y-1">
 			<ActionListItem icon={FluentCopy20Filled} tone="blue" title="Copy text" onclick={() => copyMessage(msg)} />
 			{#if !msg.isFromCurrentUser}
@@ -555,6 +602,16 @@
 								<p class="room-topic" title={topic}>{topic}</p>
 							{/if}
 							<div class="room-chips">
+								{#if partnerId}
+									{#if partnerOnline}
+										<span class="room-chip text-positive-fg">
+											<span class="station-lamp" aria-hidden="true"></span>
+											Online now
+										</span>
+									{/if}
+								{:else}
+									<PresenceStack topic={topicOf} label="listening" selfId={currentUserId} evenAlone />
+								{/if}
 								{#if rosterCount > 0}
 									<span class="room-chip">
 										<FluentPeople20Filled class="size-3.5" />
@@ -634,7 +691,8 @@
 										</div>
 									{:else}
 										{const msg = $derived(row.msg)}
-										{const emoji = $derived(isEmojiOnly(msg.content))}
+										{const command = $derived(readCommandMessage(msg.content))}
+										{const emoji = $derived(!command && isEmojiOnly(msg.content))}
 										<div
 											class={log
 												? `log-row ${row.mine ? "log-mine" : ""}`
@@ -693,7 +751,9 @@
 													? "log-body"
 													: `bubble ${emoji ? "emoji" : row.mine ? "mine" : "theirs"} ${row.first ? "first" : ""} ${row.last ? "last" : ""} ${row.optimistic ? "sending" : ""}`}
 											>
-												{#if emoji}
+												{#if command}
+													<CommandMessage {command} fresh={ready && !row.optimistic} />
+												{:else if emoji}
 													<span class="text-3xl leading-tight">{msg.content}</span>
 												{:else}
 													<span class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
@@ -728,6 +788,18 @@
 												{/if}
 											</div>
 										</div>
+										{#if !row.optimistic}
+											<div class={["reactions", { log, mine: row.mine, indent: !row.mine && !log }]}>
+												<ReactionBar
+													bind:this={reactionBars[msg.id]}
+													subject="chat:{msg.id}"
+													tally={msg.reactions}
+													topic={topicOf}
+													size="sm"
+													hideEmpty
+												/>
+											</div>
+										{/if}
 									{/if}
 								</div>
 							{/each}
@@ -767,6 +839,24 @@
 					{#if locked}
 						{@render locked()}
 					{:else}
+						<TypingLine topic={topicOf} selfId={currentUserId} from={partnerId} />
+						{#if commandHints.length > 0}
+							<div class="mb-1 flex flex-wrap gap-1" role="group" aria-label="Commands">
+								{#each commandHints as hint (hint.usage)}
+									<button
+										type="button"
+										class="press-spring inline-flex min-h-10 items-center gap-2 rounded-sm border border-line/15 bg-surface-3 px-2.5 text-xs text-fg-soft hover:border-primary/60"
+										onclick={() => {
+											draft = hint.usage;
+											textarea?.focus();
+										}}
+									>
+										<b class="font-mono text-primary-fg">{hint.usage}</b>
+										{hint.what}
+									</button>
+								{/each}
+							</div>
+						{/if}
 						{#if sendError}
 							<p class="composer-error" role="alert">
 								<FluentWarning20Filled class="size-3.5 shrink-0" />
@@ -848,7 +938,7 @@
 									aria-label="Message"
 									autocomplete="off"
 									enterkeyhint="send"
-									oninput={() => (sendError = null)}
+									oninput={onDraft}
 									onkeydown={onKeydown}
 									class="composer-input"></textarea>
 							</div>
@@ -869,7 +959,10 @@
 							</div>
 						</form>
 						<p class="composer-hint">
-							<span><kbd class="kbd-hint">Shift</kbd> + <kbd class="kbd-hint">Enter</kbd> for a new line</span>
+							<span
+								><kbd class="kbd-hint">Shift</kbd> + <kbd class="kbd-hint">Enter</kbd> for a new line ·
+								<kbd class="kbd-hint">/</kbd> for dice, coin and actions</span
+							>
 						</p>
 					{/if}
 				</div>
@@ -947,10 +1040,27 @@
 		border-color: color-mix(in oklab, var(--color-hostile) 45%, transparent);
 	}
 
+	/* Reaction chips tuck under their message, on its side. */
+	.reactions {
+		@apply -mt-0.5 mb-1 empty:hidden;
+	}
+	.reactions.mine :global([role="group"]) {
+		@apply justify-end;
+	}
+	.reactions.indent {
+		@apply pl-10;
+	}
+	.reactions.log {
+		@apply mt-1 pl-[13.75rem] max-sm:pl-[8.5rem];
+	}
+	.reactions.log.mine :global([role="group"]) {
+		@apply justify-start;
+	}
+
 	/* Global wire as a signal log: time gutter, mono sender, flat body. */
 	.log-row {
 		@apply grid items-baseline gap-x-3 border-b border-line/10 py-1 font-mono;
-		grid-template-columns: 3.25rem 6.5rem minmax(0, 1fr);
+		grid-template-columns: 3.25rem 9.5rem minmax(0, 1fr);
 	}
 	.log-time {
 		@apply flex flex-col text-[10px] tabular-nums text-fg-faint;
@@ -969,7 +1079,7 @@
 	}
 	.log-head {
 		@apply grid gap-x-3 border-b border-line/15 pb-1 font-mono text-[8px] uppercase tracking-[0.2em] text-fg-faint;
-		grid-template-columns: 3.25rem 6.5rem minmax(0, 1fr);
+		grid-template-columns: 3.25rem 9.5rem minmax(0, 1fr);
 	}
 	.log-end {
 		@apply mt-3 flex items-center gap-3 font-mono text-[8px] uppercase tracking-[0.24em] text-fg-faint;

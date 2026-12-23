@@ -1,5 +1,7 @@
 // src/routes/(authenticated)/chat/party/+page.server.ts
-import { db, messageNotifier } from "#lib/server/db.js";
+import { liveTopic } from "#lib/config/game/live.config.js";
+import { db } from "#lib/server/db.js";
+import { publish } from "#lib/server/live/index.js";
 import { chatMessages, partyMembers, politicalParties, userProfiles } from "#lib/server/schema.js";
 import { eq, and, asc, desc, notInArray, count } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
@@ -11,6 +13,7 @@ import {
 	checkCanSend,
 	deleteMessage,
 	readContent,
+	withReactions,
 	reportMessage
 } from "../chat.server";
 import type { Actions, PageServerLoad } from "./$types";
@@ -115,21 +118,13 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 			logo: logoUrl,
 			memberCount
 		},
-		messages: processedMessages.reverse(),
+		messages: await withReactions(processedMessages.reverse(), account.id),
 		participants,
 		selfName: selfProfile?.name ?? null,
 		currentUserId: account.id,
 		canModerate: canModerate(account)
 	};
 };
-
-async function notifyParty(partyId: number) {
-	const members = await db.query.partyMembers.findMany({ where: eq(partyMembers.partyId, partyId) });
-	messageNotifier.notify(
-		members.map((m) => m.userId),
-		{ messageType: "party" }
-	);
-}
 
 export const actions: Actions = {
 	send: async ({ request, locals }) => {
@@ -150,7 +145,11 @@ export const actions: Actions = {
 			.values({ senderId: account.id, messageType: "party", partyId: membership.partyId, content })
 			.returning({ id: chatMessages.id });
 
-		await notifyParty(membership.partyId);
+		await publish(db, {
+			topic: liveTopic.partyChat(membership.partyId),
+			kind: "chat.message",
+			actorId: account.id
+		});
 		return { success: true, id: inserted.id };
 	},
 
@@ -167,7 +166,11 @@ export const actions: Actions = {
 		});
 		if (error) return error;
 
-		await notifyParty(membership.partyId);
+		await publish(db, {
+			topic: liveTopic.partyChat(membership.partyId),
+			kind: "chat.deleted",
+			actorId: account.id
+		});
 		return { success: true };
 	},
 

@@ -1,6 +1,5 @@
 <!-- src/routes/(authenticated)/chat/+page.svelte -->
 <script lang="ts">
-	import { invalidate } from "$app/navigation";
 	import { onMount, type Snippet } from "svelte";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
@@ -14,6 +13,9 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { settings } from "#lib/settings.svelte.js";
+	import PresenceStack from "#lib/component/live/PresenceStack.svelte";
+	import { liveTopic } from "#lib/config/game/live.config.js";
+	import { onLive, presenceAt, refreshSoon } from "#lib/live.svelte.js";
 	import { listTime, readSeen } from "#lib/component/chat/chat.js";
 
 	const { data } = $props();
@@ -26,21 +28,32 @@
 
 	onMount(() => {
 		seen = readSeen();
-		const source = new EventSource("/chat/stream");
-		// A busy global channel fires constantly; refresh the list at most every 3s.
-		let pending: ReturnType<typeof setTimeout> | undefined;
-		source.addEventListener("message", (event) => {
-			if (JSON.parse(event.data).type !== "new_messages" || pending) return;
-			pending = setTimeout(() => {
-				pending = undefined;
-				invalidate("app:chat");
-			}, 3000);
-		});
-		return () => {
-			clearTimeout(pending);
-			source.close();
-		};
 	});
+
+	// The jack that just carried a message flashes until the list has caught up.
+	let ringing = $state<string | null>(null);
+	onLive(
+		() => [
+			liveTopic.globalChat,
+			data.partyChat && liveTopic.partyChat(data.partyChat.partyId),
+			liveTopic.user(data.account.id)
+		],
+		(event) => {
+			if (!event.kind.startsWith("chat.")) return;
+			if (event.kind === "chat.message") {
+				ringing =
+					event.topic === liveTopic.globalChat
+						? "/chat/global"
+						: event.topic.startsWith("chat:")
+							? "/chat/party"
+							: `/chat/user/${event.data.with}`;
+				setTimeout(() => (ringing = null), 1_600);
+			}
+			refreshSoon("app:chat");
+		}
+	);
+	const online = presenceAt(() => liveTopic.online);
+	const onlineIds = $derived(new Set(online.people.map((person) => person.id)));
 </script>
 
 {#snippet row(opts: {
@@ -63,7 +76,7 @@
 		aria-label={opts.name}
 	>
 		<!-- Signal lamp: lit while the line carries unread traffic -->
-		<span class="lamp" class:lamp-on={opts.unread} aria-hidden="true"></span>
+		<span class="lamp" class:lamp-on={opts.unread} class:lamp-ring={ringing === opts.href} aria-hidden="true"></span>
 		{#if opts.unread}<span class="sr-only">Unread</span>{/if}
 		<span class="jack">{String(opts.line).padStart(2, "0")}</span>
 		{@render opts.avatar()}
@@ -240,6 +253,10 @@
 						{/snippet}
 						{#snippet title()}
 							<span class="truncate">{chat.otherUserName}</span>
+							{#if onlineIds.has(chat.otherUserId)}
+								<span class="size-2 shrink-0 rounded-full bg-positive" title="Online now"></span>
+								<span class="sr-only">Online now</span>
+							{/if}
 							{#if chat.otherUserPartyAbbreviation}
 								<PartyTag abbreviation={chat.otherUserPartyAbbreviation} color={chat.otherUserPartyColor} />
 							{/if}
@@ -284,6 +301,21 @@
 		background: var(--color-primary);
 		border-color: var(--color-primary);
 		box-shadow: 0 0 7px color-mix(in oklab, var(--color-primary) 70%, transparent);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.lamp-ring {
+			animation: lamp-ring 400ms ease-out 4;
+		}
+	}
+	@keyframes lamp-ring {
+		from {
+			background: var(--color-primary);
+			box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 60%, transparent);
+		}
+		to {
+			box-shadow: 0 0 0 10px transparent;
+		}
 	}
 
 	/* Line labels in a jack field, and the board's running head. */

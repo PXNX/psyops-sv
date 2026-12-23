@@ -5,6 +5,8 @@ import { db } from "#lib/server/db.js";
 import { chatMessages, chatRestrictions, generalReports, userBlocks, violationReasonEnum } from "#lib/server/schema.js";
 import { and, desc, eq } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
+import { runChatCommand, stripCommandMark } from "#lib/config/index.js";
+import { reactionsFor } from "#lib/server/services/content/reactions.js";
 import { alreadyReported } from "#lib/server/services/moderation/report-dedupe.js";
 
 export const MAX_MESSAGE_LENGTH = 500;
@@ -19,13 +21,14 @@ export const canModerate = (account: Account) => account.role === "moderator" ||
 /**
  * Validates a message body. Svelte escapes text on render, so nothing is
  * stripped (the old `<`/`>` removal mangled messages like "<3"); runs of blank
- * lines are folded so a message can't be mostly empty space.
+ * lines are folded so a message can't be mostly empty space. Commands like
+ * /roll are carried out here, where a player can't choose the result.
  */
 export function readContent(formData: FormData) {
 	const raw = formData.get("content");
 	const content =
 		typeof raw === "string"
-			? raw
+			? stripCommandMark(raw)
 					.replace(/\r\n?/g, "\n")
 					.replace(/\n{3,}/g, "\n\n")
 					.trim()
@@ -34,7 +37,19 @@ export function readContent(formData: FormData) {
 	if (content.length > MAX_MESSAGE_LENGTH) {
 		return { error: fail(400, { error: `Message too long (max ${MAX_MESSAGE_LENGTH} characters)` }) };
 	}
-	return { content };
+	const command = runChatCommand(content, Math.random);
+	if (command && "error" in command) return { error: fail(400, { error: command.error }) };
+	return { content: command?.content ?? content };
+}
+
+/** Add everyone's reactions to messages about to be shown. */
+export async function withReactions<T extends { id: number }>(messages: T[], accountId: string) {
+	const tallies = await reactionsFor(
+		db,
+		messages.map((message) => `chat:${message.id}`),
+		accountId
+	);
+	return messages.map((message) => ({ ...message, reactions: tallies[`chat:${message.id}`] }));
 }
 
 /** Mutes from the moderation tools, plus the per-channel send cooldown. */

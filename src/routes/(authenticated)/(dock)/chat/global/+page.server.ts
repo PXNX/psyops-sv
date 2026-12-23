@@ -1,5 +1,7 @@
 // src/routes/(authenticated)/(dock)/chat/global/+page.server.ts
-import { db, messageNotifier } from "#lib/server/db.js";
+import { liveTopic } from "#lib/config/game/live.config.js";
+import { db } from "#lib/server/db.js";
+import { publish } from "#lib/server/live/index.js";
 import { chatMessages, userProfiles, politicalParties, partyMembers, botProfiles } from "#lib/server/schema.js";
 import { eq, and, desc, inArray, notInArray } from "drizzle-orm";
 import { fail } from "@sveltejs/kit";
@@ -11,7 +13,8 @@ import {
 	checkCanSend,
 	deleteMessage,
 	readContent,
-	reportMessage
+	reportMessage,
+	withReactions
 } from "../chat.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -118,7 +121,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 	const participants = [...voices.values()];
 
 	return {
-		messages: processedMessages.reverse(),
+		messages: await withReactions(processedMessages.reverse(), account.id),
 		participants: participants.slice(0, 16),
 		participantCount: participants.length,
 		selfName: selfProfile?.name ?? null,
@@ -143,9 +146,7 @@ export const actions: Actions = {
 			.values({ senderId: account.id, messageType: "global", content })
 			.returning({ id: chatMessages.id });
 
-		// Everyone with an open chat stream sees the global channel, not only
-		// people who posted in it before.
-		messageNotifier.notifyAll({ messageType: "global" });
+		await publish(db, { topic: liveTopic.globalChat, kind: "chat.message", actorId: account.id });
 
 		return { success: true, id: inserted.id };
 	},
@@ -157,7 +158,7 @@ export const actions: Actions = {
 		const { error } = await deleteMessage(account, await request.formData(), { type: "global" });
 		if (error) return error;
 
-		messageNotifier.notifyAll({ messageType: "global" });
+		await publish(db, { topic: liveTopic.globalChat, kind: "chat.deleted", actorId: account.id });
 		return { success: true };
 	},
 
