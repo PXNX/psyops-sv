@@ -3,6 +3,7 @@
      picture, the recon imagery and the report archive; passes in flight and
      the sensor table sit in the side rail. -->
 <script lang="ts">
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -107,6 +108,11 @@
 			</Button>
 		{/snippet}
 	</PageHeader>
+
+	<div class="grid gap-2 sm:grid-cols-2">
+		<DrillInvite drill="signal" />
+		<DrillInvite drill="recon" />
+	</div>
 
 	{#if !data.side}
 		<section class="panel p-5">

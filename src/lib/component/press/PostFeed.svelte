@@ -7,6 +7,7 @@
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button } from "#lib/component/ui/index.js";
@@ -238,6 +239,7 @@
 					<h2 class="font-serif text-lg leading-none text-fg">{searching ? "Also found" : "The Wire"}</h2>
 					<span class="ml-auto font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"> Briefs </span>
 				</div>
+				{#if !searching}<DrillInvite drill="wire" class="mt-2" />{/if}
 				{#if wireStories.length}
 					<ul class="divide-y divide-line/10">
 						{#each wireStories as article (article.id)}

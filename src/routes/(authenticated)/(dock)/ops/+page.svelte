@@ -5,6 +5,7 @@
      resolve in the console. Below: what is working on our state, our running
      operations, cyber defence and the ledger. -->
 <script lang="ts">
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { fade } from "svelte/transition";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -301,6 +302,7 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
+	<DrillInvite drill="cipher" />
 
 	{#if !data.state}
 		<div class="panel p-6 text-sm text-fg-muted">

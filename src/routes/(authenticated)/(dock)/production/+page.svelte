@@ -2,6 +2,7 @@
 <!-- The factory floor: a punch clock, the machine station (running batch or the
      work order to start one) and the storeroom racks. -->
 <script lang="ts">
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { goodLabel } from "#lib/config/index.js";
 	import { invalidateAll } from "$app/navigation";
 	import { enhance } from "$app/forms";
@@ -145,6 +146,8 @@
 			<Button variant="secondary" size="sm" href="/transactions" icon={FluentHistory20Filled}>Transactions</Button>
 		{/snippet}
 	</PageHeader>
+
+	<DrillInvite drill="press" />
 
 	<!-- Punch clock: the time card across the top of the floor -->
 	{#if data.currentJob && jobStatus}

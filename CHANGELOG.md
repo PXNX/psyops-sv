@@ -12,6 +12,9 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 - feat(live): the world moves while you watch - when another player acts on a page you have open, it updates by itself, headers show who else is there, the status bar lists who is online and carries a news wire of wars, battles, votes and stories, and mail or a direct message announces itself on any page. Settings can hide you from the lists and stop moving scenes
 - feat(chat): chats show who is listening and who is typing, messages take reactions, and /roll, /flip and /me put dice, a coin or a deed on the table
+- feat(career): every commander has a rank with its own insignia - what you do across the game earns XP, five daily directives keep a streak alive, residents fill a weekly state effort together, and promotions are pinned on for everyone to read
+- feat(battle): each combat round takes a sealed order from both sides, shown once the round is fought and worth an edge when it reads the enemy right - and battles, bills and elections take your call on how they end
+- feat(drills): seven short drills to play between orders - break a cipher, lay a gun, hold a press at pressure, tune in a signal, route a convoy, spot changes in an aerial photo and pick the false line on the wire - with a daily list to climb
 
 ### Fixed
 

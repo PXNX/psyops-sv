@@ -77,3 +77,4 @@ export * from "./game/social.config";
 export * from "./game/career.config";
 export * from "./game/orders.config";
 export * from "./game/forecast.config";
+export * from "./game/drills.config";

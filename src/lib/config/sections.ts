@@ -26,6 +26,7 @@ export const APP_SECTIONS: AppSection[] = [
 	{ href: "/production", label: "Production", dock: true },
 	{ href: "/bonds", label: "Bonds" },
 	{ href: "/seasons", label: "Seasons" },
+	{ href: "/drills", label: "Drills" },
 	{ href: "/inbox", label: "Inbox" },
 	{ href: "/transactions", label: "Transactions" },
 	{ href: "/settings", label: "Settings" }

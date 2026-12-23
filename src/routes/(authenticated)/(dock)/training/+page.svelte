@@ -3,6 +3,7 @@
      strip, formations as a tree, a dense roster, the recruitment office, and
      a side rail with the drill yard, exercises and the officer corps. -->
 <script lang="ts">
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { page } from "$app/state";
 	import type { PageData } from "./$types";
 	import FluentShield20Regular from "~icons/fluent/shield-20-regular";
@@ -246,6 +247,8 @@
 			{blocked}
 		</p>
 	{/if}
+
+	<DrillInvite drill="range" />
 
 	<!-- Instrument board -->
 	<div class="panel overflow-hidden animate-rise-in">

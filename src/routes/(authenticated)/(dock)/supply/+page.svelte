@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
@@ -164,6 +165,8 @@
 			</div>
 		{/snippet}
 	</PageHeader>
+
+	<DrillInvite drill="convoy" />
 
 	{#if form?.error}
 		<div class="animate-rise-in rounded-sm border border-hostile/30 bg-hostile/10 p-4 text-sm text-hostile-fg">

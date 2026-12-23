@@ -35,6 +35,7 @@
 	let floats = $state.raw<{ id: number; xp: number; label: string; ready?: string }[]>([]);
 	let nextFloat = 0;
 	let promotion = $state.raw<CareerRank | null>(null);
+	let promotionTimer: ReturnType<typeof setTimeout> | undefined;
 
 	onLive(
 		() => liveTopic.user(selfId),
@@ -51,6 +52,8 @@
 			if (news.promotedTo) {
 				promotion = CAREER_RANKS.find((rank) => rank.label === news.promotedTo) ?? null;
 				feedback("win");
+				clearTimeout(promotionTimer);
+				promotionTimer = setTimeout(() => (promotion = null), 6_000);
 			}
 		}
 	);
@@ -135,7 +138,7 @@
 
 {#if promotion}
 	<div
-		class="paper fixed bottom-20 left-1/2 z-[80] w-[min(23rem,calc(100vw-2rem))] -translate-x-1/2 p-5 text-center shadow-2xl md:bottom-12"
+		class="paper fixed bottom-20 left-1/2 z-[80] w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 p-4 text-center shadow-2xl md:bottom-12"
 		role="status"
 		in:fly={{ y: still ? 0 : 60, duration: 420, easing: backOut }}
 		out:fly={{ y: still ? 0 : 40, duration: 220 }}
@@ -150,9 +153,9 @@
 		</button>
 		<p class="font-mono text-[10px] tracking-[0.28em] uppercase opacity-70">Order of promotion</p>
 		<div class="mx-auto my-2 w-fit" in:scale={{ start: still ? 1 : 2.2, duration: 380, delay: 260 }}>
-			<RankInsignia insignia={promotion.insignia} class="size-16" />
+			<RankInsignia insignia={promotion.insignia} class="size-12" />
 		</div>
-		<p class="font-serif text-xl leading-tight">{name} is promoted to {promotion.label}</p>
+		<p class="font-serif text-lg leading-tight">{name} is promoted to {promotion.label}</p>
 		<span class="stamp animate-stamp mt-3 inline-block" style="animation-delay: 0.6s">Confirmed</span>
 	</div>
 {/if}
