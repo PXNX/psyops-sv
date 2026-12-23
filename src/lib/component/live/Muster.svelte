@@ -147,6 +147,12 @@
 					</button>
 				{/if}
 			</div>
+		{:else}
+			<div class="flex items-center gap-4" aria-hidden="true">
+				<p class="flex-1 text-sm font-semibold text-fg-muted">Today's muster</p>
+				<span class="skeleton size-9 rounded-full"></span>
+				<span class="skeleton size-9 rounded-full"></span>
+			</div>
 		{/if}
 	</section>
 {/if}

@@ -11,7 +11,7 @@
 
 <a
 	href="/drills?play={id}"
-	class={["panel-interactive group flex min-h-14 items-center gap-3 rounded-sm px-4 py-2.5", className]}
+	class={["panel-interactive group flex min-h-14 min-w-0 items-center gap-3 rounded-sm px-4 py-2.5", className]}
 >
 	<Icon class="size-6 shrink-0 text-primary-fg" aria-hidden="true" />
 	<span class="min-w-0 flex-1">

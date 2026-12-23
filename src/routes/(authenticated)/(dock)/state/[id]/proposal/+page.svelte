@@ -128,7 +128,7 @@
 
 	<div class="mt-2 grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
 		<!-- Docket rail: filters, search and the bill list -->
-		<aside class="space-y-3 lg:sticky lg:top-4" aria-label="Docket">
+		<aside class="min-w-0 space-y-3 lg:sticky lg:top-4" aria-label="Docket">
 			<div class="folder-tabs flex gap-1 overflow-x-auto" role="tablist">
 				{#each tabs as tab (tab.key)}
 					<button
