@@ -981,3 +981,50 @@ export function groupGlossaryAlphabetically(
 	}
 	return groups;
 }
+
+/** One question of the word drill: a definition, and four terms to pick from. */
+export interface GlossaryQuestion {
+	id: string;
+	/** The definition with the term itself blanked out. */
+	clue: string;
+	options: readonly { id: string; term: string }[];
+}
+
+export const GLOSSARY_OPTIONS = 4;
+
+/** Hide a term (and its plain plural) wherever its own definition gives it away. */
+export function blankTerm(definition: string, term: string): string {
+	const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return definition.replace(new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?:e?s)?(?![\\p{L}\\p{N}])`, "giu"), "_____");
+}
+
+/**
+ * Draw the next question. Wrong answers come from the same area first, so they
+ * are worth thinking about. `skip` holds the ids asked lately.
+ */
+export function drawGlossaryQuestion(
+	entries: readonly GlossaryEntry[],
+	rng: () => number,
+	skip: readonly string[] = []
+): GlossaryQuestion | null {
+	if (entries.length < GLOSSARY_OPTIONS) return null;
+	const shuffle = <T>(list: readonly T[]): T[] => {
+		const copy = [...list];
+		for (let i = copy.length - 1; i > 0; i--) {
+			const j = Math.floor(rng() * (i + 1));
+			[copy[i], copy[j]] = [copy[j]!, copy[i]!];
+		}
+		return copy;
+	};
+	const fresh = entries.filter((entry) => !skip.includes(entry.id));
+	const answer = shuffle(fresh.length > 0 ? fresh : entries)[0]!;
+	const others = shuffle(entries.filter((entry) => entry.id !== answer.id));
+	const near = others.filter((entry) => entry.area === answer.area);
+	const far = others.filter((entry) => entry.area !== answer.area);
+	const options = shuffle([answer, ...[...near, ...far].slice(0, GLOSSARY_OPTIONS - 1)]);
+	return {
+		id: answer.id,
+		clue: blankTerm(answer.definition, answer.term),
+		options: options.map(({ id, term }) => ({ id, term }))
+	};
+}

@@ -8,6 +8,8 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
+	import WordDrill from "./WordDrill.svelte";
+	import FluentPlay20Filled from "~icons/fluent/play-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentLink20Filled from "~icons/fluent/link-20-filled";
@@ -24,6 +26,7 @@
 
 	let query = $state("");
 	let areas = $state<GlossaryArea[]>([]);
+	let drilling = $state(false);
 
 	const labels: Record<GlossaryArea, string> = Object.fromEntries(
 		GLOSSARY_AREAS.map((area) => [area.id, area.label])
@@ -68,7 +71,17 @@
 		kicker="Reference"
 		icon={FluentBookQuestionMark20Filled}
 		subtitle="The game's vocabulary in plain words - search it, filter by area, or jump straight to a term."
-	/>
+	>
+		{#snippet actions()}
+			{#if !drilling}
+				<Button type="button" size="sm" icon={FluentPlay20Filled} onclick={() => (drilling = true)}>Word drill</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
+
+	{#if drilling}
+		<WordDrill entries={filterGlossary(GLOSSARY, "", areas)} onclose={() => (drilling = false)} />
+	{/if}
 
 	<!-- Alphabet index: the manual's edge tabs -->
 	{#if groups.length > 0}

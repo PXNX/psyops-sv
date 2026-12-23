@@ -2,6 +2,9 @@ import { describe, expect, it } from "@rstest/core";
 import {
 	GLOSSARY,
 	GLOSSARY_AREAS,
+	GLOSSARY_OPTIONS,
+	blankTerm,
+	drawGlossaryQuestion,
 	filterGlossary,
 	glossaryAreaCounts,
 	glossaryEntryMatches,
@@ -67,5 +70,33 @@ describe("glossary", () => {
 				expect(entry.term[0]?.toUpperCase()).toBe(group.letter);
 			}
 		}
+	});
+});
+
+describe("word drill", () => {
+	it("asks a definition without giving the term away", () => {
+		expect(blankTerm("A bond pays; Bonds mature. Vagabond stays.", "Bond")).toBe(
+			"A _____ pays; _____ mature. Vagabond stays."
+		);
+	});
+
+	it("offers four different terms with the right one among them, from the same area first", () => {
+		let seed = 7;
+		const rng = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+		const areaOf = new Map<string, string>(GLOSSARY.map((entry) => [entry.id, entry.area]));
+		for (let i = 0; i < 60; i++) {
+			const question = drawGlossaryQuestion(GLOSSARY, rng)!;
+			const ids = question.options.map((option) => option.id);
+			expect(new Set(ids).size).toBe(GLOSSARY_OPTIONS);
+			expect(ids).toContain(question.id);
+			expect(new Set(ids.map((id) => areaOf.get(id))).size).toBe(1);
+		}
+	});
+
+	it("does not repeat what was just asked, and needs enough terms", () => {
+		const pool = GLOSSARY.slice(0, 5);
+		const skip = pool.slice(0, 4).map((entry) => entry.id);
+		expect(drawGlossaryQuestion(pool, () => 0.5, skip)!.id).toBe(pool[4].id);
+		expect(drawGlossaryQuestion(GLOSSARY.slice(0, 3), () => 0.5)).toBeNull();
 	});
 });
