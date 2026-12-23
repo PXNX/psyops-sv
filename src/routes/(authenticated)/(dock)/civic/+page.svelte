@@ -11,11 +11,7 @@
 	import { CIVIC_BUILDINGS, isCivicBuildingType } from "#lib/config/game/civic.config.js";
 	import CivicArt from "#lib/component/civic/CivicArt.svelte";
 	import CivicProjectCard from "#lib/component/civic/CivicProjectCard.svelte";
-	import IconSparkle from "~icons/fluent/sparkle-20-regular";
-	import IconBuilding from "~icons/fluent/building-multiple-20-regular";
-	import IconMap from "~icons/fluent/map-20-regular";
 	import IconMoney from "~icons/fluent/money-20-regular";
-	import IconHistory from "~icons/fluent/history-20-regular";
 	import IconHome from "~icons/fluent/home-20-regular";
 	import IconTrophy from "~icons/fluent/trophy-20-regular";
 	import IconRibbon from "~icons/fluent/ribbon-20-regular";
@@ -23,7 +19,6 @@
 	import IconExpand from "~icons/fluent/arrow-circle-up-20-regular";
 	import IconPlaque from "~icons/fluent/signature-20-regular";
 	import IconWrench from "~icons/fluent/wrench-20-regular";
-	import IconPeople from "~icons/fluent/people-community-20-regular";
 	import IconChevron from "~icons/fluent/chevron-right-20-regular";
 
 	let { data } = $props();
@@ -81,13 +76,6 @@
 		expanded: IconExpand,
 		dedicated: IconPlaque
 	} as const;
-	const HISTORY_TINT = {
-		funded: "bg-surface-7 text-fg-muted",
-		opened: "bg-positive/15 text-positive-fg",
-		expanding: "bg-warning/15 text-warning",
-		expanded: "bg-primary/15 text-primary-fg",
-		dedicated: "bg-warning/15 text-warning"
-	} as const;
 </script>
 
 <svelte:head>
@@ -95,126 +83,139 @@
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<!-- Hero: the patron's standing -->
-	<header class="panel relative overflow-hidden rounded-sm">
+	<!-- Cover: the patron's standing, engraved on a plaque -->
+	<header class="paper relative overflow-hidden rounded-sm">
 		<CivicArt
 			kind="skyline"
-			class="pointer-events-none absolute inset-0 h-full w-full opacity-70"
+			class="pointer-events-none absolute inset-0 h-full w-full opacity-[0.12]"
 			label="A town lit by private patronage"
 		/>
-		<div
-			class="pointer-events-none absolute inset-0 bg-linear-to-r from-surface-1 via-surface-1/80 to-surface-1/20"
-		></div>
-		<div class="relative flex flex-wrap items-center gap-4 p-4 sm:p-6">
-			<OddsRing value={data.rank.progress} color="var(--color-warning)" size={84} label="Progress to the next title">
-				<span class="flex flex-col items-center leading-none">
-					<IconTrophy class="size-5 text-warning" />
-					<span class="data mt-1 text-xs text-fg">L{data.rank.level}</span>
-				</span>
-			</OddsRing>
-			<div class="min-w-0 flex-1">
-				<p class="section-title">Civic patronage</p>
-				<h1 class="mt-1 font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">{data.rank.label}</h1>
-				<p class="mt-1 text-sm text-fg-muted">
-					{#if data.rank.next}
-						<span class="data text-positive-fg">{data.goodwill}</span> goodwill ·
-						<span class="data">{data.rank.next.min - data.goodwill}</span> more to become {data.rank.next.label.toLowerCase()}
-					{:else}
-						<span class="data text-positive-fg">{data.goodwill}</span> goodwill · the highest title there is
-					{/if}
-				</p>
+		<div class="relative px-4 py-5 sm:px-6">
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="min-w-0 flex-1">
+					<p class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">The patron's ledger</p>
+					<h1 class="mt-1 font-serif text-3xl leading-tight font-black text-fg sm:text-4xl">{data.rank.label}</h1>
+					<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
+						Patronage · {data.homeRegionName ?? "no home region"}
+					</p>
+				</div>
+				<OddsRing value={data.rank.progress} color="var(--color-warning)" size={84} label="Progress to the next title">
+					<span class="flex flex-col items-center leading-none">
+						<IconTrophy class="size-5 text-warning" />
+						<span class="data mt-1 text-xs text-fg">L{data.rank.level}</span>
+					</span>
+				</OddsRing>
 			</div>
-			{#if homeHref}
-				<Button href={homeHref} variant="primary" icon={IconRibbon} class="w-full sm:w-auto">
-					Fund in {data.homeRegionName}
-				</Button>
-			{/if}
+
+			<!-- Dedication plaque -->
+			<div class="mt-5 border-2 border-double border-line/40 bg-surface-2/50 px-4 py-3">
+				<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/30 pb-1.5">
+					<p class="font-serif text-xs font-bold uppercase tracking-[0.22em] text-fg">Plaque of dedication</p>
+					<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">Level {data.rank.level}</p>
+				</div>
+				<dl
+					class="mt-2 grid gap-x-8 gap-y-1 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted sm:grid-cols-2"
+				>
+					<div class="flex items-baseline gap-1.5">
+						<dt>Goodwill</dt>
+						<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+						<dd class="data text-fg">+{data.goodwill}</dd>
+					</div>
+					<div class="flex items-baseline gap-1.5">
+						<dt>Invested</dt>
+						<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+						<dd class="data text-fg">{money(data.invested)}</dd>
+					</div>
+					{#if data.rank.next}
+						<div class="flex items-baseline gap-1.5">
+							<dt>Next title</dt>
+							<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+							<dd class="truncate text-fg">{data.rank.next.label}</dd>
+						</div>
+						<div class="flex items-baseline gap-1.5">
+							<dt>More to earn</dt>
+							<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+							<dd class="data text-fg">{data.rank.next.min - data.goodwill}</dd>
+						</div>
+					{:else}
+						<div class="flex items-baseline gap-1.5">
+							<dt>Standing</dt>
+							<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+							<dd class="text-fg">the highest title</dd>
+						</div>
+						<div class="flex items-baseline gap-1.5">
+							<dt>Per point</dt>
+							<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+							<dd class="data text-fg">
+								{data.goodwill ? money(data.invested / data.goodwill) : "nothing open"}
+							</dd>
+						</div>
+					{/if}
+				</dl>
+			</div>
+
+			<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+				<p class="max-w-xl text-[11px] leading-relaxed text-fg-muted">
+					Commission, expand and name buildings on a region's <span class="text-fg">Patronage</span> page: open any region
+					and follow its patronage card.
+				</p>
+				{#if homeHref}
+					<Button href={homeHref} variant="primary" icon={IconRibbon}>Fund in {data.homeRegionName}</Button>
+				{/if}
+			</div>
 		</div>
-		<p class="relative border-t border-line/15 px-4 py-2 text-[11px] text-fg-muted sm:px-6">
-			Commission, expand and name buildings on a region's <span class="text-fg">Patronage</span> page: open any region and
-			follow its patronage card.
-		</p>
 	</header>
 
-	<!-- Stat tiles -->
-	<dl class="grid grid-cols-2 gap-3">
-		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
-				<IconSparkle class="size-5" />
-			</span>
-			<div class="min-w-0">
-				<dt class="section-title">Goodwill</dt>
-				<dd class="data text-lg text-positive-fg">+{data.goodwill}</dd>
-				<dd class="truncate text-[11px] text-fg-faint">after saturation</dd>
-			</div>
-		</div>
-		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
-				<IconMoney class="size-5" />
-			</span>
-			<div class="min-w-0">
-				<dt class="section-title">Invested</dt>
-				<dd class="data truncate text-lg text-fg">{money(data.invested)}</dd>
-				<dd class="truncate text-[11px] text-fg-faint">
-					{data.goodwill ? `${money(data.invested / data.goodwill)} per point` : "nothing open yet"}
-				</dd>
-			</div>
-		</div>
-	</dl>
-
 	<!-- Works in progress: what your money is currently building -->
-	<section aria-labelledby="works-title">
-		<h2 id="works-title" class="section-title mb-2">
-			<IconWrench class="size-4" /> Works in progress
-			<span class="h-px flex-1 bg-line/15"></span>
-			<span class="data normal-case tracking-normal text-fg-faint">{activeWorks.length}</span>
-		</h2>
-		{#if !activeWorks.length}
-			<div class="panel flex flex-wrap items-center gap-3 p-4 text-sm text-fg-muted">
-				<IconCheck class="size-5 shrink-0 text-positive-fg" />
-				<p class="min-w-0 flex-1">
+	<section aria-labelledby="works-title" class="mt-4">
+		<div class="paper rounded-sm px-4 py-4 sm:px-5">
+			<div class="flex items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
+				<h2 id="works-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">Works in progress</h2>
+				<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">{activeWorks.length} open</span>
+			</div>
+			{#if !activeWorks.length}
+				<p class="py-5 text-center font-serif text-sm italic text-fg-muted">
 					Every building is finished. Commission the next one from a region's patronage desk.
 				</p>
 				{#if homeHref}
-					<Button href={homeHref} variant="secondary" size="sm" iconRight={IconChevron}>
-						Open {data.homeRegionName}
-					</Button>
+					<div class="pb-1 text-center">
+						<Button href={homeHref} variant="secondary" size="sm" iconRight={IconChevron}>
+							Open {data.homeRegionName}
+						</Button>
+					</div>
 				{/if}
-			</div>
-		{:else}
-			<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-				{#each activeWorks as work (work.id)}
-					<li class="panel p-3">
-						<div class="flex items-start gap-2">
-							<span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
-								{#if work.expanding}
-									<IconExpand class="size-4" />
-								{:else}
-									<IconBuilding class="size-4" />
-								{/if}
-							</span>
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-semibold text-fg">{buildingName(work.buildingType)}</p>
-								<p class="truncate text-[11px] text-fg-muted">
-									{work.regionName} · {work.expanding ? "expansion" : "construction"}
-								</p>
+			{:else}
+				<ul class="divide-y divide-line/20">
+					{#each activeWorks as work (work.id)}
+						<li class="py-2.5">
+							<div class="flex items-baseline gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+								<span>{work.expanding ? "Expansion order" : "Construction order"}</span>
+								<span class="min-w-4 flex-1 border-b border-dotted border-line/30"></span>
+								<span class="truncate text-fg">{work.regionName}</span>
 							</div>
-							<span class="data shrink-0 text-[11px] text-fg-faint">{dtgDate(work.end ?? work.completesAt)}</span>
-						</div>
-						<progress
-							class="progress progress-primary mt-2 h-1.5"
-							max={100}
-							value={work.progress ?? 0}
-							aria-label="Build progress"
-						></progress>
-						<div class="data mt-1 flex items-center justify-between text-[10px] text-fg-faint">
-							<span>{work.progress ?? 0}%</span>
-							<span>{work.expanding ? money(work.upgrade?.cost ?? 0) : money(work.invested)} committed</span>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+							<div class="mt-0.5 flex items-baseline justify-between gap-2">
+								<p class="font-serif text-sm font-bold text-fg">{buildingName(work.buildingType)}</p>
+								<span class="data shrink-0 text-[10px] text-fg-muted">
+									{dtgDate(work.end ?? work.completesAt)}
+								</span>
+							</div>
+							<progress
+								class="progress progress-primary mt-1.5 h-1"
+								max={100}
+								value={work.progress ?? 0}
+								aria-label="Build progress"
+							></progress>
+							<div class="data mt-0.5 flex items-center justify-between text-[10px] text-fg-faint">
+								<span>{work.progress ?? 0}%</span>
+								<span>
+									{money(work.expanding ? (work.upgrade?.cost ?? 0) : work.invested)} committed
+								</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 	</section>
 
 	<!-- Your buildings -->
@@ -247,106 +248,114 @@
 		{/if}
 	</section>
 
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<!-- Goodwill per region -->
+	<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+		<!-- Municipal register -->
 		<section class="min-w-0" aria-labelledby="regions-title">
-			<h2 id="regions-title" class="section-title mb-2">
-				<IconPeople class="size-4" /> Regional desks
-				<span class="h-px flex-1 bg-line/15"></span>
-				<span class="data normal-case tracking-normal text-fg-faint">
-					{regionTotals.regions} regions · {regionTotals.buildings} buildings · +{fmt(regionTotals.mine)} yours
-				</span>
-			</h2>
-			{#if !data.goodwillView.length}
-				<p class="panel p-4 text-sm text-fg-muted">Settle somewhere or fund a building to follow a region's mood.</p>
-			{:else}
-				<ul class="panel divide-y divide-line/10">
-					{#each data.goodwillView as row (row.regionId)}
-						{const t = $derived(tone(row.opinion))}
-						<li class="p-3">
-							<div class="flex items-start justify-between gap-3">
-								<div class="min-w-0">
-									<a
-										href="/region/{row.regionId}/patronage"
-										class="flex items-center gap-1.5 text-sm font-medium text-fg hover:text-primary-fg"
-									>
-										{#if row.home}<IconHome class="size-4 shrink-0 text-primary-fg" />{/if}
-										<span class="truncate">{row.name}</span>
-									</a>
-									<p class="truncate text-[11px] text-fg-faint">
-										{#if row.stateId}
-											<a href="/state/{row.stateId}" class="hover:text-primary-fg">{row.stateName}</a>
-										{:else}
-											Unclaimed
-										{/if}
-										· {row.buildings} civic building{row.buildings === 1 ? "" : "s"}
-									</p>
-								</div>
-								<div class="shrink-0 text-right">
-									<p class="data text-sm {t.text}">{row.opinion}<span class="text-fg-faint">/100</span></p>
-									<p class="data text-[11px] text-positive-fg">
-										{row.mine ? `+${fmt(row.mine)} yours` : "none yours"}
-									</p>
-								</div>
-							</div>
-							<div class="relative mt-2 h-2 overflow-hidden rounded-full bg-surface-4">
-								<div
-									class="h-full rounded-full transition-[width] duration-700 {t.bar}"
-									style:width="{row.opinion}%"
-								></div>
-								{#if row.mine}
-									<div
-										class="absolute inset-y-0 rounded-r-full bg-warning/80"
-										style:left="{Math.max(0, row.opinion - row.mine)}%"
-										style:width="{Math.min(row.mine, row.opinion)}%"
-										title="Your share"
-									></div>
-								{/if}
-								<span class="absolute inset-y-0 left-1/2 w-px bg-fg/30" title="Neutral (50)"></span>
-							</div>
-							<p class="mt-1 text-[10px] text-fg-faint">
-								Next civic building here counts <span class="data">{pct(row.nextMultiplier)}</span>
-							</p>
-							<div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-								<a
-									href="/region/{row.regionId}"
-									class="inline-flex items-center gap-1 rounded-sm border border-line/20 px-2 py-1 text-fg-muted transition-colors hover:border-line/40 hover:text-primary-fg"
-								>
-									<IconMap class="size-3.5" /> Region
-								</a>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+			<div class="paper rounded-sm px-4 py-4">
+				<header
+					class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2"
+				>
+					<h2 id="regions-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">
+						Municipal register
+					</h2>
+					<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+						{regionTotals.regions} regions · {regionTotals.buildings} buildings · +{fmt(regionTotals.mine)} yours
+					</span>
+				</header>
+				{#if !data.goodwillView.length}
+					<p class="py-5 text-center font-serif text-sm italic text-fg-muted">
+						Settle somewhere or fund a building to follow a region's mood.
+					</p>
+				{:else}
+					<table class="mt-1 w-full text-sm">
+						<thead>
+							<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+								<th class="py-1 pr-2 text-left font-medium">Region</th>
+								<th class="px-2 py-1 text-right font-medium">Bldg.</th>
+								<th class="px-2 py-1 text-right font-medium">Opinion</th>
+								<th class="px-2 py-1 text-right font-medium">Yours</th>
+								<th class="py-1 pl-2 text-right font-medium">Next</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.goodwillView as row (row.regionId)}
+								{const t = $derived(tone(row.opinion))}
+								<tr class="border-b border-line/20 align-top last:border-0">
+									<td class="min-w-0 py-1.5 pr-2">
+										<a
+											href="/region/{row.regionId}/patronage"
+											class="flex items-center gap-1 font-medium text-fg hover:underline"
+										>
+											{#if row.home}<IconHome class="size-3.5 shrink-0 text-fg-muted" />{/if}
+											<span class="truncate">{row.name}</span>
+										</a>
+										<span class="block truncate text-[10px] text-fg-muted">
+											{#if row.stateId}
+												<a href="/state/{row.stateId}" class="hover:underline">{row.stateName}</a>
+											{:else}
+												Unclaimed
+											{/if}
+										</span>
+									</td>
+									<td class="data px-2 py-1.5 text-right text-xs">{row.buildings}</td>
+									<td class="data px-2 py-1.5 text-right text-xs {t.text}">{row.opinion}</td>
+									<td class="data px-2 py-1.5 text-right text-xs">{row.mine ? `+${fmt(row.mine)}` : "—"}</td>
+									<td class="data py-1.5 pl-2 text-right text-xs">{pct(row.nextMultiplier)}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/if}
+			</div>
 		</section>
 
-		<!-- History -->
+		<!-- Ruled history ledger -->
 		<section class="min-w-0" aria-labelledby="history-title">
-			<h2 id="history-title" class="section-title mb-2">
-				<IconHistory class="size-4" /> History
-				<span class="h-px flex-1 bg-line/15"></span>
-			</h2>
-			{#if !data.history.length}
-				<p class="panel p-4 text-sm text-fg-muted">Your first donation will start the record.</p>
-			{:else}
-				<ol class="panel relative space-y-3 p-4">
-					<span class="absolute top-6 bottom-6 left-[1.9rem] w-px bg-line/15" aria-hidden="true"></span>
-					{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
-						{const Icon = $derived(HISTORY_ICON[event.kind])}
-						{const future = $derived(new Date(event.at).getTime() > data.now)}
-						<li class={["relative flex items-start gap-3", { "opacity-70": future }]}>
-							<span class="grid size-7 shrink-0 place-items-center rounded-full {HISTORY_TINT[event.kind]}">
-								<Icon class="size-4" />
-							</span>
-							<div class="min-w-0 pt-0.5">
-								<p class="text-sm leading-snug text-fg">{event.text}</p>
-								<p class="data text-[11px] text-fg-faint">{future ? "due " : ""}{dtgDate(event.at)}</p>
-							</div>
-						</li>
-					{/each}
-				</ol>
-			{/if}
+			<div class="paper rounded-sm px-4 py-4">
+				<header
+					class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2"
+				>
+					<h2 id="history-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">
+						Ledger of donations
+					</h2>
+					<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+						{data.history.length} entries
+					</span>
+				</header>
+				{#if !data.history.length}
+					<p class="py-5 text-center font-serif text-sm italic text-fg-muted">
+						Your first donation will start the record.
+					</p>
+				{:else}
+					<table class="mt-1 w-full text-sm">
+						<thead>
+							<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+								<th class="py-1 pr-2 text-left font-medium">Date</th>
+								<th class="px-2 py-1 text-left font-medium">Entry</th>
+								<th class="py-1 pl-2 text-right font-medium">Kind</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
+								{const Icon = $derived(HISTORY_ICON[event.kind])}
+								{const future = $derived(new Date(event.at).getTime() > data.now)}
+								<tr class="border-b border-line/20 last:border-0 {future ? 'opacity-70' : ''}">
+									<td class="data py-1.5 pr-2 align-top text-[10px] whitespace-nowrap text-fg-muted">
+										{dtgDate(event.at)}
+									</td>
+									<td class="px-2 py-1.5 align-top text-xs leading-snug">{event.text}</td>
+									<td class="py-1.5 pl-2 text-right align-top font-mono text-[9px] uppercase text-fg-muted">
+										<span class="inline-flex items-center gap-1">
+											<Icon class="size-3.5" />
+											{future ? "due" : event.kind}
+										</span>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/if}
+			</div>
 		</section>
 	</div>
 </PageContainer>

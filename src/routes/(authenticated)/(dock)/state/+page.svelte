@@ -7,15 +7,12 @@
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentMap20Filled from "~icons/fluent/map-20-filled";
-	import FluentBuildingMultiple20Filled from "~icons/fluent/building-multiple-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentBuildingBank20Filled from "~icons/fluent/building-bank-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
-	import Badge from "#lib/component/ui/Badge.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { countUp } from "#lib/utils/count-up.js";
 
 	const { data } = $props();
@@ -54,6 +51,27 @@
 		clearTimeout(debounceTimer);
 		applyFilters();
 	}
+
+	// The almanac is set by bloc: one register section per alliance, the
+	// unaffiliated states in their own section at the end.
+	const blocGroups = $derived.by(() => {
+		type Entry = (typeof data.regions)[number];
+		const groups = new Map<string, { key: string; name: string; color: string | null; states: Entry[] }>();
+		for (const s of data.regions) {
+			const key = s.bloc ? `bloc-${s.bloc.id}` : "independent";
+			const group = groups.get(key) ?? {
+				key,
+				name: s.bloc?.name ?? "Unaffiliated",
+				color: s.bloc?.color ?? null,
+				states: [] as Entry[]
+			};
+			group.states.push(s);
+			groups.set(key, group);
+		}
+		return [...groups.values()].sort((a, b) =>
+			a.key === "independent" ? 1 : b.key === "independent" ? -1 : b.states.length - a.states.length
+		);
+	});
 </script>
 
 <svelte:head>
@@ -124,92 +142,150 @@
 		</div>
 	{/if}
 
-	<!-- Atlas index -->
+	<!-- Almanac register -->
 	{#if data.regions.length > 0}
-		<ol class="grid grid-cols-1 md:grid-cols-2 gap-3 rise-stagger">
-			{#each data.regions as state, i (state.id)}
-				<li>
-					<a
-						href="/state/{state.id}"
-						class="group panel-interactive rounded-sm p-4 flex items-start gap-3 {data.userRegionIds.includes(state.id)
-							? 'border-positive/40'
-							: ''}"
-					>
-						<span class="w-7 shrink-0 pt-1 text-right font-mono text-xs text-fg-muted">{i + 1}.</span>
-						<div class="size-14 shrink-0 overflow-hidden rounded-sm border border-line/25 bg-surface-4">
-							{#if state.logo}
-								<img loading="lazy" decoding="async" src={state.logo} alt="" class="size-full object-cover" />
-							{:else}
-								<div
-									class="flex size-full items-center justify-center"
-									style="background-color: {state.stateColor || 'var(--color-friendly-bg)'}30;"
-								>
-									<FluentFlag20Filled class="size-6 text-friendly-fg" />
-								</div>
-							{/if}
-						</div>
-						<div class="min-w-0 flex-1 space-y-1">
-							<div class="flex items-center gap-2">
-								<h2
-									class="truncate font-serif text-lg font-bold leading-tight text-fg group-hover:text-primary-hover transition-colors"
-								>
-									{state.name}
-								</h2>
-								{#if data.userRegionIds.includes(state.id)}
-									<Badge tone="green" size="xs">Home</Badge>
+		<div class="paper mt-4 rounded-sm px-4 py-4 sm:px-6 sm:py-5">
+			<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
+				<p class="font-serif text-sm font-bold uppercase tracking-[0.22em]">Roll of States</p>
+				<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+					{data.regions.length} entries · {blocGroups.length} sections{data.search ? ` · filter "${data.search}"` : ""}
+				</p>
+			</div>
+
+			{#each blocGroups as group, g (group.key)}
+				<div class="mt-4 first:mt-2">
+					<!-- Ribbon divider -->
+					<div class="flex items-center gap-2 border-b border-line/25 pb-1">
+						<span class="h-3 w-1.5 shrink-0" style:background-color={group.color ?? "var(--color-ink)"}></span>
+						<h2 class="font-serif text-xs font-bold uppercase tracking-[0.22em] text-fg">{group.name}</h2>
+						<span class="font-mono text-[9px] text-fg-muted">{group.states.length}</span>
+						<span class="flex-1"></span>
+						<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint">
+							Section {String(g + 1).padStart(2, "0")}
+						</span>
+					</div>
+
+					<ol class="divide-y divide-line/15">
+						{#each group.states as state (state.id)}
+							{const home = $derived(data.userRegionIds.includes(state.id))}
+							<li class="py-3">
+								<a href="/state/{state.id}" class="group flex items-start gap-3">
+									<!-- Crest medallion -->
+									<span
+										class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-double p-0.5 sm:size-14"
+										style="border-color: {state.stateColor || 'var(--color-line)'}99;"
+									>
+										{#if state.logo}
+											<img
+												loading="lazy"
+												decoding="async"
+												src={state.logo}
+												alt=""
+												class="size-full rounded-full object-cover"
+											/>
+										{:else}
+											<span
+												class="grid size-full place-items-center rounded-full"
+												style="background-color: {state.stateColor || 'var(--color-surface-4)'}33;"
+											>
+												<FluentFlag20Filled class="size-6 text-fg-muted" />
+											</span>
+										{/if}
+									</span>
+
+									<div class="min-w-0 flex-1">
+										<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+											<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-faint">
+												No. {String(state.id).padStart(3, "0")}
+											</span>
+											<h3 class="font-serif text-lg leading-tight font-bold text-fg group-hover:underline sm:text-xl">
+												{state.name}
+											</h3>
+											{#if home}
+												<span class="stamp px-1.5! py-0! text-[9px]!" style="--stamp-tilt: 4deg">Home</span>
+											{/if}
+										</div>
+
+										<!-- Dotted-leader fields -->
+										<dl
+											class="mt-1.5 grid gap-x-8 gap-y-1 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted sm:grid-cols-2"
+										>
+											<div class="flex items-baseline gap-1.5">
+												<dt class="flex items-center gap-1"><FluentPeople20Filled class="size-3" />Population</dt>
+												<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+												<dd class="data text-fg">
+													<span
+														use:countUp={{ value: state.population, format: (n) => Math.round(n).toLocaleString() }}
+													>
+														{state.population.toLocaleString()}
+													</span>
+												</dd>
+											</div>
+											<div class="flex items-baseline gap-1.5">
+												<dt class="flex items-center gap-1"><FluentMap20Filled class="size-3" />Regions</dt>
+												<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+												<dd class="data text-fg">
+													<span
+														use:countUp={{ value: state.regionCount, format: (n) => Math.round(n).toLocaleString() }}
+													>
+														{state.regionCount}
+													</span>
+												</dd>
+											</div>
+											<div class="flex items-baseline gap-1.5">
+												<dt class="flex items-center gap-1"><FluentStar20Filled class="size-3" />Rating</dt>
+												<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+												<dd class="data text-fg">
+													<span
+														use:countUp={{ value: state.rating || 0, format: (n) => Math.round(n).toLocaleString() }}
+													>
+														{state.rating || 0}
+													</span>
+												</dd>
+											</div>
+											{#if state.bloc}
+												<div class="flex items-baseline gap-1.5">
+													<dt class="flex items-center gap-1"><FluentFlag20Filled class="size-3" />Alliance</dt>
+													<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
+													<dd class="truncate text-fg">{state.bloc.name}</dd>
+												</div>
+											{/if}
+										</dl>
+									</div>
+								</a>
+
+								{#if state.president}
+									<div class="mt-1.5 flex items-center gap-2 pl-[3.75rem] text-[11px] text-fg-muted sm:pl-[4.25rem]">
+										<span class="font-mono text-[9px] uppercase tracking-[0.14em]">Head of state</span>
+										<span class="w-6 border-b border-dotted border-line/40"></span>
+										<UserLink
+											size="xs"
+											id={state.president.id}
+											name={state.president.name}
+											avatar={state.president.avatar}
+										/>
+									</div>
 								{/if}
-							</div>
-							<p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-muted">
-								<span class="flex items-center gap-1">
-									<FluentPeople20Filled class="size-3.5 text-friendly" /><span class="text-fg-body data">
-										<span use:countUp={{ value: state.population, format: (n) => Math.round(n).toLocaleString() }}>
-											{state.population.toLocaleString()}
-										</span>
-									</span>
-								</span>
-								<span class="flex items-center gap-1">
-									<FluentMap20Filled class="size-3.5 text-positive" /><span class="text-fg-body data">
-										<span use:countUp={{ value: state.regionCount, format: (n) => Math.round(n).toLocaleString() }}>
-											{state.regionCount}
-										</span>
-									</span>
-									{state.regionCount === 1 ? "region" : "regions"}
-								</span>
-								<span class="flex items-center gap-1">
-									<FluentStar20Filled class="size-3.5 text-primary-fg" /><span class="text-fg-body data">
-										<span use:countUp={{ value: state.rating || 0, format: (n) => Math.round(n).toLocaleString() }}>
-											{state.rating || 0}
-										</span>
-									</span>
-								</span>
-								{#if state.bloc}
-									<span class="flex items-center gap-1">
-										<span class="size-2 rounded-full" style:background-color={state.bloc.color}></span>
-										<span class="truncate">{state.bloc.name}</span>
-									</span>
-								{/if}
-							</p>
-						</div>
-					</a>
-					{#if state.president}
-						<div class="-mt-px flex items-center gap-2 px-4 pt-1.5 pl-[3.25rem] text-[11px] text-fg-muted">
-							<span class="uppercase tracking-wide">Head of state</span>
-							<UserLink size="xs" id={state.president.id} name={state.president.name} avatar={state.president.avatar} />
-						</div>
-					{/if}
-				</li>
+							</li>
+						{/each}
+					</ol>
+				</div>
 			{/each}
-		</ol>
+
+			<p
+				class="mt-4 border-t border-line/25 pt-2 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint"
+			>
+				Office of the Registrar · PsyOps almanac
+			</p>
+		</div>
 	{:else}
-		<EmptyState
-			icon={FluentBuildingMultiple20Filled}
-			title={data.search ? `No states match "${data.search}"` : "No states found"}
-		>
-			{#snippet actions()}
-				{#if data.search}
-					<Button variant="secondary" size="sm" onclick={clearSearch}>Clear search</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
+		<div class="paper mt-4 rounded-sm px-6 py-10 text-center">
+			<p class="font-serif text-lg italic text-fg-muted">
+				{data.search ? `No entries match "${data.search}".` : "The register has no entries yet."}
+			</p>
+			{#if data.search}
+				<Button variant="secondary" size="sm" class="mt-4" onclick={clearSearch}>Clear search</Button>
+			{/if}
+		</div>
 	{/if}
 </PageContainer>
