@@ -37,6 +37,9 @@ is heavy) - do not raise it. Timeouts are 30 s per test and 60 s per hook.
   Always close the handle. The seeded world is shared by every test in the
   file, so clean up rows in `beforeEach` when a test inserts units, missions, etc.
   No database service is needed - PGlite runs in-process.
+  The first file of a run builds the database and saves a snapshot, all later files restore
+  it (about 0.25 s instead of 3 s). `rstest.global-setup.ts` gives every run its own snapshot
+  folder, so parallel runs do not share anything and the seed's relative dates stay current.
 
 ## Svelte rune modules
 
