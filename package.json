@@ -15,7 +15,7 @@
 		"dev:mock": "USE_MOCK=true bun --smol x vite dev --host",
 		"build": "bun --smol x vite build",
 		"preview": "bun --smol x vite preview",
-		"check": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-check --tsconfig ./tsconfig.json",
+		"check": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-check --incremental --tsconfig ./tsconfig.json",
 		"check:watch": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "bun --smol lint --no-script",
 		"format": "bun --smol run fmt",
