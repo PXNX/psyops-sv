@@ -22,7 +22,7 @@ Other agent sessions may be working in this same checkout at the same time and m
 - Run bun in smol mode (`bun --smol x <tool>`); the package scripts already do. This host is memory-tight and several projects run at once.
 - The dev server is pinned to port **5180** (`strictPort` in `vite.config.ts`) so parallel projects don't collide; keep it fixed. `vite preview` uses 4173.
 - Never run several full checks, builds or test runs at once. Bound every heavy run with `timeout` (e.g. `timeout 300 bun --smol run check`).
-- `svelte-check` can grow past ~1 Gi and hang: that means stuck, not slow. Kill the whole process tree (shell, bun wrapper, child) and report it instead of retrying blindly.
+- `bun run check` is incremental: about 8 s and 2 GB with a warm cache, but the first run in a fresh checkout takes about a minute and peaks above 5 GB. High memory on that first run is normal; do not kill it for that. If it hits its `timeout`, kill the whole process tree (shell, bun wrapper, child) and report it instead of retrying blindly. The cache is in `.svelte-kit`; delete that folder if a result looks wrong.
 
 # Testing
 
