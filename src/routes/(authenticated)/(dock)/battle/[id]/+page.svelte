@@ -31,6 +31,7 @@
 	import BattleIntel from "./BattleIntel.svelte";
 	import BattleAfterAction from "./BattleAfterAction.svelte";
 	import BattleReplay from "./BattleReplay.svelte";
+	import BattleConsole from "#lib/component/battle/BattleConsole.svelte";
 	import { StrikeLog } from "#lib/component/strike/index.js";
 	import { Conditions } from "#lib/component/tactical/index.js";
 
@@ -388,7 +389,7 @@
 	</section>
 {/snippet}
 
-<PageContainer maxWidth="5xl">
+<PageContainer maxWidth="6xl">
 	<!-- Battle report header -->
 	<div id="battle-hero" class="panel relative overflow-hidden rounded-sm">
 		<!-- Classification and file head -->
@@ -462,6 +463,19 @@
 			{/if}
 		</div>
 	</div>
+
+	<!-- Battle console: globe, topo map, tactical view, scenario editor -->
+	<BattleConsole
+		battle={data.battle}
+		attacker={data.attacker}
+		defender={data.defender}
+		rounds={data.rounds}
+		conditions={data.conditions}
+		forecast={data.forecast}
+		geography={data.tactical}
+		viewerSide={data.me.side}
+		{regionName}
+	/>
 
 	<!-- Battle line -->
 	<section class="panel rounded-sm p-5 space-y-5">

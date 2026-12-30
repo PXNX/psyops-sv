@@ -5,7 +5,7 @@
 // (services/military/battle-engine.ts).
 import { reportBattleRound } from "#lib/server/live/news.js";
 import { error, fail } from "@sveltejs/kit";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, or } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { db } from "#lib/server/db.js";
 import {
@@ -14,6 +14,8 @@ import {
 	battles,
 	commanders,
 	militaryUnits,
+	regionBorders,
+	regions,
 	unitGroups
 } from "#lib/server/schema.js";
 import { getLogoUrl } from "#lib/server/backblaze.js";
@@ -24,7 +26,8 @@ import {
 	commanderModifiers,
 	formationStats,
 	isAirdropUnit,
-	regionConditions
+	regionConditions,
+	regionTerrain
 } from "#lib/config/index.js";
 import {
 	battleIntel,
@@ -456,6 +459,65 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	// The air war over this battle: strikes flown on it, and what supply cuts
 	// and IHL morale do to each side's output this round.
+	// Tactical map geography: the battle region and its neighbouring regions
+	// with their centres, real terrain and distances for the road network.
+	const borderRows = await db
+		.select({
+			regionId: regionBorders.regionId,
+			neighborId: regionBorders.neighborId,
+			distanceKm: regionBorders.distanceKm
+		})
+		.from(regionBorders)
+		.where(or(eq(regionBorders.regionId, battle.regionId), eq(regionBorders.neighborId, battle.regionId)));
+	const borderInfo = new Map<number, number>();
+	for (const row of borderRows) {
+		const other = row.regionId === battle.regionId ? row.neighborId : row.regionId;
+		if (other === battle.regionId) continue;
+		const km = Number(row.distanceKm);
+		const prev = borderInfo.get(other);
+		if (prev == null || km < prev) borderInfo.set(other, km);
+	}
+	const neighborIds = [...borderInfo.keys()];
+	const neighborRegions = neighborIds.length
+		? await db
+				.select({
+					id: regions.id,
+					latitude: regions.latitude,
+					longitude: regions.longitude,
+					terrain: regions.terrain,
+					infrastructure: regions.infrastructure,
+					airbase: regions.airbase,
+					radar: regions.radar
+				})
+				.from(regions)
+				.where(inArray(regions.id, neighborIds))
+		: [];
+	const tactical = {
+		battleId: battle.id,
+		regionId: battle.regionId,
+		regionName: getRegionName(battle.regionId),
+		center: { lat: Number(battle.region.latitude), lon: Number(battle.region.longitude) },
+		radiusKm: 60,
+		terrain: regionTerrain(battle.region),
+		infrastructure: battle.region.infrastructure ?? 0,
+		fortifications: battle.region.fortifications ?? 0,
+		airbase: battle.region.airbase ?? 0,
+		radar: battle.region.radar ?? 0,
+		neighbors: neighborRegions
+			.map((r) => ({
+				id: r.id,
+				name: getRegionName(r.id),
+				lat: Number(r.latitude),
+				lon: Number(r.longitude),
+				distanceKm: borderInfo.get(r.id) ?? 50,
+				terrain: r.terrain ?? null,
+				infrastructure: r.infrastructure ?? 0,
+				airbase: r.airbase ?? 0,
+				radar: r.radar ?? 0
+			}))
+			.sort((a, b) => a.distanceKm - b.distanceKm || a.id - b.id)
+	};
+
 	const [strikes, strikeMods] = await Promise.all([
 		strikeLog(db, { battleId: battle.id }, 15),
 		battle.status === "ongoing" ? battleStrikeModifiers(db, battle) : Promise.resolve(null)
@@ -463,6 +525,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	return {
 		conditions: regionConditions(battle.region),
+		tactical,
 		imagery,
 		airWar: { log: strikes, modifiers: strikeMods },
 		intel: {
