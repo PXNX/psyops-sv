@@ -368,12 +368,28 @@ painpoints above were worked through:
   tactical tests pass (`rstest run src/lib/tactical/__tests__/tactical.test.ts`).
   Added the `2026-12-30` changelog entry. SSR check with a mock dev server on
   port 5197 returned `HTTP 200` for `/battle/1` with the console markup.
+- **Retried full verification (2026-12-30 later pass).** The host remained
+  memory-constrained (2.2–2.8 GiB available, ~8 GiB swap used, earlyoom
+  active). Results:
+  - `bun --smol run check` hit the 240 s timeout while svelte-check was still
+    running (SIGTERM; no errors printed).
+  - `bun --smol run build` was retried twice with 240 s and 400 s timeouts.
+    The second run transformed all 4,574 modules and reached `rendering
+    chunks…` after 400 s, then hit the timeout; it did not report a code
+    error. The generated `.svelte-kit/output/{client,server}` exists from that
+    partial run.
+  - The narrowed scoped svelte-check (0 errors, 13 warnings), `check:battle`,
+    targeted `tsc`, tactical unit tests and SSR `HTTP 200` check remain green
+    after the fixes.
+  - Full check/build/smoke/browser interaction verification still need a host
+    with ≥4 GiB free memory and less swap thrash.
 - **Still open (environment-limited).** Full `bun run check`/`build`/`smoke`
   and a real browser visual check at 1280 px/390 px were not completed in
-  this pass because available host memory stayed around 1.3–2.7 GiB (the
-  full check was killed and a background mock dev server was repeatedly
-  terminated with SIGTERM under memory pressure). They should be run when the
-  host has ≥4 GiB free; the scoped check, component compile, SSR curl, probe
-  and unit tests cover the changed code in the meantime. Browser preview
-  interactions (globe drag/enter, march target click, save/load download,
-  tactical orders, full screen) still need a human or low-load browser pass.
+  this pass because available host memory stayed around 1.3–2.8 GiB (full
+  check/build hit their bounded timeouts and a background mock dev server was
+  repeatedly terminated with SIGTERM under memory pressure). They should be
+  run when the host has ≥4 GiB free; the scoped check, component compile, SSR
+  curl, probe and unit tests cover the changed code in the meantime. Browser
+  preview interactions (globe drag/enter, march target click, save/load
+  download, tactical orders, full screen) still need a human or low-load
+  browser pass.
