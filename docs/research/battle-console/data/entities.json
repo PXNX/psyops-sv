@@ -213,6 +213,14 @@
         "Command Modern Operations",
         "CMO"
       ]
+    },
+    {
+      "id": "atp3-90-4",
+      "name": "ATP 3-90.4",
+      "aliases": [
+        "ATP 3-90.4/MCTP 3-34A",
+        "Combined Arms Mobility"
+      ]
     }
   ]
 }

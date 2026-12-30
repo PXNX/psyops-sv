@@ -20,45 +20,24 @@ all four completed and wrote their assigned batches.
 ## Subagents
 
 - Four `general` subagents ran in parallel with disjoint output paths
-  (`findings/geodata.*`, `pipeline.*`, `render.*`, `mechanics.*`); none
-  stalled or failed validation after their own dry-runs. All used native
-  websearch + curl/primary pages; no subagent touched canonical data files.
-- What they struggled with (detailed):
-  - **Walled/blocked official sources:** JP 3-0 (jcs.mil WAF 403, JEL+/CAC
-    login), NATO APP-06 E v2 (NSO 403, Distribution C), DLA ASSIST (WAF;
-    MIL-STD-2525E read via public mirror), USGS SRTM (CloudFront 403),
-    LP DAAC (503), Natural Earth plain curl (406; browser headers worked),
-    Protomaps builds page (JS shell; build values from search index),
-    Bundlephobia API (403; sizes measured from jsDelivr dist files) and
-    CDSE GLO-30 view service restrictions (AWS COG bucket remained open).
-    Most were worked around via mirrors, metadata catalogs, archives or
-    alternate domains; some details stayed unverified.
-  - **Non-extractable/unverified details:** FM 3-0 Figure 6-1 numeric
-    frontage values are a drawing not recovered by text extraction; GLO-30
-    withheld-tile list, HydroRIVERS column names, SRTM anonymous bulk
-    endpoint, Flashpoint manual ZOC rule (absent from the manual text, not
-    disproven), plus all performance sizes/frame times/bake determinism
-    needing prototypes.
-  - **Different ledger formats:** geodata/pipeline ledgers often omitted the
-    required `date`; render used project `battle-console-render`; mechanics
-    used extra fields and outcome statuses (`hit`). Main agent normalised
-    dates/project/statuses and deduplicated all 107 events before
-    `research_kit.py ledger validate` passed. The toolkit's `ledger validate`
-    has no `--file` flag, so per-batch ledgers could only be validated after
-    merging.
-  - **Evidence depth varied:** geodata/pipeline produced long licence/source
-    notes; render sizes were raw dist gzip (not tree-shaken app impact);
-    mechanics reconstructed publication editions/access paths across
-    Army/JCS/NATO sites.
+  (`findings/geodata.*`, `pipeline.*`, `render.*`, `mechanics.*`); none stalled
+  or failed validation after their own dry-runs. All used native websearch +
+  curl/primary pages; no subagent touched canonical data files.
 - Ledger events were collected from their `*-ledger.jsonl` files (107 unique
   events) and validated with `research_kit.py ledger validate` (OK).
 - One earlier observation from the main agent's retry work carried into this
-  pass: the host was memory-constrained (1.9–2.8 GiB available, 6–8 GiB swap
-  used), so full `svelte-check`/build runs timed out or were killed; the
+  pass: the host was memory-constrained (~1.9–2.8 GiB available, ~6–8 GiB swap
+  used), so full `svelte-check`/build runs in `psyops-sv` timed out; the
   research itself is lightweight and unaffected.
-- The research workspace originally lived outside the repo; it was later
-  copied into `docs/research/battle-console/` so "commit and push all" could
-  include the dossier in the project history.
+
+## Retry wave (2026-12-30, follow-up subagents)
+
+- **Failed subagent retry:** the first geodata retry subagent failed immediately with the provider error `Prompt text cannot contain a NUL (U+0000) character` (same provider bug seen in the genealogy workspace); a fresh shorter prompt succeeded. This is a harness/provider failure, not a research failure.
+- **Retry results:** three retry subagents completed (render, mechanics, geodata); all wrote `findings/retry-*.md` + `retry-*-ledger.jsonl`. They resolved 25 withheld GLO-30 tiles, HydroRIVERS 14-column schema, SRTM login reality, Protomaps 20261226 verification/rolling-week retention, Overture S3/DuckDB details, Natural Earth GeoJSON sizes, Tippecanoe direct `.pmtiles`, FlatGeobuf ESM reader/licence discrepancy, GDAL vector PMTiles doc, FM 3-0 Fig 6-1 operational-only values, JP 3-0 2022 mirror read, APP-06 NSO API metadata/MIL-STD-2525E hex SIDC layout, ATP 3-90.4 CUI status/FM 3-90.12 fallback, MapLibre v6 ESM/WebGL2 SSR/CSP/PMTiles range, deck.gl core/layers entries, PixiJS tree-shaking, D3-Geo API names, Leaflet 2.0 beta status.
+- **Remaining blocks:** JP 3-0 Rev 1/Appendix D primary text (JEL+ CAC), APP-06 E PDF/SIDC text (NSO SPA/WAF; Distribution C discrepancy), ATP 3-90.4 current CUI text (Army SSO), tree-shaken Vite/mobile WebGL2/Vercel PMTiles range benchmarks.
+- **Ledger cleanup:** retry ledgers used kinds/statuses outside the schema (`quote`, status `note`), non-URL file refs and semicolon-separated URLs, plus a duplicate manual target; main agent normalised/deduped all events (222 total) before `ledger validate`/`render` passed.
+- **Data merge:** added ATP 3-90.4 entity/record (now 33 records); patched geodata/pipeline/mechanics/render fields per retry suggestions; re-merged records/derived, regenerated `SOURCES.md` (33 records, 160 unique URLs) and `manual-todo.md`; `check --notes` has 1 warning (5 records mention unverified), privacy-check 0 findings.
+- **Implementation subagents:** three parallel implementation agents (geodata contract/baker, doctrine rules, MapLibre component) produced new files without edit conflicts; the main agent integrated them into the engine/UI and wrote tests/probe updates. One subagent skipped scoped svelte-check under low memory; main agent ran it afterwards (0 errors).
 
 ## Fixes / follow-ups
 

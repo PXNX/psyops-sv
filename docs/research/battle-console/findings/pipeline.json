@@ -62,7 +62,7 @@
       "license": "BSD-2-Clause (CLI and library)",
       "access": "open",
       "summary": "C++ CLI that builds vector tilesets from large GeoJSON, FlatGeobuf or CSV collections, with automatic maxzoom guessing, feature-dropping/density control and simplification per zoom. Version 2 (maintained by Felt, based on Mapbox 1.36.0) can write MBTiles or .pmtiles directly.",
-      "integration": "Bake step 3: feed clipped/simplified sector GeoJSON or FlatGeobuf into `tippecanoe -o sector.pmtiles -zg --drop-densest-as-needed` (or MBTiles then `pmtiles convert`), producing one compact asset per battle region for MapLibre GL / PMTiles or a custom MVT decoder. Use a fixed zoom range and options for deterministic rebuilds, and keep low zooms for theatre/globe overview.",
+      "integration": "Build-time vector tiles: inputs GeoJSON/FlatGeobuf/CSV; README confirms direct `.pmtiles` output (`-o file.pmtiles`, also tile-join/tippecanoe-decode); pin release (latest 2.79.0 published 2025-07-24; v2 lineage = Mapbox 1.36.0).",
       "limitations": "Build-time native C++ binary (make; SQLite/zlib dev deps; easiest via Homebrew or source build on Ubuntu, or a pinned container). Not a browser library; tile output needs a runtime consumer (MapLibre GL JS/PMTiles or custom MVT decoding). Aggressive feature dropping changes geometry at low zooms and large inputs can be memory/CPU heavy, so bake small sectors rather than whole continents in CI.",
       "verification": "proven",
       "verdict": "adopt",
@@ -100,7 +100,8 @@
       "extras": [
         "README confirms output option accepts file.mbtiles or file.pmtiles",
         "inputs: GeoJSON, FlatGeobuf (.fgb), CSV",
-        "install: make -j && make install on Ubuntu; brew install tippecanoe on macOS"
+        "install: make -j && make install on Ubuntu; brew install tippecanoe on macOS",
+        "Retry 2026-12-30: direct .pmtiles output confirmed in README; latest release 2.79.0 (24 Jul 2025); FlatGeobuf input enables parallel processing."
       ]
     },
     {
@@ -234,8 +235,8 @@
       "license": "MIT-style (GDAL/OGR general licence; bundled third-party components have their own licences listed in LICENSE.TXT)",
       "access": "open",
       "summary": "Open-source geospatial translator library and CLI suite (`ogr2ogr`, `gdalwarp`, `gdal_translate`, `gdaldem`): reads/writes hundreds of raster and vector formats including GeoTIFF/DEM, OSM XML/PBF, GeoJSON and FlatGeobuf. The backbone for DEM processing (warp, crop, hillshade, contour) and format conversion.",
-      "integration": "Bake pipeline for terrain: fetch Copernicus DEM/SRTM tiles, `gdalwarp -te <sector bbox> -tr <resolution> -t_srs EPSG:4326 sector_dem.tif`, derive hillshade/slope or contours with `gdaldem`, then encode a small PNG/WebP or quantised height raster for canvas terrain. For vectors, use `ogr2ogr` to clip/convert OSM or GeoJSON to GeoJSON/FlatGeobuf; GDAL's OSM driver reads .osm.pbf directly and its FlatGeobuf driver writes indexed binary files. Pin the GDAL version in CI (apt or official container).",
-      "limitations": "Large native C/C++ dependency (hundreds of MB if pulling full conda/OSGeo images; system packages or a slim container mitigate); overkill as a browser dependency, build-time only. OSM driver is generic and slower/less configurable for tag filtering than osmium (needs osmconf.ini tuning), so pair with osmium for OSM extraction. Version-dependent driver support; pin versions and test the exact CLI flags in CI.",
+      "integration": "DEM/GeoTIFF crop/resample/hillshade/contours; vector conversion across OSM PBF/GeoJSON/FlatGeobuf/PMTiles. GDAL 3.8+ has a PMTiles **vector** driver (read/write MVT PMTiles, EPSG:3857, /vsipmtiles/); no raster PMTiles driver.",
+      "limitations": "Raster PMTiles doc URL remains 404 (no raster driver); vector PMTiles driver doc is /drivers/vector/pmtiles.html; ogr2ogr can translate MBTiles→PMTiles.",
       "verification": "proven",
       "verdict": "adopt",
       "verdict_note": "Indispensable for DEM/GeoTIFF terrain baking and a reliable format-conversion fallback; MIT-style licence is public-repo friendly.",
@@ -274,12 +275,20 @@
           "access": "open",
           "source_type": "official-docs",
           "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://gdal.org/en/stable/drivers/vector/pmtiles.html",
+          "title": "GDAL vector PMTiles driver",
+          "access": "open",
+          "source_type": "official",
+          "verified_on": "2026-12-30"
         }
       ],
       "extras": [
         "OSM driver reads OpenStreetMap XML and PBF",
         "FlatGeobuf vector driver available (read/write examples in docs)",
-        "Typical terrain chain: gdalwarp crop/resample -> gdaldem hillshade/contours -> gdal_translate PNG/WebP"
+        "Typical terrain chain: gdalwarp crop/resample -> gdaldem hillshade/contours -> gdal_translate PNG/WebP",
+        "Retry 2026-12-30: GDAL vector PMTiles driver (3.8+) verified at https://gdal.org/en/stable/drivers/vector/pmtiles.html; raster PMTiles doc still 404; no raster PMTiles driver listed."
       ]
     },
     {
@@ -336,8 +345,8 @@
       "license": "BSD-2-Clause (format and reference implementations)",
       "access": "open",
       "summary": "Performant binary encoding for geographic vector data based on FlatBuffers, with an optional packed Hilbert R-tree spatial index enabling fast bounding-box filtering and streaming/random access. Implementations exist for TypeScript/JavaScript, Rust, C++, Java, C# and others; supported by QGIS and GDAL.",
-      "integration": "Candidate compact medium for baked sector vectors: Tippecanoe reads `.fgb` directly, GDAL writes it, and the TypeScript package (`flatgeobuf`) can stream/read features in the browser via HTTP range or full-array deserialisation. Useful if sector road/river layers outgrow GeoJSON but pre-baked tiles are not wanted; else convert FGB to GeoJSON at build time.",
-      "limitations": "Not a tile or rendering format: you still need a JS reader plus a renderer, and browser streaming relies on HTTP Range support; the TS/JS ecosystem is smaller than GeoJSON/PMTiles and API ergonomics are less documented for SvelteKit/canvas. No random writes by design (streaming-friendly); complex circular interpolations add nuance. Build-time writers are native (GDAL/QGIS/Rust/C++), while JS is mainly read/deserialise.",
+      "integration": "Compact indexed vector container; npm flatgeobuf@4.8.0 ESM with TS types and browser HTTP reader: `import { geojson } from 'flatgeobuf'; geojson.deserialize(url, { rect })`; indexed reads need HTTP byte ranges/Content-Range exposed; optional zstd.wasm asset.",
+      "limitations": "Trial: SvelteKit/Vite bundle size and reader ergonomics unbenchmarked; indexed reads require Range + Content-Range; zstd WASM must be served. Licence nuance: repo LICENSE/README BSD-2-Clause while npm metadata says BSD-3-Clause.",
       "verification": "proven",
       "verdict": "trial",
       "verdict_note": "Compact indexed alternative to GeoJSON for sector vectors, but trial its browser reader and bundle size before adopting; GeoJSON+Mapshaper or PMTiles is simpler today.",
@@ -381,7 +390,8 @@
       "extras": [
         "Packed Hilbert R-tree spatial index optional for streaming writes",
         "Tippecanoe accepts .fgb inputs and parallelises on them",
-        "npm package: flatgeobuf"
+        "npm package: flatgeobuf",
+        "Retry 2026-12-30: npm flatgeobuf@4.8.0 ESM exports + geojson.deserialize verified; repo BSD-2-Clause vs npm BSD-3-Clause field discrepancy; zstd.wasm/Range caveats."
       ]
     },
     {

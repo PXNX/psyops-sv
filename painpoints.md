@@ -568,3 +568,52 @@ pass and the commit/push sequence.
   full smoke routes, and real browser interaction/visual checks at desktop
   and phone widths. Re-run those when the host has ≥4 GiB free RAM and swap
   pressure is low.
+
+## 11. Research implementation pass (later 2026-12-30)
+
+The deep-research recommendations were implemented as a vertical slice with
+three implementation subagents (geodata, doctrine, MapLibre) plus main-agent
+integration:
+
+- **Real geodata layer.** `src/lib/tactical/geodata.ts` defines a validated
+  `BakedSector` contract (roads, rivers, water/urban polygons, places,
+  optional heightmap/terrain classes, attribution, checksum), an Overpass
+  parser/baker core, sector road-network/river/terrain-grid/settlement/
+  contour builders, and `scripts/bake-sector.ts` (`bun run bake:battle`) that
+  reads local Overpass JSON or fetches Overpass, clips/simplifies
+  deterministically and writes checksummed JSON atomically. A real Berlin
+  sample (`static/battle-sectors/2.json`, ODbL attribution) was baked; the
+  console loads `/battle-sectors/<regionId>.json` lazily and falls back to the
+  seeded map when absent. `buildEnvironment(geo, sector)` uses baked roads,
+  rivers, terrain grid, contours and settlements; attribution is shown in the
+  console header.
+- **Doctrine layer.** `src/lib/tactical/doctrine.ts` implements
+  APP-6/MIL-STD-2525-shaped symbol fields and provisional 30-char SIDC
+  (clearly marked not certified), ATP 4-16-inspired March plans (road space,
+  pass time, movement credit, ETA, GREEN/AMBER/RED/BLACK route status,
+  reasons, checkpoints/halt), FM 3-34-inspired gap-crossing assessments,
+  Flashpoint-style WEGO order set/SOP stance/command cycle, and FM 3-0
+  AAR-inspired learning points. Battle units now carry `symbology`, `sidc`,
+  `marchPlan`, `routeStatus` and `gapCrossing`; route status colours March
+  routes and checkpoints in both map renderers, the sidebar shows
+  symbology/movement-control/gap-crossing panels, the tactical view shows
+  command cycle and SOP stance, and the AAR overlay shows learning points.
+- **MapLibre renderer.** `BattleMapLibre.svelte` + `maplibre-geojson.ts` add a
+  client-only WebGL map path (dynamically imported, worker URL, local style, no
+  external tiles/glyphs/keys, globe projection with mercator fallback, GeoJSON
+  layers for terrain/contours/rivers/roads/footprints/march/range/air,
+  DOM markers and click/march interactions); the console has a `WebGL map`
+  toggle while Canvas 2D stays the default and tactical renderer. MapLibre v6
+  requires WebGL2 and a loading/error fallback is shown.
+- **Deterministic verification.** `scripts/battle-map-probe.ts` now checks
+  symbology/SIDC, March plan/route status/checkpoints, gap assessments and a
+  baked-sector environment smoke (12 fixtures, 12,220 checks, digest
+  `a48ef48005ad968d`, ~2 ms env / ~0.7 ms model); new `geodata`,
+  `doctrine` and `maplibre-geojson` test suites pass (64 targeted tests);
+  `check:battle` compiles 8/8 Svelte files, validates 37 icons, runs the probe.
+  Scoped `svelte-check` over tactical/battle files reported 0 errors and 0
+  warnings in our files. Lint warnings in the new files were cleaned up.
+- **Still environment-limited:** full `check`/`build`/`smoke` and browser
+  visual verification (including MapLibre WebGL on low-memory devices) remain
+  to be run when memory is available; the Berlin sample is ~3.8 MB and could
+  be slimmed with stricter class filters before wider deployment.

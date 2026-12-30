@@ -78,7 +78,7 @@
       "access": "open",
       "summary": "Volunteer-built global vector and raster map dataset at 1:10m, 1:50m and 1:110m scales, released into the public domain. The 1:10m layers include roads (8.66 MB), urban areas (12.49 MB), rivers + lake centerlines (1.98 MB), lakes and populated places, mirrored on GitHub as Shapefiles and ready GeoJSON. Natural Earth is maintained by volunteers with NACIS support and layers are versioned individually (v4-v5.x).",
       "integration": "Use 1:10m layers for globe and theatre-scale context and as a zero-attribution fallback: roads for coarse strategic axes, rivers + lake centerlines/lakes for water, urban areas polygons and populated places. Load the GitHub GeoJSON directly or simplify with mapshaper into static JSON for the globe and sector overview; not detailed enough for a 55x38 km tactical sector.",
-      "limitations": "Scale 1:10m (~1 cm = 100 km) is far too coarse for 55x38 km sector roads, rivers or urban shapes, and features are generalized/selected with no navigable topology. Layers update irregularly (roads/urban areas v4-v5, populated places 5.1.2); raster data only at 1:10m/1:50m/1:110m scale; the official website intermittently returned Mod_Security 406 to plain curl (works with browser headers and GitHub mirror).",
+      "limitations": "1:10m is far too coarse for a 55x38 km sector; generalized, no navigable topology. Earlier MB figures were naturalearthdata.com shapefile ZIP sizes; GitHub GeoJSON files are 3–5x larger: ne_10m_roads.geojson 50,474,096 B, ne_10m_urban_areas.geojson 27,943,663 B, ne_10m_rivers_lake_centerlines.geojson 7,307,743 B, ne_10m_lakes.geojson 5,043,554 B, ne_10m_populated_places.geojson 19,359,003 B (simple 4,932,147 B); no ne_50m_roads.geojson exists.",
       "verification": "proven",
       "verdict": "adopt",
       "verdict_note": "Adopt as the globe/theatre-scale basemap and political-physical context layer (public domain, tiny, no attribution burden), not as the sector-level road/river source.",
@@ -131,12 +131,27 @@
           "access": "open",
           "source_type": "license file",
           "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_roads.geojson",
+          "title": "Natural Earth 10m roads GeoJSON",
+          "access": "open",
+          "source_type": "official",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_urban_areas.geojson",
+          "title": "Natural Earth 10m urban areas GeoJSON",
+          "access": "open",
+          "source_type": "official",
+          "verified_on": "2026-12-30"
         }
       ],
       "extras": [
         "10m layer sizes: roads 8.66 MB (v5.0.0; North America supplement 45.57 MB), urban areas 12.49 MB (v4.0.0), rivers + lake centerlines 1.98 MB (v5.0.0), lakes 2.24 MB (v5.0.0), populated places 2.68 MB (v5.1.2).",
         "GitHub mirror includes 10m/50m/110m shapefiles plus a geojson/ folder; all 10m cultural themes bundle is 372.69 MB (v5.1.1).",
-        "Initial plain-curl requests to naturalearthdata.com returned Mod_Security 406; browser-like request headers returned the download and terms pages normally."
+        "Initial plain-curl requests to naturalearthdata.com returned Mod_Security 406; browser-like request headers returned the download and terms pages normally.",
+        "Retry 2026-12-30: exact GitHub GeoJSON paths/sizes verified (10m table); size caveat vs shapefile ZIP; no 50m roads GeoJSON; 50m/110m layers exist for urban/rivers/lakes/places."
       ]
     },
     {
@@ -147,7 +162,7 @@
       "access": "open",
       "summary": "Global vectorized river network (version 1) extracted from the 15 arc-second HydroSHEDS/SRTM core layers: 8.5 million reaches with average length 4.2 km (35.9 million km total), covering rivers with catchment area of at least 10 km2 or average flow of at least 0.1 m3/s. Each reach carries length, distance from headwaters and ocean outlet, river order, estimated long-term average discharge and a shared HydroBASINS sub-basin ID.",
       "integration": "Download a regional or global shapefile/geodatabase slice (global 544 MB Shapefile / 618 MB File Geodatabase; regional slices 9-116 MB), clip to the 55x38 km sector at bake time, filter by river order and long-term discharge to keep major rivers, and simplify to compact GeoJSON. Use river order/discharge for width and crossing costs and upstream/downstream topology for river-clipped footprint rules; pair with HydroLAKES if lake polygons are needed.",
-      "limitations": "Derived from a ~500 m (15 arc-second) grid, so reach geometry is coarse relative to OSM rivers or 30 m DEMs and small streams are absent; static version 1 dataset (no updates; 2013 publication). No lakes or water bodies included, only Shapefile/File Geodatabase distribution (no browser format), and the mandatory Exhibit B attribution statement is lengthy. Coverage is near-global land, approximately 56 degrees S to 84 degrees N.",
+      "limitations": "Coarse ~500 m geometry, static v1 (2013), no lakes, shapefile/GDB only, lengthy mandatory Exhibit B attribution; TechDoc v1.0 §3.2 defines exactly 14 columns: HYRIV_ID, NEXT_DOWN, MAIN_RIV, LENGTH_KM (km), DIST_DN_KM (km), DIST_UP_KM (km), CATCH_SKM (km²), UPLAND_SKM (km²), ENDORHEIC (0/1), DIS_AV_CMS (m³/s), ORD_STRA, ORD_CLAS, ORD_FLOW, HYBAS_L12.",
       "verification": "proven",
       "verdict": "trial",
       "verdict_note": "Trial as a globally consistent hydrology layer with river order, discharge and upstream/downstream topology for crossing and river-clipped footprint rules; compare against OSM rivers in the sector and bake regional clips only where order/discharge adds value.",
@@ -198,7 +213,8 @@
       "extras": [
         "Download table: Global 618 MB File Geodatabase and 544 MB Shapefile; continents 9-116 MB; Europe and Middle East 71 MB GDB / 68 MB Shapefile.",
         "Attributes per product page: reach length, distance from upstream headwaters and ocean outlet, river order, estimated long-term average discharge, HydroBASINS shared ID.",
-        "Hydrological.org catalog lists extent (-180, -56, 180, 84) and licence 'HydroSHEDS licence (free, attribution required)'."
+        "Hydrological.org catalog lists extent (-180, -56, 180, 84) and licence 'HydroSHEDS licence (free, attribution required)'.",
+        "Retry 2026-12-30: TechDoc v1.0 §3.2 attribute schema verified (14 columns with units); WGS84 shapefile/geodatabase distribution."
       ]
     },
     {
@@ -209,7 +225,7 @@
       "access": "open",
       "summary": "Copernicus DEM GLO-30 (COP-DEM-GLO-30) is a global 30 m (1 arc-second) Digital Surface Model derived from TanDEM-X, distributed as 1x1 degree Cloud Optimized GeoTIFF tiles (3600x3600 px at 0-50 degrees latitude). The GLO-30 Public instance withholds a small subset of tiles covering specific countries and excludes oceans; the public COGs are hosted on the keyless AWS Open Data bucket copernicus-dem-30m (eu-central-1). Since 2026-08-25 the CDSE 30 m view service is restricted to authorized Copernicus Contributing Missions user categories, while GLO-90 remains the default free view layer.",
       "integration": "Fetch the 1x1 degree COG tile(s) covering the 55x38 km sector from the keyless AWS S3 bucket at build time, crop/resample with GDAL to a compact sector heightmap (e.g. 512x512 or 1024x1024 16-bit heightfield) and derive hillshade, slope and terrain classes for the canvas renderer. Elevation can also drive line-of-sight, movement cost and drainage hints.",
-      "limitations": "It is a Digital Surface Model (buildings, infrastructure and vegetation included), not a bare-earth DTM, so canopy and urban heights can bias tactical elevation; 30 m posting is coarse for micro-terrain; oceans have no tiles and a small subset of country tiles is not publicly released (exact withheld list unverified here). CDSE direct download/view of GLO-30 now requires authorized CCM registration, so rely on the AWS public COG bucket or GLO-90 as fallback. Attribution notice is mandatory and the AWS copy is a static 2021 release.",
+      "limitations": "DSM (buildings/vegetation included), not bare-earth DTM; 30 m posting; oceans absent. In the static 2021 AWS bucket (tileList.txt 26,450 tiles), 25 unique 1° GeoCells over Armenia/Azerbaijan are withheld (official Dec-2020 XLSX; CDSE 2023_1 release later opened Armenia/Azerbaijan/Moldova). CDSE 30 m view service restricted since 2026-08-25 but AWS COG bucket remains keyless; mandatory attribution text. grid.zip link is dead (404).",
       "verification": "proven",
       "verdict": "adopt",
       "verdict_note": "Adopt as the primary elevation source: global 30 m COGs download keylessly from the AWS Open Data bucket and bake into tiny sector heightmaps; keep SRTM as fallback for withheld tiles and display the required attribution.",
@@ -262,12 +278,20 @@
           "access": "open",
           "source_type": "official announcement",
           "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/tileList.txt",
+          "title": "Copernicus DEM AWS tileList.txt",
+          "access": "open",
+          "source_type": "official",
+          "verified_on": "2026-12-30"
         }
       ],
       "extras": [
         "AWS S3 listing (list-type=2) for s3://copernicus-dem-30m returned tile objects with no credentials on 2026-12-30; bucket region eu-central-1.",
         "COG structure: 3600x3600 px at 0-50 degrees latitude, 1 arc-second spacing, DEFLATE compressed, overviews included; original tiles are 3601x3601 px.",
-        "GLO-30 Public has limited worldwide coverage because a small subset of country tiles is not yet released to the public; withheld-tile list linked from the AWS readme was not individually checked."
+        "GLO-30 Public has limited worldwide coverage because a small subset of country tiles is not yet released to the public; withheld-tile list linked from the AWS readme was not individually checked.",
+        "Retry 2026-12-30: withheld list verified = 25 1° GeoCells over Armenia/Azerbaijan (N38E045/046/048/049; N39E044–049; N40E043–050; N41E043–049), exactly absent from AWS tileList.txt (26,450 tiles); CDSE 2023_1 opened Armenia/Azerbaijan/Moldova later; live spacedata host timed out, used Wayback XLSX."
       ]
     },
     {
@@ -278,7 +302,7 @@
       "access": "open",
       "summary": "Shuttle Radar Topography Mission (February 2000) near-global elevation dataset; SRTMGL1 V003 provides void-filled 1 arc-second (~30 m) HGT tiles for land between 60 degrees N and 56 degrees S (~80% of Earth's landmass), with 3 arc-second products also available. Distributed by NASA LP DAAC and USGS EROS through Earthdata Search and EarthExplorer.",
       "integration": "Download the 1x1 degree .hgt tiles covering the 55x38 km sector (or keyless Mapzen/AWS Terrain Tiles derivatives) at build time and convert with GDAL to a sector heightmap, hillshade and terrain classes. Useful as a public-domain fallback where Copernicus GLO-30 tiles are withheld or when zero-attribution data is preferred.",
-      "limitations": "Single 11-day mission epoch (February 2000) and coverage limited to 60 degrees N to 56 degrees S; voids remain in some tiles despite V003 filling and accuracy degrades in steep terrain/vegetation; official bulk download via Earthdata Search/EarthExplorer requires a free account (exact anonymous access unverified). Older and lower quality than Copernicus DEM, no bathymetry, and the USGS product page returned CloudFront 403 to curl on 2026-12-30.",
+      "limitations": "Single Feb 2000 epoch, coverage 60°N–56°S, residual voids/steep-terrain error; official SRTMGL1 V003 bulk requires Earthdata Login (LP DAAC cloud/Data Pool retired for SRTM; OpenTopography API needs a key; no anonymous official endpoint found). Keyless AWS Terrain Tiles (elevation-tiles-prod) exists but is a mixed-source derivative with a long mandatory attribution list. Older/lower quality than Copernicus DEM.",
       "verification": "proven",
       "verdict": "trial",
       "verdict_note": "Trial as a public-domain fallback and benchmark DEM for GLO-30 coverage gaps; it covers only 60 degrees N to 56 degrees S, dates from 2000, and official tiles need a free Earthdata/EarthExplorer login.",
@@ -336,7 +360,8 @@
       "extras": [
         "CMR metadata: spatial extent N60 S-56 E180 W-180; temporal 2000-02-11 to 2000-02-21; HGT format; DOI 10.5067/MEaSUREs/SRTM/SRTMGL1.003.",
         "AWS Terrain Tiles (Mapzen/joerd) provides keyless S3 elevation tiles in bucket elevation-tiles-prod derived from multiple DEM sources; review its attribution.md before shipping.",
-        "USGS product page returned CloudFront 403 to curl and LP DAAC product page returned 503 on 2026-12-30; product facts confirmed via CMR API and USGS Science Data Catalog."
+        "USGS product page returned CloudFront 403 to curl and LP DAAC product page returned 503 on 2026-12-30; product facts confirmed via CMR API and USGS Science Data Catalog.",
+        "Retry 2026-12-30: confirmed no anonymous official SRTM bulk endpoint (LP DAAC 303→EDL login, Data Pool 404, OpenTopography 401); AWS elevation-tiles-prod keyless but mixed-source attribution."
       ]
     },
     {
@@ -345,9 +370,9 @@
       "url": "https://protomaps.com/",
       "license": "Tilesets: ODbL (Produced Work of OpenStreetMap; attribution '© OpenStreetMap' plus Protomaps required). Basemap generator/styles: BSD-3-Clause code and CC0 map design; PMTiles specification public domain/CC0, reference implementations BSD-3-Clause.",
       "access": "open",
-      "summary": "Protomaps publishes daily planet-scale vector basemap PMTiles builds derived from OpenStreetMap (plus Natural Earth), generated by an open-source Planetiler profile. The v4 basemap (tileset version 4.15.2 on 2026-12-26, ~130.9 GiB) includes roads by OSM class, water polygons/lines/labels, landcover/landuse, buildings, places, boundaries and POIs. The pmtiles CLI extracts regional bbox/zoom cutouts from a pinned daily build.",
-      "integration": "Run `pmtiles extract` against a pinned daily build with --bbox or --region (the 55x38 km sector) and --maxzoom (e.g. 12-14) to produce a small regional PMTiles archive shipped with the app. Render it directly via pmtiles.js + MapLibre/Leaflet, or decode MVT layers at build time into compact GeoJSON/typed arrays for the existing canvas renderer (roads kind/kind_detail, water kind/kind_detail, landcover urban_area, landuse, buildings).",
-      "limitations": "The daily planet build is ~130 GiB, so only extracted cutouts are viable and a dated build must be pinned and self-hosted (hotlinking downloads is discouraged; the bucket keeps about one week of daily builds plus latest patch versions). The curated layer schema omits many raw OSM tags, so detailed route/hydrology modifiers may still need the raw OSM extract. Requires MVT decoding or a MapLibre-style renderer; ODbL attribution is mandatory.",
+      "summary": "Prebuilt OSM-derived vector basemaps (ODbL tilesets; BSD-3-Clause code; CC0 styles) published as daily pinned PMTiles builds plus an extract CLI. Verified build 20261226.pmtiles HEAD 200 (140,586,520,943 B / 130.93 GiB; Range 206; PMTiles v3/MVT z0–15; metadata v4.15.2); latest on 2026-12-30 is 20261230.pmtiles (131.01 GiB), bucket retains a rolling week.",
+      "integration": "Pin a dated daily build to own storage → `pmtiles extract INPUT OUTPUT --bbox=MIN_LON,MIN_LAT,MAX_LON,MAX_LAT --maxzoom=14` (or --region GeoJSON) → ship the small cutout; render via pmtiles Protocol + MapLibre/Leaflet or decode MVT layers at build time for the canvas.",
+      "limitations": "Planet ~131 GiB; daily bucket keeps a rolling week (20261224–20261230 live, older 404) plus latest patch versions; hotlinking discouraged; curated schema omits many raw OSM tags; MVT decode or MapLibre needed; ODbL attribution mandatory; pmtiles v3 range serving needs HTTP Range + CORS. AWS us-west-2 Source Cooperative mirror is an older build.",
       "verification": "proven",
       "verdict": "adopt",
       "verdict_note": "Adopt as the fastest production path to real OSM roads, water, landcover and urban areas: pin a daily build and extract a compact sector PMTiles cutout at bake time, rendering it via MapLibre/PMTiles or decoding to canvas layers.",
@@ -406,7 +431,8 @@
         "Builds table (via search index) lists 20261226.pmtiles as latest on 2026-12-26: tileset version 4.15.2, 130.93 GiB, md5/b3 hashes provided.",
         "pmtiles extract supports --bbox=MIN_LON,MIN_LAT,MAX_LON,MAX_LAT, --region=REGION.geojson, --maxzoom and --minzoom for sub-pyramids.",
         "Layers docs: roads include motorway/trunk/primary/secondary/tertiary/residential/service/track/path classes; water includes water/lake/river/stream/canal/reservoir kinds; landcover includes urban_area; buildings from OSM.",
-        "Basemap styles can use MIT-licensed Tangram icons depending on style; tilesets include Natural Earth data that needs no corner attribution."
+        "Basemap styles can use MIT-licensed Tangram icons depending on style; tilesets include Natural Earth data that needs no corner attribution.",
+        "Retry 2026-12-30: 20261226.pmtiles verified (130.93 GiB, Range 206, PMTiles v3/MVT z0–15, metadata v4.15.2); current latest 20261230.pmtiles (131.01 GiB); rolling-week retention; pmtiles extract syntax confirmed."
       ]
     },
     {
@@ -416,8 +442,8 @@
       "license": "Mixed/varied per theme and source: Base, Buildings, Divisions and Transportation are ODbL (© OpenStreetMap contributors plus TomTom and other sources; attribution required); Places is per-source (mostly CDLA Permissive 2.0, plus Apache-2.0, CC0-1.0 and others); Addresses aggregate many permissive open sources with source-specific attribution/terms.",
       "access": "open",
       "summary": "Overture Maps Foundation (Linux Foundation) publishes monthly global GeoParquet datasets (latest 2026-12-16.0, schema v2.1.0) across six themes: transportation (roads), base (land/water/landuse), buildings, places, divisions and addresses. Data is cloud-native on AWS S3 and Azure Blob Storage, queried by bounding box through the overturemaps Python client, DuckDB or an Explorer, with a STAC catalog for release discovery.",
-      "integration": "At build time use `overturemaps download --bbox ... --type segment` (transportation) plus base/water/building/place types to extract only the 55x38 km sector as GeoJSON/GeoParquet, then simplify and bake to compact JSON or PMTiles for canvas. Strong where fused global building footprints/urban fabric or GERS-stable IDs are needed; cloud bbox queries avoid downloading planet files.",
-      "limitations": "No single planet file; data is partitioned GeoParquet on S3/Azure and needs DuckDB/pyarrow/overturemaps tooling to extract. Schema and bbox field order changed in v2.0/v2.1 and releases are monthly, so a release must be pinned. Licensing is theme/source dependent (ODbL share-alike for base/buildings/divisions/transportation; attribution for TomTom/OSM and many address sources), requiring more compliance tracking than public-domain or single-licence sources. Heavy for a small repo unless pre-baked.",
+      "integration": "GeoParquet on S3/Azure: s3://overturemaps-us-west-2/release/<RELEASE>/theme=<theme>/type=<type>/*.parquet (or Azure overturemapswestus2); CLI `overturemaps download --bbox=west,south,east,north -f geojson --type=building -o out.geojson`; or DuckDB spatial+httpfs read_parquet with bbox struct filter; STAC latest 2026-12-16.0.",
+      "limitations": "No planet file; release retained max 60 days (two monthly releases); schema/bbox struct changed in v2.x (pin release); mixed licences (ODbL base/buildings/transportation + per-source places/addresses); anonymous S3/Azure list/HEAD/Range verified; extras PMTiles exist but docs warn not for production. Heavier workflow than Protomaps/OSM; egress/speed unbenchmarked.",
       "verification": "proven",
       "verdict": "trial",
       "verdict_note": "Trial as a cloud-native alternative and enrichment source (especially buildings and fused roads/land) via bbox extraction; Protomaps/OSM is lighter for the sector bake, so prototype Overture against it and pin a release.",
@@ -470,12 +496,20 @@
           "access": "open",
           "source_type": "official FAQ",
           "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://docs.overturemaps.org/getting-data/duckdb/",
+          "title": "Overture Maps DuckDB docs",
+          "access": "open",
+          "source_type": "official",
+          "verified_on": "2026-12-30"
         }
       ],
       "extras": [
         "Current release on 2026-12-30: 2026-12-16.0 (schema v2.1.0); next scheduled 2027-01-20.0.",
         "Quickstart: `pip install overturemaps`; `overturemaps download --bbox=-71.068,42.353,-71.058,42.363 -f geojson --type=building -o boston_buildings.geojson`; or DuckDB read_parquet over s3://overturemaps-us-west-2/release/<release>/theme=.../type=.../*.",
-        "Theme licence check: Base, Buildings, Divisions and Transportation ODbL; Places multi-licence (CDLA Permissive 2.0, Apache-2.0, CC0-1.0 shown for top sources)."
+        "Theme licence check: Base, Buildings, Divisions and Transportation ODbL; Places multi-licence (CDLA Permissive 2.0, Apache-2.0, CC0-1.0 shown for top sources).",
+        "Retry 2026-12-30: S3/Azure paths + anonymous list/HEAD/Range verified; 60-day retention; release 2026-12-16.0 (schema v2.1.0); overturemaps CLI flags and DuckDB bbox struct SQL verified; extras PMTiles not for production."
       ]
     },
     {

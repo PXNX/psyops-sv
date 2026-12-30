@@ -1,28 +1,30 @@
 {
   "as_of": "2026-12-30",
-  "record_count": 32,
+  "record_count": 33,
   "counts": {
     "adopt": 16,
-    "reference": 4,
+    "reference": 5,
     "skip": 4,
     "trial": 8
   },
   "metrics": {
     "entities": {
-      "name": 32
+      "name": 33
     },
     "criteria": {
-      "no": 2,
-      "partial": 41,
-      "yes": 117
+      "no": 3,
+      "partial": 43,
+      "yes": 119
     },
     "unknown_criteria": {},
     "verification": {
-      "probable": 1,
-      "proven": 31
+      "probable": 3,
+      "proven": 30
     },
     "access": {
-      "blocked-waf": 3,
+      "blocked-waf": 1,
+      "js-shell": 1,
+      "login": 2,
       "open": 29
     },
     "deadlines": {
@@ -30,10 +32,10 @@
       "open": 0
     },
     "invalid_dates": 0,
-    "unverified": 2,
+    "unverified": 5,
     "sources": {
-      "citations": 136,
-      "unique": 134
+      "citations": 165,
+      "unique": 160
     }
   },
   "records": [
@@ -67,7 +69,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 5
+      "source_count": 7
     },
     {
       "name": "HydroRIVERS",
@@ -97,11 +99,9 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
+      "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 5
+      "source_count": 6
     },
     {
       "name": "SRTM",
@@ -115,9 +115,7 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
+      "unverified_fields": [],
       "criteria_unknown": [],
       "source_count": 5
     },
@@ -151,7 +149,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 5
+      "source_count": 6
     },
     {
       "name": "OpenTopoMap",
@@ -247,7 +245,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 3
+      "source_count": 4
     },
     {
       "name": "Geojson-VT",
@@ -309,9 +307,11 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [],
+      "unverified_fields": [
+        "extras"
+      ],
       "criteria_unknown": [],
-      "source_count": 7
+      "source_count": 12
     },
     {
       "name": "deck.gl",
@@ -325,9 +325,11 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [],
+      "unverified_fields": [
+        "limitations"
+      ],
       "criteria_unknown": [],
-      "source_count": 8
+      "source_count": 10
     },
     {
       "name": "PixiJS",
@@ -341,9 +343,11 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [],
+      "unverified_fields": [
+        "limitations"
+      ],
       "criteria_unknown": [],
-      "source_count": 6
+      "source_count": 8
     },
     {
       "name": "Three.js",
@@ -373,9 +377,11 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [],
+      "unverified_fields": [
+        "limitations"
+      ],
       "criteria_unknown": [],
-      "source_count": 6
+      "source_count": 9
     },
     {
       "name": "OpenLayers",
@@ -405,9 +411,11 @@
       },
       "deadlines": [],
       "invalid_dates": [],
-      "unverified_fields": [],
+      "unverified_fields": [
+        "limitations"
+      ],
       "criteria_unknown": [],
-      "source_count": 7
+      "source_count": 8
     },
     {
       "name": "Canvas 2D API",
@@ -439,7 +447,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 5
+      "source_count": 8
     },
     {
       "name": "MIL-STD-2525",
@@ -487,7 +495,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 4
+      "source_count": 6
     },
     {
       "name": "ATP 4-16 Movement Control",
@@ -519,7 +527,7 @@
       "invalid_dates": [],
       "unverified_fields": [],
       "criteria_unknown": [],
-      "source_count": 2
+      "source_count": 5
     },
     {
       "name": "Flashpoint Campaigns",
@@ -552,6 +560,22 @@
       "unverified_fields": [],
       "criteria_unknown": [],
       "source_count": 4
+    },
+    {
+      "name": "ATP 3-90.4",
+      "verdict": "reference",
+      "registries": {
+        "name": {
+          "canonical": "ATP 3-90.4",
+          "canonical_name": "ATP 3-90.4",
+          "id": "atp3-90-4"
+        }
+      },
+      "deadlines": [],
+      "invalid_dates": [],
+      "unverified_fields": [],
+      "criteria_unknown": [],
+      "source_count": 3
     }
   ]
 }
