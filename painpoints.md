@@ -369,8 +369,8 @@ painpoints above were worked through:
   Added the `2026-12-30` changelog entry. SSR check with a mock dev server on
   port 5197 returned `HTTP 200` for `/battle/1` with the console markup.
 - **Retried full verification (2026-12-30 later pass).** The host remained
-  memory-constrained (2.2–2.8 GiB available, ~8 GiB swap used, earlyoom
-  active). Results:
+  memory-constrained (2.2–2.8 GiB available, ~8 GiB swap used, system
+  out-of-memory handling active). Results:
   - `bun --smol run check` hit the 240 s timeout while svelte-check was still
     running (SIGTERM; no errors printed).
   - `bun --smol run build` was retried twice with 240 s and 400 s timeouts.
@@ -393,3 +393,178 @@ painpoints above were worked through:
   preview interactions (globe drag/enter, march target click, save/load
   download, tactical orders, full screen) still need a human or low-load
   browser pass.
+
+## 10. Later verification retries, deep-research subagents and delivery friction (2026-12-30)
+
+This section records the second half of the work: retrying verification under
+heavy memory pressure, the warning cleanup, the four-subagent deep-research
+pass and the commit/push sequence.
+
+### 10.1 Verification retries and environment pain
+
+- **Repeated bounded timeouts without code errors.** Full verification was
+  retried several times under a shared host with 1.9–2.8 GiB available RAM
+  (and 6–8 GiB of swap already used by other services):
+  - `bun --smol run check` hit the 240 s timeout twice while `svelte-check`
+    was still running; no error lines were produced before SIGTERM.
+  - `svelte-check --incremental --tsconfig ./tsconfig.json` was tried as a
+    cache workaround; the child TypeScript compiler process was killed by
+    SIGTERM (out-of-memory pressure), so no diagnostics were emitted.
+  - `bun --smol run build` was tried with 240 s and 400 s timeouts. The 400 s
+    run transformed all **4,574 modules**, reached `rendering chunks…`, and
+    was killed by timeout before finishing; it reported no code error. The
+    partially generated `.svelte-kit/output/{client,server}` remained.
+  - An isolated mock dev server on a temporary port returned `HTTP 200` for
+    `/battle/1` with the console markup during a one-shot foreground check,
+    but background dev servers were terminated with SIGTERM under memory
+    pressure (Vite then logged `transport was disconnected` /
+    `Vite module runner has been closed` on a follow-up request).
+  - Browser preview navigation failed with `ERR_CONNECTION_REFUSED` /
+    `ERR_EMPTY_RESPONSE` because the dev server had been killed; no real
+    visual/interaction pass could be completed.
+- **Memory rules versus user-requested retries.** Repository instructions say
+  not to start heavy checks/builds when available memory is under ~4 GiB, but
+  the user explicitly asked to retry. The compromise was bounded `timeout`
+  runs, one heavy job at a time, confirming no stray processes/ports with
+  `ps`/`ss`, and recording the failure mode instead of retrying blindly. The
+  host remained too constrained for a full check or build; this is
+  an environment blocker, not a demonstrated code failure.
+- **Warning cleanup.** Scoped `svelte-check` (covering `src/lib/tactical`,
+  `src/lib/component/battle`, the battle route, `src/app.d.ts` and Bun types,
+  via a temporary narrowed tsconfig that was removed afterwards) reported
+  **0 errors and 11 warnings**; the two warnings in our files were deprecated
+  `{@const u = selected}` tags in `BattleSidebar`. They were replaced with
+  direct `selected.*` references, leaving **0 warnings in the battle
+  components/tactical engine** (remaining warnings are pre-existing
+  `use:enhance` deprecations in the battle page and unrelated files).
+- **Scoped check vs full check.** Creating a temporary narrowed tsconfig made
+  svelte-check finish in under ~2 minutes and caught real errors early
+  (literal-union pill colours in `BattleMap`, dead `artillery` comparisons in
+  `BattleTactical`, missing `src/app.d.ts`/`bun` types initially). It is a
+  useful repeatable workaround, but it cannot substitute for the full check
+  or production build.
+- **Temporary files/process hygiene.** `.tsconfig-battle-tmp.json` was
+  created and removed before commits; no dev server from this work was left
+  listening; `.svelte-kit/output` from the partial build is ignored/generated
+  state. Temporary `/tmp` logs are outside the repo.
+
+### 10.2 Deep research with four subagents
+
+- **Prompt was terse again ("research deeply using subagents").** No topic or
+  deliverable path was given. Inferred from the ongoing work: a decision
+  dossier for replacing synthetic battle-console geography with real geodata,
+  plus rendering-stack and wargame-mechanics references. The assumption was
+  written explicitly in the research workspace README/profile.
+- **Scaffolding friction.** The `deep-research` skill's deterministic toolkit
+  was used: `research_kit.py init` created config/ledger/manual-todo/schema;
+  the main agent then customized `research.config.json` (verdict enum
+  `adopt/trial/reference/skip`, five domain criteria keys, required fields,
+  access/verification enums), populated 32 canonical entities and regenerated
+  `report/schema.json`. All of this had to be done before fan-out so the
+  subagents could write merge-valid JSON.
+- **Batch design.** Four parallel `general` subagents were given disjoint
+  output paths and 8 canonical candidates each:
+  `geodata` (OSM, Natural Earth, HydroRIVERS, Copernicus DEM GLO-30, SRTM,
+  Protomaps, Overture, OpenTopoMap), `pipeline` (osmium-tool, Tippecanoe,
+  PMTiles, Mapshaper, GDAL/OGR, Geojson-VT, FlatGeobuf, Turf.js), `render`
+  (MapLibre GL JS, deck.gl, PixiJS, Three.js, D3-Geo, OpenLayers, Leaflet,
+  Canvas 2D API) and `mechanics` (NATO APP-6, MIL-STD-2525, FM 3-0, JP 3-0,
+  ATP 4-16, FM 3-34, Flashpoint Campaigns, Command: Modern Operations).
+- **What subagents did well.**
+  - All four completed without stalling or failing validation; each wrote
+    its `findings/<batch>.json`, `.md` and `-ledger.jsonl` in the assigned
+    directory and did not touch canonical files.
+  - Each ran `research_kit.py merge findings/<batch>.json --dry-run` on its
+    own batch; all 32 records passed.
+  - Coverage was strong: 136 citations across 134 unique URLs; 31 records
+    `proven`, 1 `probable` (JP 3-0, whose full text was blocked);
+    107 unique ledger events (13 searches, 78 source checks, 6 notes,
+    5 negatives, 4 manual targets, 1 lead).
+  - They recorded blocked sources and unverified items instead of inventing
+    numbers, and produced concrete integration recommendations.
+- **What subagents struggled with.**
+  - **Blocked / walled primary sources.** Official pages returned WAF 403/406,
+    login/CAC gates, JS shells or 5xx to automated fetches: JP 3-0 (jcs.mil
+    WAF 403 + JEL+/CAC login), NATO APP-06 E v2 (NSO 403, Distribution C),
+    DLA ASSIST (blocked-waf; MIL-STD-2525E read via a public mirror PDF),
+    USGS SRTM page (CloudFront 403), LP DAAC (503), Natural Earth plain curl
+    (406; browser-like headers worked), Protomaps builds page (JS shell;
+    build numbers taken from search index), Bundlephobia API (403; sizes
+    measured from jsDelivr dist files), CDSE GLO-30 view service restriction
+    (2026-08-25) vs AWS COG availability. They worked around most via
+    official mirrors, CMR/catalog metadata, archives, GitHub or alternate
+    domains, but some details stayed unverified.
+  - **Non-text-extractable details.** FM 3-0 Figure 6-1 numeric frontage/
+    depth values are a drawing/table that text extraction did not recover;
+    GLO-30 withheld-tile list, HydroRIVERS exact attribute column names and
+    the SRTM anonymous bulk endpoint were not enumerated; Flashpoint
+    Campaigns manual search found no "Zone of Control" text (recorded as
+    absent from the manual, not disproven). Performance claims (tree-shaken
+    MapLibre bundle size, mobile WebGL frame times, PMTiles range serving,
+    bake output size/determinism) remain untested benchmarks.
+  - **Inconsistent ledger shapes.** Subagent `*-ledger.jsonl` files differed:
+    geodata/pipeline often omitted the required `date`, render used project
+    `battle-console-render`, mechanics used extra fields/project
+    `battle-console` and outcome statuses like `hit`; some events had
+    missing optional fields. The main agent had to normalise all 107 events
+    (`date` default `2026-12-30`, project `battle-console`, allowed
+    kind/status filtering, exact-duplicate removal) before
+    `ledger validate` passed.
+  - **Toolkit flag gap.** `research_kit.py ledger validate` has no `--file`
+    flag; each subagent ledger could not be validated in place with the
+    bundled CLI, only after merging into the project ledger. A small
+    deterministic normalisation/merge script was used by the main agent.
+  - **Varied depth and evidence style.** The geodata/pipeline batches had
+    long source notes and licence details; render batch measured raw dist
+    gzip sizes rather than tree-shaken bundle impact; mechanics batch had to
+    reconstruct edition numbers and access paths across Army/JCS/NATO
+    publication pages, with JP 3-0 partially blocked.
+  - **No direct subagent-to-subagent or canonical coordination.** The main
+    agent still had to merge, normalise, render `manual-todo.md`, generate
+    `SOURCES.md`, run `check --notes` (1 warning: 2 records mention
+    unverified) and `privacy-check` (0 findings), then write the executive
+    report manually because no report generator was scaffolded.
+- **Deliverable location friction.** The research workspace was created
+  outside the repo (`research-battle-console` under the home directory), so
+  "commit and push all" initially only saw the two pending repo commits.
+  After the push request was retried, the dossier, findings, records,
+  ledger, sources and config were copied into
+  `docs/research/battle-console/` and committed as `d0102610`; the external
+  workspace was left intact.
+
+### 10.3 Commit / push friction
+
+- After the first explicit "commit and push now", commits `1ee67540`,
+  `d14f279c`, `418b22ba` and `fb7c194c` were pushed to `origin/main`.
+- Later instructions were "retry, then commit" (not push), so `7b6a9702`
+  (retry limits note) and `0753ebbc` (deprecated const tags fix) were
+  committed locally only, leaving `main` ahead of `origin/main` by 2.
+- The follow-up "commit and push all" was met first with a status check only
+  (no push ran); the user replied "retry". Lesson: when asked to commit and
+  push all, execute `git push`, verify the branch is no longer ahead, and
+  include any external research deliverables explicitly in the commit or
+  state clearly that they are outside the repo.
+- After retrying, `docs/research/battle-console/` was added and commit
+  `d0102610` was pushed; `origin/main` now matches local `main` at
+  `d0102610`. Unrelated dirty files from concurrent sessions (services,
+  company/state/user pages, temp scripts, untracked tool metadata) were not
+  staged or pushed.
+- No test/build artifacts or secrets were committed; `privacy-check` on the
+  research files reported 0 findings.
+
+### 10.4 Honest status at the end
+
+- **Committed and pushed:** battle console engine + UI, performance/type/
+  layout fixes, deterministic probe/check scripts, changelog, painpoints,
+  and the deep-research dossier under `docs/research/battle-console/`.
+- **Verified in this environment:** scoped `svelte-check` 0 errors (11
+  pre-existing warnings, 0 in battle files), `check:battle` (7/7 Svelte
+  files compile, 37/37 icons valid, 12 fixtures / 11,606 probe checks,
+  deterministic digest), targeted `tsc`, tactical tests, lint 0 problems in
+  touched files, SSR `HTTP 200` for `/battle/1`, research toolkit merge/
+  check/sources/privacy.
+- **Not verified due to environment:** full `bun run check`, full
+  `bun run build` (reached module transform/chunk rendering then timed out),
+  full smoke routes, and real browser interaction/visual checks at desktop
+  and phone widths. Re-run those when the host has ≥4 GiB free RAM and swap
+  pressure is low.
