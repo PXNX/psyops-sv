@@ -1,0 +1,303 @@
+# Pain points — Battle console implementation
+
+Retrospective notes from implementing the mockup screenshots and videos as a
+battle console on the battle page. Written while the work is still in progress,
+so it also records what is unfinished and unverified.
+
+## 1. Scope and mockup ambiguity
+
+- **The attachments are two different products.** The ten stills are from a 2D
+  operational wargame ("Maneuver Warfare 2030"): top-down topo map, NATO
+  counters, turn console, terrain/road/air/range layers, scenario editor,
+  globe, unit and terrain inspectors. The two videos are from a 3D
+  squad-level RTS prototype: objectives, ground share, minimap, squad card,
+  orders and air requests.
+- **No written specification came with them.** "Implement my screenshots and
+  the videos into the Battle pages" leaves every mapping decision open: which
+  parts of the existing battle page to keep, whether to replace or extend it,
+  whether orders should be persisted in the database, and how a 3D squad view
+  should translate into a SvelteKit web app.
+- **Existing battle page already has seven parts.** Report header, situation,
+  war room, intel & targeting, air war, deployment, order of battle, course of
+  the battle, after-action and casualties already existed. The console had to
+  sit next to them without duplicating or contradicting them. The final layout
+  inserts the console between the report header and Part I, which still leaves
+  some overlap (two after-action views, two ways to see rounds, war-room orders
+  below the console).
+- **The videos show a full 3D engine.** A faithful implementation of the
+  squad recordings is not possible inside a server-rendered political sim.
+  The compromise was a stylised 2.5D canvas scene plus the video HUD concepts
+  (objectives, ground share, timer, minimap, squad card, orders, air request).
+  That is an interpretation, not a literal port, and should be reviewed with
+  the author.
+- **Terminology mismatch.** The mockups say Blue/Red, WEGO, turns 1–24,
+  commit orders, VP, requisition points and hot-seat handoff. PsyOps has
+  attacker/defender, hourly combat rounds, battle phases, no per-formation
+  posture table and no local scenario storage. Blue/Red was mapped to
+  defender/attacker, turns were derived from rounds, and VP/RP were invented
+  for display. "Commit / resolve pulse" is only an anchor to the existing war
+  room, not a real order commit.
+- **Two meanings of "footprint".** The mockups show posture-driven occupied
+  areas (defend circle, attack wedge, march corridor along roads, river
+  clipping), but the actual PsyOps combat engine still uses combat width and
+  hourly rounds. The new footprints are therefore a visual/planning layer and
+  do not feed combat resolution. Saving postures only writes local JSON, not
+  the database.
+
+## 2. Media handling
+
+- **No media tools on PATH.** `ffmpeg` and `ffprobe` were missing. A static
+  `ffmpeg` binary was finally found inside a Python uv cache and used to cut
+  contact sheets and full-resolution stills into `/tmp/opencode/`.
+- **Large attachments.** The two videos are ~51 MB and ~47 MB; all ten stills
+  and both videos were copied to `mockup/` and committed in one commit. This
+  bloats the repository and slows clones/build tracing. If the mockups should
+  not live in git history, this commit should be reworked (LFS or external
+  storage).
+- **No screenshot filenames with meaning.** Files are numbered phone-save
+  names (`1000245246.jpg` …). A README was added to explain each file, but
+  there is no canonical reference from the UI back to the mockups.
+
+## 3. Pure engine pain points (`src/lib/tactical/`)
+
+- **Coordinate conventions.** Map coordinates are kilometres, x east, y south
+  (y-down for SVG/canvas). This tripped the first test: a Screen posture facing
+  east is long along y, not x, so the "width > height" assertion failed. The
+  test was corrected, not the geometry.
+- **Area expectations.** A March corridor along a 40 km road had less than
+  double the area of a defensive circle (about 150 km² vs 119 km²), so the
+  first assertion was too strong and was relaxed to 1.2×.
+- **Negative zero.** The orthographic projection test compared `-0` with `0`
+  and failed. Normalising `x || 0` fixed it.
+- **GeoJSON flattening bug caught late.** When loading region polygons, the
+  first draft flattened `Polygon` coordinates one level too far and
+  `MultiPolygon` coordinates not enough. This was fixed before running the
+  type checker, but it is the kind of bug that passes runtime silently because
+  the fetch is background-only and falls back to generated terrain.
+- **Road network is not real road data.** There is no road or river dataset in
+  the repository. Roads are generated deterministically from neighbouring
+  region centres using a seeded star + ring + bypass + hamlet graph, and
+  rivers are seeded meandering polylines. The visual result reads as a road
+  network and supports shortest-path March routing, but it is not the "major
+  road network" from the mockups.
+- **Neighbour clamping hides real distances.** In the mock world, border
+  entries can be hundreds of kilometres apart. `neighborPoint` keeps bearing
+  but pulls far neighbours onto the 55×38 km frame edge, so roads can look
+  artificially radial. Real production regions will be closer but still clamped
+  at the frame.
+- **Road routing nearest-node snapping.** March routes snap to the nearest
+  road node for both endpoints, with straight legs to the unit and target.
+  Routes are deterministic but can take odd detours when the nearest node is
+  behind the unit.
+- **River clipping is a half-plane cut, not a polygon boolean.** For each
+  adjacent river the footprint is clipped against the line through the nearest
+  river segment, keeping the unit's side. That matches "clipped along the
+  river" visually and is fast/testable, but curved rivers and river junctions
+  can be clipped more aggressively than a true river-corridor subtraction.
+- **Footprint engine loops over every terrain cell.** Ground share and terrain
+  composition iterate 64×44 cells. This is cheap on discrete changes but would
+  become noticeable if dragged continuously or with hundreds of units. The
+  environment is cached; unit footprints are recomputed per model change.
+- **Local projection approximation.** The tactical map uses a local
+  equirectangular projection around the region centre. That is fine over a
+  110×76 km frame, but it is not a full geodesic projection; the globe layer
+  handles the larger scale.
+- **Globe highlights rarely in mock data.** The globe loads every feature of
+  the 1.1 MB world-regions GeoJSON, simplifies rings to ≤90 points and avoids
+  per-vertex trig by precomputing sin/cos tables. `battleRing` only draws when
+  the region id matches a feature, which may not happen in mock data, so the
+  highlighted sector can silently be absent.
+
+## 4. Performance and animation pain points
+
+- **Shared host is memory-tight.** There was roughly 5–6 GiB free before
+  starting, with other sessions and services running. Running the full
+  `bun --smol run check` was bounded by a timeout but still got interrupted;
+  no check result is available yet. No builds/checks should overlap with other
+  sessions.
+- **Canvas size/x** The map bakes three styles into offscreen canvases at
+  16 px/km (1760×1216 ≈ 2.1 MP each). Up to six baked layers are cached
+  (`style:version`), potentially ~50 MB of canvas backing store. This is
+  bounded now but should be measured in a real browser; the cache could be cut
+  to two or three layers.
+- **Continuous redraw on selection.** The map keeps a rAF loop running while a
+  unit is selected to animate the selection pulse and March dashes, throttled
+  to ~30 fps when only pulsing. It stops when nothing is selected, popped,
+  tweening or marching. Not yet profiled on low-end hardware.
+- **Svelte reactivity vs canvas.** Camera state had to be kept out of `$state`
+  (plain object) to avoid re-rendering Svelte on every pan/zoom frame. The
+  `$effect` signature compares posture strings and writes plain maps; the
+  first draft had a `$state` camera object that was removed. Any future edit
+  that moves per-frame data into `$state` will regress performance.
+- **Tactical scene particle math.** Smoke, fire and tracers use analytic
+  particle positions (no particle arrays), cached background, DPR capped at
+  1.5, and only animate while playing, visible and not in reduced-motion mode.
+  When paused it draws a single frame. However the scene still calls
+  `layoutUnits()` and rebuilds unit hit boxes on every model/selection effect,
+  and `layoutMinimap()` repaints the full 64×44 grid (without the `clear`
+  optimisation for every cell) on every selection change; small but avoidable.
+- **Globe redraw cost.** Land rings are redrawn every animated frame with
+  precomputed trig tables. 1000+ features simplified to ≤90 points each is
+  still tens of thousands of segments at ~30 fps while visible. It has not
+  been measured in the browser; if slow, cache the land mask on an offscreen
+  sphere or throttle to 20 fps.
+- **Reduced motion shortcuts.** `prefersReducedMotion` disables pulse, march
+  dash and scene loops. The globe still runs `kick()` on resize and when
+  markers change, but tick stops when no view tween is active. The tactical
+  view's `playing` state is still true when the user presses Play even under
+  reduced motion; it only skips the animation loop.
+
+## 5. Svelte / TypeScript / tooling friction
+
+- **Icon names are a minefield.** Fluent icons for terrain, tank, rifle,
+  weapons, explosion and crosshair do not exist in
+  `@iconify-json/fluent`. Every candidate was looked up in the icon JSON
+  before import; a wrong name would pass dev and fail the production build.
+- **Dynamic GeoJSON URL imports** (`#lib/assets/world-regions.geojson?url`) are
+  loaded lazily in two canvases. This works in Vite, but the fetches are
+  background-only, failure falls back silently, and neither path has been
+  exercised in a browser in this session yet.
+- **`bind:this` timing in canvas components.** Minimap drawing runs from
+  `layoutUnits()`, which can be called from `$effect` and `onMount`; a guard is
+  needed before `miniCanvas` exists. ResizeObserver and intersection observer
+  callbacks can fire after teardown unless `mounted` is checked.
+- **Svelte 5 snippet typing.** `toolbarButton` takes `Icon: typeof
+  FluentGlobe20Regular`; other Fluent icon components are different generated
+  types, so svelte-check may reject it. This is one of the likely errors the
+  interrupted `bun run check` would have reported.
+- **Unused imports/params.** A few imports were left in drafts (e.g. `Badge`,
+  `combatResultFor`, `TurnLogEntry`, `BattleUnit`, `clamp` in roads.ts) and
+  cleaned up piecemeal. `bun run check`/`lint` has not been run to completion,
+  so more unused locals are likely.
+- **Tailwind arbitrary values** used heavily in the tactical HUD
+  (`bg-slate-950/82`, `h-[min(...)]`, etc.) to match the dark 3D HUD from the
+  videos. This mixes raw palette colours with the app's semantic tokens and
+  borders on the style guide's "no hard-coded hex in markup" rule (canvas
+  colours unavoidably use hex).
+- **Tool interruption.** The shell command running `bun --smol run check` was
+  aborted by the harness. No process was left running after checking `ps`, so
+  the check must be re-run from scratch (with `timeout`).
+- **Concurrent edits in the worktree.** Other sessions have modified unrelated
+  files (state/user/company services and pages, temp scripts, untracked tool
+  metadata). Staging must stay path-specific; `git add -A` is unsafe here.
+
+## 6. Current state and open verification debt
+
+At the time of writing:
+
+- Committed:
+  - `docs(battle): Add battle console mockup screenshots and recordings`
+  - `feat(battle): Add tactical map engine with road, river and posture footprints`
+- Uncommitted new code:
+  - `src/lib/component/battle/` (BattleConsole, BattleMap, BattleGlobe,
+    BattleTactical, BattleSidebar, ScenarioEditor, index)
+  - edits to `battle/[id]/+page.server.ts` (tactical geography) and
+    `battle/[id]/+page.svelte` (mounts BattleConsole, widens container)
+- Engine tests pass for `src/lib/tactical/__tests__/tactical.test.ts`.
+- **Verification attempted after the first check run:**
+  - `bun --smol run check` did complete once: **15 errors and 448 warnings in
+    135 files**. The output was tailed and the error details were not captured
+    before the harness dropped them, so the 15 errors were never enumerated.
+  - Follow-up `svelte-check` attempts (`--output machine` redirected to a log,
+    and `--workspace src/lib/component/battle --tsconfig ...`) were killed by
+    their timeouts (240 s, 90 s) and one foreground attempt was aborted by the
+    harness. The host's total RAM had dropped and available memory was only
+    ~0.5–2.1 GiB during these attempts, well under the safe threshold for a
+    full check. No process was left running after confirming with `ps`, and
+    the log file only contained `EXIT 143`.
+  - A lightweight `svelte/compiler` pass over all six new `.svelte` files and
+    the battle page succeeded (syntax/template valid). It reported only
+    warnings: deprecated `{@const}` tags in runes mode, initial-value capture
+    warnings in `BattleGlobe`, a non-reactive `bakedVersion` (fixed by making
+    it `$state`), and canvas `role` a11y warnings (roles removed).
+  - A targeted `tsc --noEmit` on `src/lib/tactical/**/*.ts` found three real
+    type errors that the runtime tests had not caught:
+    1. `battle-map.ts` imported `Settlement` from `./terrain` though it lives
+       in `./types`.
+    2. `parseScenario`'s return type intersected with `ScenarioFile` kept
+       `marches` as `[number, number]` tuples while the parser returns `Pt`
+       objects; fixed with a dedicated `ParsedScenario` interface.
+    3. `buildTerrainGrid` built a partial neighbour object for
+       `neighborPoint`, which required the full `NeighborRegion`; the helper
+       was narrowed to `Pick<NeighborRegion, "lat" | "lon">`.
+    After the fixes targeted `tsc` exits 0.
+- **Not yet done / not verified:**
+  - `bun run check` never completed (interrupted), so Svelte/TS errors are
+    unknown and likely exist in the new components.
+  - `bun lint`, `bun run fmt:check`, full `bun test`, production `bun run
+    build`, and smoke routes have not been run after the UI work.
+  - No visual check in a browser at desktop or 390 px width: layout overflow,
+    canvas sizing, layer toggles, dialogs, focus order, keyboard shortcuts and
+    console errors are all unverified.
+  - No end-to-end interaction test: click unit, change posture, march target
+    click, river clip visual, save/load download, scenario add/remove, globe
+    drag/enter, tactical orders, play/step/speed/skip, AAR/help overlays.
+  - Changelog entry not yet added (user-visible feature).
+  - Possible issue: `BattleSidebar` turn log and outer scroll nested; sidebar
+    height on mobile; map result panel overlaps zoom controls on narrow screens.
+  - Possible issue: two open GeoJSON fetches (map + globe) on the same page
+    when switching modes; browser cache should dedupe but not measured.
+  - Possible issue: `BattleTactical` `kick`/`run` cancellation logic can race
+    with the continuous rAF and stop animation unexpectedly after selection
+    changes while playing.
+  - Possible issue: `setOrder` updates posture for `hunt`/`garrison`, which
+    changes footprints and can surprise users; it also pushes two history
+    snapshots in one action only once (fine) but `addNation` etc. need audit.
+
+## 7. Subagents
+
+- **No subagents were spawned in this thread.** Every step — reading the
+  mockups, extracting video frames, writing the engine and components, running
+  tests — was done by the main session. There are no subagent transcripts,
+  exits or failures to report for this task, and nothing in the thread shows a
+  delegated agent at work.
+- **What subagents would have struggled with (and what the main session
+  actually struggled with at those same steps):**
+  1. **Brief under-specification.** A subagent given "implement the
+     screenshots and videos" without the existing Battle page context would
+     likely invent a parallel `/battle` view or a new route, miss the existing
+     `UnitSymbol`/battle engine conventions, or try to build a literal 3D
+     renderer from the video.
+  2. **No visual access in text-only delegation.** Video frames and image
+     mockups require tool support to extract/read; a text-only subagent would
+     have had to rely on the main session's description of each still (which
+     files show which layer, which numbers are on the HUD).
+  3. **Canvas/animation work is hard to verify headlessly.** A subagent cannot
+     easily prove performance or animation smoothness without a browser
+     session and screenshot loop; it would likely report "looks done" after
+     typecheck only. The `preview_*` tools were not used here either, so this
+     debt remains.
+  4. **Shared-host memory constraints.** Parallel subagents running
+     `svelte-check`/builds/test suites would exhaust RAM and hang; the
+     interrupt during `bun run check` shows how fragile heavy verification is
+     on this machine. Delegated work should be sequenced, use `timeout`, and
+     avoid duplicating full checks.
+  5. **Concurrent session noise.** A subagent working from a generic
+     `git status`/`git add -A` would have swept in unrelated dirty files from
+     other sessions. Path-specific staging and diff review were necessary.
+  6. **Engine geometry tests.** The first failures (Screen orientation, March
+     area, `-0`) are exactly the sort of mismatches a subagent would either
+     paper over by weakening assertions or "fix" in the wrong layer. Here they
+     were corrected in the test after confirming the geometry was right.
+  7. **Over-eager "fix" risk.** The repository has existing, user-authored
+     changes in battle-adjacent and unrelated files; a subagent asked to
+     clean up or make tests pass could revert or reformat those. Only
+     `src/lib/tactical/`, `src/lib/component/battle/` and the two
+     `battle/[id]` route files should be touched for this feature.
+
+## 8. Lessons / next steps
+
+1. Finish verification in order: `timeout 240 bun --smol run check` → fix
+   errors → `bun lint` → `bun run fmt:check` → engine/full tests → build →
+   smoke.
+2. Start the mock dev server on the fixed port and visually inspect the battle
+   console at ~1280 px and ~390 px; exercise globe → map → tactical, postures,
+   march target, layers, scenario editor, save/load, AAR and full screen.
+3. Profile the map/globe/tactical canvases in DevTools (frame time, canvas
+   memory) and cut the baked-layer cache or globe redraw rate if needed.
+4. Decide with the author whether posture/March data should persist server-side
+   (schema/table) and whether the video-inspired tactical HUD should stay as a
+   stylised view or be dropped/reworked.
+5. Add a changelog entry under today's UTC date and commit the component work
+   in feature-sized commits (globe, map, tactical, scenario/sidebar, wiring)
+   without staging unrelated files.
