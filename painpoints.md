@@ -301,3 +301,79 @@ At the time of writing:
 5. Add a changelog entry under today's UTC date and commit the component work
    in feature-sized commits (globe, map, tactical, scenario/sidebar, wiring)
    without staging unrelated files.
+
+## 9. Post-retrospective fixes implemented (2026-12-30)
+
+The pending console work was committed and pushed in `1ee67540` (`feat(battle):
+Add battle console with globe, tactical map and squad view`), then the
+painpoints above were worked through:
+
+- **Scoped type check is green.** A narrowed `svelte-check` workspace covering
+  only `src/lib/tactical`, `src/lib/component/battle` and the battle route
+  (with `src/app.d.ts` and `bun` types included, temporary config removed
+  afterwards) reports **0 errors** (2015 files, 13 warnings — the two remaining
+  warnings in our files are deprecated `{@const}` tags in `BattleSidebar`; the
+  rest are existing `use:enhance` deprecation warnings). Fixes found by the
+  check:
+  - `BattleMap.svelte`: `bg`/`fg` tag pill variables were inferred as literal
+    unions; annotated as `string`.
+  - `BattleTactical.svelte`: removed a dead `if (sym !== "artillery")` wrapper
+                                            that made the inner
+    `sym === "artillery"` checks impossible comparisons, and the artillery
+    barrel now draws correctly.
+- **Performance fixes.**
+  - Shared lazy GeoJSON loader `src/lib/component/battle/world-regions.ts`:
+    the map and the globe now share one fetch and one parse of
+    `world-regions.geojson` instead of fetching 1.1 MB twice. Polygon and
+    MultiPolygon ring extraction moved to the pure
+    `geoJsonPolygonRings` helper in `src/lib/tactical/geo.ts`.
+  - Map baked layers now keep an LRU of at most **2** styles; evicted and
+    unmounted canvases have their backing store released (`width/height = 1`).
+  - Globe rings precompute sin/cos of their centre and skip back-facing rings
+    before projecting vertices; initial view state is captured with `untrack`
+    to silence local-capture warnings.
+  - Tactical view's animation loop was rewritten into one deterministic state
+    machine (`wantsAnimation` → `syncLoop` → `frame`): no more `kick`/`run`
+    race, loop stops while paused, hidden, off-screen or under reduced motion,
+    and resumes cleanly on play/visibility.
+  - Minimap terrain/roads/objective base is cached in an offscreen canvas and
+    only units + selection are drawn per selection change; building/resize no
+    longer repaints 2,816 terrain cells on every click.
+  - Both canvases release their offscreen backing stores on unmount.
+- **Responsive / layout fixes.**
+  - Tactical HUD now fits phones: ground bar is right-aligned below `lg`,
+    minimap appears only from `lg`, air-operations strip from `xl`, squad card
+    and orders panel split the bottom row without overlapping at 390 px, and
+    order labels truncate inside a narrower 136 px panel.
+  - Map legend/attribution no longer overlap on narrow screens; combat-result
+    panel gets a max height with internal scroll and is hidden while a March
+    target is being picked; sidebar and map align at matching heights
+    (`sm:h-[600px] lg:h-[640px]`).
+- **Deterministic scripts for future verification.**
+  - `scripts/battle-map-probe.ts` (`bun run probe:battle`): runs a fixed
+    12-fixture × 12-terrain matrix through terrain/river/road generation,
+    footprints for every posture, road-routed March footprints, river clipping,
+    objectives/ground share/VP, globe markers, scenario round-trip, turn
+    state/log and all 1,038 GeoJSON regions. It asserts invariants, verifies
+    the 12 mockup files exist, computes a repeatable SHA-256 digest over two
+    runs and reports median timings. Current run: 53 units (10 march, 26
+    river-clipped), 11,606 checks, env median ~2.1 ms, model median ~0.7 ms,
+    digest `d5976f571658d40c`.
+  - `scripts/battle-check.ts` (`bun run check:battle`): fast pre-flight that
+    compiles all 7 battle Svelte files with `svelte/compiler`, validates all
+    37 imported Fluent icon names against `@iconify-json/fluent` (preventing
+    a dev-passes/build-fails icon mistake), and runs the probe matrix.
+- **Tests / docs.** Added tests for `geoJsonPolygonRings`, nation catalogue
+  coverage, malformed scenario filtering, globe markers and turn state; all
+  tactical tests pass (`rstest run src/lib/tactical/__tests__/tactical.test.ts`).
+  Added the `2026-12-30` changelog entry. SSR check with a mock dev server on
+  port 5197 returned `HTTP 200` for `/battle/1` with the console markup.
+- **Still open (environment-limited).** Full `bun run check`/`build`/`smoke`
+  and a real browser visual check at 1280 px/390 px were not completed in
+  this pass because available host memory stayed around 1.3–2.7 GiB (the
+  full check was killed and a background mock dev server was repeatedly
+  terminated with SIGTERM under memory pressure). They should be run when the
+  host has ≥4 GiB free; the scoped check, component compile, SSR curl, probe
+  and unit tests cover the changed code in the meantime. Browser preview
+  interactions (globe drag/enter, march target click, save/load download,
+  tactical orders, full screen) still need a human or low-load browser pass.

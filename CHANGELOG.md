@@ -6,6 +6,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-30]
+
+### Added
+
+- feat(battle): the battle page opens with a battle console - a globe of the theatre, a topographic map with terrain, road and river layers, posture footprints that stretch along roads for a March order and clip along rivers, unit counters with range rings and inspector panels, a scenario editor for adding formations to either side, a tactical squad view with orders and air support, scenario save/load and an after-action report
+
 ## [2026-12-23]
 
 ### Added
