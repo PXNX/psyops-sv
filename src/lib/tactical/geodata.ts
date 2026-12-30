@@ -201,6 +201,135 @@ function comparePlaces(a: SectorPlace, b: SectorPlace): number {
 	return PLACE_RANK[a.kind] - PLACE_RANK[b.kind] || cmpStr(a.name, b.name) || a.x - b.x || a.y - b.y;
 }
 
+const ROAD_SHARE: Record<RoadClass, number> = { motorway: 0.18, trunk: 0.12, primary: 0.35, secondary: 0.35 };
+const RIVER_SHARE = { river: 0.25, canal: 0.2, stream: 0.55 } as const;
+const POLYGON_SHARE = { water: 0.3, urban: 0.7 } as const;
+
+function ringAreaTuples(ring: [number, number][]): number {
+	if (ring.length < 3) return 0;
+	let sum = 0;
+	for (let i = 0; i < ring.length; i++) {
+		const a = ring[i]!;
+		const b = ring[(i + 1) % ring.length]!;
+		sum += a[0] * b[1] - b[0] * a[1];
+	}
+	return Math.abs(sum) / 2;
+}
+
+function lineLengthTuples(points: [number, number][]): number {
+	let total = 0;
+	for (let i = 0; i < points.length - 1; i++) {
+		const a = points[i]!;
+		const b = points[i + 1]!;
+		total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+	}
+	return total;
+}
+
+/** Deterministic watertight-ish quota allocation across classes for a cap. */
+function allocateQuotas<K extends string>(
+	counts: Record<K, number>,
+	shares: Record<K, number>,
+	keys: readonly K[],
+	limit: number
+): Record<K, number> {
+	const quotas = Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
+	const active = new Set<K>(keys);
+	let left = limit;
+	while (left > 0 && active.size > 0) {
+		const totalShare = [...active].reduce((sum, key) => sum + Math.max(0, shares[key]), 0);
+		if (totalShare <= 0) break;
+		const additions: [K, number][] = [];
+		let distributed = 0;
+		for (const key of keys) {
+			if (!active.has(key)) continue;
+			const room = counts[key]! - quotas[key]!;
+			if (room <= 0) {
+				active.delete(key);
+				continue;
+			}
+			const want = Math.floor((left * Math.max(0, shares[key])) / totalShare);
+			const take = Math.min(room, want);
+			if (take > 0) {
+				additions.push([key, take]);
+				distributed += take;
+			}
+		}
+		if (distributed > 0) {
+			for (const [key, take] of additions) quotas[key]! += take;
+			left -= distributed;
+			continue;
+		}
+		// Remainder smaller than one share unit: give one to the largest active share.
+		const pick = keys
+			.filter((key) => active.has(key))
+			.sort((a, b) => shares[b] - shares[a] || keys.indexOf(a) - keys.indexOf(b))[0];
+		if (!pick) break;
+		quotas[pick]!++;
+		left--;
+		if (quotas[pick]! >= counts[pick]!) active.delete(pick);
+	}
+	return quotas;
+}
+
+function selectRoads(roads: SectorRoad[], limit: number): SectorRoad[] {
+	const groups: Record<RoadClass, SectorRoad[]> = { motorway: [], trunk: [], primary: [], secondary: [] };
+	for (const road of roads) groups[road.roadClass]?.push(road);
+	for (const cls of ROAD_CLASSES) {
+		groups[cls].sort(
+			(a, b) =>
+				Number(!!b.bridge) - Number(!!a.bridge) ||
+				lineLengthTuples(b.points) - lineLengthTuples(a.points) ||
+				compareRoads(a, b)
+		);
+	}
+	const counts = Object.fromEntries(ROAD_CLASSES.map((cls) => [cls, groups[cls].length])) as Record<RoadClass, number>;
+	const quotas = allocateQuotas(counts, ROAD_SHARE, ROAD_CLASSES, limit);
+	const kept = ROAD_CLASSES.flatMap((cls) => groups[cls].slice(0, quotas[cls]));
+	return kept.sort(compareRoads);
+}
+
+type RiverBand = keyof typeof RIVER_SHARE;
+function riverBand(river: SectorRiver): RiverBand {
+	if (river.widthKm >= 0.8) return "river";
+	if (river.widthKm >= 0.35) return "canal";
+	return "stream";
+}
+
+function selectRivers(rivers: SectorRiver[], limit: number): SectorRiver[] {
+	const keys = ["river", "canal", "stream"] as const;
+	const groups: Record<RiverBand, SectorRiver[]> = { river: [], canal: [], stream: [] };
+	for (const river of rivers) groups[riverBand(river)].push(river);
+	for (const key of keys) {
+		groups[key].sort(
+			(a, b) => b.widthKm - a.widthKm || lineLengthTuples(b.points) - lineLengthTuples(a.points) || compareRivers(a, b)
+		);
+	}
+	const counts = Object.fromEntries(keys.map((key) => [key, groups[key].length])) as Record<RiverBand, number>;
+	const quotas = allocateQuotas(counts, RIVER_SHARE, keys, limit);
+	return keys.flatMap((key) => groups[key].slice(0, quotas[key])).sort(compareRivers);
+}
+
+type PolygonBand = keyof typeof POLYGON_SHARE;
+
+function selectPolygons(polygons: SectorPolygon[], limit: number): SectorPolygon[] {
+	const keys = ["water", "urban"] as const;
+	const groups: Record<PolygonBand, { poly: SectorPolygon; area: number }[]> = { water: [], urban: [] };
+	for (const poly of polygons) {
+		groups[poly.kind].push({ poly, area: ringAreaTuples(poly.points[0] ?? []) });
+	}
+	for (const key of keys) {
+		groups[key].sort((a, b) => b.area - a.area || comparePolygons(a.poly, b.poly));
+	}
+	const counts = Object.fromEntries(keys.map((key) => [key, groups[key].length])) as Record<PolygonBand, number>;
+	const quotas = allocateQuotas(counts, POLYGON_SHARE, keys, limit);
+	return keys.flatMap((key) => groups[key].slice(0, quotas[key]).map((item) => item.poly)).sort(comparePolygons);
+}
+
+function selectPlaces(places: SectorPlace[], limit: number): SectorPlace[] {
+	return [...places].sort(comparePlaces).slice(0, limit).sort(comparePlaces);
+}
+
 /**
  * Human-readable attribution lines for a sector, one per source, suitable for
  * the map footer or help panel.
@@ -297,8 +426,8 @@ function canonicalSector(sector: SectorInput): SectorContent {
 	}
 	attribution.sort(compareAttribution);
 
-	const roads: SectorRoad[] = [...(sector.roads ?? [])]
-		.map((road) => {
+	const roads: SectorRoad[] = selectRoads(
+		[...(sector.roads ?? [])].map((road) => {
 			const out: SectorRoad = {
 				id: road.id,
 				roadClass: road.roadClass,
@@ -309,12 +438,12 @@ function canonicalSector(sector: SectorInput): SectorContent {
 			if (road.bridge) out.bridge = true;
 			if (road.tunnel) out.tunnel = true;
 			return out;
-		})
-		.sort(compareRoads)
-		.slice(0, SECTOR_LIMITS.roads);
+		}),
+		SECTOR_LIMITS.roads
+	);
 
-	const rivers: SectorRiver[] = [...(sector.rivers ?? [])]
-		.map((river) => {
+	const rivers: SectorRiver[] = selectRivers(
+		[...(sector.rivers ?? [])].map((river) => {
 			const out: SectorRiver = {
 				id: river.id,
 				widthKm: roundTo(river.widthKm, 4),
@@ -324,12 +453,12 @@ function canonicalSector(sector: SectorInput): SectorContent {
 			if (name) out.name = name;
 			if (typeof river.order === "number" && Number.isFinite(river.order)) out.order = roundTo(river.order, 4);
 			return out;
-		})
-		.sort(compareRivers)
-		.slice(0, SECTOR_LIMITS.rivers);
+		}),
+		SECTOR_LIMITS.rivers
+	);
 
-	const polygons: SectorPolygon[] = [...(sector.polygons ?? [])]
-		.map((polygon) => {
+	const polygons: SectorPolygon[] = selectPolygons(
+		[...(sector.polygons ?? [])].map((polygon) => {
 			const rings = polygon.points
 				.slice(0, SECTOR_LIMITS.rings)
 				.map((ring) => stripClosingDuplicate(canonicalPoints(ring, halfW, halfH, SECTOR_LIMITS.points)));
@@ -337,19 +466,19 @@ function canonicalSector(sector: SectorInput): SectorContent {
 			const holes = rings.slice(1).sort(cmpPoints);
 			const points = outer ? [outer, ...holes] : [];
 			return { id: polygon.id, kind: polygon.kind, points } as SectorPolygon;
-		})
-		.sort(comparePolygons)
-		.slice(0, SECTOR_LIMITS.polygons);
+		}),
+		SECTOR_LIMITS.polygons
+	);
 
-	const places: SectorPlace[] = [...(sector.places ?? [])]
-		.map((place) => ({
+	const places: SectorPlace[] = selectPlaces(
+		[...(sector.places ?? [])].map((place) => ({
 			name: place.name.trim(),
 			kind: place.kind,
 			x: roundTo(clampCoord(place.x, halfW), 4),
 			y: roundTo(clampCoord(place.y, halfH), 4)
-		}))
-		.sort(comparePlaces)
-		.slice(0, SECTOR_LIMITS.places);
+		})),
+		SECTOR_LIMITS.places
+	);
 
 	const content: SectorContent = {
 		version: 1,
@@ -1453,9 +1582,9 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 		if (ring.length < 3) return null;
 		const clipped = clipRingToExtent(ring, halfW, halfH);
 		if (clipped.length < 3) return null;
-		const simplified = simplifyRing(clipped, 0.015);
+		const simplified = simplifyRing(clipped, 0.035);
 		if (simplified.length < 3 || polygonArea(simplified) < 1e-4) return null;
-		const capped = capPoints(simplified, SECTOR_LIMITS.points);
+		const capped = capPoints(simplified, 192);
 		return capped.length >= 3 ? toTuples(capped) : null;
 	};
 	const projectRing = (lls: LatLon[]): [number, number][] | null => finishRing(lls.map(project));
@@ -1473,7 +1602,7 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 		const runs = clipPolylineToExtent(latlons.map(project), halfW, halfH);
 		let part = 0;
 		for (const run of runs) {
-			const simplified = capPoints(simplifyPolyline(run, tolerance), SECTOR_LIMITS.points);
+			const simplified = capPoints(simplifyPolyline(run, tolerance), 256);
 			if (simplified.length < 2) continue;
 			part++;
 			const id = runs.length === 1 ? baseId : `${baseId}-${part}`;
@@ -1490,7 +1619,7 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 				const ref = tags.ref?.trim() || undefined;
 				const bridge = flagTag(tags.bridge);
 				const tunnel = flagTag(tags.tunnel);
-				emitLineParts(latlons, 0.01, `rd-${way.id}`, (id, points) => {
+				emitLineParts(latlons, 0.03, `rd-${way.id}`, (id, points) => {
 					const road: SectorRoad = { id, roadClass: highway, points };
 					if (ref) road.ref = ref;
 					if (bridge) road.bridge = true;
@@ -1511,7 +1640,7 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 					const parsedOrder = Number(tags.order);
 					if (Number.isFinite(parsedOrder)) order = parsedOrder;
 				}
-				emitLineParts(latlons, 0.02, `rv-${way.id}`, (id, points) => {
+				emitLineParts(latlons, 0.05, `rv-${way.id}`, (id, points) => {
 					const river: SectorRiver = { id, widthKm, points };
 					if (name) river.name = name;
 					if (order !== undefined) river.order = order;
@@ -1597,10 +1726,10 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 		center: { lat: center.lat, lon: center.lon },
 		extent: { halfW, halfH },
 		attribution,
-		roads: roads.slice(0, SECTOR_LIMITS.roads),
-		rivers: rivers.slice(0, SECTOR_LIMITS.rivers),
-		polygons: polygons.slice(0, SECTOR_LIMITS.polygons),
-		places: places.slice(0, SECTOR_LIMITS.places)
+		roads: selectRoads(roads, SECTOR_LIMITS.roads),
+		rivers: selectRivers(rivers, SECTOR_LIMITS.rivers),
+		polygons: selectPolygons(polygons, SECTOR_LIMITS.polygons),
+		places: selectPlaces(places, SECTOR_LIMITS.places)
 	};
 	return finalizeSector(sector);
 }

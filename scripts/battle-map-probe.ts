@@ -27,10 +27,12 @@ import {
 	latestCombatResult,
 	mulberry32,
 	orthographic,
+	parseBakedSector,
 	parseScenario,
 	scenarioUnitFrom,
 	serializeScenario,
 	turnState,
+	verifySectorChecksum,
 	type BattleMapInput,
 	type MapOverrides,
 	type Posture,
@@ -438,6 +440,50 @@ function runMatrix() {
 			"baked sector provides places"
 		);
 		assert(bakedEnv.grid.cells.length === 64 * 44, "baked terrain grid has canonical size");
+	}
+
+	// Shipped Berlin sector asset (if present): schema, checksum, heightmap and environment smoke.
+	const samplePath = "static/battle-sectors/2.json";
+	if (existsSync(samplePath)) {
+		const sample = parseBakedSector(JSON.parse(readFileSync(samplePath, "utf8")));
+		assert(sample, "static Berlin sector parses");
+		assert(verifySectorChecksum(sample), "static Berlin sector checksum verifies");
+		assert(
+			sample.roads.length > 0 && sample.rivers.length > 0 && sample.polygons.length > 0,
+			"Berlin sector has features"
+		);
+		assert(
+			sample.attribution.some((a) => /OpenStreetMap/.test(a.source) || /OpenStreetMap/.test(a.credit)),
+			"Berlin sector carries OSM attribution"
+		);
+		if (sample.heightmap) {
+			assert(sample.heightmap.cols === 128 && sample.heightmap.rows === 88, "Berlin heightmap dimensions");
+			assert(sample.heightmap.maxMeters > sample.heightmap.minMeters, "Berlin heightmap has relief");
+			assert(new Set(sample.heightmap.values).size > 100, "Berlin heightmap is not constant");
+		}
+		const geoBerlin: TacticalGeography = {
+			battleId: 2,
+			regionId: 2,
+			regionName: "Berlin",
+			center: sample.center,
+			radiusKm: 60,
+			terrain: "urban",
+			infrastructure: 4,
+			fortifications: 1,
+			airbase: 1,
+			radar: 1,
+			neighbors: []
+		};
+		const berlinEnv = buildEnvironment(geoBerlin, sample);
+		assert(berlinEnv.source === "baked", "Berlin asset builds a baked environment");
+		assert(berlinEnv.network.edges.length > 100, "Berlin road network has edges");
+		assert(berlinEnv.rivers.length > 100, "Berlin river network has rivers");
+		assert(berlinEnv.grid.cells.length === 64 * 44, "Berlin terrain grid size");
+		const tampered = { ...sample, checksum: "0000000000000000" };
+		const fallbackEnv = buildEnvironment({ ...geoBerlin, battleId: 902 }, tampered);
+		assert(fallbackEnv.source === "procedural", "tampered sector checksum falls back to procedural");
+		const roadClasses = new Set(sample.roads.map((r) => r.roadClass));
+		assert(roadClasses.size >= 3, `Berlin sector has a balanced road mix (got ${[...roadClasses].join(",")})`);
 	}
 
 	// The reference mockups the console is built from are part of the repo.

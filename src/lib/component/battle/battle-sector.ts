@@ -2,7 +2,7 @@
 // Loads an optional baked sector asset shipped under /battle-sectors/<id>.json.
 // Missing/invalid assets simply fall back to the generated tactical map.
 
-import { parseBakedSector, type BakedSector } from "#lib/tactical/geodata.js";
+import { parseBakedSector, verifySectorChecksum, type BakedSector } from "#lib/tactical/geodata.js";
 
 const cache = new Map<number, Promise<BakedSector | null>>();
 
@@ -16,7 +16,9 @@ export function loadBakedSector(regionId: number): Promise<BakedSector | null> {
 				});
 				if (!response.ok) return null;
 				const raw: unknown = await response.json();
-				return parseBakedSector(raw);
+				const sector = parseBakedSector(raw);
+				if (!sector || !verifySectorChecksum(sector)) return null;
+				return sector;
 			} catch {
 				return null;
 			}

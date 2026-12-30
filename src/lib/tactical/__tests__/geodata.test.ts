@@ -14,8 +14,12 @@ import {
 	sectorSettlements,
 	sectorTerrainGrid,
 	verifySectorChecksum,
-	type BakedSector
+	type BakedSector,
+	type SectorPolygon,
+	type SectorRiver,
+	type SectorRoad
 } from "../geodata";
+import { buildEnvironment } from "../battle-map";
 import { polygonArea, unprojectLocal } from "../geo";
 import { routeAlongRoads } from "../roads";
 import { cellAt } from "../terrain";
@@ -614,5 +618,103 @@ describe("sectorTerrainGrid", () => {
 		expect(cellAt(grid, 40, -30)?.cls).toBe("forest");
 		expect(cellAt(grid, -14, 8.5)?.cls).toBe("urban");
 		expect(cellAt(grid, 16, -20)?.cls).toBe("water");
+	});
+});
+
+describe("cap priorities and checksum guards", () => {
+	it("keeps a balanced class mix and important features when caps are exceeded", () => {
+		const roads: SectorRoad[] = Array.from({ length: 4096 }, (_, i) => ({
+			id: `rd-${String(i).padStart(5, "0")}`,
+			roadClass: "secondary" as const,
+			points: [
+				[0, 0],
+				[1, 0],
+				[2, 0]
+			] as [number, number][]
+		}));
+		roads.push({
+			id: "rd-zz-motorway",
+			roadClass: "motorway",
+			points: [
+				[0, 0],
+				[5, 5],
+				[10, 10]
+			]
+		});
+		roads.push({
+			id: "rd-zz-bridge",
+			roadClass: "secondary",
+			bridge: true,
+			points: [
+				[10, 0],
+				[10, 20]
+			]
+		});
+		const rivers: SectorRiver[] = Array.from({ length: 2048 }, (_, i) => ({
+			id: `rv-${String(i).padStart(5, "0")}`,
+			widthKm: 0.15,
+			points: [
+				[-20, 0],
+				[20, 0]
+			] as [number, number][]
+		}));
+		rivers.push({
+			id: "rv-zz-river",
+			widthKm: 0.8,
+			points: [
+				[-30, 10],
+				[30, 10]
+			]
+		});
+		const polygons: SectorPolygon[] = Array.from({ length: 5000 }, (_, i) => ({
+			id: `poly-u-${String(i).padStart(5, "0")}`,
+			kind: "urban" as const,
+			points: [
+				[
+					[0, 0],
+					[1, 0],
+					[1, 1],
+					[0, 1]
+				] as [number, number][]
+			]
+		}));
+		polygons.push({
+			id: "poly-zz-water",
+			kind: "water",
+			points: [
+				[
+					[-30, -20],
+					[30, -20],
+					[30, 20],
+					[-30, 20]
+				]
+			]
+		});
+		const sector = finalizeSector({
+			...minimalRaw(),
+			version: 1 as const,
+			roads,
+			rivers,
+			polygons
+		});
+		expect(sector.roads).toHaveLength(4096);
+		expect(sector.roads.some((r) => r.id === "rd-zz-motorway")).toBe(true);
+		expect(sector.roads.some((r) => r.id === "rd-zz-bridge")).toBe(true);
+		expect(new Set(sector.roads.map((r) => r.roadClass)).size).toBeGreaterThan(1);
+		expect(sector.rivers).toHaveLength(2048);
+		expect(sector.rivers.some((r) => r.id === "rv-zz-river")).toBe(true);
+		expect(sector.rivers.some((r) => r.widthKm === 0.15)).toBe(true);
+		expect(sector.polygons).toHaveLength(4096);
+		expect(sector.polygons.some((p) => p.id === "poly-zz-water")).toBe(true);
+		expect(sector.polygons.some((p) => p.kind === "urban")).toBe(true);
+	});
+
+	it("buildEnvironment ignores a sector with a mismatched checksum", () => {
+		const sector = buildSectorFromOverpass(makeOverpassFixture(), OPTS);
+		expect(verifySectorChecksum(sector)).toBe(true);
+		const tampered: BakedSector = { ...sector, checksum: "0000000000000000" };
+		const env = buildEnvironment({ ...geo, regionId: 48 }, tampered);
+		expect(env.source).toBe("procedural");
+		expect(env.sector).toBeNull();
 	});
 });

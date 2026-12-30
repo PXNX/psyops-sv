@@ -14,6 +14,7 @@ import {
 	sectorRivers,
 	sectorSettlements,
 	sectorTerrainGrid,
+	verifySectorChecksum,
 	type BakedSector
 } from "./geodata";
 import {
@@ -210,7 +211,7 @@ export function buildEnvironment(geo: TacticalGeography, sector: BakedSector | n
 	let source: BattleEnvironment["source"] = "procedural";
 	let attribution: string[] = [];
 
-	if (sector) {
+	if (sector && (!sector.checksum || verifySectorChecksum(sector))) {
 		try {
 			const sectorNetwork = sectorRoadNetwork(sector);
 			const sectorRiversList = sectorRivers(sector);
@@ -432,16 +433,22 @@ function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
 	return o1 * o2 < 0 && o3 * o4 < 0;
 }
 
-/** How many times a route polyline crosses river polylines. */
+/** How many distinct major rivers (not minor streams) a route crosses. */
 function countRiverCrossings(route: Pt[], rivers: RiverLine[]): number {
 	if (route.length < 2) return 0;
 	let count = 0;
 	for (const river of rivers) {
-		for (let i = 0; i < route.length - 1; i++) {
+		if (river.widthKm < 0.35) continue;
+		let crossed = false;
+		for (let i = 0; i < route.length - 1 && !crossed; i++) {
 			for (let j = 0; j < river.points.length - 1; j++) {
-				if (segmentsCross(route[i]!, route[i + 1]!, river.points[j]!, river.points[j + 1]!)) count++;
+				if (segmentsCross(route[i]!, route[i + 1]!, river.points[j]!, river.points[j + 1]!)) {
+					crossed = true;
+					break;
+				}
 			}
 		}
+		if (crossed) count++;
 	}
 	return count;
 }
@@ -693,6 +700,7 @@ export function buildBattleMapModel(
 		unit.tags = tagsFor(unit);
 
 		const engineerSupport =
+			unit.kind === "division" ||
 			unit.meta.symbol === "mechanized" ||
 			unit.meta.symbol === "commando" ||
 			unit.unitTypes.some((type) => type === "mechanized" || type === "commando");
