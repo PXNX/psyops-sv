@@ -153,26 +153,25 @@
 				<p class="text-[11px] text-fg-muted">No formations have reached this battle yet.</p>
 			{/if}
 		{:else}
-			{@const u = selected}
 			<div class="rounded-sm border border-line/12 bg-surface-0/55 p-2.5">
 				<div class="flex items-start justify-between gap-2">
 					<div class="min-w-0">
-						<p class="truncate text-sm font-bold text-fg">{u.name}</p>
+						<p class="truncate text-sm font-bold text-fg">{selected.name}</p>
 						<p class="text-[10px] text-fg-muted">
-							{sideLabel(u.side)} · {u.nation}
-							{#if u.commander}<span> · {u.commander}</span>{/if}
+							{sideLabel(selected.side)} · {selected.nation}
+							{#if selected.commander}<span> · {selected.commander}</span>{/if}
 						</p>
 					</div>
 					<span
-						class="shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {u.side ===
+						class="shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {selected.side ===
 						'attacker'
 							? 'border-red-500/40 bg-red-500/12 text-red-300'
 							: 'border-sky-500/40 bg-sky-500/12 text-sky-300'}"
 					>
-						{u.meta.short}
+						{selected.meta.short}
 					</span>
 				</div>
-				{#if u.scenario}
+				{#if selected.scenario}
 					<span
 						class="mt-1 inline-block rounded-sm border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] text-amber-300"
 					>
@@ -186,37 +185,43 @@
 							{Math.abs(pos.lon).toFixed(4)}°{pos.lon >= 0 ? "E" : "W"}{/if}
 					</span>
 					<span class="text-fg-muted">Local grid</span>
-					<span class="text-right text-fg-body">X {u.position.x.toFixed(1)} · Y {u.position.y.toFixed(1)} km</span>
+					<span class="text-right text-fg-body"
+						>X {selected.position.x.toFixed(1)} · Y {selected.position.y.toFixed(1)} km</span
+					>
 					<span class="text-fg-muted">Strength</span>
 					<span class="text-right text-fg-body"
-						>{Math.round(u.strength)} / {Math.round(u.maxStrength)} ({Math.round(u.strengthPct)}%)</span
+						>{Math.round(selected.strength)} / {Math.round(selected.maxStrength)} ({Math.round(
+							selected.strengthPct
+						)}%)</span
 					>
 					<span class="text-fg-muted">MP / Supply</span>
-					<span class="text-right text-fg-body">{u.supply} / 100</span>
+					<span class="text-right text-fg-body">{selected.supply} / 100</span>
 					<span class="text-fg-muted">Quality / Org</span>
-					<span class="text-right text-fg-body">{u.organization} / 100</span>
+					<span class="text-right text-fg-body">{selected.organization} / 100</span>
 					<span class="text-fg-muted">Off / Def</span>
-					<span class="text-right text-fg-body">{u.attack} / {u.defense}</span>
+					<span class="text-right text-fg-body">{selected.attack} / {selected.defense}</span>
 					<span class="text-fg-muted">Tracks</span>
 					<span class="text-right text-fg-body">{vehicles ? "mk 3 · tracked" : "foot / light"}</span>
 					<span class="text-fg-muted">Air support</span>
-					<span class="text-right text-fg-body">{u.airSupport > 1 ? `×${u.airSupport.toFixed(2)}` : "none"}</span>
+					<span class="text-right text-fg-body"
+						>{selected.airSupport > 1 ? `×${selected.airSupport.toFixed(2)}` : "none"}</span
+					>
 					<span class="text-fg-muted">Night fighting</span>
 					<span class="text-right text-fg-body">
-						{u.nightFighting ? "thermal sights" : conditions.night ? "limited" : "daylight only"}
+						{selected.nightFighting ? "thermal sights" : conditions.night ? "limited" : "daylight only"}
 					</span>
 					<span class="text-fg-muted">Active protection</span>
-					<span class="text-right text-fg-body">{u.activeProtection ? "APS fitted" : "none"}</span>
+					<span class="text-right text-fg-body">{selected.activeProtection ? "APS fitted" : "none"}</span>
 					<span class="text-fg-muted">Thermal</span>
-					<span class="text-right text-fg-body">{u.thermal ? "yes" : "no"}</span>
+					<span class="text-right text-fg-body">{selected.thermal ? "yes" : "no"}</span>
 					<span class="text-fg-muted">Higher HQ</span>
-					<span class="text-right text-fg-body">{u.higherHq}</span>
+					<span class="text-right text-fg-body">{selected.higherHq}</span>
 					<span class="text-fg-muted">Assets</span>
-					<span class="text-right text-fg-body">{u.tags.length ? u.tags.join(", ") : "—"}</span>
+					<span class="text-right text-fg-body">{selected.tags.length ? selected.tags.join(", ") : "—"}</span>
 					<span class="text-fg-muted">C-UAS cover</span>
 					<span class="text-right text-fg-body">{cUas}</span>
 					<span class="text-fg-muted">Suppression</span>
-					<span class="text-right text-fg-body">{u.suppression}%</span>
+					<span class="text-right text-fg-body">{selected.suppression}%</span>
 					<span class="text-fg-muted">Terrain modifiers</span>
 					<span class="text-right text-fg-body">{terrainMod}</span>
 				</div>
@@ -227,31 +232,30 @@
 						{#each POSTURE_IDS as p (p)}
 							<button
 								type="button"
-								class="rounded-sm border px-1.5 py-1 text-[10px] font-semibold transition active:scale-[0.97] {u.posture ===
+								class="rounded-sm border px-1.5 py-1 text-[10px] font-semibold transition active:scale-[0.97] {selected.posture ===
 								p
 									? 'border-primary bg-primary/18 text-fg'
 									: 'border-line/15 bg-surface-1 text-fg-soft hover:border-primary/40'}"
 								title={POSTURES[p].hint}
-								aria-pressed={u.posture === p}
+								aria-pressed={selected.posture === p}
 								onclick={() => {
-									onposture(u.key, p);
-									if (p === "march") onmarchmode(u.key);
+									onposture(selected.key, p);
+									if (p === "march") onmarchmode(selected.key);
 								}}
 							>
 								{POSTURES[p].label}
 							</button>
 						{/each}
 					</div>
-					<p class="text-[10px] text-fg-muted">{POSTURES[u.posture].hint}</p>
-					{#if marchKey === u.key}
+					<p class="text-[10px] text-fg-muted">{POSTURES[selected.posture].hint}</p>
+					{#if marchKey === selected.key}
 						<p class="rounded-sm border border-primary/35 bg-primary/10 px-2 py-1 text-[10px] text-primary-fg">
 							Click the map to set the March target.
 						</p>
-					{:else if u.posture === "march" && u.footprint.routeKm != null}
+					{:else if selected.posture === "march" && selected.footprint.routeKm != null}
 						<p class="text-[10px] text-fg-muted">
-							Road route <span class="font-mono text-fg-body">{u.footprint.routeKm.toFixed(1)} km</span> · destination X {u.marchTarget?.x.toFixed(
-								1
-							)} Y {u.marchTarget?.y.toFixed(1)}
+							Road route <span class="font-mono text-fg-body">{selected.footprint.routeKm.toFixed(1)} km</span> ·
+							destination X {selected.marchTarget?.x.toFixed(1)} Y {selected.marchTarget?.y.toFixed(1)}
 						</p>
 					{/if}
 				</div>
@@ -265,12 +269,12 @@
 		{#if !selected}
 			<p class="text-[11px] text-fg-muted">Select a unit to read posture-driven terrain.</p>
 		{:else}
-			{@const u = selected}
 			<div class="space-y-1.5 rounded-sm border border-line/12 bg-surface-0/55 p-2.5 font-mono text-[10px]">
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">Terrain</span>
 					<span class="text-right text-fg-body">
-						{TERRAIN_LABEL[u.composition.dominant]} ({Math.round(u.composition.dominantShare * 100)}% of cell)
+						{TERRAIN_LABEL[selected.composition.dominant]} ({Math.round(selected.composition.dominantShare * 100)}% of
+						cell)
 					</span>
 				</div>
 				<div class="flex justify-between gap-2">
@@ -280,31 +284,31 @@
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">Footprint</span>
 					<span class="text-right text-fg-body">
-						{u.footprint.areaKm2.toFixed(1)} km² ({u.footprint.spread.widthKm.toFixed(1)} × {u.footprint.spread.heightKm.toFixed(
+						{selected.footprint.areaKm2.toFixed(1)} km² ({selected.footprint.spread.widthKm.toFixed(1)} × {selected.footprint.spread.heightKm.toFixed(
 							1
 						)} km)
-						<span class="text-fg-muted">{POSTURES[u.posture].label.toLowerCase()}</span>
+						<span class="text-fg-muted">{POSTURES[selected.posture].label.toLowerCase()}</span>
 					</span>
 				</div>
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">River</span>
-					<span class="text-right {u.footprint.clippedByRiver ? 'text-sky-300' : 'text-fg-muted'}">
-						{u.footprint.clippedByRiver ? `clipped along ${riverName}` : "not adjacent"}
+					<span class="text-right {selected.footprint.clippedByRiver ? 'text-sky-300' : 'text-fg-muted'}">
+						{selected.footprint.clippedByRiver ? `clipped along ${riverName}` : "not adjacent"}
 					</span>
 				</div>
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">Stack</span>
-					<span class="text-fg-body">{u.stackCount} {u.stackCount === 1 ? "unit" : "units"}</span>
+					<span class="text-fg-body">{selected.stackCount} {selected.stackCount === 1 ? "unit" : "units"}</span>
 				</div>
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">Crowded</span>
-					<span class="text-right {u.crowded ? 'text-amber-300' : 'text-fg-body'}">
-						{u.crowded ? "Yes (−20% speed, +25% indirect fire)" : "No"}
+					<span class="text-right {selected.crowded ? 'text-amber-300' : 'text-fg-body'}">
+						{selected.crowded ? "Yes (−20% speed, +25% indirect fire)" : "No"}
 					</span>
 				</div>
 			</div>
 			<div class="space-y-1">
-				{#each u.composition.shares as s (s.cls)}
+				{#each selected.composition.shares as s (s.cls)}
 					<div class="flex items-center gap-2 text-[10px]">
 						<span
 							class="inline-block size-2.5 rounded-[1px] border border-line/20"
