@@ -1,0 +1,471 @@
+{
+  "as_of": "2026-12-30",
+  "records": [
+    {
+      "name": "NATO APP-6",
+      "category": "mechanics",
+      "url": "https://nso.nato.int/nso/nsdd/main/standards/stanag-details/9441/EN",
+      "license": "NATO Allied Procedural Publication (NSO copyright). STANAG 2019 Ed. 8 (11 Oct 2023) promulgates APP-06 Edition E. DLA ASSIST lists APP-06 Rev E (10 Nov 2023, Version 1) as Distribution A (public release/unlimited) and Revision E Amendment 2 / Edition E Version 2 (16 Oct 2025, 868 pp.) as Distribution C (restricted, lock icon). No open-source licence; NATO charges no fee and says its standards are not intended to be sold, but redistribution terms for the current restricted version are not granted.",
+      "access": "blocked-waf",
+      "summary": "NATO's joint military symbology standard, APP-06 (historically APP-6), implemented through STANAG 2019. Current edition is APP-06 Edition E: Version 1 was promulgated 11 Oct 2023 and Version 2 followed on 16 Oct 2025 (DLA ASSIST). It defines affiliation frames/colours, symbol sets (land, air, maritime, space, cyberspace, stability/civil support, control measures), echelon and status/HQ modifiers, and structured symbol identification codes (SIDC) shared in structure with MIL-STD-2525.",
+      "integration": "Use APP-06's field model rather than copying artwork: encode each unit as a structured symbol (affiliation/frame shape+colour, dimension/symbol set, function/entity icon, echelon, status, HQ/leader, amplifier text), then render our own crisp canvas/SVG NATO counters. The echelon ladder (squad/platoon/company/battalion/brigade...) maps to strength pips/size tags, status modifiers map to status tags (present, reinforced, reduced, planning), and control measures (boundaries, phase lines, objectives, routes) map to the map overlay layer. The 2017 APP-6(D) and 2023 APP-06(E)(1) structure can be validated against archived copies before adding APP-06(E)(2) changes.",
+      "limitations": "Official NSO pages and PDFs return 403 to automated fetches (blocked-waf); the current Edition E Version 2 is marked Distribution C and is not openly redistributed, while Edition E Version 1 and the 2017 Edition D were Distribution A and are readable via public/archived copies. NATO symbol artwork may carry copyright restrictions, so implement semantics/field structure from the standard and render original vector symbols; do not bundle the NATO PDF in the public repo. APP-06 and MIL-STD-2525 are harmonised but not identical (Edition E adds a 30-character alphanumeric symbol code where D used 20 digits).",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt the APP-06 field model (affiliation frame, echelon, status/HQ modifiers, control measures) for the battle console's NATO counters and overlays, rendering our own symbols instead of shipping NATO artwork; cross-check against MIL-STD-2525E for machine-readable SIDC encoding.",
+      "criteria": {
+        "open_access": "partial",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Standard is free via NSO/national authorities and earlier editions are Distribution A/archived, but the current Edition E Version 2 is Distribution C (restricted) and NSO blocks automated access; no open redistribution licence.",
+        "offline_friendly": "The field model and control-measure taxonomy can be baked into the app with self-rendered vector counters; no live service needed.",
+        "web_integration": "Structured symbol fields and echelon/status modifiers map directly onto TypeScript types and a canvas/SVG counter renderer; open-source libraries exist.",
+        "battle_console_need": "Directly addresses the NATO counters requirement: echelon pips, strength/size, status tags and map control measures.",
+        "stable_primary": "NATO Standardization Office / STANAG 2019 with active DLA ASSIST records and 2023/2025 editions confirmed on 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://nso.nato.int/nso/nsdd/main/standards/stanag-details/9441/EN",
+          "title": "NSO NSDD: STANAG 2019 Ed. 8 - NATO Joint Military Symbology - APP-06 Edition E",
+          "access": "blocked-waf",
+          "source_type": "official NATO standardisation record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=275338",
+          "title": "DLA ASSIST QuickSearch: APP-6 NATO Joint Military Symbology (Rev E, Rev E Amd 2 - Distribution C for Amd 2)",
+          "access": "blocked-waf",
+          "source_type": "official US DoD standards record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=97629",
+          "title": "DLA ASSIST QuickSearch: STANAG 2019 Revision 8 record (promulgated 11-10-2023)",
+          "access": "blocked-waf",
+          "source_type": "official US DoD standards record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://web.archive.org/web/20210621224739/https://litpolukrbrig.wp.mil.pl/u/APP-6D_JOINT_MILITARY_SYMBOLOGY._16_October_2017.pdf",
+          "title": "APP-6(D) Joint Military Symbology, 16 October 2017 (archived public copy)",
+          "access": "archived",
+          "source_type": "archived official NATO publication (PDF)",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/spatialillusions/milsymbol",
+          "title": "milsymbol - JavaScript MIL-STD-2525 / APP-6 symbol renderer (MIT)",
+          "access": "open",
+          "source_type": "open-source renderer repository",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "STANAG 2019 Ed. 8 promulgated 11 Oct 2023 (ratification due 16 Jun 2023); APP-06 Ed. E Ver. 1 effective on receipt, supersedes APP-06 Ed. D Ver. 1.",
+        "APP-06(E)(1) promulgation letter: NATO does not charge any fee for its standardisation documents and they are not intended to be sold; retrieved via NSO or national standardisation authorities.",
+        "Milsymbol README describes a pure-JavaScript library creating symbols according to MIL-STD-2525 and STANAG APP-6; LICENSE fetched is MIT (c) 2017 Måns Beckman."
+      ]
+    },
+    {
+      "name": "MIL-STD-2525",
+      "category": "mechanics",
+      "url": "https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=114934",
+      "license": "US Government work (Department of Defense Interface Standard), Distribution Statement A: Approved for public release; distribution is unlimited. Public domain in the US under 17 U.S.C. 105; no open-source copyright licence is needed for the standard text or symbol definitions.",
+      "access": "blocked-waf",
+      "summary": "US DoD interface standard for joint military symbology, harmonised with NATO APP-06. The current edition is MIL-STD-2525E with Change 1 incorporated, dated 2 March 2025 (749 pp.), superseding MIL-STD-2525E (31 Dec 2022) and MIL-STD-2525D/Change 1. It specifies frames, colours, icons, modifiers, echelons and the 20-digit (later 30-character) Symbol Identification Code, and is the basis for US mission-command and C2 map symbology.",
+      "integration": "Adopt MIL-STD-2525E's symbol data model as the canonical unit-counter schema: store an SIDC plus human-readable fields (affiliation, dimension, function, echelon, status, HQ, modifiers) and derive the rendered counter from it. Echelon codes drive the pips above counters, status/HQ fields drive the status tags, and symbol-set codes let the scenario editor add air, maritime, space, cyber and installation symbols later. Use the Apache-2.0 mil-sym-java/mil-sym-ts or MIT milsymbol renderers to validate our renderer against the standard, while keeping our own lightweight canvas counter path for performance.",
+      "limitations": "The official ASSIST QuickSearch download portal rejects automated fetches (blocked-waf), so the identical Distribution A PDF was verified from a public mirror (749 pages, Change 1, 2 March 2025, ASSIST download watermark). The standard is large (749 pp.) and MIL-STD-2525E Change 1 and APP-06(E)(2) are version 15 and 16 respectively in the harmonised version table; open-source renderers lag (mil-sym-java supports 2525D ch1, 2525E ch1 and partial APP-6E icons only). Some symbol sets are irrelevant to a ground-force battle console and can be deferred.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt MIL-STD-2525E Change 1 (2 Mar 2025, Distribution A) as the machine-readable symbology schema for counters, echelon pips and status tags; prototype an open-source renderer or a subset renderer and keep the SIDC as the unit's stored symbol key.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Distribution A, public release unlimited, US Government work; PDF and full text publicly available.",
+        "offline_friendly": "Entire standard and open-source JS/Java renderers can be vendored locally; no live service needed.",
+        "web_integration": "SIDC fields map cleanly to TypeScript/JSON; milsymbol (MIT) and mil-sym-java (Apache-2.0) provide reference renderers.",
+        "battle_console_need": "Directly supplies the NATO-style counter vocabulary: frames, icons, echelon pips, status/HQ modifiers and control measures.",
+        "stable_primary": "Active DoD standard confirmed on DLA ASSIST with next review due 1 Mar 2030; Change 1 dated 2 Mar 2025 verified from the PDF."
+      },
+      "sources": [
+        {
+          "url": "https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=114934",
+          "title": "DLA ASSIST QuickSearch: MIL-STD-2525 Joint Military Symbology (Revision E Change 1, 02-MAR-2025, Distribution A)",
+          "access": "blocked-waf",
+          "source_type": "official DoD standards record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://mildb.net/files/downloads/mil-std-2525-e.pdf",
+          "title": "MIL-STD-2525E w/Change 1, 2 March 2025 (public PDF copy, ASSIST download watermark)",
+          "access": "open",
+          "source_type": "official DoD standard PDF (public mirror)",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/missioncommand/mil-sym-java",
+          "title": "missioncommand/mil-sym-java - MIL-STD-2525 D+ renderer (Apache-2.0)",
+          "access": "open",
+          "source_type": "open-source renderer repository",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/spatialillusions/milsymbol",
+          "title": "milsymbol - pure JavaScript MIL-STD-2525 / STANAG APP-6 symbol renderer (MIT)",
+          "access": "open",
+          "source_type": "open-source renderer repository",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "MIL-STD-2525E Change 1 version table lists version 13 = MIL-STD-2525E (31 Dec 2022), 14 = APP-06(E)(1) (Oct 2023), 15 = MIL-STD-2525E(1) (2 Mar 2025), 16 = APP-06(E)(2) (14 Oct 2025).",
+        "Distribution A: Approved for public release, distribution is unlimited.",
+        "mil-sym-java README states support for MIL-STD-2525D Change 1, 2525E Change 1, APP6D and partial APP6E v2 (icons only); LICENSE fetched is Apache License 2.0."
+      ]
+    },
+    {
+      "name": "FM 3-0 Operations (US Army)",
+      "category": "mechanics",
+      "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1030750",
+      "license": "US Government work (US Army field manual), Distribution Restriction: Approved for public release; distribution is unlimited. Public domain in the US; cite the Army Publishing Directorate edition and date.",
+      "access": "open",
+      "summary": "The US Army's capstone operations doctrine. The current edition is FM 3-0, Operations, dated 21 March 2025 (296 pp.), superseding the 1 October 2022 edition that first codified multidomain operations as the Army's operational concept. It frames all operations as multidomain, defines operations during armed conflict (deep-close-rear, land areas, frontages/depths), control measures, mutual support, transitions and after-action review as a leadership practice.",
+      "integration": "Use FM 3-0 for the conceptual frame around the battle console rather than as a rule engine: (1) MDO framing - domains, dimensions, echelons and roles - gives the multi-domain layer and scenario metadata a doctrinally sane vocabulary; (2) Figure 6-1's baseline doctrinal template of depths and frontages by echelon gives a source-backed scaling for posture footprints (Defend compact, Attack wedge, Screen line, Reserve) instead of arbitrary radii; (3) mutual support/supporting distance informs adjacency cues and overlap penalties between footprints; (4) transitions (including wet gap crossings) are explicit friction/decision points to surface in the WEGO pulse and after-action report; (5) after-action reviews in the leadership chapter support an AAR UX that highlights mistakes/decisions, not just casualty totals.",
+      "limitations": "Capstone doctrine written for commanders and staffs, not a simulation specification: no numeric algorithms, no WEGO turn timing, no stacking/crowding mechanics and no UI guidance. The depth/frontage Figure 6-1 is a baseline template qualified by mission, terrain, enemy and force availability; do not treat it as a hard rule. The 2025 edition is only months old and supersedes 2022; page references may shift with future updates.",
+      "verification": "proven",
+      "verdict": "reference",
+      "verdict_note": "Use FM 3-0 (21 Mar 2025) as the doctrinal reference for MDO framing, echelon frontage/depth scaling of footprints, mutual support, transitions and AAR design; do not encode it as hard simulation rules.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Distribution A, public release unlimited; official PDF fetched directly from armypubs.army.mil (HTTP 200, 10.9 MB).",
+        "offline_friendly": "PDF can be archived locally; concepts require no service.",
+        "web_integration": "Prose doctrine must be translated into design rules and constants by hand; no machine-readable schema.",
+        "battle_console_need": "Covers MDO framing, control measures, frontage/depth templates, mutual support and AAR culture, but not footprint geometry, road march, river clipping or WEGO mechanics.",
+        "stable_primary": "Active US Army field manual on the Army Publishing Directorate (PUB_ID 1030750), 21 March 2025, verified from the official PDF."
+      },
+      "sources": [
+        {
+          "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1030750",
+          "title": "Army Publishing Directorate record: FM 3-0 Operations (21 Mar 2025, ACTIVE)",
+          "access": "open",
+          "source_type": "official publication record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN43326-FM_3-0-000-WEB-1.pdf",
+          "title": "FM 3-0 Operations, Headquarters Department of the Army, 21 March 2025 (PDF)",
+          "access": "open",
+          "source_type": "official doctrine PDF",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Foreword: 2022 FM 3-0 established multidomain operations as the Army's operational concept; 2025 edition retains focus on large-scale combat operations and reinforces that all operations are multidomain operations.",
+        "Figure 6-1 (p. 129): Doctrinal template of depths and frontages; text notes political constraints, geography, ally/partner dynamics, forces available, operation types and the enemy influence appropriate AO size.",
+        "Paragraph 3-94 discusses transitions as friction/opportunity points, including passage of lines, wet gap crossings and contact points; paragraph 8-41 cites after-action reviews as a learning method."
+      ]
+    },
+    {
+      "name": "JP 3-0 Joint Operations",
+      "category": "mechanics",
+      "url": "https://www.jcs.mil/Doctrine/Joint-Doctrine-Pubs/3-0-Operations-Series/",
+      "license": "US Government work (Chairman of the Joint Chiefs of Staff joint publication). Publicly available US Government doctrine; access to current joint publications through JEL+ may require a CAC/DoD account. No open-source licence; US Government works are public domain in the US.",
+      "access": "blocked-waf",
+      "summary": "The keystone joint operations publication of the US Joint Chiefs of Staff. The current edition is retitled JP 3-0, Joint Campaigns and Operations, dated 18 June 2022 (Rev 1, 10 September 2024), superseding JP 3-0, Joint Operations, 17 January 2017 (incorporating Change 1, 22 October 2018). It was updated with Appendix D, Fundamentals of Joint All-Domain Operations (September 2024), which frames joint all-domain operations (JADO) around integrated, synchronised multi-domain action rather than deconfliction.",
+      "integration": "Use JP 3-0 for the joint/multi-domain wrapper around the battle console: (1) JADO (Appendix D) justifies modelling land, air, maritime, space, cyber and information/EMS effects in one planning view rather than separate silos, and recommends converging effects across domains at the point of decision; (2) the joint functions (command and control, information, intelligence, fires, movement and manoeuvre, protection, sustainment) give a clean tab/layer taxonomy for orders and the after-action report; (3) the competition continuum and operational areas (areas of operations, joint operations areas, joint special operations areas) inform the globe-to-operational-area drill-down and scenario framing; (4) joint targeting/effects language supports multi-domain order cards in the WEGO pulse.",
+      "limitations": "Joint-level capstone doctrine, not tactical wargame mechanics; it says nothing about footprint geometry, counter symbology, WEGO pulse resolution or squad UI. The jcs.mil domain rejected automated fetches with HTTP 403 (WAF), jdeis.js.mil/JEL+ requires CAC/login, and the full current text could not be downloaded during this pass, so section-level quotes and exact page numbers were not verified. The canonical name 'JP 3-0 Joint Operations' is the 2017 title; the current 2022/2024 document is 'Joint Campaigns and Operations'.",
+      "verification": "probable",
+      "verdict": "reference",
+      "verdict_note": "Use JP 3-0 (Joint Campaigns and Operations, 18 Jun 2022 / Rev 1 10 Sep 2024, plus Appendix D JADO Sep 2024) as the reference for the multi-domain layer, joint-function taxonomy and campaign framing; full text remains unread behind the jcs.mil WAF/JEL+ CAC.",
+      "criteria": {
+        "open_access": "partial",
+        "offline_friendly": "partial",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "US Government doctrine but jcs.mil returns 403 to automated fetches and JEL+ current JPs require a CAC/DoD account; official record pages and multiple official syllabi/libguides confirm content.",
+        "offline_friendly": "Once obtained, a PDF can be archived and used offline; current edition distribution is gated in practice.",
+        "web_integration": "Doctrine prose only; joint functions and JADO concepts must be mapped to UI taxonomy and rules manually.",
+        "battle_console_need": "Addresses multi-domain framing and joint functions for the console's MDO layer, but not WEGO, footprint, march, river or squad mechanics.",
+        "stable_primary": "Keystone CJCS joint publication series page lists JP 3-0 Joint Campaigns and Operations; Appendix D JADO (Sep 2024) confirmed by USMC library guide and MARADMIN 463/25."
+      },
+      "sources": [
+        {
+          "url": "https://www.jcs.mil/Doctrine/Joint-Doctrine-Pubs/3-0-Operations-Series/",
+          "title": "Joint Chiefs of Staff: 3-0 Operations Series (JP 3-0, Joint Campaigns and Operations)",
+          "access": "blocked-waf",
+          "source_type": "official JCS doctrine index",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://jdeis.js.mil/jdeis/index.jsp?pindex=27&pubId=932",
+          "title": "JEL+ / JDEIS record: JP 3-0 Joint Campaigns and Operations (CAC/DoD account may be required)",
+          "access": "login",
+          "source_type": "official joint doctrine library",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://grc-usmcu.libguides.com/JADO/doctrine",
+          "title": "US Marine Corps University Library guide: Military Doctrine - JADO (lists JP 3-0 2022 and JP 3-0 Appendix D, Sep 2024)",
+          "access": "open",
+          "source_type": "official military library research guide",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.jcs.mil/Portals/36/Documents/Doctrine/pubs/jp3_0.pdf",
+          "title": "JP 3-0 PDF path on jcs.mil (HTTP 403 to automated fetch; not retrieved)",
+          "access": "blocked-waf",
+          "source_type": "official doctrine PDF path",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "US Naval War College syllabus cites 'Joint Campaigns and Operations, JP 3-0, 18 June 2022 (Rev 1, 10 Sep 2024)'.",
+        "JP 3-0 18 June 2022 text states it supersedes JP 3-0, Joint Operations, 17 January 2017, Incorporating Change 1, 22 October 2018.",
+        "JP 3-0 Appendix D, Fundamentals of Joint All-Domain Operations (September 2024), is cited in MARADMIN 463/25 (REF A, CJCS JP 3-0 Appendix D, Sep 2024).",
+        "Appendix D quote cited by US Army Line of Departure (2026): previous joint doctrine sought to guide commanders in deconflicting operations; joint warfighting requires all-domain qualities and attributes working in unison."
+      ]
+    },
+    {
+      "name": "ATP 4-16 Movement Control",
+      "category": "mechanics",
+      "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1024777",
+      "license": "US Government work (US Army techniques publication), Distribution Restriction: Approved for public release; distribution is unlimited. Public domain in the US; cite the Army Publishing Directorate edition and date.",
+      "access": "open",
+      "summary": "US Army techniques publication for movement control at theater, corps and division echelon, dated 25 April 2022 (110 pp.), superseding the 5 April 2013 edition. It defines movement control functions (planning, allocating, routing, coordinating, in-transit visibility), movement requests/boards/movement credits, route synchronization, and road movement planning with road space, pass time, march columns, march units and serials, and a route status table (green/amber/red/black).",
+      "integration": "Adopt ATP 4-16's route-regulation vocabulary for the March posture and order flow: (1) route network with MSR/ASR labels, control measures (checkpoints, halt points, barriers, direction of traffic) and a distribution-network overlay; (2) movement credit / route synchronization model - each March order reserves a route and time window, and conflicting orders on the same road segment are deconflicted or queued; (3) March corridor footprint length/time derived from column road space = column length + safety factor, and pass time, with march-unit/serial gaps instead of a fixed bubble; (4) route status colours (green/amber/red/black driven by enemy activity, weather, bridge MLC/overhead clearance) as map route styling and order feasibility warnings; (5) movement request data elements (Table 3-1) as the March order form fields.",
+      "limitations": "Sustainment/movement-control doctrine, not a combat model: it does not dictate tactical movement speeds, footprint shapes or how enemy contact interrupts a column (FM 3-0 and tactics manuals cover that). Appendix C calculations assume planning factors (vehicle density, rates of march, gaps) that must be chosen as scenario parameters. It supersedes a 2013 edition, so older game references quoting FM 4-01.30/ATP 4-16 2013 definitions differ.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt ATP 4-16 (25 Apr 2022) route-synchronization and road-movement-planning model for March orders: route status colours, movement credits/checkpoints, road space and pass time for column footprints.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Distribution A, public release unlimited; official PDF fetched directly from armypubs.army.mil (HTTP 200, 3.5 MB).",
+        "offline_friendly": "PDF and derived formulas can be baked into docs/tests; no service needed.",
+        "web_integration": "Formulas and status tables are easy to implement in TypeScript, but tables/figures are PDF-only and need manual transcription.",
+        "battle_console_need": "Directly addresses March orders along the road network, concurrency/congestion, route status and column footprint dimensions.",
+        "stable_primary": "Active US Army publication (PUB_ID 1024777) dated 25 April 2022; verified from the official PDF."
+      },
+      "sources": [
+        {
+          "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1024777",
+          "title": "Army Publishing Directorate record: ATP 4-16 Movement Control (25 Apr 2022, ACTIVE)",
+          "access": "open",
+          "source_type": "official publication record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN35225-ATP_4-16-000-WEB-1.pdf",
+          "title": "ATP 4-16 Movement Control, Headquarters Department of the Army, 25 April 2022 (PDF)",
+          "access": "open",
+          "source_type": "official doctrine PDF",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Paragraph 1-11: functions of movement control are planning, allocating, routing, coordinating, and in-transit visibility.",
+        "Paragraph 2-29: highway traffic section issues movement credits; 'a movement credit is an allocation granted to one or more vehicles in order to move over a controlled route in a fixed time according to movement instructions.'",
+        "Appendix C defines column length, road space (column length plus safety factor), gap, lead, pass time (time to pass a point), and march graphs; Table E-1 gives green/amber/red/black route status criteria including weather, enemy security, threats, communications and bridge MLC capacity.",
+        "Appendix D provides an example route synchronization plan format and Appendix E an example route status table."
+      ]
+    },
+    {
+      "name": "FM 3-34 Engineer Operations",
+      "category": "mechanics",
+      "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1032275",
+      "license": "US Government work (US Army field manual), Distribution Restriction: Approved for public release; distribution is unlimited. Public domain in the US; cite the Army Publishing Directorate edition and date.",
+      "access": "open",
+      "summary": "US Army capstone doctrine for engineer operations, dated 16 December 2025 (160 pp.), superseding the 18 December 2020 edition. It covers combat engineering (breaching, clearing, gap crossing, combat roads and trails, forward aviation), general engineering, geospatial engineering, and engineer support to traffic management and enforcement. Gap crossings of wet or dry gaps are treated as synchronized combined-arms operations requiring specialized crossing resources and bridgehead security.",
+      "integration": "Use FM 3-34 to make river/water obstacles a real operation instead of only a clipping line: a footprint that meets a river should expose a gap-crossing state (recon crossing sites, assault bridging, line-of-communication bridging, bridgehead security) gated by a crossing mission; apply the six gap-crossing fundamentals (surprise, extensive preparation, flexible planning, traffic management, organization, speed) as prerequisites/bonuses or failure risks. River clipping should represent a unit held on its side of the water obstacle until a crossing action or bridge asset is assigned; bridges should carry capacity/status attributes (MLC/overhead from ATP 4-16's route status table) and engineers can repair/clear routes to change route status. Engineer reconnaissance should reveal ford/bridge/crossing points in the scenario editor.",
+      "limitations": "Capstone engineer doctrine; detailed river-crossing phases, breach organization, bridging tables and site-selection formulas are delegated to ATP 3-90.4 and engineer TTPs (e.g., ATP 3-34.x), not included here. It provides no footprint smoothing/clipping algorithm - the geometric river-clip needs its own documented rule. The 16 Dec 2025 edition is very recent; older references cite FM 3-34 (Dec 2020).",
+      "verification": "proven",
+      "verdict": "reference",
+      "verdict_note": "Use FM 3-34 (16 Dec 2025) as the reference for gap-crossing phases, bridge/route engineer tasks and traffic management behind river-clipped footprints and March route status; defer detailed crossing TTPs to ATP 3-90.4.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Distribution A, public release unlimited; official PDF fetched directly from armypubs.army.mil (HTTP 200, 4.5 MB).",
+        "offline_friendly": "PDF can be archived locally; no service needed.",
+        "web_integration": "Conceptual rules must be encoded manually; no algorithms or schemas.",
+        "battle_console_need": "Addresses river/water-obstacle crossing, bridging, combat roads/trails and traffic management, but not footprint clipping geometry or WEGO turn design.",
+        "stable_primary": "Active US Army publication (PUB_ID 1032275) dated 16 December 2025; verified from the official PDF."
+      },
+      "sources": [
+        {
+          "url": "https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1032275",
+          "title": "Army Publishing Directorate record: FM 3-34 Engineer Operations (15 Dec 2025, ACTIVE; PDF dated 16 Dec 2025)",
+          "access": "open",
+          "source_type": "official publication record",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45471-FM_3-34-000-WEB-1.pdf",
+          "title": "FM 3-34 Engineer Operations, Headquarters Department of the Army, 16 December 2025 (PDF)",
+          "access": "open",
+          "source_type": "official doctrine PDF",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Paragraph 2-111: 'A gap crossing is the projection of combat power across a linear obstacle (wet or dry gap) (ATP 3-90.4)... requires the allocation of specialized crossing resources, and a force dedicated to the security of the bridgehead.'",
+        "Paragraph 2-112: gap-crossing fundamentals are surprise, extensive preparation (less for a hasty crossing), flexible planning, traffic management, organization, and speed.",
+        "Text notes line-of-communication bridging replaces assault bridging so assault bridging assets remain available; bypasses are preferred when possible and marked/handed off to follow-on engineer units.",
+        "Paragraph 2-115: engineers support traffic management and enforcement by repairing/clearing roads and advising on traffic control devices."
+      ]
+    },
+    {
+      "name": "Flashpoint Campaigns",
+      "category": "mechanics",
+      "url": "https://www.matrixgames.com/game/flashpoint-campaigns-cold-war",
+      "license": "Proprietary commercial game series by On Target Simulations / Matrix Games (Slitherine). Game, manuals and assets are copyrighted, all rights reserved; product pages and PDF field manuals are publicly readable for reference only and cannot be redistributed or bundled. Game mechanics/ideas can inform original design, but no code, art or text may be copied.",
+      "access": "open",
+      "summary": "On Target Simulations' grand-tactical Cold War wargame series, published by Matrix Games. Its defining mechanic is asynchronous WEGO turn resolution: both sides issue orders and Standard Operating Procedures (SOP), then a variable-length command cycle resolves simultaneously on a hex map (500 m hexes, platoon scale, scenarios of 4-24 hours). The current entry is Flashpoint Campaigns: Cold War (20 Nov 2025); Flashpoint Campaigns: Southern Storm was retired from sale on 17 Nov 2026.",
+      "integration": "Borrow the WEGO UX pattern directly: (1) Planning phase - select unit, plot waypoints, pick an order (Assault, Move Deliberate, Move Hasty, Screen, Hold, Rest & Resupply, plus fire/engineer orders), choose an 'orders on arrival' state, then Commit; (2) Resolve phase - an explicit start/pause control plays out a variable command-cycle pulse while showing planned movement paths and unit order letters on counters; (3) Command-cycle timing - variable cycle length per side shown as a timeline graph and 'minutes until next orders cycle', which turns the battle console's fixed turns into readiness-driven pulses; (4) SOP presets per unit (stance/acceptable losses, fire discipline, relocate-when, movement preferences such as roads vs concealment vs direct path, minefield contact) to avoid micromanagement; (5) Staff Report/SITREP with enemy command-cycle estimate, spotted-unit list with hex coordinates and fog-of-war toggles; (6) fixed-value victory points, VP locations, scenario editor and AAR guide.",
+      "limitations": "Commercial closed-source Windows game; nothing can be redistributed and no data format is reusable. Scale differs from the battle console: 500 m hexes and platoon/company units over a 4-24 h battle, whereas the console's topo map is 55x38 km and the political sim resolves hourly rounds. Some UI patterns (hex grid, NATO counters, SOP lists) are inspiration only. Southern Storm is delisted (17 Nov 2026); reference the current Cold War edition/manual (FM01 Game Operations, 5 Nov 2025).",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial the asynchronous WEGO loop (commit orders + SOP -> variable command-cycle pulse -> SITREP/AAR) and the FP order set/orders-on-arrival pattern in the battle console; do not copy proprietary assets or data.",
+      "criteria": {
+        "open_access": "partial",
+        "offline_friendly": "no",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Product pages and full field-manual PDFs are freely readable, but the game and manuals are proprietary/all rights reserved; not open-source or redistributable.",
+        "offline_friendly": "Cannot ship or depend on the commercial game; only the design pattern can be implemented offline in our own code.",
+        "web_integration": "WEGO order/SOP/pulse patterns translate to browser UI, but there is no API, schema or code to integrate.",
+        "battle_console_need": "Directly addresses WEGO turn pulse, order commit/arrival semantics, SOP abstraction, counter order/status tags, VP and scenario/AAR UX.",
+        "stable_primary": "Official Matrix Games product page and On Target Simulations field manual FM01 (5 Nov 2025) verified on 2026-12-30; current entry released 20 Nov 2025."
+      },
+      "sources": [
+        {
+          "url": "https://www.matrixgames.com/game/flashpoint-campaigns-cold-war",
+          "title": "Matrix Games: Flashpoint Campaigns: Cold War product page (Turn-Based WEGO, Game Editor: Yes, Platoon scale)",
+          "access": "open",
+          "source_type": "official commercial product page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://ftp.matrixgames.com/pub/FlashpointCampaignsColdWar/FM01%20Game%20Operations.pdf",
+          "title": "Flashpoint Campaigns: Cold War - Field Manual FCCW-01/R0, Game Operations (5 Nov 2025, PDF)",
+          "access": "open",
+          "source_type": "official game manual PDF",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.matrixgames.com/game/flashpoint-campaigns-southern-storm",
+          "title": "Matrix Games: Flashpoint Campaigns: Southern Storm product page (predecessor, delisted 17 Nov 2026)",
+          "access": "open",
+          "source_type": "official commercial product page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.matrixgames.com/news/important-notice-flashpoint-campaigns-southern-storm-delisting",
+          "title": "Matrix Games notice: Flashpoint Campaigns: Southern Storm delisting (16 Nov 2026, retired 17 Nov 2026)",
+          "access": "open",
+          "source_type": "official publisher notice",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Field manual: 'The game engine is based on asynchronous WEGO turns... issue orders and then watch a variable amount of time unfold... then issue or adjust orders.'",
+        "Manual unit orders: Assault, Move Deliberate, Move Hasty, Screen, Hold, Rest and Resupply; indirect fire: Barrage, Suppression Fire, Neutralizing Fire, Saturation Area Fire; plus Engineering, Fallback/Scoot, Withdraw, Hunt, On Call.",
+        "Manual SOP sections: Stance (acceptable losses: Do or Die, Substantial, Moderate, Minimal; preferred standoff range in 500 m hexes), Combat (fire discipline, relocate when, direct support priority), Movement (minefield contact; preferences: direct path, concealment, roads, avoid NBC).",
+        "Manual HUD: command-cycle graph for both sides (own exact, enemy estimated), time to next orders cycle in minutes, Start/Pause turn resolution, display of friendly movement paths during resolution, unit order letter and spotted indicator on counters, VP locations and fixed VP values, scenario editor and AAR guide."
+      ]
+    },
+    {
+      "name": "Command: Modern Operations",
+      "category": "mechanics",
+      "url": "https://www.matrixgames.com/game/command-modern-operations",
+      "license": "Proprietary commercial game by Matrix Games / WarfareSims (commercial sibling of Command Professional Edition). Game, manual and databases are copyrighted, all rights reserved; product pages and manual PDF/HTML are freely readable for reference but cannot be redistributed or bundled.",
+      "access": "open",
+      "summary": "A tactical-operational, cross-domain modern wargame/simulation published by Matrix Games (released 14 Nov 2019, ongoing updates). It is a pause-able real-time simulation (not WEGO) spanning air, naval, subsurface, ground, space and cyber forces on a global map, with individual platforms, sensors, weapons and doctrine/ROE. It ships a full scenario editor, mission editor, Lua scripting, database viewer/editor and tools for after-action analysis.",
+      "integration": "Borrow four concrete ideas: (1) Scenario/unit database UX - a searchable platform/unit database with import/export, side briefings, doctrine/ROE/EMCON tabs and an event editor where every event has triggers and actions (useful for the scenario editor and scripted battle-console scenarios); (2) Mission Editor taxonomy - Ferry, Support, Patrol, Strike, Mining, Mine-Clearing, Cargo - with reference points, exclusion zones and no-navigation zones as reusable mission geometry; (3) AAR tooling - scoring dialog, losses and expenditures dialog, message log export to AALog.txt for after-action analysis, plus Tacview replay; (4) Multi-domain layering - the globe display with layer toggles and the 'joint all-domain operations' framing; in contrast, its real-time pausable time-compression model is an alternative to WEGO that maps more closely to PsyOps' existing hourly-round engine if WEGO turns are not adopted.",
+      "limitations": "Windows-only commercial closed-source simulation; no API/data reuse and proprietary databases. Its core loop is real-time pausable with time compression, not WEGO order/commit pulses; ground-force and tactical footprint modelling is abstracted relative to a ground battle console. Documentation is large (425-page game manual verified) and the product page lists 'Players: 1' for the base game while real-time multiplayer launched as a 2026 update.",
+      "verification": "proven",
+      "verdict": "reference",
+      "verdict_note": "Use Command: Modern Operations as a UX reference for the scenario editor/unit database, mission/reference-point geometry, message/losses/scoring AAR exports and multi-domain globe layering; do not adopt its real-time engine model for WEGO.",
+      "criteria": {
+        "open_access": "partial",
+        "offline_friendly": "no",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Product page and full manual (PDF/HTML) are freely readable, but the game, databases and manuals are proprietary and cannot be redistributed or bundled.",
+        "offline_friendly": "Commercial desktop game cannot be shipped with the web app; only design patterns are reusable offline.",
+        "web_integration": "Editor/AAR/globe-layering patterns translate to browser UX, but no code or data format is reusable.",
+        "battle_console_need": "Addresses scenario editor/unit database, mission geometry, AAR exports and multi-domain presentation, but not WEGO turns or ground footprint rules.",
+        "stable_primary": "Official Matrix Games product page, ongoing updates, and official 425-page manual fetched on 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://www.matrixgames.com/game/command-modern-operations",
+          "title": "Matrix Games: Command: Modern Operations product page (Real-Time Pausable, Game Editor: Yes)",
+          "access": "open",
+          "source_type": "official commercial product page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf",
+          "title": "Command: Modern Operations Game Manual (425 pp., PDF)",
+          "access": "open",
+          "source_type": "official game manual PDF",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://command.matrixgames.com/manual/03-introduction",
+          "title": "Command: Modern Operations Technical Reference Manual, 3.0 Introduction (HTML)",
+          "access": "open",
+          "source_type": "official game manual HTML",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://command.matrixgames.com/?page_id=2920",
+          "title": "Command: Modern Operations Mega-FAQ (official)",
+          "access": "open",
+          "source_type": "official FAQ page",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Manual: 'COMMAND is a pause-able, real-time joint operations wargame that spans from shortly after World War II to the near future.'",
+        "Manual contents include Section 5 SCENEDIT (scenario editor), database edit capability, Section 7 Missions/Operations Planning and Reference Points (exclusion zones), Section 6.3.12 Message Log, 6.3.13 Losses and Expenditures, 6.3.14 Scoring, and 6.3 Time Compression.",
+        "Manual notes message log can be printed to AALog.Txt for after-action analysis; scenario editor events each have triggers and actions; no-navigation zones and exclusion zones separate from mission reference points.",
+        "Matrix Games spec block: Release Date Nov 14, 2019; Play Style Real-Time Pausable; Game Editor Yes; Unit Scale Individual; Players 1 (base listing)."
+      ]
+    }
+  ]
+}

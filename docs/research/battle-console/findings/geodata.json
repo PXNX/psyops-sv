@@ -1,0 +1,537 @@
+{
+  "as_of": "2026-12-30",
+  "records": [
+    {
+      "name": "OpenStreetMap",
+      "category": "geodata",
+      "url": "https://www.openstreetmap.org/",
+      "license": "ODbL 1.0 (Open Database License): free to copy, distribute, transmit and adapt with attribution ('© OpenStreetMap contributors', linked to openstreetmap.org/copyright) and share-alike on derivative databases; documentation under CC BY-SA 2.0.",
+      "access": "open",
+      "summary": "Global community-maintained vector geodatabase with roads (highway=*), waterways and water bodies, land use, buildings and places, licensed under ODbL 1.0. The weekly planet PBF is about 90 GB, while Geofabrik publishes daily country/region .osm.pbf extracts and Overpass API serves small ad-hoc queries. OSMF's own tile servers are best-effort and forbid bulk downloading, so the console must bake its own extracts.",
+      "integration": "Bake a pinned regional extract (Geofabrik .osm.pbf) at build time with osmium/tippecanoe: filter highway=motorway|trunk|primary|secondary|tertiary (plus links) for March-route roads, waterway=river/canal/stream and natural=water for river-clipped footprint masks, and landuse=residential/commercial/industrial plus place nodes for urban footprints. Export to compact GeoJSON/FlatGeobuf or a regional PMTiles and render on the existing canvas (or via MapLibre); keep road class and bridge/tunnel tags for movement and crossing costs.",
+      "limitations": "Raw OSM is huge (planet PBF ~90 GB weekly; Geofabrik Europe 33.4 GB, Asia 15.5 GB) and not browser-ready; it needs an offline filter/bake pipeline and a pinned snapshot for deterministic builds. ODbL share-alike applies to derivative databases (keep attribution visible and publish any derived database). Public OSMF tiles prohibit bulk download/prefetch and offer no SLA; tag density and consistency vary by region; data changes continuously.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as the primary vector backbone: it is the only candidate supplying current, global, sector-scale roads, rivers/water, buildings and urban land use, baked at build time from a pinned Geofabrik extract with visible ODbL attribution.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "ODbL 1.0 on openstreetmap.org/copyright; free reuse with attribution and share-alike on derivative databases.",
+        "offline_friendly": "Weekly planet PBF and daily Geofabrik regional extracts can be filtered and baked into repo-sized regional GeoJSON/PMTiles; no runtime API required.",
+        "web_integration": "Not directly consumable in the browser; a build step (osmium/tippecanoe then GeoJSON/canvas or MapLibre) is required, though outputs are standard.",
+        "battle_console_need": "Directly fills real major roads, rivers and water bodies, urban areas/buildings and land use.",
+        "stable_primary": "OpenStreetMap Foundation project active since 2004; planet files dated 2026-12-24 and Geofabrik extracts current on 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "title": "Copyright and License – OpenStreetMap",
+          "access": "open",
+          "source_type": "official license page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://planet.openstreetmap.org/",
+          "title": "Planet OSM – complete database copies",
+          "access": "open",
+          "source_type": "official data portal",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://download.geofabrik.de/",
+          "title": "Geofabrik Download Server – OpenStreetMap extracts",
+          "access": "open",
+          "source_type": "data provider",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://operations.osmfoundation.org/policies/tiles/",
+          "title": "Tile Usage Policy – OpenStreetMap Foundation",
+          "access": "open",
+          "source_type": "official policy",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
+          "title": "Licence/Attribution Guidelines – OpenStreetMap Foundation",
+          "access": "open",
+          "source_type": "official guidance",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Planet OSM listing on 2026-12-30: weekly planet PBF 90 GB (created 5 days earlier) and planet XML 169 GB.",
+        "Geofabrik .osm.pbf sizes: Europe 33.4 GB, North America 18.3 GB, Asia 15.5 GB, Africa 7.5 GB, South America 3.9 GB; updated daily.",
+        "OSMF tile policy: no bulk download/prefetch, valid User-Agent/Referer, cache at least 7 days, attribution '© OpenStreetMap contributors'."
+      ]
+    },
+    {
+      "name": "Natural Earth",
+      "category": "geodata",
+      "url": "https://www.naturalearthdata.com/",
+      "license": "Public domain: all Natural Earth raster and vector map data are in the public domain, no permission or attribution required ('Made with Natural Earth' is an optional citation).",
+      "access": "open",
+      "summary": "Volunteer-built global vector and raster map dataset at 1:10m, 1:50m and 1:110m scales, released into the public domain. The 1:10m layers include roads (8.66 MB), urban areas (12.49 MB), rivers + lake centerlines (1.98 MB), lakes and populated places, mirrored on GitHub as Shapefiles and ready GeoJSON. Natural Earth is maintained by volunteers with NACIS support and layers are versioned individually (v4-v5.x).",
+      "integration": "Use 1:10m layers for globe and theatre-scale context and as a zero-attribution fallback: roads for coarse strategic axes, rivers + lake centerlines/lakes for water, urban areas polygons and populated places. Load the GitHub GeoJSON directly or simplify with mapshaper into static JSON for the globe and sector overview; not detailed enough for a 55x38 km tactical sector.",
+      "limitations": "Scale 1:10m (~1 cm = 100 km) is far too coarse for 55x38 km sector roads, rivers or urban shapes, and features are generalized/selected with no navigable topology. Layers update irregularly (roads/urban areas v4-v5, populated places 5.1.2); raster data only at 1:10m/1:50m/1:110m scale; the official website intermittently returned Mod_Security 406 to plain curl (works with browser headers and GitHub mirror).",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as the globe/theatre-scale basemap and political-physical context layer (public domain, tiny, no attribution burden), not as the sector-level road/river source.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Public domain terms; no permission or credit needed, commercial use allowed.",
+        "offline_friendly": "Layer sizes are kilobyte-to-megabyte scale and ship directly in the repo with no runtime service.",
+        "web_integration": "GeoJSON and shapefiles are available in the GitHub mirror; small enough to simplify with mapshaper and load as static JSON.",
+        "battle_console_need": "Provides global roads/rivers/urban context for the globe and theatre overview, but 1:10m generalization is unusable for tactical sector geometry.",
+        "stable_primary": "Maintained Natural Earth project supported by NACIS; terms and download pages verified 2026-12-30, GitHub mirror active (v5.2.0-pre on master)."
+      },
+      "sources": [
+        {
+          "url": "https://www.naturalearthdata.com/about/terms-of-use/",
+          "title": "Terms of Use – Natural Earth",
+          "access": "open",
+          "source_type": "official license page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+          "title": "1:10m Cultural Vectors – Natural Earth",
+          "access": "open",
+          "source_type": "official download page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/",
+          "title": "1:10m Physical Vectors – Natural Earth",
+          "access": "open",
+          "source_type": "official download page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/nvkelso/natural-earth-vector",
+          "title": "nvkelso/natural-earth-vector – GitHub",
+          "access": "open",
+          "source_type": "official GitHub mirror",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/LICENSE.md",
+          "title": "Natural Earth Vector LICENSE.md",
+          "access": "open",
+          "source_type": "license file",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "10m layer sizes: roads 8.66 MB (v5.0.0; North America supplement 45.57 MB), urban areas 12.49 MB (v4.0.0), rivers + lake centerlines 1.98 MB (v5.0.0), lakes 2.24 MB (v5.0.0), populated places 2.68 MB (v5.1.2).",
+        "GitHub mirror includes 10m/50m/110m shapefiles plus a geojson/ folder; all 10m cultural themes bundle is 372.69 MB (v5.1.1).",
+        "Initial plain-curl requests to naturalearthdata.com returned Mod_Security 406; browser-like request headers returned the download and terms pages normally."
+      ]
+    },
+    {
+      "name": "HydroRIVERS",
+      "category": "geodata",
+      "url": "https://www.hydrosheds.org/products/hydrorivers",
+      "license": "HydroSHEDS License Agreement: free for scientific, educational and commercial use; redistribution and adaptation allowed subject to Exhibit B mandatory attribution (copyright statement for World Wildlife Fund, Inc. 2006-2022 plus USGS/NASA/ESRI/CIAT/UNEP-WCMC/Commonwealth of Australia/British Crown notices) in product documentation or metadata; cite Lehner & Grill (2013).",
+      "access": "open",
+      "summary": "Global vectorized river network (version 1) extracted from the 15 arc-second HydroSHEDS/SRTM core layers: 8.5 million reaches with average length 4.2 km (35.9 million km total), covering rivers with catchment area of at least 10 km2 or average flow of at least 0.1 m3/s. Each reach carries length, distance from headwaters and ocean outlet, river order, estimated long-term average discharge and a shared HydroBASINS sub-basin ID.",
+      "integration": "Download a regional or global shapefile/geodatabase slice (global 544 MB Shapefile / 618 MB File Geodatabase; regional slices 9-116 MB), clip to the 55x38 km sector at bake time, filter by river order and long-term discharge to keep major rivers, and simplify to compact GeoJSON. Use river order/discharge for width and crossing costs and upstream/downstream topology for river-clipped footprint rules; pair with HydroLAKES if lake polygons are needed.",
+      "limitations": "Derived from a ~500 m (15 arc-second) grid, so reach geometry is coarse relative to OSM rivers or 30 m DEMs and small streams are absent; static version 1 dataset (no updates; 2013 publication). No lakes or water bodies included, only Shapefile/File Geodatabase distribution (no browser format), and the mandatory Exhibit B attribution statement is lengthy. Coverage is near-global land, approximately 56 degrees S to 84 degrees N.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial as a globally consistent hydrology layer with river order, discharge and upstream/downstream topology for crossing and river-clipped footprint rules; compare against OSM rivers in the sector and bake regional clips only where order/discharge adds value.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Free for scientific, educational and commercial use under the HydroSHEDS license with a required attribution statement.",
+        "offline_friendly": "Static regional/global shapefile and geodatabase downloads can be clipped and baked into the repo; no live service needed.",
+        "web_integration": "Shapefile/geodatabase must be converted to GeoJSON or vector tiles at build time; no direct browser format.",
+        "battle_console_need": "Directly supplies a global river network plus river order, discharge and topology for river-clipped footprints and crossing costs.",
+        "stable_primary": "WWF/HydroSHEDS product page live, technical documentation v1.0 and HydroSHEDS v1.4 license PDF verified 2026-12-30; peer-reviewed source (Lehner & Grill 2013)."
+      },
+      "sources": [
+        {
+          "url": "https://www.hydrosheds.org/products/hydrorivers",
+          "title": "HydroRIVERS – HydroSHEDS",
+          "access": "open",
+          "source_type": "official product page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://data.hydrosheds.org/file/technical-documentation/HydroRIVERS_TechDoc_v10.pdf",
+          "title": "HydroRIVERS Technical Documentation v1.0",
+          "access": "open",
+          "source_type": "official documentation",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v1_4.pdf",
+          "title": "HydroSHEDS Technical Documentation v1.4 (Appendix A license, Exhibit B attribution)",
+          "access": "open",
+          "source_type": "official license documentation",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.hydrosheds.org/faq",
+          "title": "HydroSHEDS FAQ",
+          "access": "open",
+          "source_type": "official documentation",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Download table: Global 618 MB File Geodatabase and 544 MB Shapefile; continents 9-116 MB; Europe and Middle East 71 MB GDB / 68 MB Shapefile.",
+        "Attributes per product page: reach length, distance from upstream headwaters and ocean outlet, river order, estimated long-term average discharge, HydroBASINS shared ID.",
+        "Hydrological.org catalog lists extent (-180, -56, 180, 84) and licence 'HydroSHEDS licence (free, attribution required)'."
+      ]
+    },
+    {
+      "name": "Copernicus DEM GLO-30",
+      "category": "geodata",
+      "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+      "license": "Free & Open Licence for Copernicus WorldDEM-30 (COP-DEM-GLO-30-F / GLO-30 Public): free of charge, worldwide and without time limit, including reproduction, distribution, communication to the public, adaptation and combination; required notice '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved' (with a 'produced using Copernicus WorldDEM-30' variant when modified).",
+      "access": "open",
+      "summary": "Copernicus DEM GLO-30 (COP-DEM-GLO-30) is a global 30 m (1 arc-second) Digital Surface Model derived from TanDEM-X, distributed as 1x1 degree Cloud Optimized GeoTIFF tiles (3600x3600 px at 0-50 degrees latitude). The GLO-30 Public instance withholds a small subset of tiles covering specific countries and excludes oceans; the public COGs are hosted on the keyless AWS Open Data bucket copernicus-dem-30m (eu-central-1). Since 2026-08-25 the CDSE 30 m view service is restricted to authorized Copernicus Contributing Missions user categories, while GLO-90 remains the default free view layer.",
+      "integration": "Fetch the 1x1 degree COG tile(s) covering the 55x38 km sector from the keyless AWS S3 bucket at build time, crop/resample with GDAL to a compact sector heightmap (e.g. 512x512 or 1024x1024 16-bit heightfield) and derive hillshade, slope and terrain classes for the canvas renderer. Elevation can also drive line-of-sight, movement cost and drainage hints.",
+      "limitations": "It is a Digital Surface Model (buildings, infrastructure and vegetation included), not a bare-earth DTM, so canopy and urban heights can bias tactical elevation; 30 m posting is coarse for micro-terrain; oceans have no tiles and a small subset of country tiles is not publicly released (exact withheld list unverified here). CDSE direct download/view of GLO-30 now requires authorized CCM registration, so rely on the AWS public COG bucket or GLO-90 as fallback. Attribution notice is mandatory and the AWS copy is a static 2021 release.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as the primary elevation source: global 30 m COGs download keylessly from the AWS Open Data bucket and bake into tiny sector heightmaps; keep SRTM as fallback for withheld tiles and display the required attribution.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Free & Open licence permits free reuse, adaptation and distribution with attribution; CDSE 30 m portal access is restricted to authorized CCM categories, but the AWS Open Data COG bucket is publicly readable without credentials.",
+        "offline_friendly": "1x1 degree COG tiles can be downloaded and baked into compact sector heightmaps shipped in the repo with no runtime service.",
+        "web_integration": "Needs a build-time raster step (GDAL crop/resample to heightmap or PMTiles raster) before the canvas can consume it.",
+        "battle_console_need": "Directly supplies real elevation for terrain classes, hillshade, slope and line-of-sight/movement costs.",
+        "stable_primary": "ESA/EU Copernicus product with licence PDF, product handbook and AWS Open Data registry entry verified 2026-12-30; S3 listing responded without credentials."
+      },
+      "sources": [
+        {
+          "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+          "title": "Copernicus DEM – Global and European Digital Elevation Model",
+          "access": "open",
+          "source_type": "official collection page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf",
+          "title": "Licence for Copernicus DEM instance COP-DEM-GLO-30-F",
+          "access": "open",
+          "source_type": "official license PDF",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.opendata.aws/copernicus-dem/",
+          "title": "Copernicus Digital Elevation Model (DEM) – Registry of Open Data on AWS",
+          "access": "open",
+          "source_type": "official cloud data registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
+          "title": "Copernicus DEM GLO-30 Public COG readme (AWS S3)",
+          "access": "open",
+          "source_type": "official data readme",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://dataspace.copernicus.eu/news/2026-8-25-copernicus-dem-30m-view-service-update",
+          "title": "Copernicus DEM 30m View Service Update (2026-08-25)",
+          "access": "open",
+          "source_type": "official announcement",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "AWS S3 listing (list-type=2) for s3://copernicus-dem-30m returned tile objects with no credentials on 2026-12-30; bucket region eu-central-1.",
+        "COG structure: 3600x3600 px at 0-50 degrees latitude, 1 arc-second spacing, DEFLATE compressed, overviews included; original tiles are 3601x3601 px.",
+        "GLO-30 Public has limited worldwide coverage because a small subset of country tiles is not yet released to the public; withheld-tile list linked from the AWS readme was not individually checked."
+      ]
+    },
+    {
+      "name": "SRTM",
+      "category": "geodata",
+      "url": "https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003",
+      "license": "Public domain (US Government work; USGS Science Data Catalog lists the USA.gov public domain label 1.0); NASA/USGS open data with citation requested (DOI 10.5067/MEaSUREs/SRTM/SRTMGL1.003).",
+      "access": "open",
+      "summary": "Shuttle Radar Topography Mission (February 2000) near-global elevation dataset; SRTMGL1 V003 provides void-filled 1 arc-second (~30 m) HGT tiles for land between 60 degrees N and 56 degrees S (~80% of Earth's landmass), with 3 arc-second products also available. Distributed by NASA LP DAAC and USGS EROS through Earthdata Search and EarthExplorer.",
+      "integration": "Download the 1x1 degree .hgt tiles covering the 55x38 km sector (or keyless Mapzen/AWS Terrain Tiles derivatives) at build time and convert with GDAL to a sector heightmap, hillshade and terrain classes. Useful as a public-domain fallback where Copernicus GLO-30 tiles are withheld or when zero-attribution data is preferred.",
+      "limitations": "Single 11-day mission epoch (February 2000) and coverage limited to 60 degrees N to 56 degrees S; voids remain in some tiles despite V003 filling and accuracy degrades in steep terrain/vegetation; official bulk download via Earthdata Search/EarthExplorer requires a free account (exact anonymous access unverified). Older and lower quality than Copernicus DEM, no bathymetry, and the USGS product page returned CloudFront 403 to curl on 2026-12-30.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial as a public-domain fallback and benchmark DEM for GLO-30 coverage gaps; it covers only 60 degrees N to 56 degrees S, dates from 2000, and official tiles need a free Earthdata/EarthExplorer login.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Public domain per USGS Science Data Catalog (USA.gov public domain label); no licence fee or restriction on reuse.",
+        "offline_friendly": "1x1 degree HGT tiles bake into sector heightmaps shipped with the app; AWS Terrain Tiles derivatives are keyless on S3.",
+        "web_integration": "Raster conversion (GDAL/heightmap) required, same pipeline as Copernicus DEM; HGT is not browser-native.",
+        "battle_console_need": "Provides real elevation for 80% of Earth's landmass (60 degrees N to 56 degrees S) for terrain classes, hillshade and slope.",
+        "stable_primary": "NASA/NGA mission data archived by LP DAAC and USGS EROS as V003 with DOI; catalog and CMR metadata verified 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003",
+          "title": "NASA Shuttle Radar Topography Mission Global 1 arc second V003",
+          "access": "open",
+          "source_type": "official catalog entry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://data.usgs.gov/datacatalog/data/USGS:EROS5e83a3ee1af480c5",
+          "title": "Shuttle Radar Topography Mission 1 Arc-Second Digital Terrain Elevation Data – Global (USGS Science Data Catalog)",
+          "access": "open",
+          "source_type": "official catalog and license",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm-1",
+          "title": "USGS EROS Archive – SRTM 1 Arc-Second Global",
+          "access": "blocked-waf",
+          "source_type": "official product page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003",
+          "title": "SRTMGL1 V003 dataset DOI",
+          "access": "open",
+          "source_type": "dataset DOI",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.opendata.aws/terrain-tiles/",
+          "title": "Terrain Tiles – Registry of Open Data on AWS",
+          "access": "open",
+          "source_type": "derivative data registry",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "CMR metadata: spatial extent N60 S-56 E180 W-180; temporal 2000-02-11 to 2000-02-21; HGT format; DOI 10.5067/MEaSUREs/SRTM/SRTMGL1.003.",
+        "AWS Terrain Tiles (Mapzen/joerd) provides keyless S3 elevation tiles in bucket elevation-tiles-prod derived from multiple DEM sources; review its attribution.md before shipping.",
+        "USGS product page returned CloudFront 403 to curl and LP DAAC product page returned 503 on 2026-12-30; product facts confirmed via CMR API and USGS Science Data Catalog."
+      ]
+    },
+    {
+      "name": "Protomaps",
+      "category": "geodata",
+      "url": "https://protomaps.com/",
+      "license": "Tilesets: ODbL (Produced Work of OpenStreetMap; attribution '© OpenStreetMap' plus Protomaps required). Basemap generator/styles: BSD-3-Clause code and CC0 map design; PMTiles specification public domain/CC0, reference implementations BSD-3-Clause.",
+      "access": "open",
+      "summary": "Protomaps publishes daily planet-scale vector basemap PMTiles builds derived from OpenStreetMap (plus Natural Earth), generated by an open-source Planetiler profile. The v4 basemap (tileset version 4.15.2 on 2026-12-26, ~130.9 GiB) includes roads by OSM class, water polygons/lines/labels, landcover/landuse, buildings, places, boundaries and POIs. The pmtiles CLI extracts regional bbox/zoom cutouts from a pinned daily build.",
+      "integration": "Run `pmtiles extract` against a pinned daily build with --bbox or --region (the 55x38 km sector) and --maxzoom (e.g. 12-14) to produce a small regional PMTiles archive shipped with the app. Render it directly via pmtiles.js + MapLibre/Leaflet, or decode MVT layers at build time into compact GeoJSON/typed arrays for the existing canvas renderer (roads kind/kind_detail, water kind/kind_detail, landcover urban_area, landuse, buildings).",
+      "limitations": "The daily planet build is ~130 GiB, so only extracted cutouts are viable and a dated build must be pinned and self-hosted (hotlinking downloads is discouraged; the bucket keeps about one week of daily builds plus latest patch versions). The curated layer schema omits many raw OSM tags, so detailed route/hydrology modifiers may still need the raw OSM extract. Requires MVT decoding or a MapLibre-style renderer; ODbL attribution is mandatory.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as the fastest production path to real OSM roads, water, landcover and urban areas: pin a daily build and extract a compact sector PMTiles cutout at bake time, rendering it via MapLibre/PMTiles or decoding to canvas layers.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "ODbL tilesets with OpenStreetMap attribution, BSD-3-Clause code and CC0 map design.",
+        "offline_friendly": "Single-file PMTiles archive with pmtiles extract regional cutouts can be committed or self-hosted on any static storage; no runtime API.",
+        "web_integration": "PMTiles + MapLibre/Leaflet are first-class browser integrations, and MVT layers can be decoded at build time for the existing canvas.",
+        "battle_console_need": "Supplies real road classes, water polygons/lines, urban landcover, buildings and places globally at multiple zooms.",
+        "stable_primary": "Active open-source project with daily builds (20261220-20261226 listed, tileset 4.15.2), documentation and BSD/ODbL licences verified 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://docs.protomaps.com/basemaps/downloads",
+          "title": "Basemap Downloads – Protomaps Docs",
+          "access": "open",
+          "source_type": "official documentation",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/protomaps/basemaps",
+          "title": "protomaps/basemaps – GitHub",
+          "access": "open",
+          "source_type": "official repository and licensing",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://docs.protomaps.com/basemaps/layers",
+          "title": "Basemap Layers – Protomaps Docs",
+          "access": "open",
+          "source_type": "official schema reference",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://docs.protomaps.com/pmtiles/cli",
+          "title": "pmtiles CLI – Protomaps Docs",
+          "access": "open",
+          "source_type": "official documentation",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://maps.protomaps.com/builds",
+          "title": "Builds | Protomaps Basemaps",
+          "access": "js-shell",
+          "source_type": "official build index",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Builds table (via search index) lists 20261226.pmtiles as latest on 2026-12-26: tileset version 4.15.2, 130.93 GiB, md5/b3 hashes provided.",
+        "pmtiles extract supports --bbox=MIN_LON,MIN_LAT,MAX_LON,MAX_LAT, --region=REGION.geojson, --maxzoom and --minzoom for sub-pyramids.",
+        "Layers docs: roads include motorway/trunk/primary/secondary/tertiary/residential/service/track/path classes; water includes water/lake/river/stream/canal/reservoir kinds; landcover includes urban_area; buildings from OSM.",
+        "Basemap styles can use MIT-licensed Tangram icons depending on style; tilesets include Natural Earth data that needs no corner attribution."
+      ]
+    },
+    {
+      "name": "Overture Maps",
+      "category": "geodata",
+      "url": "https://overturemaps.org/",
+      "license": "Mixed/varied per theme and source: Base, Buildings, Divisions and Transportation are ODbL (© OpenStreetMap contributors plus TomTom and other sources; attribution required); Places is per-source (mostly CDLA Permissive 2.0, plus Apache-2.0, CC0-1.0 and others); Addresses aggregate many permissive open sources with source-specific attribution/terms.",
+      "access": "open",
+      "summary": "Overture Maps Foundation (Linux Foundation) publishes monthly global GeoParquet datasets (latest 2026-12-16.0, schema v2.1.0) across six themes: transportation (roads), base (land/water/landuse), buildings, places, divisions and addresses. Data is cloud-native on AWS S3 and Azure Blob Storage, queried by bounding box through the overturemaps Python client, DuckDB or an Explorer, with a STAC catalog for release discovery.",
+      "integration": "At build time use `overturemaps download --bbox ... --type segment` (transportation) plus base/water/building/place types to extract only the 55x38 km sector as GeoJSON/GeoParquet, then simplify and bake to compact JSON or PMTiles for canvas. Strong where fused global building footprints/urban fabric or GERS-stable IDs are needed; cloud bbox queries avoid downloading planet files.",
+      "limitations": "No single planet file; data is partitioned GeoParquet on S3/Azure and needs DuckDB/pyarrow/overturemaps tooling to extract. Schema and bbox field order changed in v2.0/v2.1 and releases are monthly, so a release must be pinned. Licensing is theme/source dependent (ODbL share-alike for base/buildings/divisions/transportation; attribution for TomTom/OSM and many address sources), requiring more compliance tracking than public-domain or single-licence sources. Heavy for a small repo unless pre-baked.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial as a cloud-native alternative and enrichment source (especially buildings and fused roads/land) via bbox extraction; Protomaps/OSM is lighter for the sector bake, so prototype Overture against it and pin a release.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "partial",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Open permissive/open licences but mixed per theme: ODbL for base, buildings, divisions and transportation; Places mixed CDLA Permissive 2.0/Apache-2.0/CC0; Addresses source-specific attribution terms.",
+        "offline_friendly": "Regional extracts can be baked locally into GeoJSON/PMTiles, but there is no single planet file and acquisition depends on cloud GeoParquet plus Python/DuckDB tooling.",
+        "web_integration": "GeoParquet is not browser-native; conversion to GeoJSON/vector tiles/PMTiles is required at build time.",
+        "battle_console_need": "Covers transportation roads, base land/water, buildings and urban places globally with monthly updates.",
+        "stable_primary": "Linux Foundation project with documented attribution, quickstart and release calendar; current release 2026-12-16.0 (schema v2.1.0) verified 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://docs.overturemaps.org/attribution/",
+          "title": "Attribution and Licensing – Overture Documentation",
+          "access": "open",
+          "source_type": "official license and attribution page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://docs.overturemaps.org/getting-data/",
+          "title": "Quickstart – Accessing the Overture Catalog",
+          "access": "open",
+          "source_type": "official documentation",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://docs.overturemaps.org/release-calendar",
+          "title": "Releases – Overture Documentation",
+          "access": "open",
+          "source_type": "official release calendar",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/OvertureMaps/data",
+          "title": "OvertureMaps/data – GitHub",
+          "access": "open",
+          "source_type": "official data repository",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://overturemaps.org/about/faq",
+          "title": "FAQs – Overture Maps Foundation",
+          "access": "open",
+          "source_type": "official FAQ",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Current release on 2026-12-30: 2026-12-16.0 (schema v2.1.0); next scheduled 2027-01-20.0.",
+        "Quickstart: `pip install overturemaps`; `overturemaps download --bbox=-71.068,42.353,-71.058,42.363 -f geojson --type=building -o boston_buildings.geojson`; or DuckDB read_parquet over s3://overturemaps-us-west-2/release/<release>/theme=.../type=.../*.",
+        "Theme licence check: Base, Buildings, Divisions and Transportation ODbL; Places multi-licence (CDLA Permissive 2.0, Apache-2.0, CC0-1.0 shown for top sources)."
+      ]
+    },
+    {
+      "name": "OpenTopoMap",
+      "category": "geodata",
+      "url": "https://opentopomap.org/",
+      "license": "Map tiles and style CC-BY-SA 3.0 (required credit 'Kartendaten: © OpenStreetMap-Mitwirkende, SRTM | Kartendarstellung: © OpenTopoMap (CC-BY-SA)'); underlying data OSM ODbL and SRTM. Garmin map downloads are separately CC-BY-NC-SA 4.0.",
+      "access": "open",
+      "summary": "Volunteer-rendered topographic raster map in a German official-map style (contours, hillshade, roads) generated from OpenStreetMap and SRTM elevation data, served as XYZ PNG tiles at tile.opentopomap.org. The project announced a future switch to vector tiles, deprecated the old raster tiles, and moved to a smaller vServer on 2026-01-05 with no availability guarantee.",
+      "integration": "At most an optional visual reference or raster overlay: XYZ tiles can be added as a Leaflet/MapLibre raster layer for a topo-styled basemap, or used to compare contour/road styling. It cannot provide vector road/river geometry or elevation values to the canvas, so the underlying OSM and SRTM/Copernicus sources should be baked directly instead.",
+      "limitations": "Raster PNG tiles only, with no raw geometry and no live vector-tile endpoint yet, so it cannot power road-following March routes, river-clipped footprints or elevation queries. Policy welcomes apps only if the server is not strained by mass downloads, discourages bulk downloading and gives no availability guarantee; larger projects should contact the operators. CC-BY-SA share-alike applies to adapted map images; raster tiles are deprecated pending the vector-tile switch; update lag varies by region.",
+      "verification": "proven",
+      "verdict": "skip",
+      "verdict_note": "Skip as a data source: it is a rendered raster view of OSM+SRTM with CC-BY-SA share-alike and a no-mass-download volunteer server, while the needed vector and elevation inputs are available directly from OSM, SRTM and Copernicus DEM; keep it only as a cartographic style reference.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "partial",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "partial"
+      },
+      "criteria_notes": {
+        "open_access": "CC-BY-SA 3.0 tiles with attribution; underlying OSM and SRTM data are open.",
+        "offline_friendly": "Small-area tile caching is possible but bulk download is discouraged and only rendered raster tiles are offered, not bakeable vector/elevation data.",
+        "web_integration": "Trivial XYZ raster layer in Leaflet/MapLibre, but not usable as vector geometry or height data in the canvas renderer.",
+        "battle_console_need": "Provides visual topographic context only; lacks geometry and elevation attributes needed for routing, river clipping and footprints.",
+        "stable_primary": "Volunteer service active (tile returned HTTP 200 on 2026-12-30) but smaller vServer since 2026-01-05, no SLA, raster tiles deprecated pending vector tiles."
+      },
+      "sources": [
+        {
+          "url": "https://opentopomap.org/about",
+          "title": "OpenTopoMap – Verwendung / About",
+          "access": "open",
+          "source_type": "official usage and license page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://tiles.opentopomap.org/about",
+          "title": "Raster tiles – OpenTopoMap",
+          "access": "open",
+          "source_type": "official tile page",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/der-stefan/OpenTopoMap",
+          "title": "der-stefan/OpenTopoMap – GitHub",
+          "access": "open",
+          "source_type": "official source repository",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Tile pattern https://{a|b|c}.tile.opentopomap.org/{z}/{x}/{y}.png; test tile returned HTTP 200 image/png with cache-control max-age=604800 on 2026-12-30.",
+        "FAQ: apps are welcome if the server is not overused by mass downloads; no availability guarantee; a short note about usage is appreciated.",
+        "About page: render server moved to a smaller vServer on 05.01.2026; vector tiles planned and new raster tiles will be served alongside them."
+      ]
+    }
+  ]
+}

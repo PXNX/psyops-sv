@@ -1,0 +1,435 @@
+{
+  "as_of": "2026-12-30",
+  "records": [
+    {
+      "name": "osmium-tool",
+      "category": "pipeline",
+      "url": "https://github.com/osmcode/osmium-tool",
+      "license": "GPL-3.0 (CLI tool; library libosmium is separate)",
+      "access": "open",
+      "summary": "Official C++ command-line suite for working with OpenStreetMap data (PBF/XML/OPL): extract by bounding box or polygon, filter tags, sort, merge, and export. It is the standard fast pre-processing step that turns a regional OSM extract into reference-complete road, river and settlement extracts.",
+      "integration": "Bake step 1 in CI/Linux: download or cache a regional .osm.pbf, run `osmium extract` with the sector polygon (or bbox plus buffer), then `osmium tags-filter` for highway=*, waterway=*, natural=water, place/landuse and `osmium export` (or convert via GDAL/Mapshaper) to GeoJSON for the 55x38 km battle sector. Pin the osmium-tool version and input extract date, and sort/normalise output so the asset is reproducible.",
+      "limitations": "Build-time native CLI only (C++17; needs libosmium, protozero, Boost, zlib, bzip2, expat, nlohmann-json; available in Debian/Ubuntu repos or CI containers). GPL-3.0: fine as an external build tool invoked in CI (outputs are data), but distributing a modified binary carries GPL obligations; no browser/runtime role. Large extracts still require memory/disk planning, though sector clips are small.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Fastest reliable way to cut reference-complete OSM road/river/urban extracts per battle sector in a pinned Linux CI bake; GPL is unproblematic for a build-time CLI.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Source and manual are public; GPL-3.0 licence confirmed in LICENSE.txt and README.",
+        "offline_friendly": "Runs entirely locally as a build-time binary with no live service.",
+        "web_integration": "Not a browser library; integrates cleanly into a Linux CI bake script before SvelteKit/Vite build.",
+        "battle_console_need": "Directly produces real OSM roads, rivers and settlement features for each battle sector.",
+        "stable_primary": "Official osmcode repository, active (last push 2026-12-13), documented manual and CI."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/osmcode/osmium-tool",
+          "title": "osmcode/osmium-tool README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/osmcode/osmium-tool/blob/master/LICENSE.txt",
+          "title": "osmium-tool LICENSE (GNU GPL v3)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://osmcode.org/osmium-tool/manual.html",
+          "title": "Osmium Tool Manual",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "extract strategies: simple, complete_ways, smart (complete_ways keeps ways reference-complete)",
+        "commands confirmed: extract, tags-filter, sort, export, merge"
+      ]
+    },
+    {
+      "name": "Tippecanoe",
+      "category": "pipeline",
+      "url": "https://github.com/felt/tippecanoe",
+      "license": "BSD-2-Clause (CLI and library)",
+      "access": "open",
+      "summary": "C++ CLI that builds vector tilesets from large GeoJSON, FlatGeobuf or CSV collections, with automatic maxzoom guessing, feature-dropping/density control and simplification per zoom. Version 2 (maintained by Felt, based on Mapbox 1.36.0) can write MBTiles or .pmtiles directly.",
+      "integration": "Bake step 3: feed clipped/simplified sector GeoJSON or FlatGeobuf into `tippecanoe -o sector.pmtiles -zg --drop-densest-as-needed` (or MBTiles then `pmtiles convert`), producing one compact asset per battle region for MapLibre GL / PMTiles or a custom MVT decoder. Use a fixed zoom range and options for deterministic rebuilds, and keep low zooms for theatre/globe overview.",
+      "limitations": "Build-time native C++ binary (make; SQLite/zlib dev deps; easiest via Homebrew or source build on Ubuntu, or a pinned container). Not a browser library; tile output needs a runtime consumer (MapLibre GL JS/PMTiles or custom MVT decoding). Aggressive feature dropping changes geometry at low zooms and large inputs can be memory/CPU heavy, so bake small sectors rather than whole continents in CI.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Standard deterministic build-time vector-tile baker and, in v2, writes PMTiles directly; ideal for compact per-sector multi-zoom assets.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "BSD-2-Clause confirmed in LICENSE.md (Protomaps/Mapbox copyrights).",
+        "offline_friendly": "Local CLI, no network or paid service required at build or runtime once tiles are baked.",
+        "web_integration": "Build-time only; outputs MBTiles/PMTiles consumed by browser libraries or a custom decoder.",
+        "battle_console_need": "Produces compact multi-zoom road/river/terrain vector tiles to replace procedural geography.",
+        "stable_primary": "Official Felt-maintained repository, active (last push 2026-12-09), README documents v2.0.0 lineage."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/felt/tippecanoe",
+          "title": "felt/tippecanoe README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/felt/tippecanoe/blob/main/LICENSE.md",
+          "title": "tippecanoe LICENSE (BSD 2-Clause)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "README confirms output option accepts file.mbtiles or file.pmtiles",
+        "inputs: GeoJSON, FlatGeobuf (.fgb), CSV",
+        "install: make -j && make install on Ubuntu; brew install tippecanoe on macOS"
+      ]
+    },
+    {
+      "name": "PMTiles",
+      "category": "pipeline",
+      "url": "https://github.com/protomaps/PMTiles",
+      "license": "Specification: public domain / CC0; reference implementations: BSD-3-Clause (go-pmtiles and JS package BSD-3-Clause)",
+      "access": "open",
+      "summary": "Single-file archive format (spec v3) that stores a tile pyramid on ordinary static storage and serves it via HTTP Range requests without a tile backend. Reference tooling includes the `pmtiles` JS/Node reader (MapLibre/Leaflet adapters), the Go `pmtiles` CLI (convert/upload/extract) and Python tooling.",
+      "integration": "Package each baked battle region (or theatre) as one .pmtiles file under static assets; run `pmtiles convert` / Tippecanoe to create it. In SvelteKit, either fetch the single file and decode with the `pmtiles` npm package (MapLibre Protocol, or a small custom range reader for canvas MVT), or serve it as a static asset; keep a small per-sector archive to minimise payload. Pair with pin/checksum validation in the bake script.",
+      "limitations": "It is a container/access format, not a data source or renderer: you still need Tippecanoe/GDAL/tippecanoe to create tiles and a decoder/MapLibre for display. Range-request access assumes HTTP server/CDN support (static Vercel assets are fine, but a fully offline single-file mode needs fetching the whole archive or slicing). Tile contents carry their own data licences/attribution.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Best static hosting target for baked vector/raster tiles on Vercel or offline bundles; zero tile backend and a maintained JS reader.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Spec public domain/CC0 and reference implementations BSD-3-Clause, confirmed in LICENSE and README.",
+        "offline_friendly": "Single static archive; no tile backend or third-party provider needed.",
+        "web_integration": "npm `pmtiles` ES module with MapLibre/Leaflet support and readable JS API; works with Vite/SvelteKit static assets.",
+        "battle_console_need": "Packs baked map tiles for fast delivery, but does not itself supply geodata or rendering.",
+        "stable_primary": "Protomaps-maintained spec/repo, active (last push 2026-12-21), spec v3, separate active go-pmtiles tool."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/protomaps/PMTiles",
+          "title": "protomaps/PMTiles README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/protomaps/PMTiles/blob/main/LICENSE",
+          "title": "PMTiles LICENSE (spec CC0/public domain, implementations BSD-3-Clause)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/protomaps/PMTiles/blob/main/js/README.md",
+          "title": "PMTiles for Browsers + NodeJS README",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/protomaps/go-pmtiles",
+          "title": "protomaps/go-pmtiles CLI repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Spec current version v3",
+        "pmtiles CLI: convert INPUT.mbtiles OUTPUT.pmtiles; upload to S3",
+        "Tippecanoe v2 can emit .pmtiles directly, reducing tool hops"
+      ]
+    },
+    {
+      "name": "Mapshaper",
+      "category": "pipeline",
+      "url": "https://github.com/mbloch/mapshaper",
+      "license": "MPL-2.0 (JavaScript CLI/library and web UI)",
+      "access": "open",
+      "summary": "JavaScript tool for editing Shapefile, GeoJSON, TopoJSON, GeoTIFF and CSV: simplify (weighted Visvalingam or Douglas-Peucker), clip, erase, dissolve, filter and convert formats. Runs as Node CLI (`mapshaper`, `mapshaper-xl`), programmatically or as a local browser UI.",
+      "integration": "Bake step 2: after osmium extract/export, run `mapshaper region.geojson -clip sector.geojson -simplify weighted 10% keep-shapes -o precision=0.00001 sector.geojson` in the CI script; optional `-dissolve`/`-filter` to drop minor classes and keep roads, waterways and urban polygons. Fix slider/method and precision options so output geometry is reproducible; GeoJSON or TopoJSON goes straight into Vite/SvelteKit static assets.",
+      "limitations": "Node.js runtime (npm install; `mapshaper-xl` for very large files uses an 8 GB heap); not a browser runtime dependency (though JS API exists). Simplify settings trade shape fidelity for size and must be checked visually at tactical zoom; no native OSM PBF reading, so it pairs with osmium/GDAL upstream.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Low-friction Node-based clipping/simplification step that runs in CI without native deps and outputs directly usable GeoJSON/TopoJSON.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MPL-2.0 confirmed in LICENSE (Matthew Bloch, 2026).",
+        "offline_friendly": "Local CLI and library; no network needed.",
+        "web_integration": "Installable via npm/npx/bunx; outputs GeoJSON/TopoJSON assets that Vite ships; Node API available.",
+        "battle_console_need": "Clips OSM/GDAL features to the 55x38 km sector and shrinks them to browser-friendly size.",
+        "stable_primary": "Official repo active (pushed 2026-12-30), official docs site with command reference."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/mbloch/mapshaper",
+          "title": "mbloch/mapshaper README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/mbloch/mapshaper/blob/master/LICENSE",
+          "title": "mapshaper LICENSE (Mozilla Public License 2.0)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://mapshaper.org/docs/essentials/command-line.html",
+          "title": "Mapshaper command-line tool documentation",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://mapshaper.org/docs/reference.html",
+          "title": "Mapshaper command reference (-simplify, weighted Visvalingam, dp, clip)",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "CLI: mapshaper, mapshaper-xl (8 GB default heap), mapshaper-gui",
+        "run without global install via bunx mapshaper / npx mapshaper",
+        "simplify methods: weighted (default), visvalingam, dp"
+      ]
+    },
+    {
+      "name": "GDAL/OGR",
+      "category": "pipeline",
+      "url": "https://gdal.org",
+      "license": "MIT-style (GDAL/OGR general licence; bundled third-party components have their own licences listed in LICENSE.TXT)",
+      "access": "open",
+      "summary": "Open-source geospatial translator library and CLI suite (`ogr2ogr`, `gdalwarp`, `gdal_translate`, `gdaldem`): reads/writes hundreds of raster and vector formats including GeoTIFF/DEM, OSM XML/PBF, GeoJSON and FlatGeobuf. The backbone for DEM processing (warp, crop, hillshade, contour) and format conversion.",
+      "integration": "Bake pipeline for terrain: fetch Copernicus DEM/SRTM tiles, `gdalwarp -te <sector bbox> -tr <resolution> -t_srs EPSG:4326 sector_dem.tif`, derive hillshade/slope or contours with `gdaldem`, then encode a small PNG/WebP or quantised height raster for canvas terrain. For vectors, use `ogr2ogr` to clip/convert OSM or GeoJSON to GeoJSON/FlatGeobuf; GDAL's OSM driver reads .osm.pbf directly and its FlatGeobuf driver writes indexed binary files. Pin the GDAL version in CI (apt or official container).",
+      "limitations": "Large native C/C++ dependency (hundreds of MB if pulling full conda/OSGeo images; system packages or a slim container mitigate); overkill as a browser dependency, build-time only. OSM driver is generic and slower/less configurable for tag filtering than osmium (needs osmconf.ini tuning), so pair with osmium for OSM extraction. Version-dependent driver support; pin versions and test the exact CLI flags in CI.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Indispensable for DEM/GeoTIFF terrain baking and a reliable format-conversion fallback; MIT-style licence is public-repo friendly.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MIT-style general licence confirmed in LICENSE.TXT; OSGeo project.",
+        "offline_friendly": "Local CLI/library; bakes all assets ahead of time.",
+        "web_integration": "Build-time only; heavy native install, so use a pinned CI container rather than a browser dependency.",
+        "battle_console_need": "Turns DEM tiles into sector elevation/hillshade rasters and converts vector formats.",
+        "stable_primary": "OSGeo-maintained repository active (pushed 2026-12-30), official docs."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/OSGeo/gdal",
+          "title": "OSGeo/gdal repository and LICENSE.TXT",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://gdal.org/en/stable/drivers/vector/osm.html",
+          "title": "GDAL OSM driver documentation (OpenStreetMap XML and PBF)",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://gdal.org/en/stable/drivers/vector/flatgeobuf.html",
+          "title": "GDAL FlatGeobuf driver documentation",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "OSM driver reads OpenStreetMap XML and PBF",
+        "FlatGeobuf vector driver available (read/write examples in docs)",
+        "Typical terrain chain: gdalwarp crop/resample -> gdaldem hillshade/contours -> gdal_translate PNG/WebP"
+      ]
+    },
+    {
+      "name": "Geojson-VT",
+      "category": "pipeline",
+      "url": "https://github.com/mapbox/geojson-vt",
+      "license": "ISC (JavaScript library)",
+      "access": "open",
+      "summary": "Lightweight JavaScript library that slices GeoJSON into vector tiles on the fly in the browser or Node, simplifying and filtering detail per zoom level. Originally built to power GeoJSON in Mapbox GL JS and usable with Leaflet, OpenLayers, d3 or custom canvas renderers.",
+      "integration": "Runtime or build-time option: ship simplified sector GeoJSON and instantiate `new GeoJSONVT(geojson, {maxZoom, tolerance})` in the browser to fetch tiles by z/x/y for a canvas or MapLibre layer, avoiding a pre-baked tile pyramid. Alternatively run it in a Node bake script if pre-cut MVT tiles are preferred. Good fit for 55x38 km sectors with moderate feature counts.",
+      "limitations": "Pure JS library, no CLI or data acquisition; builds tile index in memory and can be slow/heavy on huge GeoJSON (tile index retained in memory; quantisation and tolerance tune speed). Output is JSON tile structures rather than standard MVT protobuf, so it is not a drop-in PMTiles producer. `getTile` allocates fresh tile objects per call (README notes `getTileRaw` for zero-copy).",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Good zero-build runtime tiling fallback for small sector GeoJSON, but benchmark memory/frame cost against prebaked PMTiles before committing.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "ISC licence confirmed in LICENSE.",
+        "offline_friendly": "Pure client-side JS with no service dependency.",
+        "web_integration": "npm ES module designed for browsers; easy SvelteKit import.",
+        "battle_console_need": "Helps render road/river GeoJSON efficiently at zoom, but does not provide or clip real geodata.",
+        "stable_primary": "Mapbox-maintained repository active (pushed 2026-12-18), README documents API and demos."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/mapbox/geojson-vt",
+          "title": "mapbox/geojson-vt README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/mapbox/geojson-vt/blob/main/LICENSE",
+          "title": "geojson-vt LICENSE (ISC)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "API: new GeoJSONVT(geojson); getTile(z,x,y); getTileRaw for zero-copy typed arrays",
+        "Resulting tiles conform to JSON equivalent of vector tile spec"
+      ]
+    },
+    {
+      "name": "FlatGeobuf",
+      "category": "pipeline",
+      "url": "https://github.com/flatgeobuf/flatgeobuf",
+      "license": "BSD-2-Clause (format and reference implementations)",
+      "access": "open",
+      "summary": "Performant binary encoding for geographic vector data based on FlatBuffers, with an optional packed Hilbert R-tree spatial index enabling fast bounding-box filtering and streaming/random access. Implementations exist for TypeScript/JavaScript, Rust, C++, Java, C# and others; supported by QGIS and GDAL.",
+      "integration": "Candidate compact medium for baked sector vectors: Tippecanoe reads `.fgb` directly, GDAL writes it, and the TypeScript package (`flatgeobuf`) can stream/read features in the browser via HTTP range or full-array deserialisation. Useful if sector road/river layers outgrow GeoJSON but pre-baked tiles are not wanted; else convert FGB to GeoJSON at build time.",
+      "limitations": "Not a tile or rendering format: you still need a JS reader plus a renderer, and browser streaming relies on HTTP Range support; the TS/JS ecosystem is smaller than GeoJSON/PMTiles and API ergonomics are less documented for SvelteKit/canvas. No random writes by design (streaming-friendly); complex circular interpolations add nuance. Build-time writers are native (GDAL/QGIS/Rust/C++), while JS is mainly read/deserialise.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Compact indexed alternative to GeoJSON for sector vectors, but trial its browser reader and bundle size before adopting; GeoJSON+Mapshaper or PMTiles is simpler today.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "BSD-2-Clause confirmed in README and repo licence metadata.",
+        "offline_friendly": "Static binary files, no service dependency.",
+        "web_integration": "TypeScript package with HTTP/array readers exists, but needs custom rendering integration and is less common than GeoJSON.",
+        "battle_console_need": "Could store compact real road/river/urban vectors with spatial indexing, but does not render or tile them.",
+        "stable_primary": "Official flatgeobuf repository active (pushed 2026-12-30), multiple language implementations and GIS tool support."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/flatgeobuf/flatgeobuf",
+          "title": "flatgeobuf/flatgeobuf README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/flatgeobuf/flatgeobuf/tree/master/src/ts",
+          "title": "FlatGeobuf TypeScript implementation (http-reader, geojson, flatgeobuf.ts)",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://gdal.org/en/stable/drivers/vector/flatgeobuf.html",
+          "title": "GDAL FlatGeobuf driver documentation",
+          "access": "open",
+          "source_type": "official-docs",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Packed Hilbert R-tree spatial index optional for streaming writes",
+        "Tippecanoe accepts .fgb inputs and parallelises on them",
+        "npm package: flatgeobuf"
+      ]
+    },
+    {
+      "name": "Turf.js",
+      "category": "pipeline",
+      "url": "https://github.com/Turfjs/turf",
+      "license": "MIT (modular JavaScript/TypeScript packages)",
+      "access": "open",
+      "summary": "Modular JavaScript/TypeScript geospatial analysis engine with traditional spatial operations over GeoJSON: point-in-polygon, intersect, buffer, length, line slicing, nearest point on line and stats. Runs client-side in the browser or server-side on Node.js and is published as scoped modules and a browser bundle.",
+      "integration": "Runtime geometry layer for gameplay: use `@turf/boolean-point-in-polygon` / `@turf/intersect` to clip posture footprints to sector polygons, `@turf/line-slice-along` / `@turf/length` / `@turf/nearest-point-on-line` to snap March orders onto baked road geometries and compute distances, and `@turf/buffer` for threat/footprint radii. Import only the needed modules in SvelteKit (tree-shakeable) so the 55x38 km canvas map works offline with baked GeoJSON.",
+      "limitations": "Library only: no data acquisition, simplification pipeline or rendering; operates on GeoJSON in memory, so very large networks need pre-clipping/simplification upstream for frame-rate safety. Some operations (buffer/intersect) can be costly per frame and should be cached/precomputed; Node officially supported, Bun/Deno not officially supported; browser bundling requires transpiling transitive deps per README.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Directly enables road-following March orders and river-clipped footprint rules with small MIT modules at runtime in SvelteKit.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MIT licence confirmed in LICENSE.",
+        "offline_friendly": "Pure JS executed client-side/server-side with no external service.",
+        "web_integration": "npm packages designed for browser bundles; tree-shakeable per-function imports.",
+        "battle_console_need": "Covers footprint clipping, road-route slicing and distance math needed for March orders and posture rules.",
+        "stable_primary": "Active repository (pushed 2026-12-28), official docs and modular packages confirmed in repo."
+      },
+      "sources": [
+        {
+          "url": "https://github.com/Turfjs/turf",
+          "title": "Turfjs/turf README and repository",
+          "access": "open",
+          "source_type": "official-repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://github.com/Turfjs/turf/blob/master/LICENSE",
+          "title": "Turf LICENSE (MIT)",
+          "access": "open",
+          "source_type": "licence",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Verified modules exist: boolean-point-in-polygon, intersect, length, nearest-point-on-line, line-slice, line-slice-along, buffer, boolean-within, polygon-to-line",
+        "npm: @turf/turf plus per-function @turf/* packages"
+      ]
+    }
+  ]
+}

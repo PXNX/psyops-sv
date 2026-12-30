@@ -1,0 +1,583 @@
+{
+  "as_of": "2026-12-30",
+  "records": [
+    {
+      "name": "MapLibre GL JS",
+      "category": "render",
+      "url": "https://maplibre.org/maplibre-gl-js/docs/",
+      "license": "BSD-3-Clause",
+      "access": "open",
+      "summary": "Open-source TypeScript/WebGL renderer for interactive vector-tile maps with a built-in globe projection (map.setProjection({type: 'globe'})), custom WebGL layers, GeoJSON sources and terrain. MapLibre GL JS v6.23.1 ships as ESM with a separate worker module and supports self-hosted tile styles, including PMTiles via the documented PMTiles source/protocol example, with no vendor key. It is the closest single replacement for both the custom orthographic globe and the baked 2D sector map.",
+      "integration": "Create the map in a client-only onMount/dynamic import and set the worker URL with Vite's ?worker&url or new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url); the official docs explicitly name SvelteKit and recommend ssr.noExternal: ['maplibre-gl'] when Vite resolves the CJS entry on the server. Bake one local style JSON and self-hosted vector/PMTiles tiles (no key). Use GeoJSON or custom layers for posture footprints, road-stretched march corridors and river-clipped polygons, symbol layers/DOM markers for NATO counters, and feature-state or line-dasharray for animated pulses/dashes gated on prefers-reduced-motion. Reuse the same stack for globe and 55 x 38 km map, with view-dependent layers instead of maintaining two renderers.",
+      "limitations": "Requires WebGL and has no Canvas fallback. The v6 dist/maplibre-gl.mjs is 1,040,808 bytes minified / 270,300 bytes gzip, plus a separate 506,836-byte (143,965 bytes gzip) worker chunk that the bundler must emit and CSP must allow (worker-src 'self'). v6 is ESM-only; SSR needs client-only creation, worker URL setup and CSS import, and deep custom animation needs style expressions, feature-state or a custom shader layer rather than ad-hoc Canvas calls. Tiles must be baked and served by the app, and globe mode is WebGL-only (auto-transitions to Mercator at higher zooms).",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as the primary globe and theatre-map renderer with a self-hosted/baked style and tiles; spike the worker chunk, bundle budget and mobile WebGL frame times in SvelteKit before retiring the Canvas fallback.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "BSD-3-Clause verified in upstream LICENSE.txt; docs and examples openly readable.",
+        "offline_friendly": "No key or paid service required; style JSON and vector/raster/PMTiles tiles can be self-hosted; PMTiles source and protocol appears in MapLibre examples.",
+        "web_integration": "Official docs give SvelteKit/Vite client-only, worker-URL and ssr.noExternal guidance; TypeScript ESM package.",
+        "battle_console_need": "Directly covers globe projection, real vector-tile topo/road/river/urban layers, custom layers and GeoJSON footprints in one renderer.",
+        "stable_primary": "v6.23.1 is the latest npm version and the docs/examples were read on 2026-12-30; active official repo and docs."
+      },
+      "sources": [
+        {
+          "url": "https://maplibre.org/maplibre-gl-js/docs/",
+          "title": "MapLibre GL JS Documentation - Introduction",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://maplibre.org/maplibre-gl-js/docs/examples/display-a-globe-with-a-vector-map/",
+          "title": "Display a globe with a vector map - MapLibre GL JS example",
+          "access": "open",
+          "source_type": "official example",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://maplibre.org/maplibre-gl-js/docs/plugins/",
+          "title": "MapLibre GL JS plugins and examples (PMTiles source and protocol)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/LICENSE.txt",
+          "title": "maplibre-gl-js LICENSE.txt",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/maplibre-gl/latest",
+          "title": "npm registry metadata for maplibre-gl (v6.23.1, BSD-3-Clause)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.mjs",
+          "title": "maplibre-gl 6.23.1 dist bundle on jsDelivr (1,040,808 bytes; 270,300 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl-worker.mjs",
+          "title": "maplibre-gl 6.23.1 worker bundle on jsDelivr (506,836 bytes; 143,965 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "deck.gl",
+      "category": "render",
+      "url": "https://deck.gl/",
+      "license": "MIT",
+      "access": "open",
+      "summary": "GPU-powered layer framework for large geospatial datasets, with WebGPU by default and WebGL2 fallback in v10, MapLibreOverlay for MapLibre GL JS v4.5.1/v5/v6, graduated GlobeView, and layers such as GeoJsonLayer, PathLayer, ScatterplotLayer, IconLayer and PolygonLayer. deck.gl 10.0.0 is framework-agnostic in core, while its React package requires React 19, so a Svelte app would use Deck directly or the MapLibre overlay control.",
+      "integration": "Use as an optional GPU overlay above MapLibre via @deck.gl/maplibre MapLibreOverlay (interleaved WebGL2 or overlaid canvas) for animated posture footprints, march corridors, pulses and large NATO-counter sets. In SvelteKit, dynamic-import @deck.gl/core and only the needed layer packages in onMount, keep basemap/tiles in MapLibre, and avoid @deck.gl/react. Globe rendering can stay with MapLibre's globe projection or use deck.gl GlobeView standalone.",
+      "limitations": "Heavy: the full deck.gl 10.0.0 dist.min.js is 4,656,111 bytes minified / 1,280,816 bytes gzip (tree-shaken @deck.gl/core plus a few layers is smaller but unmeasured here and still adds to MapLibre). Interleaved MapLibre mode requires WebGL2; the docs warn that in MapLibre globe mode depth tests can hide deck.gl layers (use overlaid mode or depthCompare 'always'); HeatmapLayer, ContourLayer, GridLayer, HexagonLayer and ScreenGridLayer do not work in GlobeView and TerrainLayer/TerrainExtension support there is experimental. Adds a second rendering/coordinate stack and learning curve for a 55 x 38 km map that custom Canvas 2D already handles.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial only if MapLibre + Canvas 2D misses the frame budget for thousands of animated footprints/counters; benchmark a tree-shaken @deck.gl/core + @deck.gl/layers setup with MapLibreOverlay before adopting.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MIT licence verified in upstream LICENSE; docs openly readable.",
+        "offline_friendly": "Client-side rendering library with no mandatory hosted service; works with self-hosted MapLibre tiles or local data.",
+        "web_integration": "Framework-agnostic core is usable from Svelte 5 with client-only dynamic imports, but ESM-only packaging, a separate @deck.gl/maplibre module and React-19-only React bindings make integration more involved.",
+        "battle_console_need": "Addresses high-volume animated footprints/counters on GPU, but does not supply geodata and is overkill for the current Canvas 2D globe/map/tactical views.",
+        "stable_primary": "v10.0.0 released December 2026 (latest on npm) with official docs, release notes and MIT licence verified."
+      },
+      "sources": [
+        {
+          "url": "https://deck.gl/",
+          "title": "deck.gl - GPU-powered maps and data visualization",
+          "access": "open",
+          "source_type": "official site",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://deck.gl/docs/whats-new",
+          "title": "deck.gl What's New (v10 release, WebGPU default, GlobeView graduation)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://deck.gl/docs/api-reference/maplibre/overview",
+          "title": "MapLibreOverlay - deck.gl docs",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://deck.gl/docs/developer-guide/base-maps/using-with-maplibre",
+          "title": "Using with MapLibre - deck.gl developer guide",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://deck.gl/docs/api-reference/core/globe-view",
+          "title": "GlobeView - deck.gl API reference",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/visgl/deck.gl/master/LICENSE",
+          "title": "deck.gl LICENSE",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/deck.gl/latest",
+          "title": "npm registry metadata for deck.gl (v10.0.0, MIT)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/deck.gl@10.0.0/dist.min.js",
+          "title": "deck.gl 10.0.0 umbrella dist on jsDelivr (4,656,111 bytes; 1,280,816 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "PixiJS",
+      "category": "render",
+      "url": "https://pixijs.com/",
+      "license": "MIT",
+      "access": "open",
+      "summary": "WebGL/WebGPU 2D scene-graph renderer (v8.24.0) with sprites, graphics, text, masks, filters, particles and an experimental Canvas 2D fallback renderer introduced in v8.16. It is not geo-aware (no projections, tiles, CRS or map controls), but is a strong candidate for a performant 2.5D tactical squad view with smoke, tracers, many units and effects.",
+      "integration": "Use only for the stylised 2.5D tactical view, replacing or wrapping the current Canvas 2D tactical renderer: dynamic-import pixi.js in onMount, initialise Application/autoDetectRenderer with preference 'webgl' (WebGL recommended for production), load sprites/particle effects and gate ticker/effect animation on prefers-reduced-motion. It has no role in the globe or geo-map views, which stay in MapLibre or Canvas 2D.",
+      "limitations": "Full pixi.min.mjs is 920,524 bytes minified / 257,373 bytes gzip; renderer backends can be code-split via dynamic imports. WebGL is recommended for production, WebGPU is still maturing, and the Canvas fallback has a reduced feature set (no filters or advanced blend modes). Requires a client-only canvas host and disposal in Svelte, and existing Canvas 2D tactical drawing code must be ported to Pixi display objects.",
+      "verification": "proven",
+      "verdict": "trial",
+      "verdict_note": "Trial for the tactical 2.5D view only if current Canvas 2D smoke/tracer frames miss budget on mobile; not needed for the geo map or globe.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MIT licence verified in upstream LICENSE; docs openly readable.",
+        "offline_friendly": "Client-side renderer with no runtime service; assets are bundled/served by the app.",
+        "web_integration": "ESM package with renderer code-splitting and autoDetectRenderer fallback; needs client-only initialisation in SvelteKit but no special SSR integration beyond dynamic import.",
+        "battle_console_need": "Improves GPU-accelerated 2.5D tactical effects and many sprites, but does not address real geodata, globe, tiles or footprint rules.",
+        "stable_primary": "v8.24.0 is latest on npm and releases are active through December 2026; official docs and licence verified."
+      },
+      "sources": [
+        {
+          "url": "https://pixijs.com/",
+          "title": "PixiJS - The HTML5 Creation Engine",
+          "access": "open",
+          "source_type": "official site",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://pixijs.com/8.x/guides/components/renderers",
+          "title": "Rendering - PixiJS v8 guides",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://pixijs.com/blog/8.16.0",
+          "title": "PixiJS Update - v8.16.0 (experimental Canvas renderer)",
+          "access": "open",
+          "source_type": "official blog",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/pixijs/pixijs/dev/LICENSE",
+          "title": "PixiJS LICENSE",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/pixi.js/latest",
+          "title": "npm registry metadata for pixi.js (v8.24.0, MIT)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
+          "title": "pixi.js 8.24.0 dist on jsDelivr (920,524 bytes; 257,373 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "Three.js",
+      "category": "render",
+      "url": "https://threejs.org/",
+      "license": "MIT",
+      "access": "open",
+      "summary": "General-purpose JavaScript 3D library (0.188.0) with WebGLRenderer and WebGPURenderer plus addons for loaders, controls and SVG/CSS3D renderers. It could build a 3D globe or 2.5D terrain from scratch and can be embedded in a MapLibre custom layer, but ships no mapping, tiling, projection or labelling stack.",
+      "integration": "Only indirect: MapLibre's documentation shows hosting a Three.js scene inside a MapLibre custom layer on a globe, and Three.js could render true 3D tactical terrain if that becomes a requirement. For SvelteKit, dynamic-import in onMount, create the renderer against an existing canvas and dispose it on unmount. Not recommended for the base globe/map because MapLibre already supplies tiles, projections, camera controls and labels.",
+      "limitations": "Using it as the primary map renderer would mean re-implementing globe controls, vector-tile loading, projections, labels and picking, with a higher learning curve and asset/shader pipeline. Core three.module.min.js is 401,053 bytes minified / 91,543 bytes gzip before controls/loaders. WebGL/WebGPU required; no built-in accessible DOM label layer.",
+      "verification": "proven",
+      "verdict": "skip",
+      "verdict_note": "Skip for the core console; revisit only if a future requirement needs true 3D terrain or models, and then host it as a MapLibre custom layer or a small isolated tactical scene.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "MIT licence verified in upstream LICENSE; docs openly readable.",
+        "offline_friendly": "Client-side library with no service dependency; assets and shaders ship with the app.",
+        "web_integration": "ESM and client-only dynamic import work in SvelteKit, but the app would own renderer lifecycle, camera, scene graph and all geospatial logic.",
+        "battle_console_need": "Could render 3D globe or stylised 3D tactical terrain, but does not provide any of the missing geodata, tile, footprint or WEGO features.",
+        "stable_primary": "0.188.0 is latest on npm; active project and docs with MIT licence verified (0.x versioning still signals API churn)."
+      },
+      "sources": [
+        {
+          "url": "https://threejs.org/",
+          "title": "Three.js - JavaScript 3D Library",
+          "access": "open",
+          "source_type": "official site",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://threejs.org/docs/",
+          "title": "three.js docs (WebGLRenderer, WebGPURenderer)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/README.md",
+          "title": "three.js README",
+          "access": "open",
+          "source_type": "official repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/LICENSE",
+          "title": "three.js LICENSE",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/three/latest",
+          "title": "npm registry metadata for three (0.188.0, MIT)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js",
+          "title": "three 0.188.0 core module on jsDelivr (401,053 bytes; 91,543 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "D3-Geo",
+      "category": "render",
+      "url": "https://d3js.org/d3-geo",
+      "license": "ISC",
+      "access": "open",
+      "summary": "Small ISC-licensed module (d3-geo 3.1.2) for spherical GeoJSON projections and path generation: geoOrthographic, geoMercator and other projections, geoPath rendering to Canvas or SVG, spherical clipping and geographic measurements. It is projection/path math, not a map renderer: no tiles, pan/zoom, markers or animation loop.",
+      "integration": "Drop-in helper for SvelteKit (pure ESM, SSR-safe, 13 KB gzip): replace hand-rolled orthographic math in src/lib/tactical/globe.ts, compute geodesic range rings/arcs, clip graticules or footprints, and generate Canvas paths via geoPath(projection, ctx) for the existing Canvas 2D renderer. It can also precompute footprints and GeoJSON geometry before handing them to MapLibre GeoJSON sources.",
+      "limitations": "No renderer, tiles, controls, labels or hit-testing; planar road-stretched and river-clipped footprints still need Turf.js or custom geometry. d3-geo alone does not solve real geodata, globe interaction or frame performance; rotation/zoom/drag must still be implemented or delegated to MapLibre.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Adopt as a tiny projection/clipping utility for range rings, graticules and any retained Canvas globe or tactical geometry; not a replacement for MapLibre.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "ISC licence verified in upstream LICENSE; official docs openly readable.",
+        "offline_friendly": "Pure JavaScript module with no runtime service; ships in the app bundle.",
+        "web_integration": "Tiny ESM module with no DOM assumptions; SSR-safe and works directly with Canvas 2D contexts or GeoJSON.",
+        "battle_console_need": "Solves spherical projection, clipping and path generation for the globe and range rings, but not real roads/rivers/terrain, tiles or animation performance.",
+        "stable_primary": "3.1.2 is latest on npm; maintained D3 module with official docs and repo verified."
+      },
+      "sources": [
+        {
+          "url": "https://d3js.org/d3-geo",
+          "title": "d3-geo | D3 by Observable",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://d3js.org/d3-geo/path",
+          "title": "Paths - d3-geo (geoPath renders to SVG or Canvas)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/d3/d3-geo/main/src/projection/orthographic.js",
+          "title": "d3-geo orthographic projection source",
+          "access": "open",
+          "source_type": "official repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/d3/d3-geo/main/LICENSE",
+          "title": "d3-geo LICENSE",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/d3-geo/latest",
+          "title": "npm registry metadata for d3-geo (3.1.2, ISC)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.min.js",
+          "title": "d3-geo 3.1.2 dist on jsDelivr (36,381 bytes; 13,126 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "OpenLayers",
+      "category": "render",
+      "url": "https://openlayers.org/",
+      "license": "BSD-2-Clause",
+      "access": "open",
+      "summary": "Mature 2D web mapping library (ol 10.11.0) with Canvas and per-layer WebGL renderers, vector tiles, GeoJSON, WMS/WMTS/WFS, arbitrary projections via proj4 and on-the-fly reprojection. It is strong for 2D GIS, but has no built-in 3D globe projection; its globe-like examples are 2D world projections such as Equal Earth.",
+      "integration": "Could replace the 2D sector map with vector tiles or GeoJSON using Canvas or WebGLVectorLayer styles for footprints and counters, dynamic-imported in onMount with its CSS imported. However the console also needs a globe view, so adopting OpenLayers would mean maintaining a second map stack (MapLibre or Canvas for the globe) or dropping the globe; MapLibre covers both views.",
+      "limitations": "No first-class 3D globe. Full dist/ol.js is 1,070,771 bytes minified / 297,799 bytes gzip (ESM imports are tree-shakeable). Larger API surface and required CSS; animated footprints need style functions or WebGL style expressions; client-only in SvelteKit with less direct framework guidance than MapLibre. WebGL is chosen per layer rather than as one map-wide switch.",
+      "verification": "proven",
+      "verdict": "skip",
+      "verdict_note": "Skip for this console: capable 2D GIS, but no globe and a second stack alongside MapLibre; revisit only if advanced 2D GIS (WMS/WFS, proj4 editing) becomes the priority.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "partial",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "BSD-2-Clause verified in upstream LICENSE.md and README; docs openly readable.",
+        "offline_friendly": "Tiles and vector data can be self-hosted; no mandatory paid service.",
+        "web_integration": "ESM modules work in SvelteKit with client-only dynamic import, but the larger API, CSS and two-stack cost for globe support make integration less attractive than MapLibre.",
+        "battle_console_need": "Covers 2D topo/vector maps and vector styling well, but not the globe, 2.5D tactical view or high-volume GPU-animated footprints.",
+        "stable_primary": "10.11.0 is latest on npm and docs; active repo and releases verified on 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://openlayers.org/",
+          "title": "OpenLayers - Welcome",
+          "access": "open",
+          "source_type": "official site",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://openlayers.org/doc/tutorials/concepts.html",
+          "title": "OpenLayers Basic Concepts",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/openlayers/openlayers/main/README.md",
+          "title": "OpenLayers README",
+          "access": "open",
+          "source_type": "official repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/openlayers/openlayers/main/LICENSE.md",
+          "title": "OpenLayers LICENSE.md",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/ol/latest",
+          "title": "npm registry metadata for ol (10.11.0, BSD-2-Clause)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js",
+          "title": "ol 10.11.0 full build on jsDelivr (1,070,771 bytes; 297,799 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "Leaflet",
+      "category": "render",
+      "url": "https://leafletjs.com/",
+      "license": "BSD-2-Clause",
+      "access": "open",
+      "summary": "Lightweight, widely used 2D interactive map library (npm latest stable 1.9.4; 2.0.0-beta.6 ESM beta published 2026-12-03) focused on raster tiles with SVG or Canvas vector overlays (L.canvas) and a large plugin ecosystem. It is simple and mobile-friendly but has no globe projection or built-in vector-tile support.",
+      "integration": "Possible for a simple 2D topo/raster map with L.canvas polylines/polygons for footprints and markers for NATO counters, using self-hosted raster tiles and a client-only dynamic import in onMount. Not suitable for the globe view, GPU-animated footprints or native vector tiles without plugins, so a SvelteKit wrapper and extra plugin stack would still be custom.",
+      "limitations": "No built-in globe or vector tiles; Canvas/SVG overlay performance degrades with many animated features; the 2.0 API is still beta while npm latest is 1.9.4, and the official quick-start currently imports 2.0.0-beta.6. Plugins are needed for PMTiles or vector tiles. Full leaflet.js 1.9.4 is 147,552 bytes minified / 42,358 bytes gzip. Limited fit for the 2.5D tactical view.",
+      "verification": "proven",
+      "verdict": "skip",
+      "verdict_note": "Skip: small and reliable for raster tiles, but lacks globe, vector tiles and GPU animation; MapLibre + Canvas 2D covers the console's needs.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "partial",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "BSD-2-Clause verified in upstream LICENSE; docs openly readable.",
+        "offline_friendly": "Raster tiles and vector overlays can be self-hosted with no API key.",
+        "web_integration": "Small ESM-compatible library that is easy to dynamic-import in SvelteKit, though 2.0 is still a beta and globe/vector-tile needs require plugins.",
+        "battle_console_need": "Covers a basic 2D tile map with vector overlays, but not the globe, real vector-tile basemaps or performant animated footprints.",
+        "stable_primary": "Active project; npm dist-tags latest=1.9.4, beta=2.0.0-beta.6 (2026-12-03) verified via registry and changelog."
+      },
+      "sources": [
+        {
+          "url": "https://leafletjs.com/",
+          "title": "Leaflet - a JavaScript library for interactive maps",
+          "access": "open",
+          "source_type": "official site",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://leafletjs.com/reference.html",
+          "title": "Leaflet API reference (SVG and Canvas renderers)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://leafletjs.com/examples/quick-start/",
+          "title": "Leaflet Quick Start Guide (imports 2.0.0-beta.6)",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Leaflet/Leaflet/main/LICENSE",
+          "title": "Leaflet LICENSE",
+          "access": "open",
+          "source_type": "licence file",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Leaflet/Leaflet/main/CHANGELOG.md",
+          "title": "Leaflet CHANGELOG (2.0.0-beta.6, 2026-12-03)",
+          "access": "open",
+          "source_type": "official repo",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://registry.npmjs.org/leaflet/latest",
+          "title": "npm registry metadata for leaflet (1.9.4, BSD-2-Clause)",
+          "access": "open",
+          "source_type": "package registry",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
+          "title": "leaflet 1.9.4 dist on jsDelivr (147,552 bytes; 42,358 bytes gzip -9)",
+          "access": "open",
+          "source_type": "bundle-size (measured gzip -9)",
+          "verified_on": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "name": "Canvas 2D API",
+      "category": "render",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API",
+      "license": "WHATWG HTML Living Standard (CC BY 4.0; code samples BSD-3-Clause); no library licence",
+      "access": "open",
+      "summary": "Browser-standard immediate-mode 2D drawing API on <canvas>, used today throughout the battle console for the orthographic globe, the 55 x 38 km topo/terrain/road map with offscreen-baked layers, posture footprints, NATO counters, animated pulses/dashes and the stylised 2.5D tactical squad view with smoke/tracers. It has no dependency, bundle or licence cost, works on all target browsers, and the existing components already gate animation on prefers-reduced-motion.",
+      "integration": "Keep as the baseline renderer: extend the existing Canvas 2D map/tactical components for real geodata (bake layers offscreen per style), use MapLibre for globe/vector-tile views where WebGL is available, and retain Canvas 2D as fallback when WebGL is missing. New drawing code stays in client-only onMount blocks; Svelte SSR never touches the canvas. d3-geo paths feed directly into the 2D context, and prefersReducedMotion from svelte/motion already disables pulses/dashes and ambient motion.",
+      "limitations": "Immediate-mode and CPU-bound: redrawing thousands of animated features or high-DPI full-map layers can miss frame budget on mobile; no built-in hit testing (current code does manual pointer math), no GPU shaders/particles, and offscreen canvas caches consume memory. Every feature (geodata loading, projection, tiling, labels, interactions) must be hand-built, and the current globe/map still use synthetic seeded geography instead of real data.",
+      "verification": "proven",
+      "verdict": "adopt",
+      "verdict_note": "Keep Canvas 2D for the 2.5D tactical view, small overlays and no-WebGL fallback; do not extend it to global vector-tile geodata where MapLibre is a better fit.",
+      "criteria": {
+        "open_access": "yes",
+        "offline_friendly": "yes",
+        "web_integration": "yes",
+        "battle_console_need": "yes",
+        "stable_primary": "yes"
+      },
+      "criteria_notes": {
+        "open_access": "Web standard with no library licence; WHATWG IPR policy licenses Living Standards text under CC BY 4.0 and incorporated code under BSD-3-Clause; MDN reference openly readable.",
+        "offline_friendly": "Built into the browser; zero dependencies or runtime services and works offline once assets are loaded.",
+        "web_integration": "Already integrated in SvelteKit components via client-only canvas setup; no bundle cost or build configuration.",
+        "battle_console_need": "Currently powers globe, 55 x 38 km map with offscreen baking, footprints, NATO counters, animated pulses/dashes and the 2.5D tactical view with prefers-reduced-motion handling.",
+        "stable_primary": "Stable WHATWG HTML Living Standard and MDN Canvas API documentation verified on 2026-12-30."
+      },
+      "sources": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API",
+          "title": "Canvas API - Web APIs | MDN",
+          "access": "open",
+          "source_type": "official docs",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://html.spec.whatwg.org/multipage/canvas.html",
+          "title": "HTML Standard - The canvas element (WHATWG Living Standard)",
+          "access": "open",
+          "source_type": "standard",
+          "verified_on": "2026-12-30"
+        },
+        {
+          "url": "https://whatwg.org/ipr-policy",
+          "title": "WHATWG Intellectual Property Rights Policy (CC BY 4.0 for Living Standards)",
+          "access": "open",
+          "source_type": "licence policy",
+          "verified_on": "2026-12-30"
+        }
+      ],
+      "extras": [
+        "Observed in psyops-sv: BattleGlobe.svelte (745 lines), BattleMap.svelte (1,262 lines; offscreen baked layers, 55 x 38 km local projection), BattleTactical.svelte (1,451 lines; stylised 2.5D), all Canvas 2D and gating animation on prefersReducedMotion from svelte/motion."
+      ]
+    }
+  ]
+}
