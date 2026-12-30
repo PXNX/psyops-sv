@@ -11,7 +11,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 ### Added
 
 - feat(battle): the battle page opens with a battle console - a globe of the theatre, a topographic map with terrain, road and river layers, posture footprints that stretch along roads for a March order and clip along rivers, unit counters with range rings and inspector panels, a scenario editor for adding formations to either side, a tactical squad view with orders and air support, scenario save/load and an after-action report
-- feat(battle): real sector geodata and doctrine rules - bake real OpenStreetMap sectors with a deterministic script (`bake:battle`, sample Berlin sector included), draw the map with a MapLibre GL JS WebGL renderer switch, read APP-6/MIL-STD-2525-shaped symbol codes, ATP 4-16 March road space/pass time/route status with checkpoints, FM 3-34 gap-crossing assessments, WEGO command cycles/SOP stance and FM 3-0 after-action learning points
+- feat(battle): real sector geodata and doctrine rules - bake real OpenStreetMap sectors with a deterministic script (`bake:battle`, sample Berlin sector included with a keyless Terrarium elevation heightmap, balanced road/river/polygon class caps, checksum verification and compact JSON), draw the map with a MapLibre GL JS WebGL renderer switch, read APP-6/MIL-STD-2525-shaped symbol codes, ATP 4-16 March road space/pass time/route status with checkpoints (major-river crossings and division engineers), FM 3-34 gap-crossing assessments, WEGO command cycles/SOP stance and FM 3-0 after-action learning points
 
 ## [2026-12-23]
 

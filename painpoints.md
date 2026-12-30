@@ -615,5 +615,51 @@ integration:
   warnings in our files. Lint warnings in the new files were cleaned up.
 - **Still environment-limited:** full `check`/`build`/`smoke` and browser
   visual verification (including MapLibre WebGL on low-memory devices) remain
-  to be run when memory is available; the Berlin sample is ~3.8 MB and could
-  be slimmed with stricter class filters before wider deployment.
+  to be run when memory is available.
+
+## 12. Stopping-point investigation and fixes (later 2026-12-30)
+
+Investigation plan and detailed table: [implementation plan](/home/nyx/psyops-sv/docs/research/battle-console/plans/2026-12-30-stopping-points-and-implementation-plan.md) (research workspace copy in `plans/`).
+
+Where research/implementation subagents stopped and what was fixed:
+
+- **Walled/CUI sources (no code fix possible):** JP 3-0 Rev 1/Appendix D
+  (JEL+ CAC), APP-06 E PDF/SIDC tables (NSO SPA/WAF; Distribution C
+  discrepancy), ATP 3-90.4 current text (CUI/CAC); kept `probable`/`login`
+  with public fallbacks (MIL-STD-2525E, FM 3-34 2025, FM 3-90.12 2008,
+  unofficial JP 3-0 2022 mirror). SRTM official bulk requires Earthdata login;
+  GLO-30 live withheld-list host timed out (Wayback used); benchmark questions
+  (tree-shaken Vite sizes, mobile WebGL2, Vercel PMTiles byte ranges) cannot be
+  answered by web search and remain a browser/host spike.
+- **Harness failures:** first geodata retry subagent died on provider NUL
+  prompt error and was retried with a shorter prompt; full check/build still
+  hit bounded timeouts under 1.9–2.9 GiB available RAM / 6–8 GiB swap; one
+  implementation subagent skipped scoped check under memory pressure (main
+  agent ran it: 0 errors, 0 warnings in our files).
+- **Geodata cap bug:** caps truncated after canonical ID sort, so real Berlin
+  data filled the road cap with motorway/link ways (4,030/66) and the polygon
+  cap with water only (4,096/0). Fixed with deterministic per-class quota
+  allocation and class-aware ranking (bridges/longest roads, widest/longest
+  rivers, largest polygons), simplification tolerances (0.03/0.05/0.035 km),
+  point caps (256/192) and compact JSON: Berlin sample now 737 motorway /
+  491 trunk / 1,435 primary / 1,433 secondary; 1,228 water / 2,868 urban
+  polygons; rivers include rivers/canals/streams; **2.07 MB** compact (was
+  6.0 MB pretty / 8.4 MB before simplification).
+- **Missing DEM heightmap:** baker had no elevation path and the first
+  Terrarium implementation sampled wrong tile coordinates (constant 56.79 m).
+  Fixed with `--dem [--dem-zoom]` fetching keyless AWS Terrarium tiles, PNG
+  decoding/unfiltering and absolute world-pixel bilinear resampling; Berlin
+  heightmap is 128×88, -2.47..154.85 m, 4,094 distinct values, with attribution.
+- **Checksum hole:** parse accepted mismatched checksums; loader/environment
+  now verify and fall back to procedural on tamper; unit + probe tests added.
+- **March crossing over-penalty:** route counted every tiny stream and
+  non-division armor had no engineers → immediate black. Now counts distinct
+  major rivers (≥0.35 km) and division formations have organic engineer
+  support; Berlin march route reports red with explicit reasons instead of
+  black/uncrossable.
+- **Dense real-data labels:** 995 real villages would overlap; Canvas and
+  MapLibre renderers now thin labels/markers when settlement density is high.
+- **Probe coverage:** now parses/checksums the shipped Berlin sector, checks
+  OSM attribution, heightmap relief/dimensions, baked environment, ≥3 road
+  classes and tampered-checksum fallback; total 12,246 checks. New geodata
+  tests cover over-cap priority selection and tampered checksum fallback.
