@@ -16,11 +16,10 @@ import {
 	TERRAIN_COVER,
 	type ContourSegment,
 	type RiverLine,
-	type Settlement,
 	type TerrainComposition,
 	type TerrainGrid
 } from "./terrain";
-import type { NeighborRegion, Posture, Side, TacticalGeography } from "./types";
+import type { NeighborRegion, Posture, Settlement, Side, TacticalGeography } from "./types";
 
 export type SymbolKind =
 	| "infantry"
@@ -127,7 +126,6 @@ export interface BattleMapInput {
 		endedAt?: string | Date | null;
 		fortification: number;
 		fortificationReduction: number;
-		buildingsDestroyed?: Record<string, number> | null;
 	};
 	attacker: SideInput;
 	defender: SideInput;
@@ -941,14 +939,16 @@ export function serializeScenario(input: {
 	sceneOrders: Record<string, SceneOrder>;
 	scenarioUnits: ScenarioUnit[];
 }): string {
+	const marches: Record<string, [number, number]> = {};
+	for (const [key, p] of Object.entries(input.marches)) {
+		marches[key] = [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100];
+	}
 	const file: ScenarioFile = {
 		version: 1,
 		regionId: input.regionId,
 		battleId: input.battleId,
 		postures: input.postures,
-		marches: Object.fromEntries(
-			Object.entries(input.marches).map(([k, p]) => [k, [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]])
-		),
+		marches,
 		sceneOrders: input.sceneOrders,
 		scenarioUnits: input.scenarioUnits
 	};
@@ -958,9 +958,16 @@ export function serializeScenario(input: {
 const POSTURE_SET = new Set<Posture>(["defend", "attack", "screen", "march", "reserve"]);
 const ORDER_SET = new Set<SceneOrder>(["move", "fast", "stop", "hold_fire", "hunt", "garrison"]);
 
-export function parseScenario(
-	text: string
-): (Omit<ScenarioFile, "version" | "sceneOrders"> & { sceneOrders: Record<string, SceneOrder> }) | null {
+export interface ParsedScenario {
+	regionId: number;
+	battleId: number;
+	postures: Record<string, Posture>;
+	marches: Record<string, Pt>;
+	sceneOrders: Record<string, SceneOrder>;
+	scenarioUnits: ScenarioUnit[];
+}
+
+export function parseScenario(text: string): ParsedScenario | null {
 	try {
 		const raw = JSON.parse(text) as Partial<ScenarioFile>;
 		if (!raw || typeof raw !== "object") return null;

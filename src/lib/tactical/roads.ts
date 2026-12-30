@@ -41,7 +41,7 @@ export interface RoadRoute {
 export const EXTENT = { halfW: 55, halfH: 38 } as const;
 
 /** Where a neighbouring region sits on the local map, clamped inside the frame. */
-export function neighborPoint(center: { lat: number; lon: number }, neighbor: NeighborRegion): Pt {
+export function neighborPoint(center: { lat: number; lon: number }, neighbor: Pick<NeighborRegion, "lat" | "lon">): Pt {
 	const p = projectLocal(center, { lat: neighbor.lat, lon: neighbor.lon });
 	const rx = EXTENT.halfW * 0.9;
 	const ry = EXTENT.halfH * 0.88;

@@ -176,9 +176,7 @@ export function buildTerrainGrid(
 		}
 	}
 
-	const neighborPts = neighbors.map((n) =>
-		neighborPoint(geo.center, { ...n, distanceKm: 0, terrain: null, infrastructure: null, airbase: null, radar: null })
-	);
+	const neighborPts = neighbors.map((n) => neighborPoint(geo.center, n));
 	const urbanCenters = [{ x: 0, y: 0, strength: key === "urban" || key === "city" ? 4.2 : key === "town" ? 2.6 : 0.8 }];
 	for (const p of neighborPts) urbanCenters.push({ x: p.x, y: p.y, strength: 1.4 });
 
