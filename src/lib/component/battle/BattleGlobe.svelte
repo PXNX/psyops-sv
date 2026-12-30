@@ -3,12 +3,13 @@
      Land is simplified and pre-converted to sin/cos tables, so each frame
      needs no trig per vertex; the globe idles when not visible. -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import { prefersReducedMotion } from "svelte/motion";
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSubtract20Filled from "~icons/fluent/subtract-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import {
+		geoJsonPolygonRings,
 		globeRangeRing,
 		graticule,
 		orthographic,
@@ -17,6 +18,7 @@
 		type GlobeMarker,
 		type LatLon
 	} from "#lib/tactical/index.js";
+	import { loadWorldRegionFeatures } from "./world-regions";
 
 	interface Props {
 		center: LatLon;
@@ -34,6 +36,11 @@
 		cLat: Float32Array;
 		sLon: Float32Array;
 		cLon: Float32Array;
+		/** Precomputed sin/cos of the ring centre, for a cheap back-face cull. */
+		centreSLat: number;
+		centreCLat: number;
+		centreSLon: number;
+		centreCLon: number;
 		battle: boolean;
 	}
 
@@ -49,12 +56,13 @@
 	let rings: Ring[] = [];
 	let battleRing: Ring | null = null;
 
-	let view = $state<LatLon>({
+	const initialView = untrack(() => ({
 		lat: Math.max(-80, Math.min(80, center.lat - 8)),
 		lon: ((center.lon - 18 + 540) % 360) - 180
-	});
-	const viewState: LatLon = { ...view };
-	const viewTarget: LatLon = { ...view };
+	}));
+	let view = $state<LatLon>({ ...initialView });
+	const viewState: LatLon = { ...initialView };
+	const viewTarget: LatLon = { ...initialView };
 	let zoom = 1;
 	let zoomTarget = 1;
 
@@ -88,6 +96,8 @@
 		const cLat = new Float32Array(n);
 		const sLon = new Float32Array(n);
 		const cLon = new Float32Array(n);
+		let lonSum = 0;
+		let latSum = 0;
 		for (let i = 0; i < n; i++) {
 			const p = pts[i]!;
 			const phi = rad(p.lat);
@@ -96,8 +106,22 @@
 			cLat[i] = Math.cos(phi);
 			sLon[i] = Math.sin(lam);
 			cLon[i] = Math.cos(lam);
+			latSum += p.lat;
+			lonSum += p.lon;
 		}
-		return { sLat, cLat, sLon, cLon, battle };
+		const centreLat = rad(latSum / n);
+		const centreLon = rad(lonSum / n);
+		return {
+			sLat,
+			cLat,
+			sLon,
+			cLon,
+			centreSLat: Math.sin(centreLat),
+			centreCLat: Math.cos(centreLat),
+			centreSLon: Math.sin(centreLon),
+			centreCLon: Math.cos(centreLon),
+			battle
+		};
 	}
 
 	function globeRadius() {
@@ -229,6 +253,11 @@
 			c.strokeStyle = "rgba(120,140,116,0.55)";
 			c.lineWidth = 0.7;
 			for (const ring of rings) {
+				// Skip rings whose centre is well behind the visible hemisphere.
+				const centreCos =
+					sinLat0 * ring.centreSLat +
+					cosLat0 * ring.centreCLat * (ring.centreCLon * cosLon0 + ring.centreSLon * sinLon0);
+				if (centreCos < -0.12) continue;
 				const n = ring.sLat.length;
 				c.beginPath();
 				let pen = false;
@@ -581,34 +610,17 @@
 		let cancelled = false;
 		void (async () => {
 			try {
-				const asset = await import("#lib/assets/world-regions.geojson?url");
-				const response = await fetch(asset.default);
-				if (!response.ok) throw new Error("basemap unavailable");
-				const data = (await response.json()) as {
-					features: { properties?: { regionId?: number }; geometry?: { type: string; coordinates: unknown } }[];
-				};
-				// Region ids do not map to one geometry for the globe sector, so draw
-				// broad land and look for the battle region's polygon to highlight it.
+				const features = await loadWorldRegionFeatures();
 				const prepared: Ring[] = [];
-				const take = (feature: (typeof data.features)[number], battle: boolean) => {
-					const g = feature.geometry;
-					if (!g) return;
-					const coords = g.coordinates as unknown;
-					const rawRings: number[][][] =
-						g.type === "Polygon"
-							? (coords as number[][][])
-							: g.type === "MultiPolygon"
-								? ((coords as number[][][][]).flat(1) as number[][][])
-								: [];
-					for (const raw of rawRings) {
+				const take = (feature: (typeof features)[number], battle: boolean) => {
+					for (const raw of geoJsonPolygonRings(feature.geometry)) {
 						const ring = prepareRing(raw, battle);
 						if (!ring) continue;
-						if (battle) {
-							battleRing = ring;
-						} else prepared.push(ring);
+						if (battle) battleRing = ring;
+						else prepared.push(ring);
 					}
 				};
-				for (const feature of data.features) {
+				for (const feature of features) {
 					// The world map has 1000+ regions; simplify each ring to a cheap globe outline.
 					take(feature, feature.properties?.regionId === regionId);
 				}
@@ -667,7 +679,7 @@
 
 	<!-- Coordinates -->
 	<div
-		class="pointer-events-none absolute top-3 right-3 rounded-sm border border-sky-200/15 bg-slate-950/70 px-2.5 py-1.5 font-mono text-[10px] text-sky-100/85 backdrop-blur"
+		class="pointer-events-none absolute top-3 right-3 hidden rounded-sm border border-sky-200/15 bg-slate-950/70 px-2.5 py-1.5 font-mono text-[10px] text-sky-100/85 backdrop-blur sm:block"
 	>
 		<div>
 			{Math.abs(view.lat).toFixed(1)}°{view.lat >= 0 ? "N" : "S"} · {Math.abs(view.lon).toFixed(1)}°{view.lon >= 0

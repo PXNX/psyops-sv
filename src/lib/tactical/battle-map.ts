@@ -348,7 +348,7 @@ export function buildBattleMapModel(
 	env: BattleEnvironment,
 	overrides: MapOverrides = {}
 ): BattleMapModel {
-	const { battle, attacker, defender, geography } = input;
+	const { battle, attacker, defender } = input;
 	const seed = env.seed;
 	const zones = sideZones(battle.id);
 	const attackerPlaced = placeSide(zones.attacker, zones.dir, zones.side, battle.id, 0, attacker.formations.length);

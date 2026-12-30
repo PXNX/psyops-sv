@@ -767,10 +767,10 @@
 			{/if}
 
 			<!-- Latest combat result -->
-			{#if mode === "map" && result && showResult && !aarOpen && !helpOpen}
+			{#if mode === "map" && result && showResult && !aarOpen && !helpOpen && !marchKey}
 				{#key result.round}
 					<div
-						class="absolute top-2 left-1/2 z-20 w-[min(430px,72%)] -translate-x-1/2 rounded-sm border border-sky-300/25 bg-slate-950/92 p-3 text-slate-100 shadow-xl backdrop-blur"
+						class="absolute top-2 left-1/2 z-20 max-h-[calc(100%-1rem)] w-[min(430px,72%)] -translate-x-1/2 overflow-y-auto rounded-sm border border-sky-300/25 bg-slate-950/92 p-3 text-slate-100 shadow-xl backdrop-blur"
 						transition:fly={{ y: -8, duration: 220 }}
 					>
 						<div class="flex items-start justify-between gap-2">
@@ -992,7 +992,7 @@
 			<div
 				class="min-h-0 overflow-hidden border-t border-line/15 bg-surface-1 {fullscreen
 					? 'lg:border-t-0 lg:border-l'
-					: 'h-[460px] lg:h-[600px] lg:border-t-0 lg:border-l xl:h-[640px]'}"
+					: 'h-[460px] sm:h-[600px] lg:h-[640px] lg:border-t-0 lg:border-l'}"
 			>
 				{#if editorOpen}
 					<ScenarioEditor

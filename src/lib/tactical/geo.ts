@@ -181,6 +181,14 @@ export function nearestOnPolyline(p: Pt, line: Pt[]): NearestOnPolyline | null {
 	return best;
 }
 
+/** Collect the rings of a GeoJSON Polygon or MultiPolygon, normalised to a list of rings. */
+export function geoJsonPolygonRings(geometry: { type?: string; coordinates?: unknown } | undefined): number[][][] {
+	if (!geometry) return [];
+	if (geometry.type === "Polygon") return geometry.coordinates as number[][][];
+	if (geometry.type === "MultiPolygon") return (geometry.coordinates as number[][][][]).flat(1) as number[][][];
+	return [];
+}
+
 export function polylineLength(line: Pt[]): number {
 	let total = 0;
 	for (let i = 0; i < line.length - 1; i++) total += dist(line[i]!, line[i + 1]!);

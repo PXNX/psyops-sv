@@ -148,11 +148,12 @@
 
 		<ul class="min-h-24 flex-1 space-y-1 overflow-y-auto rounded-sm border border-line/10 bg-surface-0/45 p-1.5">
 			{#each roster as unit (unit.id)}
-				{@const meta = unitTypeMeta(unit.unitType)}
 				<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-1/70 px-2 py-1.5">
 					<div class="min-w-0 flex-1">
 						<p class="truncate text-[11px] font-semibold text-fg">{unit.name}</p>
-						<p class="font-mono text-[9px] text-fg-muted">{meta.label} · {unit.echelon} · {unit.points} pts</p>
+						<p class="font-mono text-[9px] text-fg-muted">
+							{unitTypeMeta(unit.unitType).label} · {unit.echelon} · {unit.points} pts
+						</p>
 					</div>
 					<Button
 						type="button"

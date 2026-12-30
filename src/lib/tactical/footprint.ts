@@ -179,7 +179,7 @@ export function buildFootprint(input: FootprintInput): Footprint {
 export function marchMidpoint(route: Pt[] | null, fallback: Pt): Pt {
 	if (!route || route.length === 0) return fallback;
 	if (route.length === 1) return route[0]!;
-	let total = polylineLength(route);
+	const total = polylineLength(route);
 	let remaining = total / 2;
 	for (let i = 0; i < route.length - 1; i++) {
 		const a = route[i]!;

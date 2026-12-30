@@ -15,12 +15,14 @@
 		TERRAIN_LABEL,
 		TERRAIN_SWATCH,
 		clamp,
+		geoJsonPolygonRings,
 		projectLocal,
 		type BattleMapModel,
 		type BattleUnit,
 		type Pt,
 		type RoadClass
 	} from "#lib/tactical/index.js";
+	import { loadWorldRegionFeatures } from "./world-regions";
 
 	interface Props {
 		model: BattleMapModel;
@@ -354,10 +356,31 @@
 		let layer = baked.get(key);
 		if (!layer) {
 			layer = buildBaked(style);
-			if (baked.size >= 6) baked.delete(baked.keys().next().value!);
+			// Keep at most the current and previous style; release the backing store.
+			while (baked.size >= 2) {
+				const oldestKey = baked.keys().next().value!;
+				const old = baked.get(oldestKey);
+				if (old) {
+					old.width = 1;
+					old.height = 1;
+				}
+				baked.delete(oldestKey);
+			}
+			baked.set(key, layer);
+		} else {
+			// Refresh recency for the small LRU.
+			baked.delete(key);
 			baked.set(key, layer);
 		}
 		return layer;
+	}
+
+	function clearBaked() {
+		for (const layer of baked.values()) {
+			layer.width = 1;
+			layer.height = 1;
+		}
+		baked.clear();
 	}
 
 	// ── Drawing ─────────────────────────────────────────────────────────────
@@ -554,8 +577,8 @@
 		for (let i = 0; i < tags.length; i++) {
 			const t = tags[i]!;
 			const tw = tagW[i]!;
-			let bg = st.pill;
-			let fg = st.text;
+			let bg: string = st.pill;
+			let fg: string = st.text;
 			if (t === "NO-FIRE" || t === "DEST") {
 				bg = "#7f1d1d";
 				fg = "#fee2e2";
@@ -1076,24 +1099,17 @@
 		const ids = new Set<number>([geo.regionId, ...geo.neighbors.map((n) => n.id)]);
 		const timer = window.setTimeout(async () => {
 			try {
-				const asset = await import("#lib/assets/world-regions.geojson?url");
-				const res = await fetch(asset.default);
-				if (!res.ok) return;
-				const data = (await res.json()) as {
-					features: { properties?: { regionId?: number }; geometry?: { type: string; coordinates: unknown } }[];
-				};
+				const features = await loadWorldRegionFeatures();
 				const polys: { id: number; rings: Pt[][]; isBattle: boolean }[] = [];
-				for (const feature of data.features) {
+				for (const feature of features) {
 					const id = feature.properties?.regionId;
 					if (id == null || !ids.has(id)) continue;
-					const g = feature.geometry;
-					if (!g) continue;
-					const coords = g.coordinates as unknown;
-					let rawRings: number[][][] = [];
-					if (g.type === "Polygon") rawRings = coords as number[][][];
-					else if (g.type === "MultiPolygon") rawRings = (coords as number[][][][]).flat(1) as number[][][];
-					const rings = rawRings
-						.map((ring) => ring.map(([lon, lat]) => projectLocal(geo.center, { lat: lat!, lon: lon! })))
+					const rings = geoJsonPolygonRings(feature.geometry)
+						.map((ring) =>
+							ring
+								.map(([lon, lat]) => projectLocal(geo.center, { lat: lat!, lon: lon! }))
+								.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+						)
 						.filter((ring) => ring.length >= 3 && ring.some((p) => Math.abs(p.x) < 90 && Math.abs(p.y) < 70));
 					if (rings.length) polys.push({ id, rings, isBattle: id === geo.regionId });
 				}
@@ -1101,7 +1117,7 @@
 					regionPolys = polys;
 					polysReady = true;
 					bakedVersion++;
-					baked.clear();
+					clearBaked();
 					requestDraw();
 				}
 			} catch {
@@ -1118,6 +1134,8 @@
 			canvas.removeEventListener("wheel", onWheel);
 			if (raf != null) cancelAnimationFrame(raf);
 			raf = null;
+			clearBaked();
+			regionPolys = [];
 		};
 	});
 
@@ -1199,7 +1217,7 @@
 
 	<!-- Legend / scale -->
 	<div
-		class="pointer-events-none absolute bottom-2 left-2 rounded-sm border border-slate-900/15 bg-white/88 px-2.5 py-1.5 text-[10px] text-slate-700 shadow-sm backdrop-blur"
+		class="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-sm border border-slate-900/15 bg-white/88 px-2.5 py-1.5 text-[10px] text-slate-700 shadow-sm backdrop-blur sm:max-w-[calc(100%-8rem)]"
 	>
 		{#if mapStyle === "terrain"}
 			<div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
@@ -1237,8 +1255,8 @@
 		{/if}
 	</div>
 	<p
-		class="pointer-events-none absolute right-2 bottom-2 rounded-sm bg-white/75 px-1.5 py-0.5 font-mono text-[9px] text-slate-500"
+		class="pointer-events-none absolute right-2 bottom-2 hidden rounded-sm bg-white/75 px-1.5 py-0.5 font-mono text-[9px] text-slate-500 sm:block"
 	>
-		{baked.has(`${mapStyle}:${bakedVersion}`) && polysReady ? "Topo base · region borders" : "Generated topo base"}
+		{polysReady ? "Topo base · region borders" : "Generated topo base"}
 	</p>
 </div>

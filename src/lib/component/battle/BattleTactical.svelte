@@ -65,7 +65,8 @@
 	let raf: number | null = null;
 	let lastFrame = 0;
 	let simTime = 0;
-	let rafScheduled: number | null = null;
+	let hiddenTab = false;
+	let miniBase: HTMLCanvasElement | null = null;
 
 	let showRoster = $state(false);
 	let showFlags = $state(true);
@@ -141,6 +142,10 @@
 		if (u.posture === "reserve") return "stop";
 		if (u.posture === "screen") return "hold_fire";
 		return "garrison";
+	}
+
+	function orderActive(id: SceneOrder) {
+		return selected ? (selected.sceneOrder ?? defaultOrder(selected)) === id : false;
 	}
 
 	function weaponsFor(u: BattleUnit): { name: string; status: string }[] {
@@ -223,7 +228,6 @@
 		if (combatIntensity > 0.05) {
 			burns.push({ x: 0.57, y: 0.55, side: "attacker" }, { x: 0.44, y: 0.68, side: "defender" });
 		}
-		layoutMinimap();
 	}
 
 	// ── Background scene (cached) ───────────────────────────────────────────
@@ -563,14 +567,12 @@
 			c.fill();
 			c.fillStyle = "#1d2b1e";
 			c.fillRect(x - bodyW * 0.48, y - 4 * s, bodyW * 0.96, 5 * s);
-			if (sym !== "artillery") {
-				c.strokeStyle = isOurs ? "#3d6342" : "#64503a";
-				c.lineWidth = 3.2 * s;
-				c.beginPath();
-				c.moveTo(x + (sym === "artillery" ? bodyW * 0.18 : bodyW * 0.46), y - bodyH - 6 * s);
-				c.lineTo(x + bodyW * (sym === "artillery" ? 0.72 : 0.95), y - bodyH - 9 * s);
-				c.stroke();
-			}
+			c.strokeStyle = isOurs ? "#3d6342" : "#64503a";
+			c.lineWidth = 3.2 * s;
+			c.beginPath();
+			c.moveTo(x + (sym === "artillery" ? bodyW * 0.18 : bodyW * 0.46), y - bodyH - 6 * s);
+			c.lineTo(x + bodyW * (sym === "artillery" ? 0.72 : 0.95), y - bodyH - 9 * s);
+			c.stroke();
 		} else {
 			// Squad of tiny riflemen.
 			const figures = 4;
@@ -762,49 +764,55 @@
 		for (const p of placed) drawUnit(c, p, t);
 	}
 
-	function tick(now: number) {
-		raf = null;
-		if (!mounted || !visible) return;
-		const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
-		lastFrame = now;
-		if (playing && !reduced.current) {
-			simTime += dt * speed;
-			drawFrame(simTime);
-			raf = requestAnimationFrame(tick);
-		} else {
-			drawFrame(simTime);
-		}
+	function wantsAnimation() {
+		return mounted && visible && !hiddenTab && playing && !reduced.current;
 	}
 
-	function kick() {
-		if (!mounted || rafScheduled != null) return;
-		rafScheduled = requestAnimationFrame((now) => {
-			rafScheduled = null;
-			lastFrame = 0;
-			run(now);
-		});
-	}
-
-	function run(now: number) {
+	function stopLoop() {
 		if (raf != null) cancelAnimationFrame(raf);
 		raf = null;
-		// Draw immediately, then continue only when playing.
-		if (!mounted || !visible) return;
-		if (playing && !reduced.current) {
-			lastFrame = now;
+		lastFrame = 0;
+	}
+
+	function frame(now: number) {
+		raf = null;
+		if (!wantsAnimation()) {
 			drawFrame(simTime);
-			raf = requestAnimationFrame(tick);
+			return;
+		}
+		const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+		lastFrame = now;
+		simTime += dt * speed;
+		drawFrame(simTime);
+		raf = requestAnimationFrame(frame);
+	}
+
+	/** Start or stop the frame loop to match the current playback/visibility state. */
+	function syncLoop() {
+		if (!mounted) return;
+		if (wantsAnimation()) {
+			if (raf == null) {
+				lastFrame = 0;
+				raf = requestAnimationFrame(frame);
+			}
 		} else {
+			stopLoop();
 			drawFrame(simTime);
 		}
 	}
 
-	// ── Minimap ─────────────────────────────────────────────────────────────
-	function layoutMinimap() {
-		const c = miniCanvas?.getContext("2d");
-		if (!c || !miniCanvas) return;
+	// ── Minimap (terrain/roads base is cached; units + selection overlay each change) ──
+	function buildMinimapBase() {
+		if (!miniCanvas) return;
 		const mw = miniCanvas.width;
 		const mh = miniCanvas.height;
+		if (!miniBase) {
+			miniBase = document.createElement("canvas");
+			miniBase.width = mw;
+			miniBase.height = mh;
+		}
+		const c = miniBase.getContext("2d");
+		if (!c) return;
 		const scaleX = mw / (EXTENT.halfW * 2);
 		const scaleY = mh / (EXTENT.halfH * 2);
 		const mx = (x: number) => (x + EXTENT.halfW) * scaleX;
@@ -819,7 +827,7 @@
 			if (cell.cls === "clear") continue;
 			c.fillStyle = TERRAIN_SWATCH[cell.cls];
 			c.globalAlpha = 0.72;
-			c.fillRect(mx(cell.x - grid.cellW / 2) - cell.col * 0.02, my(cell.y - grid.cellH / 2) - cell.row * 0.02, cw, ch);
+			c.fillRect(mx(cell.x - grid.cellW / 2), my(cell.y - grid.cellH / 2), cw, ch);
 		}
 		c.globalAlpha = 1;
 		c.strokeStyle = "#4c86bd";
@@ -842,6 +850,19 @@
 			c.fillStyle = o.owner === our ? "#0ea5e9" : o.owner === enemy ? "#ef4444" : "#f59e0b";
 			c.fillRect(mx(o.point.x) - 1.5, my(o.point.y) - 1.5, 3, 3);
 		}
+	}
+
+	function drawMinimap() {
+		const c = miniCanvas?.getContext("2d");
+		if (!c || !miniCanvas) return;
+		const mw = miniCanvas.width;
+		const mh = miniCanvas.height;
+		const scaleX = mw / (EXTENT.halfW * 2);
+		const scaleY = mh / (EXTENT.halfH * 2);
+		const mx = (x: number) => (x + EXTENT.halfW) * scaleX;
+		const my = (y: number) => (y + EXTENT.halfH) * scaleY;
+		c.clearRect(0, 0, mw, mh);
+		if (miniBase) c.drawImage(miniBase, 0, 0);
 		for (const u of model.units) {
 			if (u.destroyed) continue;
 			const sel = u.key === selected?.key;
@@ -907,8 +928,7 @@
 		if (best !== hoveredKey) {
 			hoveredKey = best;
 			canvas.style.cursor = best ? "pointer" : "default";
-			if (!playing) drawFrame(simTime);
-			else kick();
+			if (!wantsAnimation()) drawFrame(simTime);
 		}
 	}
 
@@ -916,6 +936,8 @@
 		ctx = canvas.getContext("2d", { alpha: false });
 		mounted = true;
 		layoutUnits();
+		buildMinimapBase();
+		drawMinimap();
 		const resize = () => {
 			const rect = wrap.getBoundingClientRect();
 			W = Math.max(1, rect.width);
@@ -925,6 +947,8 @@
 			canvas.height = Math.round(H * dpr);
 			buildBackground();
 			layoutUnits();
+			buildMinimapBase();
+			drawMinimap();
 			drawFrame(simTime);
 		};
 		const ro = new ResizeObserver(resize);
@@ -934,49 +958,63 @@
 		const io = new IntersectionObserver(
 			(entries) => {
 				visible = entries.some((e) => e.isIntersecting);
-				if (visible) kick();
-				else if (raf != null) {
-					cancelAnimationFrame(raf);
-					raf = null;
-				}
+				syncLoop();
 			},
 			{ threshold: 0.05 }
 		);
 		io.observe(wrap);
 		const onVis = () => {
-			if (document.hidden && raf != null) {
-				cancelAnimationFrame(raf);
-				raf = null;
-			} else if (!document.hidden) kick();
+			hiddenTab = document.hidden;
+			syncLoop();
 		};
+		hiddenTab = document.hidden;
 		document.addEventListener("visibilitychange", onVis);
+		syncLoop();
 
 		return () => {
 			mounted = false;
 			ro.disconnect();
 			io.disconnect();
 			document.removeEventListener("visibilitychange", onVis);
-			if (raf != null) cancelAnimationFrame(raf);
-			if (rafScheduled != null) cancelAnimationFrame(rafScheduled);
-			raf = null;
-			rafScheduled = null;
+			stopLoop();
+			if (bgCanvas) {
+				bgCanvas.width = 1;
+				bgCanvas.height = 1;
+				bgCanvas = null;
+			}
+			if (miniBase) {
+				miniBase.width = 1;
+				miniBase.height = 1;
+				miniBase = null;
+			}
 		};
 	});
 
+	// Model changes rebuild the scene + the cached minimap base.
 	$effect(() => {
-		// Rebuild scene layout + static frame when the model, selection or playing state changes.
 		void model;
-		void selectedKey;
 		if (!mounted) return;
 		layoutUnits();
-		kick();
+		buildMinimapBase();
+		drawMinimap();
+		syncLoop();
 	});
 
+	// Selection only updates the minimap overlay and redraws the scene.
 	$effect(() => {
-		const p = playing;
-		void p;
+		void selectedKey;
 		if (!mounted) return;
-		kick();
+		drawMinimap();
+		syncLoop();
+	});
+
+	// Playback / speed / reduced-motion changes start or stop the frame loop.
+	$effect(() => {
+		void playing;
+		void speed;
+		void reduced.current;
+		if (!mounted) return;
+		syncLoop();
 	});
 </script>
 
@@ -1094,7 +1132,9 @@
 	</div>
 
 	<!-- Top-centre ground / time / enemy bar -->
-	<div class="absolute top-2 left-1/2 z-10 w-[min(380px,42%)] -translate-x-1/2">
+	<div
+		class="absolute top-2 right-2 z-10 w-[min(360px,45%)] lg:left-1/2 lg:right-auto lg:w-[min(380px,42%)] lg:-translate-x-1/2"
+	>
 		<div class="rounded-sm border border-sky-200/20 bg-slate-950/82 px-3 py-1.5 backdrop-blur">
 			<div class="grid grid-cols-3 items-center text-center">
 				<div>
@@ -1132,7 +1172,7 @@
 
 	<!-- Minimap -->
 	<div
-		class="absolute top-2 right-2 z-10 hidden w-[190px] rounded-sm border border-sky-200/20 bg-slate-950/85 p-1.5 backdrop-blur sm:block"
+		class="absolute top-2 right-2 z-10 hidden w-[190px] rounded-sm border border-sky-200/20 bg-slate-950/85 p-1.5 backdrop-blur lg:block"
 	>
 		<canvas
 			bind:this={miniCanvas}
@@ -1241,7 +1281,7 @@
 
 	<!-- Air operations strip -->
 	<div
-		class="absolute bottom-2 left-2 z-10 hidden w-[220px] rounded-sm border border-sky-200/20 bg-slate-950/82 p-2 backdrop-blur sm:block"
+		class="absolute bottom-2 left-2 z-10 hidden w-[220px] rounded-sm border border-sky-200/20 bg-slate-950/82 p-2 backdrop-blur xl:block"
 	>
 		<div class="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400">
 			<span>Air operations</span>
@@ -1275,7 +1315,7 @@
 	<!-- Squad card -->
 	{#if selected}
 		<div
-			class="absolute bottom-2 left-1/2 z-10 w-[min(480px,62%)] -translate-x-1/2 rounded-sm border border-sky-200/25 bg-slate-950/86 p-2.5 backdrop-blur md:left-[calc(50%-60px)]"
+			class="absolute bottom-2 left-2 right-[148px] z-10 rounded-sm border border-sky-200/25 bg-slate-950/86 p-2 backdrop-blur sm:right-[212px] sm:p-2.5 lg:left-1/2 lg:right-auto lg:w-[min(480px,calc(100%-460px))] lg:-translate-x-1/2"
 		>
 			<div class="flex items-stretch gap-3">
 				<div class="hidden w-24 shrink-0 flex-col justify-between border-r border-sky-200/10 pr-2 sm:flex">
@@ -1368,7 +1408,7 @@
 
 	<!-- Orders panel -->
 	<div
-		class="absolute right-2 bottom-2 z-10 w-[216px] rounded-sm border border-sky-200/25 bg-slate-950/86 p-2 backdrop-blur"
+		class="absolute right-2 bottom-2 z-10 w-[136px] rounded-sm border border-sky-200/25 bg-slate-950/86 p-1.5 backdrop-blur sm:w-[200px] sm:p-2 lg:w-[216px]"
 	>
 		<div class="mb-1.5 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.14em]">
 			<span class="text-sky-100">Orders</span>
@@ -1385,19 +1425,19 @@
 		</div>
 		<div class="grid grid-cols-2 gap-1">
 			{#each ORDERS as o (o.id)}
-				{@const active = selected ? (selected.sceneOrder ?? defaultOrder(selected)) === o.id : false}
-				{@const Icon = o.icon}
 				<button
 					type="button"
-					class="press-spring flex items-center gap-1.5 rounded-sm border px-1.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide transition {active
+					class="press-spring flex items-center gap-1 rounded-sm border px-1 py-1.5 text-left text-[8px] font-semibold uppercase tracking-wide transition sm:gap-1.5 sm:px-1.5 sm:text-[10px] {orderActive(
+						o.id
+					)
 						? 'border-sky-300/70 bg-sky-500/25 text-sky-50'
 						: 'border-sky-200/15 text-slate-300 hover:border-sky-200/35 hover:bg-slate-800/80'}"
-					aria-pressed={active}
+					aria-pressed={orderActive(o.id)}
 					disabled={!selected || selected.destroyed}
 					onclick={() => selected && onorder(selected.key, o.id)}
 				>
-					<Icon class="size-3.5 shrink-0" />
-					<span class="truncate">{o.label}</span>
+					<o.icon class="size-3.5 shrink-0" />
+					<span class="min-w-0 flex-1 truncate">{o.label}</span>
 				</button>
 			{/each}
 		</div>
