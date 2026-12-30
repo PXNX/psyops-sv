@@ -11,7 +11,10 @@ import {
 	clipPolygonHalfPlane,
 	combatResultFor,
 	footprintComposition,
+	geoJsonPolygonRings,
+	globeMarkers,
 	latestCombatResult,
+	NATIONS,
 	orthographic,
 	parseScenario,
 	polygonArea,
@@ -20,6 +23,7 @@ import {
 	routeAlongRoads,
 	scenarioUnitFrom,
 	serializeScenario,
+	turnState,
 	unprojectLocal,
 	type BattleMapInput,
 	type TacticalGeography
@@ -338,6 +342,72 @@ describe("battle map model", () => {
 		expect(parsed?.marches["g:1"]).toEqual({ x: 25.13, y: -8.5 });
 		expect(parsed?.scenarioUnits[0]?.name).toBe(su.name);
 		expect(parseScenario("not json")).toBeNull();
+	});
+});
+
+describe("GeoJSON region extraction and scenario catalogue", () => {
+	it("normalises Polygon and MultiPolygon geometries to rings", () => {
+		const ring = [
+			[0, 0],
+			[1, 0],
+			[1, 1],
+			[0, 0]
+		];
+		const polygon = geoJsonPolygonRings({ type: "Polygon", coordinates: [ring] });
+		expect(polygon).toHaveLength(1);
+		expect(polygon[0]).toEqual(ring);
+		const multi = geoJsonPolygonRings({ type: "MultiPolygon", coordinates: [[ring], [ring, ring]] });
+		expect(multi).toHaveLength(3);
+		expect(geoJsonPolygonRings({ type: "Point", coordinates: [0, 0] })).toEqual([]);
+		expect(geoJsonPolygonRings(undefined)).toEqual([]);
+	});
+
+	it("offers a non-empty catalogue for every nation", () => {
+		expect(NATIONS.length).toBeGreaterThanOrEqual(8);
+		for (const nation of NATIONS) {
+			const list = catalogFor(nation);
+			expect(list.length).toBeGreaterThan(0);
+			expect(list.every((u) => u.nation === nation && u.points > 0 && u.echelon)).toBe(true);
+		}
+	});
+
+	it("rejects malformed scenario entries instead of importing them", () => {
+		const parsed = parseScenario(
+			JSON.stringify({
+				version: 1,
+				regionId: 1,
+				battleId: 2,
+				postures: { a: "dance", b: "defend" },
+				marches: { a: [1, 2], b: ["x", 2] },
+				sceneOrders: { a: "nap", b: "hunt" },
+				scenarioUnits: [
+					{ key: "s:1", side: "attacker", name: "Good", unitType: "armor", echelon: "XX", points: 200 },
+					{ key: "s:2", side: "wrong", name: "Bad" },
+					{ key: "s:3", side: "defender" }
+				]
+			})
+		);
+		expect(parsed).not.toBeNull();
+		expect(parsed?.postures).toEqual({ b: "defend" });
+		expect(parsed?.marches).toEqual({ a: { x: 1, y: 2 } });
+		expect(parsed?.sceneOrders).toEqual({ b: "hunt" });
+		expect(parsed?.scenarioUnits).toHaveLength(1);
+		expect(parsed?.scenarioUnits[0]?.name).toBe("Good");
+	});
+});
+
+describe("globe markers and turn state", () => {
+	it("derives markers for every unit and a bounded turn state", () => {
+		const env = buildEnvironment(geo);
+		const model = buildBattleMapModel(battleInput(), env);
+		const markers = globeMarkers(model, model.units[0]!.key);
+		expect(markers.filter((m) => m.kind === "unit")).toHaveLength(model.units.length);
+		expect(markers.some((m) => m.selected)).toBe(true);
+		expect(markers.every((m) => Number.isFinite(m.lat) && Number.isFinite(m.lon))).toBe(true);
+		const turn = turnState(battleInput());
+		expect(turn.turn).toBe(3);
+		expect(turn.roundCount).toBe(2);
+		expect(turn.phaseLabel).toBe("Resolve pulse");
 	});
 });
 
