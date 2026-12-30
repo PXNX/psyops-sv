@@ -3,10 +3,33 @@
 // footprints, intel readouts, turn log, casualty list and scenario editing.
 // Everything is deterministic so the same battle always draws the same map.
 
-import { clamp, dist, normalize, perp, polygonCentroid, unprojectLocal, type Pt } from "./geo";
+import { clamp, dist, nearestOnPolyline, normalize, perp, polygonCentroid, unprojectLocal, type Pt } from "./geo";
 import { buildFootprint, footprintRadius, type Footprint } from "./footprint";
 import { hash32, mulberry32 } from "./hash";
-import { EXTENT, buildRoadNetwork, routeAlongRoads, type RoadNetwork } from "./roads";
+import { EXTENT, buildRoadNetwork, routeAlongRoads, type RoadClass, type RoadNetwork } from "./roads";
+import {
+	attributionLines,
+	sectorContours,
+	sectorRoadNetwork,
+	sectorRivers,
+	sectorSettlements,
+	sectorTerrainGrid,
+	type BakedSector
+} from "./geodata";
+import {
+	analyzeAfterAction,
+	assessGapCrossing,
+	buildSidc,
+	defaultVehicleCount,
+	planMarch,
+	unitSymbology,
+	type AarInput,
+	type AarObservation,
+	type GapCrossingAssessment,
+	type MarchPlan,
+	type RouteStatus,
+	type SymbologyFields
+} from "./doctrine";
 import {
 	buildContours,
 	buildRivers,
@@ -152,12 +175,16 @@ export interface BattleEnvironment {
 	grid: TerrainGrid;
 	contours: ContourSegment[];
 	settlements: Settlement[];
+	/** Baked real-geodata sector when one was supplied; null for the generated fallback. */
+	sector: BakedSector | null;
+	source: "baked" | "procedural";
+	attribution: string[];
 }
 
 const ENV_CACHE = new Map<string, BattleEnvironment>();
 
-/** Build (and cache) the static geography of a battle sector. */
-export function buildEnvironment(geo: TacticalGeography): BattleEnvironment {
+/** Build (and cache) the static geography of a battle sector, preferring baked geodata when present. */
+export function buildEnvironment(geo: TacticalGeography, sector: BakedSector | null = null): BattleEnvironment {
 	const key = [
 		geo.battleId,
 		geo.regionId,
@@ -167,15 +194,47 @@ export function buildEnvironment(geo: TacticalGeography): BattleEnvironment {
 		geo.infrastructure,
 		geo.airbase,
 		geo.radar,
-		geo.neighbors.map((n) => n.id).join(",")
+		geo.neighbors.map((n) => n.id).join(","),
+		sector
+			? `sector:${sector.checksum ?? `${sector.roads.length}:${sector.rivers.length}:${sector.places.length}`}`
+			: "procedural"
 	].join("|");
 	const cached = ENV_CACHE.get(key);
 	if (cached) return cached;
-	const network = buildRoadNetwork(geo);
-	const rivers = buildRivers(geo);
-	const grid = buildTerrainGrid(geo, geo.neighbors);
-	const contours = buildContours(grid);
-	const settlements = buildSettlements(geo, network);
+
+	let network = buildRoadNetwork(geo);
+	let rivers = buildRivers(geo);
+	let grid = buildTerrainGrid(geo, geo.neighbors);
+	let contours = buildContours(grid);
+	let settlements = buildSettlements(geo, network);
+	let source: BattleEnvironment["source"] = "procedural";
+	let attribution: string[] = [];
+
+	if (sector) {
+		try {
+			const sectorNetwork = sectorRoadNetwork(sector);
+			const sectorRiversList = sectorRivers(sector);
+			const sectorGrid = sectorTerrainGrid(sector, geo);
+			const sectorContourList = sectorContours(sector, geo);
+			const sectorSettlementList = sectorSettlements(sector, geo);
+			network = sectorNetwork.edges.length ? sectorNetwork : buildRoadNetwork(geo);
+			rivers = sectorRiversList.length ? sectorRiversList : buildRivers(geo);
+			grid = sectorGrid;
+			contours = sectorContourList.length ? sectorContourList : buildContours(sectorGrid);
+			settlements = sectorSettlementList.length ? sectorSettlementList : buildSettlements(geo, network);
+			attribution = attributionLines(sector);
+			source = "baked";
+		} catch {
+			network = buildRoadNetwork(geo);
+			rivers = buildRivers(geo);
+			grid = buildTerrainGrid(geo, geo.neighbors);
+			contours = buildContours(grid);
+			settlements = buildSettlements(geo, network);
+			source = "procedural";
+			attribution = [];
+		}
+	}
+
 	const env: BattleEnvironment = {
 		geo,
 		seed: hash32(geo.battleId, geo.regionId, 0x5eed),
@@ -183,7 +242,10 @@ export function buildEnvironment(geo: TacticalGeography): BattleEnvironment {
 		rivers,
 		grid,
 		contours,
-		settlements
+		settlements,
+		sector: source === "baked" ? sector : null,
+		source,
+		attribution
 	};
 	if (ENV_CACHE.size > 3) ENV_CACHE.delete(ENV_CACHE.keys().next().value!);
 	ENV_CACHE.set(key, env);
@@ -234,6 +296,14 @@ export interface BattleUnit {
 	airSupport: number;
 	higherHq: string;
 	sceneOrder?: SceneOrder;
+	/** APP-6/MIL-STD-2525-shaped symbology fields and provisional 30-char SIDC. */
+	symbology: SymbologyFields;
+	sidc: string;
+	/** ATP 4-16-inspired March plan (null unless marching on a road route). */
+	marchPlan: MarchPlan | null;
+	routeStatus: RouteStatus | null;
+	/** FM 3-34-inspired gap crossing assessment when the footprint touches a river. */
+	gapCrossing: GapCrossingAssessment | null;
 }
 
 export type SceneOrder = "move" | "fast" | "stop" | "hold_fire" | "hunt" | "garrison";
@@ -342,12 +412,69 @@ function tagsFor(unit: Omit<BattleUnit, "tags">): string[] {
 	return [...new Set(tags)].slice(0, 4);
 }
 
+const ROAD_WORST_ORDER: Record<RoadClass, number> = { motorway: 0, trunk: 1, primary: 2, secondary: 3 };
+
+function worstRoadClass(classes: RoadClass[]): RoadClass | undefined {
+	if (!classes.length) return undefined;
+	let worst = classes[0]!;
+	for (const cls of classes) {
+		if (ROAD_WORST_ORDER[cls] > ROAD_WORST_ORDER[worst]) worst = cls;
+	}
+	return worst;
+}
+
+function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+	const orient = (p: Pt, q: Pt, r: Pt) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+	const o1 = orient(a, b, c);
+	const o2 = orient(a, b, d);
+	const o3 = orient(c, d, a);
+	const o4 = orient(c, d, b);
+	return o1 * o2 < 0 && o3 * o4 < 0;
+}
+
+/** How many times a route polyline crosses river polylines. */
+function countRiverCrossings(route: Pt[], rivers: RiverLine[]): number {
+	if (route.length < 2) return 0;
+	let count = 0;
+	for (const river of rivers) {
+		for (let i = 0; i < route.length - 1; i++) {
+			for (let j = 0; j < river.points.length - 1; j++) {
+				if (segmentsCross(route[i]!, route[i + 1]!, river.points[j]!, river.points[j + 1]!)) count++;
+			}
+		}
+	}
+	return count;
+}
+
+function nearestRiver(position: Pt, rivers: RiverLine[]): { distance: number; widthKm: number } | null {
+	let best: { distance: number; widthKm: number } | null = null;
+	for (const river of rivers) {
+		const nearest = nearestOnPolyline(position, river.points);
+		if (!nearest) continue;
+		if (!best || nearest.distance < best.distance) best = { distance: nearest.distance, widthKm: river.widthKm };
+	}
+	return best;
+}
+
 /** Build the full battle map model (environment + placed units + intel). */
 export function buildBattleMapModel(
 	input: BattleMapInput,
 	env: BattleEnvironment,
 	overrides: MapOverrides = {}
 ): BattleMapModel {
+	type UnitDerivedKey =
+		| "footprint"
+		| "composition"
+		| "terrainCover"
+		| "tags"
+		| "crowded"
+		| "stackCount"
+		| "symbology"
+		| "sidc"
+		| "marchPlan"
+		| "routeStatus"
+		| "gapCrossing";
+
 	const { battle, attacker, defender } = input;
 	const seed = env.seed;
 	const zones = sideZones(battle.id);
@@ -376,7 +503,7 @@ export function buildBattleMapModel(
 				}
 			: zones.defender;
 
-	const raw: Omit<BattleUnit, "footprint" | "composition" | "terrainCover" | "tags" | "crowded" | "stackCount">[] = [];
+	const raw: Omit<BattleUnit, UnitDerivedKey>[] = [];
 
 	const addFormation = (side: Side, f: FormationInput, position: Pt, nation: string, index: number) => {
 		const unitType = formationUnitType(f);
@@ -443,7 +570,7 @@ export function buildBattleMapModel(
 				? `Commander ${f.commander}`
 				: `${side === "attacker" ? attacker.name : defender.name} command`,
 			index
-		} as Omit<BattleUnit, "footprint" | "composition" | "terrainCover" | "tags" | "crowded" | "stackCount"> & {
+		} as Omit<BattleUnit, UnitDerivedKey> & {
 			index: number;
 		});
 	};
@@ -514,6 +641,7 @@ export function buildBattleMapModel(
 		if (!Number.isFinite(facing.x) || (facing.x === 0 && facing.y === 0)) facing = { x: 1, y: 0 };
 		let marchTarget: Pt | null = u.marchTarget;
 		let route: Pt[] | null = null;
+		let roadRoute = null as ReturnType<typeof routeAlongRoads> | null;
 		if (u.posture === "march") {
 			if (!marchTarget) {
 				marchTarget = clampPt(enemyCentroid, 10);
@@ -525,7 +653,8 @@ export function buildBattleMapModel(
 				);
 			}
 			facing = normalize({ x: marchTarget.x - u.position.x, y: marchTarget.y - u.position.y });
-			route = routeAlongRoads(env.network, u.position, marchTarget).points;
+			roadRoute = routeAlongRoads(env.network, u.position, marchTarget);
+			route = roadRoute.points;
 		}
 		const footprint = buildFootprint({
 			position: u.position,
@@ -548,9 +677,70 @@ export function buildBattleMapModel(
 			terrainCover,
 			tags: [],
 			crowded: false,
-			stackCount: 1
+			stackCount: 1,
+			symbology: {
+				affiliation: u.side === "attacker" ? "hostile" : "friend",
+				symbolSet: "land_unit",
+				echelon: "battalion",
+				status: "present",
+				functionId: "UNK"
+			},
+			sidc: "",
+			marchPlan: null,
+			routeStatus: null,
+			gapCrossing: null
 		};
 		unit.tags = tagsFor(unit);
+
+		const engineerSupport =
+			unit.meta.symbol === "mechanized" ||
+			unit.meta.symbol === "commando" ||
+			unit.unitTypes.some((type) => type === "mechanized" || type === "commando");
+
+		// ATP 4-16-inspired March plan for road-stretched footprints.
+		if (unit.posture === "march" && !unit.destroyed && footprint.routeKm != null && footprint.routeKm > 0) {
+			const roadClass = worstRoadClass(roadRoute?.roadClasses ?? []);
+			const plan = planMarch({
+				routeKm: footprint.routeKm,
+				combatWidth: unit.combatWidth,
+				vehicleCount: defaultVehicleCount(unit.combatWidth),
+				roadClass,
+				weather: input.conditions.weather,
+				night: input.conditions.night,
+				terrainClass: composition.dominant,
+				riverCrossings: countRiverCrossings(footprint.route ?? route ?? [], env.rivers),
+				engineerSupport,
+				threatLevel: unit.side === "attacker" ? "medium" : "low"
+			});
+			unit.marchPlan = plan;
+			unit.routeStatus = plan.routeStatus;
+			unit.tags = [...new Set([...unit.tags, plan.routeStatus.toUpperCase()])].slice(0, 5);
+		}
+
+		// FM 3-34-inspired gap crossing assessment when the footprint touches a river.
+		if (!unit.destroyed) {
+			const nearest = nearestRiver(unit.position, env.rivers);
+			const radius = footprintRadius(unit.combatWidth, unit.strengthPct);
+			if (nearest && (footprint.clippedByRiver || nearest.distance <= radius * 1.6 + nearest.widthKm + 1.3)) {
+				const bridgingAssets =
+					unit.posture === "attack" && engineerSupport
+						? "hasty"
+						: unit.posture === "defend" && engineerSupport
+							? "deliberate"
+							: "none";
+				unit.gapCrossing = assessGapCrossing({
+					riverWidthKm: nearest.widthKm,
+					terrain: composition.dominant,
+					bridgingAssets,
+					engineerSupport,
+					threatLevel: unit.posture === "attack" ? "high" : "medium",
+					bridgeAvailable: false
+				});
+			}
+		}
+
+		unit.symbology = unitSymbology(unit);
+		unit.sidc = buildSidc(unit.symbology);
 		units.push(unit);
 	}
 
@@ -764,6 +954,37 @@ export function buildTurnLog(input: BattleMapInput): TurnLogEntry[] {
 	}
 	void roundCount;
 	return entries;
+}
+
+/** FM 3-0 AAR-inspired learning points for the battle console. */
+export function afterActionObservations(model: BattleMapModel, rounds: RoundInput[]): AarObservation[] {
+	const input: AarInput = {
+		units: model.units.map((u) => ({
+			name: u.name,
+			side: u.side,
+			posture: u.posture,
+			strengthPct: u.strengthPct,
+			organization: u.organization,
+			supply: u.supply,
+			stackCount: u.stackCount,
+			crowded: u.crowded,
+			terrain: u.composition.dominant,
+			clippedByRiver: u.footprint.clippedByRiver,
+			attack: u.attack,
+			defense: u.defense
+		})),
+		objectives: model.objectives.map((o) => ({ name: o.name, owner: o.owner, points: o.points })),
+		casualtyCounts: { attacker: model.casualties.attacker, defender: model.casualties.defender },
+		ground: model.ground,
+		rounds: rounds.map((r) => ({
+			number: r.number,
+			attackerDamage: r.attackerDamage,
+			defenderDamage: r.defenderDamage,
+			attackersEngaged: r.attackersEngaged,
+			defendersEngaged: r.defendersEngaged
+		}))
+	};
+	return analyzeAfterAction(input);
 }
 
 /** Latest combat result, or the one for a particular round. */

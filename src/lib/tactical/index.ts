@@ -4,5 +4,7 @@ export * from "./globe";
 export * from "./types";
 export * from "./roads";
 export * from "./terrain";
+export * from "./geodata";
+export * from "./doctrine";
 export * from "./footprint";
 export * from "./battle-map";

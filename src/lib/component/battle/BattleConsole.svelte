@@ -26,11 +26,14 @@
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import BattleGlobe from "./BattleGlobe.svelte";
 	import BattleMap from "./BattleMap.svelte";
+	import BattleMapLibre from "./BattleMapLibre.svelte";
 	import BattleTactical from "./BattleTactical.svelte";
 	import BattleSidebar from "./BattleSidebar.svelte";
 	import ScenarioEditor from "./ScenarioEditor.svelte";
+	import { loadBakedSector } from "./battle-sector";
 	import {
 		POSTURES,
+		afterActionObservations,
 		buildBattleMapModel,
 		buildEnvironment,
 		buildTurnLog,
@@ -41,6 +44,7 @@
 		scenarioUnitFrom,
 		serializeScenario,
 		turnState,
+		type BakedSector,
 		type BattleMapInput,
 		type CatalogUnit,
 		type MapOverrides,
@@ -81,6 +85,9 @@
 
 	let mode = $state<Mode>("globe");
 	let mapStyle = $state<MapStyle>("topo");
+	let mapEngine = $state<"canvas" | "maplibre">("canvas");
+	let sector = $state<BakedSector | null>(null);
+	let sectorLoading = $state(true);
 	let showAir = $state(false);
 	let showRange = $state(false);
 	let fullscreen = $state(false);
@@ -111,7 +118,7 @@
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 	let playTimer: ReturnType<typeof setTimeout> | null = null;
 
-	const env = $derived(buildEnvironment(geography));
+	const env = $derived(buildEnvironment(geography, sector));
 	const input = $derived<BattleMapInput>({
 		battle,
 		attacker,
@@ -130,6 +137,7 @@
 	const turn = $derived(turnState(input));
 	const logs = $derived(buildTurnLog(input));
 	const currentRound = $derived(viewRound ?? sortedRounds[sortedRounds.length - 1]?.number ?? null);
+	const observations = $derived(afterActionObservations(model, sortedRounds));
 	const showSidebar = $derived(mode !== "tactical");
 	const ourSide: Side = $derived(viewerSide ?? "defender");
 
@@ -202,6 +210,11 @@
 		marches = { ...marches, [key]: point };
 		marchKey = null;
 		flash(`${u?.name ?? "Unit"}: March target set along the road network`);
+	}
+
+	function handleMapSelect(key: string | null) {
+		selectedKey = key;
+		if (marchKey && key !== marchKey) marchKey = null;
 	}
 
 	function setOrder(key: string, order: SceneOrder) {
@@ -432,7 +445,14 @@
 	const sliderMax = $derived(Math.max(0, sortedRounds.length - 1));
 
 	onMount(() => {
+		let cancelled = false;
+		void loadBakedSector(geography.regionId).then((loaded) => {
+			if (cancelled) return;
+			sector = loaded;
+			sectorLoading = false;
+		});
 		return () => {
+			cancelled = true;
 			if (toastTimer) clearTimeout(toastTimer);
 			if (playTimer) clearTimeout(playTimer);
 		};
@@ -631,6 +651,17 @@
 				"Tactical",
 				FluentNavigation20Filled
 			)}
+			{@render toolbarButton(
+				mode === "map" && mapEngine === "maplibre",
+				() => {
+					mode = "map";
+					mapEngine = mapEngine === "maplibre" ? "canvas" : "maplibre";
+					aarOpen = false;
+				},
+				"WebGL map renderer (MapLibre GL JS)",
+				"WebGL map",
+				FluentMap20Regular
+			)}
 			<span class="mx-0.5 hidden h-5 w-px bg-line/20 sm:block"></span>
 			{@render toolbarButton(
 				mode === "map" && mapStyle === "terrain",
@@ -715,6 +746,13 @@
 				</button>
 			</span>
 		</div>
+		{#if env.source === "baked"}
+			<p class="font-mono text-[9px] leading-snug text-fg-muted">
+				Map data · {env.attribution.join(" · ")}
+			</p>
+		{:else if sectorLoading}
+			<p class="font-mono text-[9px] text-fg-faint">Checking for baked sector data…</p>
+		{/if}
 	</header>
 
 	<!-- Viewport and sidebar -->
@@ -750,6 +788,17 @@
 					onselect={(key) => (selectedKey = key)}
 					onmode={(next) => (mode = next)}
 				/>
+			{:else if mapEngine === "maplibre"}
+				<BattleMapLibre
+					{model}
+					{selectedKey}
+					{marchKey}
+					{mapStyle}
+					{showAir}
+					{showRange}
+					onselect={handleMapSelect}
+					onmarch={setMarchTarget}
+				/>
 			{:else}
 				<BattleMap
 					{model}
@@ -758,10 +807,7 @@
 					{mapStyle}
 					{showAir}
 					{showRange}
-					onselect={(key) => {
-						selectedKey = key;
-						if (marchKey && key !== marchKey) marchKey = null;
-					}}
+					onselect={handleMapSelect}
 					onmarch={setMarchTarget}
 				/>
 			{/if}
@@ -874,6 +920,31 @@
 									VP {model.vp.attacker} – {model.vp.defender} · fortification level {battle.fortification}
 								</p>
 							</div>
+						</div>
+
+						<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
+							<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">
+								Learning points · FM 3-0 AAR
+							</p>
+							<ul class="mt-2 space-y-1.5">
+								{#each observations as obs (obs.id)}
+									<li class="rounded-sm border border-line/10 bg-surface-0/50 px-2.5 py-2">
+										<p class="flex items-center gap-2 text-[11px] font-semibold text-fg">
+											<span
+												class="rounded-sm border px-1 py-0.5 font-mono text-[9px] uppercase {obs.severity === 'critical'
+													? 'border-red-500/40 bg-red-500/10 text-red-300'
+													: obs.severity === 'warn'
+														? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
+														: 'border-sky-400/30 bg-sky-400/10 text-sky-300'}"
+											>
+												{obs.severity}
+											</span>
+											{obs.title}
+										</p>
+										<p class="mt-0.5 text-[11px] text-fg-muted">{obs.detail}</p>
+									</li>
+								{/each}
+							</ul>
 						</div>
 
 						<div class="rounded-sm border border-line/15 bg-surface-1 p-3">

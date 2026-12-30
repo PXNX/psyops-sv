@@ -4,7 +4,7 @@
      a cached background plus a small analytic particle pass; it only runs a
      frame loop while playing and visible. -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import { prefersReducedMotion } from "svelte/motion";
 	import FluentNavigation20Filled from "~icons/fluent/navigation-20-filled";
 	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
@@ -20,12 +20,17 @@
 		EXTENT,
 		TERRAIN_SWATCH,
 		clamp,
+		commandCycleMinutes,
 		hash32,
+		orderEffects,
+		sopFromStance,
 		unitTypeMeta,
 		type BattleMapModel,
 		type BattleUnit,
 		type Side,
-		type SceneOrder
+		type SceneOrder,
+		type SopStance,
+		type WeGoOrder
 	} from "#lib/tactical/index.js";
 
 	interface Props {
@@ -73,10 +78,13 @@
 	let showRequest = $state(true);
 	let detailsOpen = $state(false);
 	let airMission = $state(false);
+	let sopStance = $state<SopStance>(untrack(() => (ourSide === "attacker" ? "substantial" : "moderate")));
 	const reduced = prefersReducedMotion;
 
 	const our = $derived(ourSide);
 	const enemy: Side = $derived(our === "attacker" ? "defender" : "attacker");
+	const sop = $derived(sopFromStance(sopStance));
+	const commandCycle = $derived(commandCycleMinutes(ourSide, turn, model.env.seed, 30));
 	const ourGround = $derived(our === "attacker" ? model.ground.attacker : model.ground.defender);
 	const enemyGround = $derived(our === "attacker" ? model.ground.defender : model.ground.attacker);
 	const ourUnits = $derived(model.units.filter((u) => u.side === our && !u.destroyed));
@@ -147,6 +155,18 @@
 	function orderActive(id: SceneOrder) {
 		return selected ? (selected.sceneOrder ?? defaultOrder(selected)) === id : false;
 	}
+
+	function wegoOrderFor(order: SceneOrder): WeGoOrder {
+		if (order === "move") return "move_deliberate";
+		if (order === "fast") return "move_hasty";
+		if (order === "stop" || order === "garrison") return "hold";
+		if (order === "hold_fire") return "screen";
+		return "hunt";
+	}
+
+	const selectedEffects = $derived(
+		selected ? orderEffects(wegoOrderFor(selected.sceneOrder ?? defaultOrder(selected))) : null
+	);
 
 	function weaponsFor(u: BattleUnit): { name: string; status: string }[] {
 		const sym = u.meta.symbol;
@@ -1042,6 +1062,9 @@
 						{our === "attacker" ? "Attackers" : "Defenders"} · {model.env.geo.regionName}
 					</p>
 					<p class="font-mono text-[9px] uppercase tracking-[0.14em] text-sky-200/70">{turnLabel} · {clock}</p>
+					<p class="font-mono text-[8px] uppercase tracking-[0.1em] text-slate-400">
+						Next orders in {commandCycle}m · SOP {sopStance.replace("_", " ")}
+					</p>
 				</div>
 			</div>
 			<div class="mt-2 grid grid-cols-3 gap-1 text-[10px] font-semibold uppercase tracking-wide">
@@ -1166,6 +1189,7 @@
 						<FluentFlag20Filled class="size-2.5" />+{f.points}
 					</span>
 				{/each}
+				<span class="text-slate-500">· cycle {commandCycle}m</span>
 			</div>
 		</div>
 	</div>
@@ -1399,6 +1423,11 @@
 							<span>Supply <b class="text-slate-100">{selected.supply}</b></span>
 							<span>Posture <b class="text-slate-100 capitalize">{selected.posture}</b></span>
 							<span>Stack <b class="text-slate-100">{selected.stackCount}</b></span>
+							{#if selectedEffects}
+								<span>Speed <b class="text-slate-100">×{selectedEffects.speedFactor.toFixed(2)}</b></span>
+								<span>Fire <b class="text-slate-100">×{selectedEffects.fireFactor.toFixed(2)}</b></span>
+								<span>Def <b class="text-slate-100">×{selectedEffects.defenseFactor.toFixed(2)}</b></span>
+							{/if}
 						</div>
 					{/if}
 				</div>
@@ -1440,6 +1469,23 @@
 					<span class="min-w-0 flex-1 truncate">{o.label}</span>
 				</button>
 			{/each}
+		</div>
+		<div class="mt-1.5 border-t border-sky-200/10 pt-1.5">
+			<label class="block font-mono text-[8px] uppercase tracking-wide text-slate-400">
+				SOP stance
+				<select
+					bind:value={sopStance}
+					class="mt-0.5 w-full rounded-sm border border-sky-200/15 bg-slate-900 px-1 py-0.5 text-[9px] text-slate-100 outline-none"
+				>
+					<option value="do_or_die">Do or Die</option>
+					<option value="substantial">Substantial</option>
+					<option value="moderate">Moderate</option>
+					<option value="minimal">Minimal</option>
+				</select>
+			</label>
+			<p class="mt-0.5 font-mono text-[8px] text-slate-400">
+				fire discipline {sop.fireDisciplineKm} km · losses {sop.acceptLosses}
+			</p>
 		</div>
 		<div
 			class="mt-1.5 flex items-center gap-1 border-t border-sky-200/10 pt-1.5 font-mono text-[8px] uppercase tracking-wide text-slate-400"

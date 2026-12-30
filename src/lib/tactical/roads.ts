@@ -36,6 +36,8 @@ export interface RoadRoute {
 	points: Pt[];
 	km: number;
 	via: string[];
+	/** Road classes traversed in travel order (empty for off-network legs). */
+	roadClasses: RoadClass[];
 }
 
 export const EXTENT = { halfW: 55, halfH: 38 } as const;
@@ -229,7 +231,7 @@ export function routeAlongRoads(net: RoadNetwork, from: Pt, to: Pt): RoadRoute {
 	}
 
 	const via: string[] = [];
-	const segments: Pt[][] = [];
+	const segments: { pts: Pt[]; roadClass: RoadClass }[] = [];
 	let cursor = goal.id;
 	while (cursor !== start.id) {
 		const prev = previous.get(cursor);
@@ -238,14 +240,16 @@ export function routeAlongRoads(net: RoadNetwork, from: Pt, to: Pt): RoadRoute {
 		const edge = prev.edge;
 		const forward = edge.from === prev.node && edge.to === cursor;
 		const pts = forward ? edge.points : [...edge.points].reverse();
-		segments.unshift(pts);
+		segments.unshift({ pts, roadClass: edge.roadClass });
 		cursor = prev.node;
 	}
 
 	const points: Pt[] = [from];
+	const roadClasses: RoadClass[] = [];
 	if (cursor === start.id) {
 		for (const seg of segments) {
-			for (const p of seg) {
+			roadClasses.push(seg.roadClass);
+			for (const p of seg.pts) {
 				if (dist(points[points.length - 1]!, p) > 1e-6) points.push(p);
 			}
 		}
@@ -254,10 +258,10 @@ export function routeAlongRoads(net: RoadNetwork, from: Pt, to: Pt): RoadRoute {
 	if (dist(points[points.length - 1]!, to) > 1e-6) points.push(to);
 	// Drop consecutive duplicates.
 	const cleaned = points.filter((p, i) => i === 0 || dist(p, points[i - 1]!) > 1e-6);
-	return { points: cleaned, km: edgeLength(cleaned), via };
+	return { points: cleaned, km: edgeLength(cleaned), via, roadClasses };
 }
 
 /** Straight fallback route when there is no road graph (short hops inside a city). */
 export function directRoute(from: Pt, to: Pt): RoadRoute {
-	return { points: [from, to], km: dist(from, to), via: [] };
+	return { points: [from, to], km: dist(from, to), via: [], roadClasses: [] };
 }

@@ -67,6 +67,29 @@
 		}
 	} as const;
 
+	const ROUTE_COLOR: Record<string, string> = {
+		green: "#15803d",
+		amber: "#b45309",
+		red: "#b91c1c",
+		black: "#111827"
+	};
+
+	function pointAtKm(line: Pt[], km: number): Pt | null {
+		if (line.length < 2 || !Number.isFinite(km) || km <= 0) return null;
+		let remaining = km;
+		for (let i = 0; i < line.length - 1; i++) {
+			const a = line[i]!;
+			const b = line[i + 1]!;
+			const seg = Math.hypot(b.x - a.x, b.y - a.y);
+			if (seg >= remaining) {
+				const t = seg > 0 ? remaining / seg : 0;
+				return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+			}
+			remaining -= seg;
+		}
+		return line[line.length - 1] ?? null;
+	}
+
 	const ROAD_STYLE: Record<RoadClass, { core: string; casing: string; width: number; casingW: number }> = {
 		motorway: { core: "#dc3d4e", casing: "#fbc7cc", width: 7, casingW: 10 },
 		trunk: { core: "#7c3aed", casing: "#ddd6fe", width: 5.5, casingW: 8.5 },
@@ -280,6 +303,7 @@
 			c.fillStyle = "#334155";
 			c.fillText(text, x, y);
 		};
+		const denseLabels = env.settlements.filter((s) => s.kind === "village" || s.kind === "town").length > 80;
 		for (const s of env.settlements) {
 			const x = wx(s.point.x);
 			const y = wy(s.point.y);
@@ -292,7 +316,7 @@
 			} else if (s.kind === "town") {
 				drawLabel(s.name, x, y - 20, 17, true);
 			} else if (s.kind === "village") {
-				drawLabel(s.name, x, y - 14, 13, false);
+				if (!denseLabels) drawLabel(s.name, x, y - 14, 13, false);
 			} else {
 				const label = s.kind === "airfield" ? "AIR BASE" : s.kind === "radar" ? "RADAR" : "PORT";
 				drawLabel(label, x, y + 26, 12, true);
@@ -742,23 +766,39 @@
 
 			// March route centerline, gently animated dashes.
 			if (u.posture === "march" && u.footprint.route && u.footprint.route.length > 1) {
+				const routeColor = (u.routeStatus && ROUTE_COLOR[u.routeStatus]) || st.line;
 				c.beginPath();
 				const r = u.footprint.route;
 				c.moveTo(r[0]!.x, r[0]!.y);
 				for (let i = 1; i < r.length; i++) c.lineTo(r[i]!.x, r[i]!.y);
-				c.strokeStyle = st.line;
-				c.lineWidth = px(selected ? 2.2 : 1.6);
+				c.strokeStyle = routeColor;
+				c.lineWidth = px(selected ? 2.4 : 1.8);
 				c.setLineDash([px(7), px(5)]);
 				c.lineDashOffset = reducedMotion.current ? 0 : -((now / 55) % 12);
 				c.stroke();
 				c.setLineDash([]);
+				// Checkpoints and halt points from the March plan.
+				for (const cp of u.marchPlan?.checkpoints ?? []) {
+					if (cp.kind === "start" || cp.kind === "release") continue;
+					const p = pointAtKm(r, cp.atKm);
+					if (!p) continue;
+					c.save();
+					c.translate(p.x, p.y);
+					c.rotate(Math.PI / 4);
+					c.fillStyle = "#ffffff";
+					c.strokeStyle = cp.kind === "halt" ? "#d97706" : "#475569";
+					c.lineWidth = px(1.4);
+					c.fillRect(-0.7, -0.7, 1.4, 1.4);
+					c.strokeRect(-0.7, -0.7, 1.4, 1.4);
+					c.restore();
+				}
 				// Destination marker.
 				const end = r[r.length - 1]!;
 				c.beginPath();
 				c.arc(end.x, end.y, 1.15, 0, Math.PI * 2);
-				c.fillStyle = st.counter;
+				c.fillStyle = routeColor;
 				c.fill();
-				c.strokeStyle = st.stroke;
+				c.strokeStyle = "#ffffff";
 				c.lineWidth = px(2);
 				c.stroke();
 			}

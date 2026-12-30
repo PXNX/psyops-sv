@@ -65,6 +65,14 @@
 	let fileInput: HTMLInputElement;
 
 	const selected = $derived(model.units.find((u) => u.key === selectedKey) ?? null);
+	const marchPlan = $derived(selected?.marchPlan ?? null);
+	const gapCrossing = $derived(selected?.gapCrossing ?? null);
+	const ROUTE_TONE: Record<string, string> = {
+		green: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+		amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+		red: "border-red-500/40 bg-red-500/10 text-red-300",
+		black: "border-fg/40 bg-fg/10 text-fg"
+	};
 	const pos = $derived(selected ? unprojectLocal(model.env.geo.center, selected.position) : null);
 	const riverName = $derived(selected?.footprint.clippedByRiver ? `River ${selected.footprint.riverId ?? 1}` : null);
 	const coverPct = $derived(selected ? TERRAIN_COVER[selected.composition.dominant] : 0);
@@ -324,6 +332,124 @@
 			</div>
 		{/if}
 	</section>
+
+	<!-- Symbology -->
+	<section class="space-y-2 p-3">
+		<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">
+			Symbology · APP-6 / MIL-STD-2525 shaped
+		</h3>
+		{#if !selected}
+			<p class="text-[11px] text-fg-muted">Select a unit to read its symbol fields.</p>
+		{:else}
+			<div class="space-y-1.5 rounded-sm border border-line/12 bg-surface-0/55 p-2.5 font-mono text-[10px]">
+				<p class="break-all rounded-sm border border-line/15 bg-surface-1 px-2 py-1 text-[11px] tracking-wide text-fg">
+					{selected.sidc}
+				</p>
+				<div class="flex justify-between gap-2">
+					<span class="text-fg-muted">Affiliation / set</span>
+					<span class="text-fg-body">{selected.symbology.affiliation} · {selected.symbology.symbolSet}</span>
+				</div>
+				<div class="flex justify-between gap-2">
+					<span class="text-fg-muted">Function / echelon</span>
+					<span class="text-fg-body">{selected.symbology.functionId} · {selected.symbology.echelon}</span>
+				</div>
+				<div class="flex justify-between gap-2">
+					<span class="text-fg-muted">Status</span>
+					<span class="text-fg-body">{selected.symbology.status}</span>
+				</div>
+				<div class="flex justify-between gap-2">
+					<span class="text-fg-muted">Modifiers</span>
+					<span class="text-right text-fg-body">{selected.symbology.modifiers?.join(" ") || "—"}</span>
+				</div>
+				<p class="text-[9px] text-fg-faint">
+					Provisional project-local field layout, not certified APP-6E / MIL-STD-2525E encoding.
+				</p>
+			</div>
+		{/if}
+	</section>
+
+	<!-- Movement control -->
+	{#if marchPlan}
+		<section class="space-y-2 p-3">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Movement control · ATP 4-16</h3>
+				<span
+					class="rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {ROUTE_TONE[
+						marchPlan.routeStatus
+					] ?? ROUTE_TONE.amber}"
+				>
+					{marchPlan.routeStatus}
+				</span>
+			</div>
+			<div
+				class="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-sm border border-line/12 bg-surface-0/55 p-2.5 font-mono text-[10px]"
+			>
+				<span class="text-fg-muted">Road space</span>
+				<span class="text-right text-fg-body">{marchPlan.roadSpaceKm.toFixed(1)} km</span>
+				<span class="text-fg-muted">Pass time</span>
+				<span class="text-right text-fg-body">{Math.round(marchPlan.passTimeMin)} min</span>
+				<span class="text-fg-muted">Movement credit</span>
+				<span class="text-right text-fg-body">{Math.round(marchPlan.movementCreditMin)} min</span>
+				<span class="text-fg-muted">ETA</span>
+				<span class="text-right text-fg-body">{Math.round(marchPlan.etaMinutes)} min</span>
+				<span class="text-fg-muted">Speed / crossings</span>
+				<span class="text-right text-fg-body">{Math.round(marchPlan.speedKph)} km/h · {marchPlan.crossings}</span>
+			</div>
+			{#if marchPlan.statusReasons.length}
+				<p class="text-[10px] text-fg-muted">{marchPlan.statusReasons.join(" · ")}</p>
+			{/if}
+			{#if marchPlan.checkpoints.length}
+				<ul class="space-y-0.5 font-mono text-[10px]">
+					{#each marchPlan.checkpoints as cp (cp.kind + cp.atKm)}
+						<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-0/40 px-2 py-0.5">
+							<span class="w-12 text-fg-muted">{cp.atKm.toFixed(1)} km</span>
+							<span class="w-16 uppercase {cp.kind === 'halt' ? 'text-amber-300' : 'text-fg-muted'}">{cp.kind}</span>
+							<span class="min-w-0 flex-1 truncate text-fg-soft">{cp.label}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
+
+	<!-- Gap crossing -->
+	{#if gapCrossing}
+		<section class="space-y-2 p-3">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Gap crossing · FM 3-34</h3>
+				<span
+					class="rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {gapCrossing.risk === 'high'
+						? 'border-red-500/40 bg-red-500/10 text-red-300'
+						: gapCrossing.risk === 'medium'
+							? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
+							: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'}"
+				>
+					{gapCrossing.risk} risk
+				</span>
+			</div>
+			<div
+				class="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-sm border border-line/12 bg-surface-0/55 p-2.5 font-mono text-[10px]"
+			>
+				<span class="text-fg-muted">Method</span>
+				<span class="text-right text-fg-body">{gapCrossing.method.replace("_", " ")}</span>
+				<span class="text-fg-muted">Crossing time</span>
+				<span class="text-right text-fg-body"
+					>{gapCrossing.crossingTimeMin ? `${Math.round(gapCrossing.crossingTimeMin)} min` : "—"}</span
+				>
+				<span class="text-fg-muted">Bridgehead</span>
+				<span class="text-right text-fg-body">{gapCrossing.bridgeheadRadiusKm.toFixed(1)} km</span>
+				<span class="text-fg-muted">Engineer support</span>
+				<span class="text-right text-fg-body">{gapCrossing.engineerNeeded ? "needed" : "not required"}</span>
+			</div>
+			{#if gapCrossing.notes.length}
+				<ul class="space-y-0.5 text-[10px] text-fg-muted">
+					{#each gapCrossing.notes as note, i (i)}
+						<li>· {note}</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 
 	<!-- Casualties -->
 	<section class="space-y-2 p-3">

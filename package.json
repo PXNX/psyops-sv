@@ -27,6 +27,7 @@
 		"smoke": "bun --smol scripts/smoke-routes.ts",
 		"probe:battle": "bun --smol scripts/battle-map-probe.ts",
 		"check:battle": "bun --smol scripts/battle-check.ts",
+		"bake:battle": "bun --smol scripts/bake-sector.ts",
 		"audit:ui": "bun --smol scripts/ui-audit.ts",
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",
 		"mock:build": "cd packages/rest-mock && bun --smol run build",

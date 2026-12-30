@@ -18,6 +18,7 @@ import {
 	buildContours,
 	buildEnvironment,
 	buildRoadNetwork,
+	buildSectorFromOverpass,
 	buildTerrainGrid,
 	catalogFor,
 	geoJsonPolygonRings,
@@ -259,6 +260,7 @@ function runMatrix() {
 			"all formations placed"
 		);
 		assert(model.ground.attacker + model.ground.defender + model.ground.neutral === 100, "ground share sums to 100");
+		assert(env.source === "procedural" && Array.isArray(env.attribution), "procedural environment metadata");
 
 		for (const u of model.units) {
 			totalUnits++;
@@ -273,6 +275,20 @@ function runMatrix() {
 			assert(u.footprint.spread.widthKm > 0 && u.footprint.spread.heightKm > 0, "footprint spread positive");
 			const share = u.composition.shares.reduce((s, c) => s + c.share, 0);
 			assert(Math.abs(share - 1) < 1e-6, "terrain shares sum to 1");
+			assert(/^[A-Z0-9]{30}$/.test(u.sidc), "unit has a 30-char alphanumeric SIDC");
+			assert(u.symbology.functionId.length > 0, "unit symbology has a function id");
+			if (u.side === "attacker") assert(u.symbology.affiliation === "hostile", "attacker maps to hostile affiliation");
+			else assert(u.symbology.affiliation === "friend", "defender maps to friend affiliation");
+			if (u.gapCrossing) {
+				assert(
+					["bridge", "ford", "assault_boat", "bypass", "not_crossable"].includes(u.gapCrossing.method),
+					"gap crossing method valid"
+				);
+				assert(
+					u.gapCrossing.bridgeheadRadiusKm >= 0 && u.gapCrossing.crossingTimeMin >= 0,
+					"gap crossing values finite"
+				);
+			}
 			if (u.footprint.clippedByRiver) clipped++;
 			if (u.posture === "march") {
 				marchCount++;
@@ -283,6 +299,11 @@ function runMatrix() {
 					"march route starts at unit"
 				);
 				assert(u.footprint.spread.widthKm + u.footprint.spread.heightKm > 8, "march footprint stretches out");
+				assert(u.marchPlan, "march unit has an ATP 4-16 plan");
+				assert(["green", "amber", "red", "black"].includes(u.routeStatus ?? ""), "march route status valid");
+				assert(u.marchPlan.roadSpaceKm > 0 && u.marchPlan.etaMinutes > 0, "march plan positive values");
+				assert(u.marchPlan.checkpoints.length >= 2, "march plan has start/release checkpoints");
+				assert(u.marchPlan.movementCreditMin >= 0 && u.marchPlan.passTimeMin >= 0, "march plan times finite");
 			}
 		}
 		assert(model.objectives.length > 0, "objectives exist");
@@ -320,7 +341,17 @@ function runMatrix() {
 				],
 				clipped: u.footprint.clippedByRiver,
 				terrain: u.composition.dominant,
-				routeKm: u.footprint.routeKm == null ? null : Math.round(u.footprint.routeKm * 100) / 100
+				routeKm: u.footprint.routeKm == null ? null : Math.round(u.footprint.routeKm * 100) / 100,
+				sidc: u.sidc,
+				routeStatus: u.routeStatus,
+				marchPlan: u.marchPlan
+					? [
+							u.marchPlan.routeStatus,
+							Math.round(u.marchPlan.roadSpaceKm * 100) / 100,
+							Math.round(u.marchPlan.etaMinutes)
+						]
+					: null,
+				gap: u.gapCrossing?.method ?? null
 			})),
 			objectives: model.objectives.map((o) => [o.id, o.owner, o.points]),
 			ground: model.ground,
@@ -361,6 +392,53 @@ function runMatrix() {
 
 	assert(clipped > 0, `matrix includes river-clipped footprints (got ${clipped})`);
 	assert(marchCount > 0, `matrix includes march footprints (got ${marchCount})`);
+
+	// Baked-sector environment smoke: Overpass fixture -> deterministic sector -> baked environment.
+	{
+		const geoBaked = makeGeography(77, "plains", 2);
+		const lat = geoBaked.center.lat;
+		const lon = geoBaked.center.lon;
+		const overpass = {
+			elements: [
+				{
+					type: "way",
+					id: 1,
+					tags: { highway: "primary", ref: "A-1" },
+					geometry: [
+						{ lat: lat - 0.08, lon: lon - 0.08 },
+						{ lat, lon },
+						{ lat: lat + 0.08, lon: lon + 0.08 }
+					]
+				},
+				{
+					type: "way",
+					id: 2,
+					tags: { waterway: "river", name: "Test River" },
+					geometry: [
+						{ lat: lat + 0.1, lon: lon - 0.1 },
+						{ lat, lon: lon + 0.02 },
+						{ lat: lat - 0.1, lon: lon + 0.1 }
+					]
+				},
+				{ type: "node", id: 3, lat, lon: lon - 0.005, tags: { place: "town", name: "Baked Town" } }
+			]
+		};
+		const sector = buildSectorFromOverpass(overpass, {
+			regionId: geoBaked.regionId,
+			center: geoBaked.center,
+			name: geoBaked.regionName
+		});
+		const bakedEnv = buildEnvironment(geoBaked, sector);
+		assert(bakedEnv.source === "baked", "baked sector environment used");
+		assert(bakedEnv.attribution.length > 0, "baked sector carries attribution");
+		assert(bakedEnv.network.edges.length > 0, "baked sector provides roads");
+		assert(bakedEnv.rivers.length > 0, "baked sector provides rivers");
+		assert(
+			bakedEnv.settlements.some((s) => s.name === "Baked Town"),
+			"baked sector provides places"
+		);
+		assert(bakedEnv.grid.cells.length === 64 * 44, "baked terrain grid has canonical size");
+	}
 
 	// The reference mockups the console is built from are part of the repo.
 	for (const file of MOCKUP_FILES) {
