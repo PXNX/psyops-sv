@@ -8,6 +8,7 @@
 	import { invalidateAll } from "$app/navigation";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { ImageryGallery, type ImageryItem } from "#lib/component/recon/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -109,19 +110,20 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid gap-2 sm:grid-cols-2">
-		<DrillInvite drill="signal" />
-		<DrillInvite drill="recon" />
-	</div>
-
 	{#if !data.side}
-		<section class="panel p-5">
-			<p class="text-sm text-fg-muted">You need to live in a state to receive intelligence.</p>
-		</section>
+		<EmptyState
+			icon={IconRadar}
+			title="No state, no intelligence"
+			subtitle="You need to live in a state to receive intelligence."
+		>
+			{#snippet actions()}
+				<Button href="/map" variant="secondary" icon={IconSend}>Open the map</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<!-- Status strip -->
 		<section
-			class="panel grid grid-cols-2 divide-line/15 sm:grid-cols-4 sm:divide-x [&>div]:px-4 [&>div]:py-3"
+			class="panel grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-line/12 sm:grid-cols-4 [&>div]:bg-surface-4 [&>div]:px-4 [&>div]:py-3"
 			aria-label="Intelligence status"
 		>
 			<div>
@@ -159,7 +161,14 @@
 				</p>
 			</div>
 		</section>
+	{/if}
 
+	<div class="grid gap-2 sm:grid-cols-2">
+		<DrillInvite drill="signal" />
+		<DrillInvite drill="recon" />
+	</div>
+
+	{#if data.side}
 		<!-- Fused picture board: the regions under watch, grouped by confidence -->
 		<section class="panel overflow-hidden" aria-labelledby="picture-board-title">
 			<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-4 py-2">
@@ -184,20 +193,13 @@
 			<div class="min-w-0 space-y-4">
 				{#if showImagery && imagery.length}
 					<section class="panel p-4">
-						<div class="mb-3 flex items-center gap-2">
+						<div class="mb-3 flex flex-wrap items-center gap-2">
 							<h2 class="section-title">
 								<IconImage class="size-4 text-primary-fg" /> Imagery
 								<span class="font-normal text-fg-faint normal-case"> · contact sheet </span>
 								<span class="data font-normal text-fg-faint">{imagery.length}</span>
 							</h2>
-							<button
-								type="button"
-								class="btn btn-ghost btn-xs ml-auto"
-								aria-label="Close imagery"
-								onclick={() => (showImagery = false)}
-							>
-								Close
-							</button>
+							<Button size="xs" variant="ghost" class="ml-auto" onclick={() => (showImagery = false)}>Close</Button>
 						</div>
 						<ImageryGallery bind:this={gallery} items={imagery} {now} captions />
 					</section>
@@ -209,7 +211,7 @@
 							<IconArchive class="size-4 text-primary-fg" /> Report archive
 							<span class="data font-normal text-fg-faint">{reports.length}</span>
 						</h2>
-						<label class="flex items-center gap-2 text-xs text-fg-muted">
+						<label class="tap-target flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
 							<input type="checkbox" class="checkbox checkbox-xs" bind:checked={showStale} /> Show stale
 						</label>
 					</div>
@@ -226,7 +228,7 @@
 			</div>
 
 			<!-- Side rail -->
-			<aside class="space-y-4">
+			<aside class="min-w-0 space-y-4 self-start lg:sticky lg:top-4">
 				{#if data.platforms}
 					<section id="platforms" class="panel scroll-mt-20 p-4">
 						<h2 class="section-title mb-2"><IconDrone class="size-4 text-primary-fg" /> Recon platforms</h2>
@@ -269,7 +271,7 @@
 						<p class="mt-1.5 text-[11px] text-fg-muted">A pass needs a ready drone; a shot-down one is lost.</p>
 						<a
 							href="/domains#space"
-							class="mt-2 inline-flex items-center gap-1.5 text-[11px] text-primary-fg hover:underline"
+							class="tap-target mt-2 inline-flex items-center gap-1.5 text-[11px] text-primary-fg hover:underline"
 						>
 							<IconSatellite class="size-3.5" /> Space overview · launch or replace a satellite
 						</a>
@@ -309,7 +311,9 @@
 							{shallow} watched region{shallow === 1 ? "" : "s"} without a deep network: installations and exact unit types
 							stay hidden.
 						</p>
-						<a href="/ops/network" class="mt-1 inline-block text-xs text-primary-fg hover:underline">Build footholds</a>
+						<a href="/ops/network" class="tap-target mt-1 inline-block text-xs text-primary-fg hover:underline">
+							Build footholds
+						</a>
 					</section>
 				{/if}
 			</aside>

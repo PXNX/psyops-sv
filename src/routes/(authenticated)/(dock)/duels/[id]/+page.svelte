@@ -380,11 +380,15 @@
 		<aside class="min-w-0 space-y-4">
 			<section class="panel rounded-sm p-4">
 				<h2 class="section-title">Dispatches</h2>
-				<ol class="mt-2 space-y-1.5 text-sm text-fg-muted" aria-live="off">
-					{#each board.state.log.toReversed() as entry, i (board.state.log.length - i + entry)}
-						<li class={i === 0 ? "text-fg" : ""}>{entry}</li>
-					{/each}
-				</ol>
+				{#if board.state.log.length}
+					<ol class="mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm text-fg-muted" aria-live="off">
+						{#each board.state.log.toReversed() as entry, i (board.state.log.length - i + entry)}
+							<li class={i === 0 ? "text-fg" : ""}>{entry}</li>
+						{/each}
+					</ol>
+				{:else}
+					<p class="mt-2 text-sm text-fg-muted">No dispatches yet.</p>
+				{/if}
 			</section>
 			<section class="panel rounded-sm p-4 text-sm text-fg-soft">
 				<h2 class="section-title">To win</h2>

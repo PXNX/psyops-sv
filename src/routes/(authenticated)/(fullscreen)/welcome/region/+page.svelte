@@ -40,16 +40,18 @@
 	<title>{"Choose your region · PsyOps"}</title>
 </svelte:head>
 
-<div class="max-w-5xl w-full space-y-8" in:fade={{ duration: 300 }}>
-	<!-- Header -->
-	<div class="text-center space-y-4" in:fly={{ y: -20, duration: 500, delay: 100 }}>
+<div class="w-full max-w-5xl space-y-8" in:fade={{ duration: 300 }}>
+	<div class="space-y-4 text-center" in:fly={{ y: -20, duration: 500, delay: 100 }}>
 		<div class="flex justify-center">
-			<div class="size-20 bg-friendly-bg/18 border border-friendly/30 rounded-sm flex items-center justify-center">
+			<div class="flex size-20 items-center justify-center rounded-sm border border-friendly/30 bg-friendly-bg/18">
 				<FluentGlobe20Filled class="size-10 text-friendly" />
 			</div>
 		</div>
-		<h1 class="text-4xl font-bold text-fg">Choose Your Starting Region</h1>
-		<p class="text-lg text-fg-soft max-w-2xl mx-auto">
+		<p class="font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">Step 3 · Your place</p>
+		<h1 class="font-serif text-3xl leading-tight font-bold text-heading text-balance sm:text-4xl">
+			Choose your starting region
+		</h1>
+		<p class="mx-auto max-w-2xl text-base text-fg-soft sm:text-lg">
 			Pick a region to call home.
 			{data.userLocation
 				? "These are the closest regions to your location."
@@ -57,21 +59,20 @@
 		</p>
 	</div>
 
-	<!-- User Location Info -->
 	{#if data.userLocation}
 		<div
-			class="bg-friendly-bg/18 border border-friendly/30 rounded-sm p-5"
+			class="rounded-sm border border-friendly/30 bg-friendly-bg/18 p-4 sm:p-5"
 			in:fly={{ y: 20, duration: 500, delay: 200 }}
 		>
 			<div class="flex items-start gap-3">
-				<div class="size-10 bg-friendly-bg/28 rounded-sm flex items-center justify-center shrink-0">
+				<div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-friendly-bg/28">
 					<FluentLocation20Filled class="size-5 text-friendly" />
 				</div>
-				<div class="space-y-1">
-					<p class="text-sm font-medium text-friendly-fg">
+				<div class="min-w-0 space-y-1">
+					<p class="text-sm font-medium text-friendly-fg break-words">
 						We've detected you're in {data.userLocation.city}, {data.userLocation.country}
 					</p>
-					<p class="text-xs text-friendly-fg/70">
+					<p class="text-xs text-friendly-fg/70 break-words">
 						Below are the {data.nearbyRegions.length} closest regions to your location. Choose one to establish your residence
 						and begin your political journey.
 					</p>
@@ -80,9 +81,9 @@
 		</div>
 	{/if}
 
-	<!-- Regions List -->
-	<div class="space-y-3" in:fly={{ y: 20, duration: 500, delay: 300 }}>
-		<div class="grid grid-cols-1 gap-4">
+	<section aria-labelledby="regions-heading" class="space-y-3" in:fly={{ y: 20, duration: 500, delay: 300 }}>
+		<h2 id="regions-heading" class="section-title">Available regions</h2>
+		<div class="grid grid-cols-1 gap-3 sm:gap-4">
 			{#each data.nearbyRegions as region, i (region.id)}
 				<form
 					method="POST"
@@ -102,11 +103,10 @@
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						class="group w-full panel-interactive rounded-sm p-5 disabled:opacity-50 disabled:cursor-not-allowed text-left"
+						class="panel-interactive group w-full rounded-sm p-4 text-left disabled:cursor-not-allowed disabled:opacity-50 sm:p-5"
 					>
-						<div class="flex items-center gap-4">
-							<!-- Region Logo -->
-							<div class="size-16 shrink-0 rounded-sm overflow-hidden">
+						<span class="flex items-center gap-3 sm:gap-4">
+							<span class="block size-14 shrink-0 overflow-hidden rounded-sm sm:size-16">
 								<Logo
 									src={regionCoatUrl(region.id, 96)}
 									alt={getRegionName(region.id)}
@@ -114,28 +114,27 @@
 									placeholderIcon={FluentGlobe20Filled}
 									placeholderGradient="from-surface-6 to-surface-4"
 								/>
-							</div>
+							</span>
 
-							<!-- Region Info -->
-							<div class="flex-1 min-w-0">
-								<h3 class="text-lg font-bold text-fg group-hover:text-primary-hover transition-colors truncate">
+							<span class="min-w-0 flex-1">
+								<span
+									class="block text-base font-bold text-fg transition-colors break-words group-hover:text-primary-hover sm:text-lg"
+								>
 									{getRegionName(region.id)}
-								</h3>
+								</span>
 
-								<div class="flex items-center gap-3 mt-1">
-									<!-- State or Independent -->
-									<div class="flex items-center gap-1.5 text-sm text-fg-soft">
+								<span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+									<span class="flex min-w-0 items-center gap-1.5 text-sm text-fg-soft">
 										{#if region.state}
-											<FluentBuildingGovernment20Filled class="size-4" />
-											<span>{region.state.name}</span>
+											<FluentBuildingGovernment20Filled class="size-4 shrink-0" />
+											<span class="break-words">{region.state.name}</span>
 										{:else}
 											<span class="text-politics-fg">Independent</span>
 										{/if}
-									</div>
+									</span>
 
-									<!-- Population -->
-									<div class="flex items-center gap-1.5 text-sm {getPopulationColor(region.populationCount)}">
-										<FluentPeople20Filled class="size-4" />
+									<span class="flex items-center gap-1.5 text-sm {getPopulationColor(region.populationCount)}">
+										<FluentPeople20Filled class="size-4 shrink-0" />
 										<span>
 											{#if region.populationCount === 0}
 												No residents
@@ -143,15 +142,14 @@
 												{formatPopulation(region.populationCount)}
 											{/if}
 										</span>
-									</div>
-								</div>
-							</div>
+									</span>
+								</span>
+							</span>
 
-							<!-- Chevron -->
 							<FluentChevronRight20Filled
-								class="size-5 text-fg-muted group-hover:text-primary-hover transition-colors shrink-0"
+								class="size-5 shrink-0 text-fg-muted transition-colors group-hover:text-primary-hover"
 							/>
-						</div>
+						</span>
 					</button>
 				</form>
 			{:else}
@@ -166,10 +164,9 @@
 				</EmptyState>
 			{/each}
 		</div>
-	</div>
+	</section>
 
-	<!-- Info Footer -->
-	<div class="text-center space-y-2 pt-4" in:fly={{ y: 20, duration: 500, delay: 900 }}>
-		<p class="text-sm text-fg-muted">You can travel to other regions later from the map</p>
+	<div class="space-y-2 pt-4 text-center" in:fly={{ y: 20, duration: 500, delay: 900 }}>
+		<p class="text-sm text-fg-muted">You can travel to other regions later from the map.</p>
 	</div>
 </div>

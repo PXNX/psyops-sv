@@ -37,7 +37,7 @@
 
 <div
 	bind:this={bar}
-	class="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-surface-5/95 px-3 py-2 shadow-lg backdrop-blur animate-soft-in"
+	class="sticky bottom-3 z-20 flex w-full flex-wrap items-center gap-2 rounded-sm border border-primary/40 bg-surface-5/95 px-3 py-2 shadow-lg backdrop-blur animate-soft-in"
 >
 	<span class="data text-xs font-semibold text-primary-fg">{selected.length} selected</span>
 	{#if groups.length}
@@ -47,7 +47,7 @@
 					type="button"
 					role="radio"
 					aria-checked={mode === value}
-					class="rounded-[3px] px-2 py-0.5 transition-colors {mode === value
+					class="tap-target rounded-[3px] px-2.5 py-1 transition-colors {mode === value
 						? 'bg-primary/20 text-primary-fg'
 						: 'text-fg-muted hover:text-fg'}"
 					onclick={() => (mode = value as "form" | "move")}
@@ -70,7 +70,7 @@
 				name="groupId"
 				bind:value={target}
 				required
-				class="field-control min-w-36 flex-1 rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-9 min-w-36 flex-1 rounded-sm px-2 py-1 text-xs"
 				aria-label="Move into"
 			>
 				<option value="" disabled>Move into…</option>
@@ -96,12 +96,12 @@
 				bind:value={name}
 				placeholder="Name the {noun}"
 				aria-label="Name the {noun}"
-				class="field-control min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-9 min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
 			/>
 			<select
 				name="commanderId"
 				bind:value={commander}
-				class="field-control rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-9 rounded-sm px-2 py-1 text-xs"
 				aria-label="Commander"
 			>
 				<option value="">No commander yet</option>
@@ -110,29 +110,27 @@
 			<Button type="submit" size="xs" variant="primary" icon={FluentAdd20Filled} disabled={busy}>Form</Button>
 		</form>
 	{/if}
-	<form
-		method="POST"
-		action="?/bulkExercise"
-		use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
-	>
-		{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
-		<Button type="submit" size="xs" variant="soft-blue" icon={FluentDumbbell20Filled} disabled={busy}>
-			Exercise selected
-		</Button>
-	</form>
-	<form
-		method="POST"
-		action="?/bulkReinforce"
-		use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
-	>
-		{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
-		<Button type="submit" size="xs" variant="soft-emerald" icon={FluentWrench20Filled} disabled={busy}>
-			Reinforce selected
-		</Button>
-	</form>
-	<Button type="button" size="xs" variant="ghost" onclick={() => (selected = [])}>Clear</Button>
+	<div class="flex flex-wrap items-center gap-1">
+		<form
+			method="POST"
+			action="?/bulkExercise"
+			use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
+		>
+			{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
+			<Button type="submit" size="xs" variant="soft-blue" icon={FluentDumbbell20Filled} disabled={busy}>
+				Exercise selected
+			</Button>
+		</form>
+		<form
+			method="POST"
+			action="?/bulkReinforce"
+			use:enhance={act({ busy: (v) => (busy = v), glow: () => bar, after: done })}
+		>
+			{#each selected as id (id)}<input type="hidden" name="unitIds" value={id} />{/each}
+			<Button type="submit" size="xs" variant="soft-emerald" icon={FluentWrench20Filled} disabled={busy}>
+				Reinforce selected
+			</Button>
+		</form>
+		<Button type="button" size="xs" variant="ghost" onclick={() => (selected = [])}>Clear</Button>
+	</div>
 </div>
-
-<!-- The bar is sticky, so keep its height reserved at the bottom of the flow:
-     otherwise the content that follows scrolls underneath it. -->
-<div class="h-16" aria-hidden="true"></div>

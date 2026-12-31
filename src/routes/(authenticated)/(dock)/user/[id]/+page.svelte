@@ -47,6 +47,7 @@
 	import { Button, IconButton, ActionListItem } from "#lib/component/ui/index.js";
 	import ServicePlate from "#lib/component/career/ServicePlate.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { medalInfo } from "./medals.js";
 
 	const { data } = $props();
@@ -194,11 +195,10 @@
 
 {#if data.userNotFound}
 	<PageContainer maxWidth="5xl">
-		<div class="panel rounded-sm p-10 flex flex-col items-center justify-center gap-3">
+		<PageHeader title="User not found" backHref="/" backLabel="Dashboard" documentTitle={false} />
+		<div class="panel rounded-sm p-10 flex flex-col items-center justify-center gap-3 text-center">
 			<FluentImageOff20Filled class="size-8 text-fg-muted" />
-			<h1 class="text-lg font-semibold text-fg">User not found</h1>
 			<p class="text-sm text-fg-muted">No citizen with this ID.</p>
-			<Button variant="secondary" size="sm" class="mt-1" onclick={() => history.back()}>Go Back</Button>
 		</div>
 	</PageContainer>
 {:else}

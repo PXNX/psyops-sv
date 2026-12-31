@@ -11,6 +11,7 @@
 	import { fade } from "svelte/transition";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import {
@@ -306,11 +307,15 @@
 	<DrillInvite drill="cipher" />
 
 	{#if !data.state}
-		<div class="panel p-6 text-sm text-fg-muted">
-			Settle in a state to see its covert operations. <a class="text-primary-fg hover:underline" href="/state">
-				Browse states
-			</a>
-		</div>
+		<EmptyState
+			icon={IconShield}
+			title="No state, no operations"
+			subtitle="Settle in a state to see its covert operations."
+		>
+			{#snippet actions()}
+				<Button href="/state" variant="secondary" icon={IconHome}>Browse states</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<!-- Console status rail -->
 		<section class="panel overflow-hidden rounded-sm" aria-label="Console status">
@@ -389,7 +394,7 @@
 						<p class="mt-2 text-[11px] text-positive-fg">At the highest level.</p>
 					{/if}
 				</div>
-				<div class="panel flex items-center gap-3 p-3">
+				<div class="flex items-center gap-3 px-3 py-2.5">
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-full {footholds
 							? 'bg-positive/15 text-positive-fg'
@@ -773,10 +778,10 @@
 			</div>
 			<div class="grid gap-px bg-line/12 md:grid-cols-2 [&>*]:bg-surface-4">
 				<section class="p-4 {data.planner ? '' : 'md:col-span-2'}" aria-labelledby="on-us-title">
-					<h2 id="on-us-title" class="section-title mb-1">
+					<h3 id="on-us-title" class="section-title mb-1">
 						<IconAlert class="size-4" /> On {data.state.name}
 						{#if effectsOnUs.length}<span class="data ml-auto tracking-normal">{effectsOnUs.length}</span>{/if}
-					</h2>
+					</h3>
 					{#if effectsOnUs.length}
 						<ul class="divide-y divide-line/10">
 							{#each effectsOnUs as e (e.id)}
@@ -803,10 +808,10 @@
 
 				{#if data.planner}
 					<section class="p-4" aria-labelledby="running-title">
-						<h2 id="running-title" class="section-title mb-1">
+						<h3 id="running-title" class="section-title mb-1">
 							<IconTarget class="size-4" /> Our ops running
 							{#if running.length}<span class="data ml-auto tracking-normal">{running.length}</span>{/if}
-						</h2>
+						</h3>
 						{#if running.length}
 							<ul class="divide-y divide-line/10">
 								{#each running as e (e.id)}
@@ -823,10 +828,10 @@
 				{/if}
 			</div>
 
-			<div class="border-t border-line/15 p-4" aria-labelledby="ledger-title">
-				<h2 id="ledger-title" class="section-title mb-2"><IconHistory class="size-4" /> Station log</h2>
+			<section class="border-t border-line/15 p-4" aria-labelledby="ledger-title">
+				<h3 id="ledger-title" class="section-title mb-2"><IconHistory class="size-4" /> Station log</h3>
 				<OpsLedger rows={data.ledger} />
-			</div>
+			</section>
 		</section>
 	{/if}
 </PageContainer>

@@ -90,7 +90,7 @@
 
 	const stats = $derived([
 		{ label: "Players", value: data.stats.users, tone: "text-fg" },
-		{ label: "Moderators", value: data.stats.moderators, tone: "text-purple-300" },
+		{ label: "Moderators", value: data.stats.moderators, tone: "text-politics-fg" },
 		{ label: "Gift codes", value: data.stats.giftCodes, tone: "text-fg" },
 		{ label: "Moderation actions", value: data.stats.moderationActions, tone: "text-fg" }
 	]);
@@ -98,7 +98,7 @@
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
-		title="Admin Panel"
+		title="Admin panel"
 		subtitle="Overview, moderation tools and platform controls."
 		icon={FluentShieldLock20Filled}
 	>
@@ -108,72 +108,80 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+	<div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
 		{#each stats as stat}
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">{stat.label}</p>
-				<p class="text-2xl font-bold mt-1 {stat.tone}">{stat.value}</p>
+			<div class="panel-muted min-w-0 rounded-sm p-3">
+				<p class="text-[10px] tracking-wide text-fg-muted uppercase">{stat.label}</p>
+				<p class="data mt-1 text-xl font-bold break-words sm:text-2xl {stat.tone}">{stat.value}</p>
 			</div>
 		{/each}
 	</div>
 
 	<div>
 		<h2 class="section-title mb-3">Manage</h2>
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 			{#each sections as section}
-				<a href={section.href} class="panel rounded-sm p-5 hover:border-primary/40 transition-all group">
+				<a href={section.href} class="panel-interactive group rounded-sm p-5">
 					<div class="flex items-start gap-4">
-						<div class="size-11 rounded-sm panel-muted flex items-center justify-center shrink-0">
+						<div class="panel-muted grid size-11 shrink-0 place-items-center rounded-sm">
 							<section.icon class="size-5 text-primary-fg" />
 						</div>
-						<div class="flex-1 min-w-0">
-							<div class="flex items-center gap-2">
-								<h3 class="font-semibold text-fg group-hover:text-primary-fg transition-colors">{section.title}</h3>
+						<div class="min-w-0 flex-1">
+							<div class="flex flex-wrap items-center gap-2">
+								<h3 class="font-semibold text-fg transition-colors break-words group-hover:text-primary-fg">
+									{section.title}
+								</h3>
 								{#if section.badge}
 									<Badge tone="red" size="xs">{section.badge} pending</Badge>
 								{/if}
 							</div>
-							<p class="text-sm text-fg-muted mt-1">{section.description}</p>
+							<p class="mt-1 text-sm text-fg-muted break-words">{section.description}</p>
 						</div>
-						<FluentChevronRight20Filled class="size-5 text-fg-muted shrink-0 mt-2" />
+						<FluentChevronRight20Filled class="mt-2 size-5 shrink-0 text-fg-muted" />
 					</div>
 				</a>
 			{/each}
 		</div>
 	</div>
 
-	<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-		<div class="panel rounded-sm p-5">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+		<div class="panel min-w-0 rounded-sm p-5">
 			<h2 class="section-title mb-4">Recent moderation activity</h2>
 			{#if data.recentActions.length}
-				<div class="space-y-3">
+				<div class="space-y-2">
 					{#each data.recentActions as action (action.type + action.id)}
-						<a href="/moderators/actions/{action.id}?type={action.type}" class="flex items-start gap-3 group">
-							<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs">
+						<a
+							href="/moderators/actions/{action.id}?type={action.type}"
+							class="panel-interactive flex items-start gap-3 rounded-sm p-3"
+						>
+							<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs" class="shrink-0">
 								{ACTION_LABELS[action.type] ?? "Action"}
 							</Badge>
-							<div class="flex-1 min-w-0">
-								<p class="text-sm text-fg-soft truncate">
+							<div class="min-w-0 flex-1">
+								<p class="text-sm text-fg-soft break-words">
 									{action.target?.name ?? "Deleted content"}
 									<span class="text-fg-muted"> · {action.reason ?? "No reason recorded"}</span>
 								</p>
-								<p class="text-xs text-fg-muted">{formatDateTime(action.timestamp)}</p>
+								<p class="mt-0.5 text-xs text-fg-muted">{formatDateTime(action.timestamp)}</p>
 							</div>
+							<FluentChevronRight20Filled class="mt-0.5 size-4 shrink-0 text-fg-faint" />
 						</a>
 					{/each}
 				</div>
 			{:else}
 				<p class="text-sm text-fg-muted">No moderation actions recorded yet.</p>
 			{/if}
-			<Button href="/moderators/actions" size="sm" variant="ghost" class="mt-4">View full activity log →</Button>
+			<Button href="/moderators/actions" size="sm" variant="ghost" iconRight={FluentChevronRight20Filled} class="mt-4">
+				View full activity log
+			</Button>
 		</div>
 
-		<div class="panel rounded-sm p-5">
+		<div class="panel min-w-0 rounded-sm p-5">
 			<h2 class="section-title mb-4">Scheduled jobs</h2>
-			<p class="text-sm text-fg-muted mb-4">
+			<p class="mb-4 text-sm text-fg-muted">
 				Manually trigger a game tick when needed. Jobs also run on their normal schedule.
 			</p>
-			<div class="grid grid-cols-2 gap-2">
+			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 				{#each cronJobs as job}
 					<Button
 						type="button"
@@ -189,14 +197,16 @@
 					</Button>
 				{/each}
 			</div>
-			<div class="border-t border-line/15 my-5"></div>
-			<h3 class="text-sm font-semibold text-fg-soft mb-2">Broadcast status</h3>
+			<div class="my-5 border-t border-line/15"></div>
+			<h3 class="mb-2 text-sm font-semibold text-fg-soft">Broadcast status</h3>
 			{#if data.stats.activeBroadcasts > 0}
 				<p class="text-sm text-primary-fg">A system broadcast is currently active.</p>
 			{:else}
 				<p class="text-sm text-fg-muted">No active system broadcast.</p>
 			{/if}
-			<Button href="/admin/broadcast" size="sm" variant="ghost" class="mt-3">Manage broadcasts →</Button>
+			<Button href="/admin/broadcast" size="sm" variant="ghost" iconRight={FluentChevronRight20Filled} class="mt-3">
+				Manage broadcasts
+			</Button>
 		</div>
 	</div>
 </PageContainer>

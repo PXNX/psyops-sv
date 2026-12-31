@@ -385,7 +385,7 @@
 							d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295-.042 0-.084 0-.126-.01l.21-3.051 5.56-5.023c.242-.213-.054-.328-.373-.115L6.765 13.08l-2.994-.924c-.651-.204-.666-.651.136-.968l11.708-4.514c.54-.203 1.01.122.84.953z"
 						/>
 					</svg>
-					<h2 id="telegram-heading" class="section-title">Connected Accounts</h2>
+					<h2 id="telegram-heading" class="section-title">Connected accounts</h2>
 				</div>
 
 				{#if data.profile.telegramUsername}

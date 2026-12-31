@@ -9,6 +9,7 @@
 	import { enhance } from "$app/forms";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Badge, Button, OddsRing, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import {
@@ -205,15 +206,19 @@
 	</PageHeader>
 
 	{#if !data.state}
-		<div class="panel p-6 text-sm text-fg-muted">
-			Settle in a state to command its special forces. <a class="text-primary-fg hover:underline" href="/state">
-				Browse states
-			</a>
-		</div>
+		<EmptyState
+			icon={IconTeam}
+			title="No state, no special forces"
+			subtitle="Settle in a state to command its Kommandoeinheiten and paratrooper teams."
+		>
+			{#snippet actions()}
+				<Button href="/state" variant="secondary" icon={IconBack}>Browse states</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<!-- Summary -->
-		<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-			<div class="panel flex items-center gap-3 p-3">
+		<dl class="panel grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-line/12 lg:grid-cols-4 [&>*]:bg-surface-4">
+			<div class="flex items-center gap-3 p-3">
 				<OddsRing
 					value={units.length ? readyUnits.length / units.length : 0}
 					segments={Math.max(units.length, 1)}
@@ -234,7 +239,7 @@
 					</dd>
 				</div>
 			</div>
-			<div class="panel flex items-center gap-3 p-3">
+			<div class="flex items-center gap-3 p-3">
 				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
 					<IconTarget class="size-5" />
 				</span>
@@ -246,7 +251,7 @@
 					</dd>
 				</div>
 			</div>
-			<div class="panel flex items-center gap-3 p-3">
+			<div class="flex items-center gap-3 p-3">
 				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
 					<IconHistory class="size-5" />
 				</span>
@@ -259,7 +264,7 @@
 					</dd>
 				</div>
 			</div>
-			<div class="panel flex items-center gap-3 p-3">
+			<div class="flex items-center gap-3 p-3">
 				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
 					<IconWallet class="size-5" />
 				</span>
@@ -512,9 +517,12 @@
 			<div class="space-y-4">
 				<!-- Outcome -->
 				{#if form?.error}
-					<div class="panel flex items-start gap-3 border-hostile/40 p-4 text-sm text-hostile-fg">
-						<IconWarning class="mt-0.5 size-4 shrink-0" />
-						<span>{form.error}</span>
+					<div
+						class="flex items-start gap-3 rounded-sm border border-red-500/30 bg-red-600/10 p-4 text-sm text-red-300"
+						role="alert"
+					>
+						<IconWarning class="mt-0.5 size-4 shrink-0 text-red-400" />
+						<span class="break-words">{form.error}</span>
 					</div>
 				{/if}
 				{#if outcome}
@@ -622,8 +630,16 @@
 								{/if}
 							</li>
 						{:else}
-							<li class="py-3 text-sm text-fg-muted">
-								No Kommandoeinheit or paratrooper team. Raise one in the training Forces page.
+							<li class="mt-2 list-none">
+								<EmptyState
+									icon={IconTeam}
+									title="No teams raised"
+									subtitle="Raise a Kommandoeinheit or paratrooper team on the Forces page."
+								>
+									{#snippet actions()}
+										<Button href="/training" variant="secondary" size="sm">Open Forces</Button>
+									{/snippet}
+								</EmptyState>
 							</li>
 						{/each}
 					</ul>
@@ -690,7 +706,13 @@
 								</div>
 							</li>
 						{:else}
-							<li class="py-3 text-sm text-fg-muted">No missions yet. Pick a mission and a team above.</li>
+							<li class="mt-2 list-none">
+								<EmptyState
+									icon={IconHistory}
+									title="No missions yet"
+									subtitle="Pick a mission and a team above to send one out."
+								/>
+							</li>
 						{/each}
 					</ul>
 				</section>

@@ -57,7 +57,7 @@
 	}
 
 	function chipClass(active: boolean): string {
-		return `press-spring inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs transition-colors ${
+		return `press-spring inline-flex min-h-10 items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs transition-colors ${
 			active
 				? "border-primary/40 bg-primary/15 text-primary-fg"
 				: "border-line/20 bg-surface-2 text-fg-muted hover:border-line/40 hover:text-fg"
@@ -89,7 +89,7 @@
 			{#each groups as group (group.letter)}
 				<a
 					href="#glossary-letter-{group.letter}"
-					class="flex size-8 items-center justify-center rounded-sm border border-line/15 bg-surface-2 font-serif text-sm text-fg-muted transition-colors hover:border-line/30 hover:text-fg"
+					class="flex size-10 items-center justify-center rounded-sm border border-line/15 bg-surface-2 font-serif text-sm text-fg-muted transition-colors hover:border-line/30 hover:text-fg"
 				>
 					{group.letter}
 				</a>

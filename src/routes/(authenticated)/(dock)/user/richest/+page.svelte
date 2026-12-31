@@ -55,8 +55,13 @@
 	<title>Richest players · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
-	<PageHeader title="Richest players" subtitle="Cash, shares, stockpiles and bonds, priced at today's market">
+<PageContainer maxWidth="6xl">
+	<PageHeader
+		title="Richest players"
+		subtitle="Cash, shares, stockpiles and bonds, priced at today's market"
+		icon={FluentTrophy20Filled}
+		documentTitle={false}
+	>
 		{#snippet actions()}
 			<Button href="/user/{data.viewerId}/networth" variant="secondary" size="sm" icon={FluentChevronLeft20Filled}>
 				My net worth

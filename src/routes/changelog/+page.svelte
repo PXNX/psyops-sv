@@ -2,7 +2,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Seo from "#lib/component/Seo.svelte";
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
-	import { Badge, IconButton } from "#lib/component/ui/index.js";
+	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
@@ -33,7 +33,7 @@
 	description="Every PsyOps release, grouped by features, changes and fixes. See what's new in the global political simulation."
 />
 
-<PageContainer maxWidth="3xl" class="py-10">
+<PageContainer maxWidth="4xl">
 	<div class="animate-soft-in space-y-6">
 		<AboutHeader title="Changelog" description="New features and fixes, one entry per day." />
 
@@ -59,7 +59,7 @@
 						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
 					{/if}
 				</div>
-				<span class="text-xs tabular-nums text-fg-muted">
+				<span class="text-xs tabular-nums text-fg-muted break-words">
 					{q
 						? `${matchedChanges} changes in ${results.length} releases`
 						: `${releases.length} releases · ${totalChanges} changes`}
@@ -69,9 +69,7 @@
 			{#if results.length === 0}
 				<div class="panel flex flex-col items-start gap-3 rounded-sm p-6">
 					<p class="text-sm text-fg-muted">No release matches “{query}”.</p>
-					<button type="button" class="text-xs text-primary-fg hover:underline" onclick={() => (query = "")}>
-						Show every release
-					</button>
+					<Button type="button" variant="secondary" size="sm" onclick={() => (query = "")}>Show every release</Button>
 				</div>
 			{:else}
 				<!-- A timeline rail: each day is a dot, newest at the top. -->
@@ -93,9 +91,9 @@
 								<FluentChevronRight20Filled
 									class="size-3.5 shrink-0 self-center text-fg-muted transition-transform duration-200 group-open:rotate-90"
 								/>
-								<h2 class="font-serif text-xl text-heading">{release.version}</h2>
+								<h2 class="font-serif text-xl text-heading break-words">{release.version}</h2>
 								{#if release.title}
-									<span class="text-sm text-fg-soft">{release.title}</span>
+									<span class="min-w-0 text-sm text-fg-soft break-words">{release.title}</span>
 								{/if}
 								{#if q}
 									<span class="ml-auto text-[11px] tabular-nums text-fg-muted">
@@ -124,7 +122,7 @@
 															{const parts = $derived(highlight(item, query))}
 															<li class="flex gap-2 text-sm leading-relaxed text-fg-soft">
 																<span class="mt-2 size-1 shrink-0 rounded-full bg-fg-faint"></span>
-																<span>
+																<span class="min-w-0 break-words">
 																	{#each parts as part}
 																		{#if part.match}<mark class="rounded-[2px] bg-primary/30 px-0.5 text-fg">
 																				{part.text}

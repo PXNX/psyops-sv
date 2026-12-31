@@ -237,7 +237,7 @@
 									<select
 										name="commanderId"
 										aria-label="Commander of {group.name}"
-										class="field-control max-w-36 rounded-sm px-1.5 py-1 text-[11px]"
+										class="field-control tap-target max-w-36 rounded-sm px-1.5 py-1 text-[11px]"
 										onchange={(e) => e.currentTarget.form?.requestSubmit()}
 									>
 										<option value="">No commander</option>
@@ -285,7 +285,7 @@
 								<select
 									id="support-{group.id}"
 									name="divisionId"
-									class="field-control max-w-44 rounded-sm px-1.5 py-1 text-[11px]"
+									class="field-control tap-target max-w-44 rounded-sm px-1.5 py-1 text-[11px]"
 									onchange={(e) => e.currentTarget.form?.requestSubmit()}
 									disabled={!divisions.length}
 								>
@@ -311,7 +311,7 @@
 												{w.name}
 												<button
 													type="submit"
-													class="grid size-4 place-items-center rounded-sm hover:bg-error/15 hover:text-error"
+													class="tap-target grid size-5 place-items-center rounded-sm hover:bg-error/15 hover:text-error"
 													title="Release {w.name} from {group.name}"
 													aria-label="Release {w.name} from {group.name}"
 												>
@@ -354,7 +354,7 @@
 											<input type="hidden" name="groupId" value="" />
 											<button
 												type="submit"
-												class="grid size-6 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error"
+												class="tap-target grid size-7 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error"
 												title="Detach from {group.name}"
 												aria-label="Detach {unit.name} from {group.name}"
 											>

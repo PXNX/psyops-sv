@@ -77,20 +77,27 @@
 			dismissNote = "";
 		}
 	});
+
+	let detailPanel = $state<HTMLDivElement | null>(null);
+
+	$effect(() => {
+		if (!selectedReport) return;
+		if (typeof window === "undefined" || !window.matchMedia("(max-width: 1023px)").matches) return;
+		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		detailPanel?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+	});
 </script>
 
 <PageContainer maxWidth="6xl">
-	<!-- Header -->
-	<PageHeader title="Moderation Panel" subtitle="Review and manage reported messages" icon={FluentShield20Filled}>
+	<PageHeader title="Moderation panel" subtitle="Review and manage reported messages." icon={FluentShield20Filled}>
 		{#snippet actions()}
-			<Button href="/chat" variant="secondary">Back to Chat</Button>
+			<Button href="/chat" variant="secondary">Back to chat</Button>
 		{/snippet}
 	</PageHeader>
 
-	<!-- Filters: the counts live on the buttons instead of a separate stat row -->
-	<div class="flex flex-wrap gap-2">
+	<div class="flex flex-wrap gap-2" role="group" aria-label="Filter reports by status">
 		<Button size="sm" variant={filterStatus === "all" ? "soft-amber" : "subtle"} onclick={() => (filterStatus = "all")}>
-			All Reports ({data.stats.pending + data.stats.resolved + data.stats.dismissed})
+			All reports ({data.stats.pending + data.stats.resolved + data.stats.dismissed})
 		</Button>
 		<Button
 			size="sm"
@@ -115,48 +122,48 @@
 		</Button>
 	</div>
 
-	<!-- Reason + text filters -->
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
 		<select
 			bind:value={filterReason}
 			aria-label="Filter by violation type"
-			class="field-control rounded-sm px-3 py-2 w-full sm:w-64 text-sm"
+			class="field-control w-full min-w-0 rounded-sm px-3 py-2 text-sm sm:w-64"
 		>
 			<option value="all">All violation types</option>
 			{#each violationReasons as reason}
 				<option value={reason.value}>{reason.label}</option>
 			{/each}
 		</select>
-		<div class="relative w-full sm:w-72">
-			<FluentSearch20Filled class="size-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
+		<div class="relative w-full min-w-0 sm:w-72">
+			<FluentSearch20Filled class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
 			<input
 				type="search"
 				bind:value={search}
 				aria-label="Search reports"
 				placeholder="Search reports, users, messages…"
-				class="field-control rounded-sm pl-9 pr-3 py-2 w-full text-sm"
+				class="field-control w-full rounded-sm py-2 pr-3 pl-9 text-sm"
 			/>
 		</div>
 	</div>
 
 	{#if form?.error}
-		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
-			<FluentWarning20Filled class="size-5 shrink-0" />
-			<p>{form.error}</p>
+		<div class="flex items-start gap-3 rounded-sm border border-red-500/30 bg-red-600/10 p-4 text-red-300" role="alert">
+			<FluentWarning20Filled class="mt-0.5 size-5 shrink-0" />
+			<p class="min-w-0 break-words">{form.error}</p>
 		</div>
 	{/if}
 
 	{#if form?.success}
-		<div class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 flex items-center gap-3">
-			<FluentCheckmark20Filled class="size-5 shrink-0" />
-			<p>{form.message || "Report updated."}</p>
+		<div
+			class="flex items-start gap-3 rounded-sm border border-positive/30 bg-positive-bg/18 p-4 text-positive-fg"
+			role="status"
+		>
+			<FluentCheckmark20Filled class="mt-0.5 size-5 shrink-0" />
+			<p class="min-w-0 break-words">{form.message || "Report updated."}</p>
 		</div>
 	{/if}
 
-	<!-- Reports List -->
-	<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-		<!-- Reports -->
-		<div class="space-y-3">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+		<div class="min-w-0 space-y-3">
 			<h2 class="section-title mb-3">Reports ({filteredReports().length})</h2>
 
 			{#if filteredReports().length === 0}
@@ -165,31 +172,33 @@
 				{#each filteredReports() as report (report.reportId)}
 					{const MessageIcon = $derived(getMessageTypeIcon(report.messageType))}
 					<button
+						type="button"
 						out:vanish
 						onclick={() => (selectedReport = report)}
-						class="w-full panel-interactive rounded-sm p-4 text-left {selectedReport?.reportId === report.reportId
+						class="panel-interactive w-full min-w-0 rounded-sm p-4 text-left {selectedReport?.reportId ===
+						report.reportId
 							? 'border-primary/55 ring-1 ring-primary/40'
 							: ''}"
 					>
-						<div class="flex items-start gap-3">
+						<span class="flex items-start gap-3">
 							{#if report.messageSenderLogo}
 								<img
 									loading="lazy"
 									decoding="async"
 									src={report.messageSenderLogo}
 									alt={report.messageSenderName}
-									class="size-10 rounded-full"
+									class="size-10 shrink-0 rounded-full"
 								/>
 							{:else}
-								<div class="size-10 rounded-full bg-surface-4 flex items-center justify-center">
+								<span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface-4">
 									<FluentImageOff20Filled class="size-5 text-fg-muted" />
-								</div>
+								</span>
 							{/if}
 
-							<div class="flex-1 min-w-0">
-								<div class="flex items-center gap-2 mb-1">
-									<MessageIcon class="size-4 text-fg-muted" />
-									<p class="font-semibold text-fg text-sm">{report.messageSenderName}</p>
+							<span class="min-w-0 flex-1">
+								<span class="mb-1 flex flex-wrap items-center gap-2">
+									<MessageIcon class="size-4 shrink-0 text-fg-muted" />
+									<span class="min-w-0 text-sm font-semibold text-fg break-words">{report.messageSenderName}</span>
 									<Badge
 										tone={report.status === "pending"
 											? "amber"
@@ -198,69 +207,71 @@
 												: report.status === "dismissed"
 													? "neutral"
 													: "blue"}
-										class="capitalize"
+										class="shrink-0 capitalize"
 									>
 										{report.status}
 									</Badge>
-								</div>
-								<p class="text-sm text-fg-soft line-clamp-2 mb-2">{report.messageContent}</p>
-								<p class="text-xs text-fg-muted">
+								</span>
+								<span class="mb-2 line-clamp-2 block text-sm text-fg-soft break-words">{report.messageContent}</span>
+								<span class="block text-xs text-fg-muted break-words">
 									Reported by {report.reporterName} • {formatDateTime(report.reportedAt)}
-								</p>
-							</div>
-						</div>
+								</span>
+							</span>
+						</span>
 					</button>
 				{/each}
 			{/if}
 		</div>
 
-		<!-- Report Detail -->
-		<div class="lg:sticky lg:top-6 self-start">
+		<div
+			bind:this={detailPanel}
+			class="min-w-0 self-start lg:sticky lg:top-6 {selectedReport ? 'order-first lg:order-none' : ''}"
+		>
 			{#if selectedReport}
 				<div class="panel rounded-sm p-5">
-					<h2 class="section-title mb-4">Report Details</h2>
+					<h2 class="section-title mb-4">Report details</h2>
 
-					<!-- Message Info -->
-					<div class="mb-6 p-4 panel-muted rounded-sm">
+					<div class="panel-muted mb-6 rounded-sm p-4">
 						<UserLink
 							id={selectedReport.messageSenderId}
 							name={selectedReport.messageSenderName}
 							avatar={selectedReport.messageSenderLogo}
 							subtitle="{selectedReport.messageType} chat"
 							size="md"
-							class="mb-3"
+							class="mb-3 max-w-full"
 						/>
-						<p class="text-fg-soft">{selectedReport.messageContent}</p>
+						<p class="text-fg-soft whitespace-pre-wrap break-words">{selectedReport.messageContent}</p>
 					</div>
 
-					<!-- Report Info -->
 					<div class="mb-6">
-						<h3 class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">Report Reason</h3>
-						<p class="text-fg-soft panel-muted rounded-sm p-3">{selectedReport.reason}</p>
-						<p class="text-xs text-fg-muted mt-2">
+						<h3 class="mb-2 text-[10px] tracking-wide text-fg-muted uppercase">Report reason</h3>
+						<p class="panel-muted rounded-sm p-3 text-fg-soft break-words">{selectedReport.reason}</p>
+						<p class="mt-2 text-xs text-fg-muted break-words">
 							Reported by <UserLink id={selectedReport.reporterId} name={selectedReport.reporterName} size="xs" plain />
 						</p>
 					</div>
 
 					<!-- What happened after review -->
 					{#if selectedReport.status !== "pending"}
-						<div class="mb-6 bg-positive-bg/12 border border-positive/25 rounded-sm p-4 space-y-2">
+						<div class="mb-6 space-y-2 rounded-sm border border-positive/25 bg-positive-bg/12 p-4">
 							<div class="flex items-center gap-2">
-								<FluentInfo20Filled class="size-4 text-positive" />
-								<h3 class="text-[10px] text-fg-muted uppercase tracking-wide">Review outcome</h3>
+								<FluentInfo20Filled class="size-4 shrink-0 text-positive" />
+								<h3 class="text-[10px] tracking-wide text-fg-muted uppercase">Review outcome</h3>
 							</div>
 							{#if selectedReport.actionTaken}
-								<p class="text-sm text-fg-soft">
+								<p class="text-sm text-fg-soft break-words">
 									Action: <span class="font-semibold">
 										{REPORT_ACTION_LABELS[selectedReport.actionTaken] ?? humanize(selectedReport.actionTaken)}
 									</span>
 								</p>
 							{/if}
 							{#if selectedReport.reviewNote}
-								<p class="text-sm text-fg-soft whitespace-pre-wrap">Note: {selectedReport.reviewNote}</p>
+								<p class="text-sm whitespace-pre-wrap text-fg-soft break-words">
+									Note: {selectedReport.reviewNote}
+								</p>
 							{/if}
 							{#if selectedReport.reviewedBy}
-								<p class="text-xs text-fg-muted">
+								<p class="text-xs text-fg-muted break-words">
 									Reviewed by {selectedReport.reviewerName ?? "a moderator"}
 									{#if selectedReport.reviewedAt}
 										· {formatDateTime(selectedReport.reviewedAt)}{/if}
@@ -295,9 +306,11 @@
 									class="field-control rounded-sm px-3 py-2.5 w-full"></textarea>
 							</div>
 
-							<label class="flex cursor-pointer items-center justify-start gap-3">
-								<input type="checkbox" bind:checked={issueWarning} class="checkbox checkbox-warning" />
-								<span class="text-sm text-fg-body">Issue warning to user (3 warnings = auto-restriction)</span>
+							<label class="flex cursor-pointer items-start gap-3">
+								<input type="checkbox" bind:checked={issueWarning} class="checkbox checkbox-warning mt-0.5 shrink-0" />
+								<span class="min-w-0 text-sm text-fg-body break-words">
+									Issue warning to user (3 warnings = auto-restriction)
+								</span>
 							</label>
 
 							<form
@@ -312,7 +325,7 @@
 								<input type="hidden" name="note" value={deletionNote} />
 								<input type="hidden" name="issueWarning" value={issueWarning.toString()} />
 								<Button type="submit" variant="danger" block icon={FluentDelete20Filled}>
-									Delete Message{issueWarning ? " & Issue Warning" : ""}
+									Delete message{issueWarning ? " & issue warning" : ""}
 								</Button>
 							</form>
 
@@ -342,7 +355,7 @@
 								>
 									<input type="hidden" name="reportId" value={selectedReport.reportId} />
 									<input type="hidden" name="reviewNote" value={dismissNote} />
-									<Button type="submit" variant="secondary" block icon={FluentDismiss20Filled}>Dismiss Report</Button>
+									<Button type="submit" variant="secondary" block icon={FluentDismiss20Filled}>Dismiss report</Button>
 								</form>
 							</div>
 						</div>

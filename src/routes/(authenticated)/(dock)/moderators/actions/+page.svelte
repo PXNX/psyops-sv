@@ -224,6 +224,7 @@
 			<button
 				type="button"
 				onclick={() => updateQuery({ type: item.value })}
+				aria-pressed={data.filterType === item.value}
 				class="panel-muted rounded-sm p-3 text-left transition-colors hover:border-primary/35 {data.filterType ===
 				item.value
 					? 'border-primary/45'
@@ -243,6 +244,7 @@
 					size="sm"
 					variant={data.filterType === item.value ? "soft-amber" : "subtle"}
 					onclick={() => updateQuery({ type: item.value })}
+					aria-pressed={data.filterType === item.value}
 				>
 					{item.label} <span class="opacity-60">({item.count ?? 0})</span>
 				</Button>
@@ -349,15 +351,17 @@
 											{/if}
 										</div>
 									{/if}
-								</div>
 
-								<a
-									href="/moderators/actions/{action.id}?type={action.type}"
-									class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline shrink-0 mt-3"
-								>
-									View case
-									<FluentChevronRight20Filled class="size-3.5" />
-								</a>
+									<div class="mt-2 flex justify-end">
+										<a
+											href="/moderators/actions/{action.id}?type={action.type}"
+											class="tap-target inline-flex min-h-10 items-center gap-1 rounded-sm px-2 text-xs font-medium text-primary-fg hover:bg-surface-5 hover:text-primary-hover"
+										>
+											View case
+											<FluentChevronRight20Filled class="size-3.5" />
+										</a>
+									</div>
+								</div>
 							</div>
 						</article>
 					{/each}

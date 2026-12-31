@@ -9,7 +9,7 @@
 	import FluentHome20Regular from "~icons/fluent/home-20-regular";
 	import FluentBookQuestion from "~icons/fluent/book-question-mark-24-regular";
 	import DocToc from "#lib/component/docs/DocToc.svelte";
-	import { IconButton } from "#lib/component/ui/index.js";
+	import { Button, IconButton } from "#lib/component/ui/index.js";
 	import { searchDocs } from "#lib/utils/docs-search.js";
 
 	const { data, children } = $props();
@@ -88,16 +88,16 @@
 <div class="docs-shell">
 	<div class="docs-top panel-muted border-b border-line/15">
 		<div class="mx-auto flex w-full max-w-[92rem] items-center gap-2 px-4 py-3">
-			<button
-				type="button"
-				class="tap-target inline-flex items-center justify-center rounded-sm border border-line/20 bg-surface-3/60 p-2 text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none md:hidden"
+			<IconButton
+				icon={FluentNavigation20Regular}
+				label={mobileNavOpen ? "Close docs navigation" : "Open docs navigation"}
+				variant="secondary"
+				size="sm"
+				class="md:hidden"
 				onclick={() => (mobileNavOpen = !mobileNavOpen)}
-				aria-label="Toggle docs navigation"
 				aria-controls="docs-nav"
 				aria-expanded={mobileNavOpen}
-			>
-				<FluentNavigation20Regular class="size-5" />
-			</button>
+			/>
 			<a href="/docs" class="flex min-w-0 items-center gap-2.5">
 				<span
 					class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/25 bg-surface-4 font-serif text-sm font-bold tracking-wide text-heading"
@@ -118,6 +118,14 @@
 				</nav>
 			{/if}
 			<div class="ml-auto flex items-center gap-2">
+				<IconButton
+					href="/"
+					icon={FluentHome20Regular}
+					label="Back to game"
+					variant="secondary"
+					size="sm"
+					class="sm:hidden"
+				/>
 				<a
 					href="/"
 					class="tap-target hidden items-center gap-1.5 rounded-sm border border-line/20 bg-surface-3/40 px-2.5 py-1.5 text-xs text-fg-muted transition hover:border-line/40 hover:text-fg sm:inline-flex"
@@ -148,11 +156,20 @@
 	<div
 		class="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-6 md:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_14rem]"
 	>
-		<aside id="docs-nav" class="{mobileNavOpen ? 'block' : 'hidden'} self-start md:block md:sticky md:top-4">
+		<aside id="docs-nav" class="{mobileNavOpen ? 'block' : 'hidden'} min-w-0 self-start md:sticky md:top-4 md:block">
 			<div class="panel rounded-sm p-3">
-				<div class="mb-2 flex items-baseline justify-between gap-2 px-1">
+				<div class="mb-2 flex items-center justify-between gap-2 px-1">
 					<span class="text-[10px] font-bold uppercase tracking-[0.24em] text-fg-faint">Index</span>
-					<span class="font-mono text-[10px] tabular-nums text-fg-faint">{flat.length} entries</span>
+					<div class="flex items-center gap-1">
+						<span class="font-mono text-[10px] tabular-nums text-fg-faint">{flat.length} entries</span>
+						<IconButton
+							icon={FluentDismiss20Regular}
+							label="Close docs navigation"
+							size="xs"
+							class="md:hidden"
+							onclick={() => (mobileNavOpen = false)}
+						/>
+					</div>
 				</div>
 				<div
 					class="flex items-center gap-2 rounded-sm border border-line/20 bg-surface-2/60 px-2.5 py-2 text-sm focus-within:border-primary/40"
@@ -226,14 +243,10 @@
 					{/each}
 					{#if q && filteredGroups.length === 0}
 						<div class="px-2 py-3 text-sm text-fg-muted">
-							No docs match “{query}”.
-							<button
-								type="button"
-								class="mt-1 block text-xs text-primary-fg hover:underline"
-								onclick={() => (query = "")}
-							>
+							<p>No docs match “{query}”.</p>
+							<Button type="button" variant="ghost" size="xs" class="mt-1" onclick={() => (query = "")}>
 								Clear search
-							</button>
+							</Button>
 						</div>
 					{/if}
 					<!-- The glossary is reference material rather than a guide, so it
@@ -254,7 +267,6 @@
 
 		<main id="doc-main" class="min-w-0 space-y-5">
 			{#if current}
-				<DocToc variant="inline" />
 				<article
 					data-doc-content
 					class="paper prose max-w-none rounded-sm px-5 py-5 md:px-9 md:py-7
@@ -451,5 +463,28 @@
 	article :global(svg) {
 		max-width: 100%;
 		height: auto;
+	}
+
+	article :global(pre) {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	article :global(table) {
+		display: block;
+		width: max-content;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	article :global(a),
+	article :global(:not(pre) > code) {
+		overflow-wrap: anywhere;
+	}
+
+	article :global(p),
+	article :global(li),
+	article :global(figcaption) {
+		overflow-wrap: break-word;
 	}
 </style>

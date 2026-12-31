@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Seo from "#lib/component/Seo.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
+	import DocToc from "#lib/component/docs/DocToc.svelte";
 	import FluentLink20Regular from "~icons/fluent/link-20-regular";
 	import FluentCheckmark20Regular from "~icons/fluent/checkmark-20-regular";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
@@ -32,7 +33,7 @@
 <header class="not-prose mb-6 border-b border-line/15 pb-5">
 	<a
 		href="/docs"
-		class="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+		class="tap-target inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
 	>
 		<FluentArrowLeft20Filled class="size-3.5" /> All guides
 	</a>
@@ -61,11 +62,15 @@
 			<span class="sr-only" aria-live="polite">{copied ? "Link copied to clipboard" : ""}</span>
 		</span>
 	</div>
-	<h1 class="mt-3 font-serif text-3xl leading-tight text-heading md:text-4xl">{data.meta.title}</h1>
+	<h1 class="mt-3 font-serif text-3xl leading-tight text-heading break-words md:text-4xl">{data.meta.title}</h1>
 	{#if data.meta.description}
-		<p class="mt-3 max-w-3xl text-base leading-relaxed text-fg-soft">{data.meta.description}</p>
+		<p class="mt-3 max-w-3xl text-base leading-relaxed text-fg-soft break-words">{data.meta.description}</p>
 	{/if}
 </header>
+
+<div class="not-prose">
+	<DocToc variant="inline" />
+</div>
 
 <Content />
 

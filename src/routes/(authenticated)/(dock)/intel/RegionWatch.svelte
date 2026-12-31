@@ -55,13 +55,13 @@
 <div class="space-y-4 pt-2 pb-2">
 	{#each bands as band (band.level)}
 		<section aria-label={band.label}>
-			<header
-				class="flex items-center gap-2 border-b border-line/15 pb-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase"
+			<h3
+				class="flex items-center gap-2 border-b border-line/15 pb-1 font-mono text-[9px] font-normal tracking-[0.18em] text-fg-faint uppercase"
 			>
 				<span class="size-1.5 rounded-full {bandLamp(band.level)}" aria-hidden="true"></span>
 				<span>{band.label}</span>
 				<span class="ml-auto">{band.rows.length}</span>
-			</header>
+			</h3>
 			<ul class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
 				{#each band.rows as { region, picture }, i (region.id)}
 					{const blind = $derived(UNIT_CATEGORIES.filter((c) => picture.categories[c].coverage === 0))}
@@ -141,7 +141,7 @@
 							<footer class="mt-auto flex items-end justify-between gap-2 border-t border-line/10 pt-1.5">
 								<div class="flex min-w-0 flex-wrap items-center gap-1">
 									{#each picture.sensors as s (s.reportId)}
-										{@const SensorIcon = sensorIcon(s.sensor)}
+										{const SensorIcon = $derived(sensorIcon(s.sensor))}
 										<span
 											class="flex items-center gap-0.5 border border-line/15 px-1 py-0.5 font-mono text-[9px] {s.outcome ===
 											'ok'

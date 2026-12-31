@@ -3,14 +3,13 @@
      and a reputation from a relative the world is still talking about. -->
 <script lang="ts">
 	import { fade, fly } from "svelte/transition";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentNewspaper20Filled from "~icons/fluent/news-20-filled";
 	import FluentFactory20Filled from "~icons/fluent/building-factory-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
-	import { buttonClass } from "#lib/component/ui/styles.js";
+	import { Button } from "#lib/component/ui/index.js";
 
 	let { data } = $props();
 
@@ -50,15 +49,17 @@
 	<title>{"An Inheritance · PsyOps"}</title>
 </svelte:head>
 
-<div class="max-w-4xl w-full space-y-8" in:fade={{ duration: 300 }}>
-	<div class="text-center space-y-5" in:fly={{ y: -20, duration: 600, delay: 80 }}>
+<div class="w-full max-w-4xl space-y-8" in:fade={{ duration: 300 }}>
+	<div class="space-y-5 text-center" in:fly={{ y: -20, duration: 600, delay: 80 }}>
 		<div class="flex justify-center">
-			<div class="panel size-24 rounded-sm flex items-center justify-center animate-float">
+			<div class="panel flex size-24 animate-float items-center justify-center rounded-sm">
 				<img src="/logo.svg" alt="PsyOps" class="size-14" />
 			</div>
 		</div>
-		<p class="font-mono text-[11px] uppercase tracking-[0.28em] text-fg-muted">The reading of the will</p>
-		<h1 class="font-serif text-4xl text-heading sm:text-5xl">You inherited more than money.</h1>
+		<p class="font-mono text-[11px] tracking-[0.28em] text-fg-muted uppercase">The reading of the will</p>
+		<h1 class="font-serif text-4xl leading-tight text-heading text-balance sm:text-5xl">
+			You inherited more than money.
+		</h1>
 		<div class="mx-auto max-w-2xl space-y-3 text-left font-serif text-[1.0625rem] leading-relaxed text-fg-body">
 			<p>
 				Your uncle is dead, and the lawyers have finished reading the will. There is a large account in your name, a
@@ -72,32 +73,37 @@
 		</div>
 	</div>
 
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-4" in:fly={{ y: 20, duration: 500, delay: 240 }}>
-		{#each levers as lever, i}
-			<div class="panel animate-soft-in rounded-sm p-5 space-y-2" style="--rise-delay: {i * 70}ms">
-				<div class="size-11 {lever.wrapClass} rounded-sm flex items-center justify-center">
-					<lever.icon class="size-5 {lever.iconClass}" />
+	<section aria-labelledby="levers-heading" in:fly={{ y: 20, duration: 500, delay: 240 }}>
+		<h2 id="levers-heading" class="section-title mb-3">The four levers of power</h2>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			{#each levers as lever, i}
+				<div class="panel animate-soft-in min-w-0 space-y-2 rounded-sm p-5" style="--rise-delay: {i * 70}ms">
+					<div class="flex size-11 items-center justify-center rounded-sm {lever.wrapClass}">
+						<lever.icon class="size-5 {lever.iconClass}" />
+					</div>
+					<h3 class="section-title">{lever.title}</h3>
+					<p class="text-sm leading-relaxed text-fg-soft break-words">{lever.line}</p>
 				</div>
-				<h3 class="section-title">{lever.title}</h3>
-				<p class="text-sm text-fg-soft leading-relaxed">{lever.line}</p>
-			</div>
-		{/each}
-	</div>
+			{/each}
+		</div>
+	</section>
 
-	<div class="panel-muted flex items-start gap-3 text-sm text-fg-soft" in:fly={{ y: 20, duration: 500, delay: 420 }}>
+	<div
+		class="panel-muted flex items-start gap-3 rounded-sm p-4 text-sm text-fg-soft"
+		in:fly={{ y: 20, duration: 500, delay: 420 }}
+	>
 		<FluentMoney20Filled class="mt-0.5 size-5 shrink-0 text-positive" />
-		<p>
+		<p class="min-w-0 break-words">
 			<strong class="text-fg">In the account:</strong>
 			{data.startingBalance?.toLocaleString() ?? "a great deal"} credits, a residence of your choosing, and the family name
 			— for better or worse.
 		</p>
 	</div>
 
-	<div class="text-center space-y-3" in:fly={{ y: 20, duration: 500, delay: 560 }}>
-		<a href="/welcome/create" class={buttonClass({ variant: "primary", size: "lg" })}>
-			<span class="text-lg">Take the inheritance</span>
-			<FluentArrowRight20Filled class="size-5" />
-		</a>
+	<div class="space-y-3 text-center" in:fly={{ y: 20, duration: 500, delay: 560 }}>
+		<Button href="/welcome/create" size="lg" iconRight={FluentArrowRight20Filled} class="w-full sm:w-auto">
+			Take the inheritance
+		</Button>
 		<p class="text-sm text-fg-muted">
 			Choose where you live and what your name means. The rest can be learned in the field.
 		</p>

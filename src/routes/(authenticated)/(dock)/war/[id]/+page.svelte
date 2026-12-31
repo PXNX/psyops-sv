@@ -203,10 +203,7 @@
 	{const won = $derived(b.status === "attacker_won" ? "attacker" : b.status === "defender_won" ? "defender" : null)}
 	{const destroyed = $derived(destroyedLevels(b))}
 	<li>
-		<a
-			href="/battle/{b.id}"
-			class="group block overflow-hidden rounded-sm border border-line/15 bg-surface-4/60 transition-colors hover:border-primary/40"
-		>
+		<a href="/battle/{b.id}" class="panel-interactive group block overflow-hidden rounded-sm">
 			<header
 				class="flex items-center justify-between gap-2 border-b border-dashed border-line/15 px-2.5 py-1 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase"
 			>
@@ -260,17 +257,21 @@
 
 	<!-- Dispatch header -->
 	<article class="panel relative overflow-hidden rounded-sm animate-rise-in {active ? 'border-hostile/20' : ''}">
-		<div class="border-b border-line/15 bg-surface-4/70 px-4 py-2">
-			<div class="flex items-center justify-between gap-3 text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-				<h1>Situation report</h1>
-				<span class="font-mono">War No. {String(data.war.id).padStart(4, "0")}</span>
+		<div class="border-b border-line/15 bg-surface-4/70 px-4 py-2.5">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+				<div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+					<h1 class="font-serif text-xl leading-tight font-bold text-heading sm:text-2xl">Situation report</h1>
+					<span class="font-mono text-[10px] font-bold tracking-[0.2em] text-hostile-fg uppercase">Secret // J3</span>
+				</div>
+				<span class="font-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
+					War No. {String(data.war.id).padStart(4, "0")}
+				</span>
 			</div>
 			<div
-				class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-dashed border-line/15 pt-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase"
+				class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-dashed border-line/15 pt-1.5 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase"
 			>
-				<span class="text-hostile-fg">Secret // J3</span>
 				<span>DTG {dtg(data.war.lastActivity)}</span>
-				<span class="hidden sm:inline">Class · no foreign dissemination</span>
+				<span>Class · no foreign dissemination</span>
 			</div>
 		</div>
 
@@ -403,7 +404,7 @@
 	>
 		<span>Index</span>
 		{#each index as s (s.href)}
-			<a href={s.href} class="transition-colors hover:text-fg">{s.label}</a>
+			<a href={s.href} class="tap-target transition-colors hover:text-fg">{s.label}</a>
 		{/each}
 		<span class="ml-auto hidden sm:inline">Parts of one file</span>
 	</nav>
@@ -444,7 +445,7 @@
 				<div class="strip-scroll -mx-1 overflow-x-auto px-1 pb-1">
 					<ol class="flex min-w-max items-stretch gap-px" aria-label="Front line sectors along the shared border">
 						{#each data.frontLine as r, i (r.regionId)}
-							{@const side = data.defender.bloc?.color ?? "var(--color-friendly)"}
+							{const side = $derived(data.defender.bloc?.color ?? "var(--color-friendly)")}
 							<li class="relative">
 								<a
 									href={r.battleId ? `/battle/${r.battleId}` : `/region/${r.regionId}`}
@@ -499,7 +500,8 @@
 						type="button"
 						onclick={() => (battleFilter = filter.id)}
 						aria-pressed={battleFilter === filter.id}
-						class="rounded-full border px-2.5 py-1 text-[11px] transition-colors {battleFilter === filter.id
+						class="tap-target rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {battleFilter ===
+						filter.id
 							? 'border-primary/60 bg-primary/15 text-primary-fg'
 							: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
 					>
@@ -776,7 +778,10 @@
 		{/if}
 	</div>
 
-	<a href="/map" class="flex items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover">
+	<a
+		href="/map"
+		class="tap-target flex min-h-10 items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover"
+	>
 		See the front on the map <FluentArrowRight20Filled class="size-3" />
 	</a>
 </PageContainer>

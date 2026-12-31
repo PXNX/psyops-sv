@@ -2,7 +2,9 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
+	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
+	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
@@ -35,6 +37,12 @@
 		{ id: "", name: "Personal post", logo: null as string | null, rank: null as keyof typeof rankLabel | null },
 		...data.newspapers.map((n) => ({ id: String(n.id), name: n.name, logo: n.logo, rank: n.rank }))
 	]);
+	const exitHref = $derived(selectedNewspaperId ? `/newspaper/${selectedNewspaperId}` : "/posts");
+	const exitLabel = $derived(selectedNewspaperId ? "newspaper" : "front page");
+
+	function leaveEditor() {
+		goto(exitHref);
+	}
 
 	const handlePublish = () => {
 		content = withFlavour(editorComponent?.getContent() ?? content, flavour);
@@ -55,26 +63,44 @@
 		isPublishModalOpen = true;
 	};
 
-	const handleCancel = () => {
-		if (
+	function hasDraft() {
+		return Boolean(
 			title.trim() ||
 			editorComponent
 				?.getContent()
 				.replace(/<[^>]*>/g, "")
 				.trim()
-		) {
-			isCancelModalOpen = true;
-		} else {
-			history.back();
-		}
+		);
+	}
+
+	const handleCancel = () => {
+		if (hasDraft()) isCancelModalOpen = true;
+		else leaveEditor();
 	};
+
+	function handleBack(event: MouseEvent) {
+		if (hasDraft()) {
+			event.preventDefault();
+			isCancelModalOpen = true;
+		}
+	}
 </script>
 
 <svelte:head>
-	<title>New post · PsyOps</title>
+	<title>New dispatch · PsyOps</title>
 </svelte:head>
 
-<h1 class="sr-only">New post</h1>
+<div class="bg-surface-1">
+	<div class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-3 sm:px-6">
+		<Button href={exitHref} variant="ghost" size="sm" icon={FluentArrowLeft20Filled} onclick={handleBack}>
+			Back to {exitLabel}
+		</Button>
+		<h1 class="min-w-0 font-serif text-xl leading-tight font-bold text-heading sm:text-2xl">New dispatch</h1>
+		<span class="ml-auto hidden font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase sm:inline">
+			Newsroom desk · draft
+		</span>
+	</div>
+</div>
 <PostEditor
 	bind:title
 	bind:content
@@ -132,7 +158,7 @@
 						class="flex items-center gap-3 rounded-sm border px-3 py-2 cursor-pointer transition-colors {selectedNewspaperId ===
 						option.id
 							? 'border-friendly/50 bg-friendly-bg/15'
-							: 'border-white/10 hover:border-white/20'}"
+							: 'border-line/15 hover:border-line/30'}"
 					>
 						<input type="radio" name="newspaperId" value={option.id} bind:group={selectedNewspaperId} class="sr-only" />
 						{#if option.id}
@@ -144,12 +170,12 @@
 								placeholderGradient="from-surface-6 to-surface-6"
 							/>
 						{:else}
-							<span class="size-8 shrink-0 rounded-sm border border-white/10 flex items-center justify-center">
+							<span class="flex size-8 shrink-0 items-center justify-center rounded-sm border border-line/15">
 								<FluentPerson20Filled class="size-4 text-fg-soft" />
 							</span>
 						{/if}
 						<span class="min-w-0 flex-1">
-							<span class="block text-sm font-semibold text-fg truncate">{option.name}</span>
+							<span class="block text-sm font-semibold text-fg break-words">{option.name}</span>
 							{#if option.rank}
 								<span class="block text-xs text-fg-muted">{rankLabel[option.rank]}</span>
 							{/if}
@@ -170,6 +196,6 @@
 <Modal bind:open={isCancelModalOpen} title="Discard this draft?" size="small">
 	<div class="flex gap-2 justify-end">
 		<Button variant="secondary" size="sm" onclick={() => (isCancelModalOpen = false)}>Keep writing</Button>
-		<Button variant="soft-red" size="sm" onclick={() => history.back()}>Discard</Button>
+		<Button variant="soft-red" size="sm" onclick={leaveEditor}>Discard</Button>
 	</div>
 </Modal>

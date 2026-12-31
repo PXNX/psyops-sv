@@ -19,6 +19,7 @@
 	import { AIRCRAFT_IDS, DOMAIN_UNITS, POPULATION_FLOOR, militaryIndustryGate } from "#lib/config/index.js";
 	import { dtg } from "#lib/utils/dtg.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
 	import NavyConsole from "#lib/component/forces/NavyConsole.svelte";
 	import AirOperations from "#lib/component/forces/AirOperations.svelte";
@@ -213,7 +214,7 @@
 		</div>
 		<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line/35 pt-2">
 			<div
-				class="flex min-w-0 rounded-md border border-line/20 bg-surface-2/60 p-0.5"
+				class="flex min-w-0 rounded-sm border border-line/20 bg-surface-2/60 p-0.5"
 				role="tablist"
 				aria-label="Service branch"
 			>
@@ -223,7 +224,7 @@
 						type="button"
 						role="tab"
 						aria-selected={view === s.id}
-						class="press-spring flex flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors {view ===
+						class="tap-target press-spring flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors {view ===
 						s.id
 							? 'bg-primary/18 font-medium text-primary-fg'
 							: 'text-fg-muted hover:text-fg'}"
@@ -312,9 +313,11 @@
 						bind:selected
 					/>
 				{:else}
-					<p class="text-sm text-fg-muted">
-						No naval units trained yet — hulls at sea are listed in the fleet console below.
-					</p>
+					<EmptyState
+						icon={FluentVehicleShip20Regular}
+						title="No naval units trained yet"
+						subtitle="Hulls at sea are listed in the fleet console below."
+					/>
 				{/if}
 			</section>
 			<aside class="panel space-y-4 self-start p-4">
@@ -420,9 +423,11 @@
 							bind:selected
 						/>
 					{:else}
-						<p class="py-4 text-sm text-fg-muted">
-							No {view === "army" ? "battalions" : "squadrons"} yet — recruit one below.
-						</p>
+						<EmptyState
+							icon={FluentFlag20Regular}
+							title="No {view === 'army' ? 'battalions' : 'squadrons'} yet"
+							subtitle="Recruit first units in the office below."
+						/>
 					{/if}
 				</section>
 
@@ -455,6 +460,10 @@
 						glow={() => yard}
 					/>
 				</section>
+
+				{#if groupKind && selected.length}
+					<div class="h-64 sm:h-24" aria-hidden="true"></div>
+				{/if}
 			</div>
 
 			<aside class="panel space-y-4 self-start p-4 lg:sticky lg:top-4">

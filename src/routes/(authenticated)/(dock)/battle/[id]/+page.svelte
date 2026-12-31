@@ -16,7 +16,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Badge, Button, BackLink } from "#lib/component/ui/index.js";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
@@ -247,12 +247,12 @@
 
 {#snippet forceList(side: Side, s: typeof data.attacker)}
 	<section class="panel rounded-sm p-4 space-y-3">
-		<h2 class="section-title {SIDE[side].text}">
+		<h3 class="section-title {SIDE[side].text}">
 			{SIDE[side].label}
 			<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
 				{s.formations.length} formation{s.formations.length === 1 ? "" : "s"}
 			</span>
-		</h2>
+		</h3>
 		{#if s.formations.length === 0}
 			<p class="py-6 text-center text-sm text-fg-muted">No formations deployed yet.</p>
 		{:else}
@@ -390,6 +390,8 @@
 {/snippet}
 
 <PageContainer maxWidth="6xl">
+	<BackLink href="/war/{data.battle.warId}" label="War room" class="-ml-3" />
+
 	<!-- Battle report header -->
 	<div id="battle-hero" class="panel relative overflow-hidden rounded-sm">
 		<!-- Classification and file head -->
@@ -401,7 +403,7 @@
 					<span class="font-bold text-hostile-fg">Secret // J3</span>
 					<span>After-action report</span>
 				</span>
-				<a href="/war/{data.battle.warId}" class="flex items-center gap-1 hover:text-primary-hover">
+				<a href="/war/{data.battle.warId}" class="tap-target flex items-center gap-1 hover:text-primary-hover">
 					War No. {String(data.battle.warId).padStart(4, "0")}
 					<FluentArrowRight20Filled class="size-3" />
 				</a>
@@ -420,7 +422,7 @@
 					<img src={regionCoatUrl(data.battle.regionId)} alt={regionName} class="size-16 object-contain sm:size-20" />
 				</a>
 				<div class="min-w-0 flex-1 space-y-1.5">
-					<h1 class="font-serif text-2xl font-black text-fg sm:text-3xl">Battle of {regionName}</h1>
+					<h1 class="font-serif text-2xl font-black break-words text-fg sm:text-3xl">Battle of {regionName}</h1>
 					{#if winner}
 						<span
 							class="inline-block animate-stamp rounded-sm border-2 border-double px-2.5 py-0.5 font-serif text-xs font-black tracking-[0.2em] uppercase {winner ===
@@ -533,15 +535,16 @@
 	/>
 
 	<!-- Intel and targeting per side -->
-	<h2 class="section-title">Part II · Intelligence &amp; targeting</h2>
-	<BattleIntel
-		attacker={{ ...data.intel.attacker, name: data.attacker.name }}
-		defender={{ ...data.intel.defender, name: data.defender.name }}
-		regionId={data.battle.regionId}
-		mySide={data.me.side}
-		ended={data.battle.phase === "ended"}
-		imagery={data.imagery}
-	/>
+	<section id="intel" class="scroll-mt-4">
+		<BattleIntel
+			attacker={{ ...data.intel.attacker, name: data.attacker.name }}
+			defender={{ ...data.intel.defender, name: data.defender.name }}
+			regionId={data.battle.regionId}
+			mySide={data.me.side}
+			ended={data.battle.phase === "ended"}
+			imagery={data.imagery}
+		/>
+	</section>
 
 	<!-- The air war: strikes on this battle, supply cuts and IHL morale -->
 	{#if data.airWar.log.length || (data.airWar.modifiers && (data.airWar.modifiers.attacker < 1 || data.airWar.modifiers.defender < 1))}
@@ -624,16 +627,17 @@
 					</p>
 					<Button href="/training" variant="secondary" size="sm">Train units</Button>
 				{:else}
-					<div class="flex items-center justify-between text-xs text-fg-muted">
+					<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
 						<span>{selected.size} of {data.me.deployable.length} selected</span>
-						<button
+						<Button
 							type="button"
-							class="text-fg-body hover:text-primary-hover"
+							size="xs"
+							variant="ghost"
 							onclick={() =>
 								(selected = allSelected ? new Map() : new Map(selectableKeys.map((key) => [key, "engaged" as const])))}
 						>
 							{allSelected ? "Clear" : "Select all ready"}
-						</button>
+						</Button>
 					</div>
 
 					<!-- Formation cards: whole divisions and airgroups, plus lone units -->
@@ -878,8 +882,7 @@
 		{/if}
 	</section>
 
-	<section class="space-y-3">
-		<h2 class="section-title">Part VII · After action</h2>
+	<section id="after-action" class="scroll-mt-4 space-y-3">
 		<BattleAfterAction
 			forecast={data.forecast}
 			attackers={data.attacker.units}

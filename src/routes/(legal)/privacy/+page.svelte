@@ -15,7 +15,7 @@
 	description="How PsyOps handles your data: what we store, why we store it, and the rights you have over your account and personal information."
 />
 
-<PageContainer maxWidth="3xl" class="py-10">
+<PageContainer maxWidth="4xl">
 	<div class="animate-soft-in space-y-8">
 		<AboutHeader
 			title="Privacy Policy"

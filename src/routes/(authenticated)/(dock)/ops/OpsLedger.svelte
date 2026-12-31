@@ -92,7 +92,7 @@
 	{#if rows.length > LIMIT}
 		<button
 			type="button"
-			class="mt-3 text-xs text-fg-muted hover:text-primary-fg"
+			class="tap-target mt-3 text-xs text-fg-muted hover:text-primary-fg"
 			onclick={() => (expanded = !expanded)}
 		>
 			{expanded ? "Show latest only" : `Show all ${rows.length} entries`}

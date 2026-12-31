@@ -16,7 +16,7 @@
 
 <Seo title="Support · PsyOps" description="Report a bug or get help with PsyOps." />
 
-<PageContainer maxWidth="3xl" class="py-10">
+<PageContainer maxWidth="4xl">
 	<div class="animate-soft-in space-y-8">
 		<AboutHeader title="Support" description="Something broken or unclear? Write to us.">
 			{#snippet actions()}

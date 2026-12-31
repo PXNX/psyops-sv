@@ -4,6 +4,7 @@
 	import ChatRoom from "#lib/component/chat/ChatRoom.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 
@@ -16,6 +17,14 @@
 
 {#if !data.party}
 	<PageContainer maxWidth="3xl">
+		<PageHeader
+			title="Party channel"
+			subtitle="Join or found a party to open its private channel."
+			backHref="/chat"
+			backLabel="Radio Room"
+			icon={FluentPeople20Filled}
+			documentTitle={false}
+		/>
 		<EmptyState icon={FluentPeople20Filled} title="You're not in a party">
 			{#snippet actions()}
 				<Button variant="primary" href="/party">Browse parties</Button>

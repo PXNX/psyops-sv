@@ -1,4 +1,4 @@
-<!-- src/lib/component/AddAuthorModal.svelte -->
+<!-- Add author modal for the personnel profile page. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import Modal from "#lib/component/Modal.svelte";
@@ -30,7 +30,7 @@
 	}
 </script>
 
-<Modal bind:open={show} title="Add {userName} as Author">
+<Modal bind:open={show} title="Add {userName} as author">
 	<form
 		method="POST"
 		action="?/addAuthor"
@@ -66,7 +66,7 @@
 				</div>
 			{:else}
 				<div>
-					<label class="field-label" for="add-author-newspaper">Select Newspaper</label>
+					<label class="field-label" for="add-author-newspaper">Select newspaper</label>
 					<select
 						id="add-author-newspaper"
 						name="newspaperId"
@@ -110,7 +110,7 @@
 					loading={isSubmitting}
 					loadingText="Adding..."
 				>
-					Add Author
+					Add author
 				</Button>
 			</div>
 		</div>

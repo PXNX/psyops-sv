@@ -473,11 +473,11 @@
 	}
 </script>
 
-<div class="panel overflow-hidden rounded-sm">
+<div class="panel-muted overflow-hidden rounded-sm">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/10 px-4 py-3">
 		<div>
-			<h2 class="section-title">Battle Replay</h2>
-			<p class="text-xs text-fg-muted">Every round, shell by shell.</p>
+			<h3 class="section-title">Battle replay</h3>
+			<p class="mt-1 text-xs text-fg-muted">Every round, shell by shell.</p>
 		</div>
 		<div class="flex items-center gap-2">
 			<Button

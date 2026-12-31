@@ -201,7 +201,7 @@
 							{#if invitedId}
 								<button
 									type="button"
-									class="mt-1 min-h-8 text-xs text-primary-fg hover:underline"
+									class="tap-target mt-1 min-h-8 text-xs text-primary-fg hover:underline"
 									onclick={() => (invitedId = "")}
 								>
 									Open it to anyone
@@ -232,7 +232,7 @@
 			{/if}
 		</div>
 
-		<aside class="min-w-0 space-y-4">
+		<aside class="min-w-0 space-y-4 self-start lg:sticky lg:top-4">
 			<section class="panel rounded-sm p-4">
 				<h2 class="section-title flex items-center gap-1.5">
 					<FluentTrophy class="size-4" aria-hidden="true" /> Ladder

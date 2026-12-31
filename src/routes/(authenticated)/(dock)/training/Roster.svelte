@@ -185,13 +185,15 @@
 				<span class="absolute inset-y-0 left-0 w-0.5 {domainBand(unit.unitType)}" aria-hidden="true"></span>
 				<span class="flex justify-center">
 					{#if selectable}
-						<input
-							type="checkbox"
-							class="checkbox checkbox-xs"
-							aria-label="Select {unit.name}"
-							checked={selected.includes(unit.id)}
-							onchange={(e) => toggle(unit.id, e.currentTarget.checked)}
-						/>
+						<label class="tap-target flex cursor-pointer justify-center">
+							<input
+								type="checkbox"
+								class="checkbox checkbox-xs"
+								aria-label="Select {unit.name}"
+								checked={selected.includes(unit.id)}
+								onchange={(e) => toggle(unit.id, e.currentTarget.checked)}
+							/>
+						</label>
 					{/if}
 				</span>
 				<ForceSymbol unitType={unit.unitType} size={26} title={unitLabel(unit.unitType)} />
@@ -265,7 +267,7 @@
 					</div>
 				{/if}
 
-				<div class="order-last col-span-full flex items-center justify-end gap-1 md:order-none md:col-span-1">
+				<div class="order-last col-span-full flex flex-wrap items-center justify-end gap-1 md:order-none md:col-span-1">
 					{#if unit.isTraining}
 						<Badge tone="amber" size="xs">Training</Badge>
 					{:else if unit.isExercising}

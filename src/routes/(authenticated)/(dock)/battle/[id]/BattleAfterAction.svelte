@@ -74,7 +74,7 @@
 		<div class="flex items-center gap-2">
 			<FluentChartMultiple20Filled class="size-5 text-primary-fg" />
 			<div>
-				<h2 class="text-lg font-semibold text-fg">After-action report</h2>
+				<h2 class="text-lg font-semibold text-fg">Part VII · After-action report</h2>
 				<p class="text-xs text-fg-muted">Momentum, turning points and who earned their keep.</p>
 			</div>
 		</div>
@@ -84,7 +84,7 @@
 	</div>
 
 	<div class="grid gap-3 lg:grid-cols-3">
-		<div class="rounded-sm border {winnerTone} p-4 transition-all duration-300 hover:-translate-y-0.5">
+		<div class="rounded-sm border {winnerTone} p-4 transition-colors duration-300">
 			<div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em]">
 				<FluentTrophy20Filled class="size-4" />
 				{ended ? "Final result" : "Projected outcome"}
@@ -107,12 +107,9 @@
 				<span class="text-red-300">Attacker output</span>
 				<span class="text-friendly-fg">Defender output</span>
 			</div>
-			<div class="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-0 flex">
-				<div
-					class="h-full bg-gradient-to-r from-red-700 to-red-400 transition-[width] duration-700 ease-out"
-					style:width="{momentum}%"
-				></div>
-				<div class="h-full flex-1 bg-gradient-to-r from-friendly to-friendly-deep transition-all duration-700"></div>
+			<div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-0">
+				<div class="h-full bg-hostile transition-[width] duration-700 ease-out" style:width="{momentum}%"></div>
+				<div class="h-full flex-1 bg-friendly transition-all duration-700"></div>
 			</div>
 			<div class="mt-2 flex justify-between text-xs font-mono text-fg-soft">
 				<span>{forecast.avgAttackerDamage}/round</span>
@@ -177,11 +174,11 @@
 	{/if}
 
 	<div>
-		<div class="mb-2 flex items-center justify-between">
+		<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 			<div class="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Contribution leaderboard</div>
 			<button
 				type="button"
-				class="text-[11px] text-primary-fg hover:text-primary-hover transition-colors"
+				class="tap-target text-[11px] text-primary-fg hover:text-primary-hover transition-colors"
 				onclick={() => (expanded = !expanded)}
 			>
 				{expanded ? "Show top 6" : "Show all"}

@@ -213,6 +213,7 @@
 				<button
 					type="button"
 					onclick={() => (activeType = filter.value)}
+					aria-pressed={activeType === filter.value}
 					class="panel-muted rounded-sm p-2.5 text-left transition-colors hover:border-primary/35 {activeType ===
 					filter.value
 						? 'border-primary/45'

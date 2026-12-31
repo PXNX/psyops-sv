@@ -73,7 +73,7 @@
 			"group flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-fg/5 focus-visible:bg-fg/[0.07] focus-visible:outline-none active:bg-fg/10 [-webkit-tap-highlight-color:transparent]",
 			{ "opacity-60": opts.muted }
 		]}
-		aria-label={opts.name}
+		aria-label={opts.unread ? `Unread: ${opts.name}` : opts.name}
 	>
 		<!-- Signal lamp: lit while the line carries unread traffic -->
 		<span class="lamp" class:lamp-on={opts.unread} class:lamp-ring={ringing === opts.href} aria-hidden="true"></span>

@@ -4,6 +4,7 @@
 	import { goto } from "$app/navigation";
 	import { superForm } from "sveltekit-superforms";
 	import { valibot } from "sveltekit-superforms/adapters/valibot";
+	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
 	import WysiwygEditor from "#lib/component/WysiwygEditor.svelte";
 	import Modal from "#lib/component/Modal.svelte";
 	import PostEditor from "#lib/component/press/PostEditor.svelte";
@@ -53,13 +54,36 @@
 		if (hasChanges) isCancelModalOpen = true;
 		else goto(`/posts/${data.articleId}`);
 	};
+
+	function handleBack(event: MouseEvent) {
+		if (hasChanges) {
+			event.preventDefault();
+			isCancelModalOpen = true;
+		}
+	}
 </script>
 
 <svelte:head>
-	<title>Edit post · PsyOps</title>
+	<title>Edit dispatch · PsyOps</title>
 </svelte:head>
 
-<h1 class="sr-only">Edit post</h1>
+<div class="bg-surface-1">
+	<div class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-3 sm:px-6">
+		<Button
+			href="/posts/{data.articleId}"
+			variant="ghost"
+			size="sm"
+			icon={FluentArrowLeft20Filled}
+			onclick={handleBack}
+		>
+			Back to post
+		</Button>
+		<h1 class="min-w-0 font-serif text-xl leading-tight font-bold text-heading sm:text-2xl">Edit dispatch</h1>
+		<span class="ml-auto hidden font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase sm:inline">
+			Newsroom desk · editing
+		</span>
+	</div>
+</div>
 <!-- Superforms posts $formData (JSON) through this form. -->
 <form method="POST" action="?/publish" use:enhance hidden></form>
 

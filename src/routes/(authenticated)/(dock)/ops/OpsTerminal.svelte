@@ -8,6 +8,8 @@
 	import { COVERT_OPS, type CovertOpKind } from "#lib/config/index.js";
 	import { countdown } from "#lib/utils/military.js";
 	import { effectLabel } from "#lib/utils/covert.js";
+	import { IconButton } from "#lib/component/ui/index.js";
+	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
 
 	interface Outcome {
 		id: number;
@@ -203,23 +205,34 @@
 			<span class="tracking-[0.18em] text-fg-muted uppercase">
 				{cyber ? "CYBER" : "PSYOPS"} · OP {String(outcome.id).padStart(5, "0")}
 			</span>
-			<button type="button" class="text-fg-muted hover:text-fg" onclick={onclose} aria-label="Close console">✕</button>
+			<IconButton
+				type="button"
+				icon={FluentDismiss20Regular}
+				label="Close console"
+				variant="ghost"
+				size="xs"
+				shape="square"
+				class="-my-1 -mr-1.5"
+				onclick={onclose}
+			/>
 		</div>
 		<div class="space-y-0.5 px-3 py-2 leading-relaxed">
 			{#each lines.slice(0, shown) as line, i (i)}
 				<div class="flex gap-2">
-					<span class="min-w-0 flex-1 truncate text-fg-soft">{line.text}</span>
+					<span class="min-w-0 flex-1 break-words whitespace-pre-wrap text-fg-soft">{line.text}</span>
 					{#if line.status}
 						<span class="shrink-0 {line.tone ? toneClass[line.tone] : 'text-fg-soft'}">{line.status}</span>
 					{/if}
 				</div>
 			{/each}
 			{#if !done}
-				<div class="text-fg-soft">{lines[shown]?.text.slice(0, typed)}<span class="caret">▌</span></div>
+				<div class="break-words whitespace-pre-wrap text-fg-soft">
+					{lines[shown]?.text.slice(0, typed)}<span class="caret">▌</span>
+				</div>
 			{:else}
 				<div class="mt-2 border-t border-line/15 pt-2">
 					<p class="font-bold tracking-[0.16em] {toneClass[verdict.tone]}">[ {verdict.title} ]</p>
-					<p class="text-fg-body">{verdict.text}</p>
+					<p class="break-words text-fg-body">{verdict.text}</p>
 					{#if extra}<p class="text-warning">{extra}</p>{/if}
 					<p class="mt-1 text-fg-faint">
 						odds: success {outcome.successChance}% · attribution {outcome.attributionChance}%

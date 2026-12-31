@@ -9,13 +9,13 @@
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
-	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
+	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
-	import { buttonClass } from "#lib/component/ui/styles.js";
+	import { Button, IconButton } from "#lib/component/ui/index.js";
 
 	let { data } = $props();
 
-	const { form, errors, message, enhance, submitting, delayed } = superForm(
+	const { form, errors, message, enhance, submitting } = superForm(
 		untrack(() => data.form),
 		{
 			validators: valibotClient(createProfileSchema),
@@ -74,7 +74,7 @@
 
 	const uploadBoxClass = $derived(
 		[
-			"group relative w-full overflow-hidden rounded-sm border-2 border-dashed transition-colors duration-200",
+			"group relative w-full overflow-hidden rounded-sm border-2 border-dashed transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1 focus-visible:outline-none",
 			$errors.logo
 				? "border-red-500/50"
 				: dragActive
@@ -148,22 +148,19 @@
 	<title>{"Complete your profile · PsyOps"}</title>
 </svelte:head>
 
-<div class="w-full max-w-2xl mx-auto space-y-6">
-	<!-- Header -->
-	<div class="text-center space-y-3">
-		<div class="flex justify-center">
-			<div class="size-16 bg-politics-bg/15 border border-politics/30 rounded-sm flex items-center justify-center">
-				<img src="/logo.svg" alt="Psyops" class="size-10" />
-			</div>
+<div class="w-full max-w-2xl space-y-6">
+	<div class="flex flex-col items-center gap-3 text-center">
+		<div class="flex size-16 items-center justify-center rounded-sm border border-politics/30 bg-politics-bg/15">
+			<img src="/logo.svg" alt="Psyops" class="size-10" />
 		</div>
-		<h1 class="text-3xl font-bold text-fg">Complete Your Profile</h1>
-		<p class="text-fg-soft max-w-md mx-auto">Tell us about yourself to get started in PsyOps</p>
+		<p class="font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">Step 2 · Your name</p>
+		<h1 class="font-serif text-3xl leading-tight font-bold text-heading sm:text-4xl">Complete your profile</h1>
+		<p class="mx-auto max-w-md text-fg-soft">Tell us about yourself to get started in PsyOps.</p>
 	</div>
 
-	<!-- Error Message -->
 	{#if $message}
-		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
-			<p class="text-sm font-medium">{$message}</p>
+		<div class="flex items-start gap-3 rounded-sm border border-red-500/30 bg-red-600/10 p-4 text-red-300" role="alert">
+			<p class="min-w-0 text-sm font-medium break-words">{$message}</p>
 		</div>
 	{/if}
 
@@ -173,7 +170,7 @@
 		<div class="panel rounded-sm p-5 space-y-4">
 			<div class="flex items-center gap-2">
 				<FluentImage20Filled class="size-5 text-politics" />
-				<h2 class="section-title">Profile Picture (Optional)</h2>
+				<h2 class="section-title">Profile picture (optional)</h2>
 			</div>
 
 			<div
@@ -245,23 +242,19 @@
 					{/if}
 				</button>
 				{#if previewUrl}
-					<button
-						aria-label="Remove image"
+					<IconButton
+						icon={FluentDismiss20Filled}
+						label="Remove image"
 						type="button"
 						onclick={(e) => {
 							e.stopPropagation();
 							clearImage();
 						}}
 						disabled={$submitting}
-						class={buttonClass({
-							variant: "secondary",
-							size: "sm",
-							shape: "circle",
-							class: "absolute top-2 right-2"
-						})}
-					>
-						✕
-					</button>
+						variant="secondary"
+						size="sm"
+						class="absolute top-2 right-2"
+					/>
 				{/if}
 			</div>
 
@@ -276,7 +269,7 @@
 		<div class="panel rounded-sm p-5 space-y-4">
 			<div class="flex items-center gap-2">
 				<FluentPerson20Filled class="size-5 text-politics" />
-				<h2 class="section-title">Your Identity</h2>
+				<h2 class="section-title">Your identity</h2>
 			</div>
 
 			<div>
@@ -305,11 +298,11 @@
 		<div class="panel rounded-sm p-5 space-y-4">
 			<div class="flex items-center gap-2">
 				<FluentBuildingGovernment20Filled class="size-5 text-politics" />
-				<h2 class="section-title">Political Alignment (Optional)</h2>
+				<h2 class="section-title">Political alignment (optional)</h2>
 			</div>
 
 			<div>
-				<label for="politicalViews" class="field-label"> Your Political Views </label>
+				<label for="politicalViews" class="field-label">Your political views</label>
 				<select
 					id="politicalViews"
 					name="politicalViews"
@@ -330,11 +323,11 @@
 		<div class="panel rounded-sm p-5 space-y-4">
 			<div class="flex items-center gap-2">
 				<FluentDocument20Filled class="size-5 text-politics" />
-				<h2 class="section-title">About You (Optional)</h2>
+				<h2 class="section-title">About you (optional)</h2>
 			</div>
 
 			<div>
-				<label for="bio" class="field-label"> Short Bio </label>
+				<label for="bio" class="field-label">Short bio</label>
 				<textarea
 					id="bio"
 					name="bio"
@@ -352,17 +345,18 @@
 			</div>
 		</div>
 
-		<!-- Submit Buttons -->
-		<div class="flex gap-3">
-			<button type="submit" disabled={$submitting} class={buttonClass({ variant: "primary", block: true })}>
-				{#if $delayed}
-					<span class="loading loading-spinner loading-sm"></span>
-					Creating Profile...
-				{:else}
-					<FluentCheckmark20Filled class="size-5" />
-					Create Profile
-				{/if}
-			</button>
+		<div>
+			<Button
+				type="submit"
+				variant="primary"
+				block
+				icon={FluentCheckmark20Filled}
+				loading={$submitting}
+				loadingText="Creating profile..."
+				disabled={$submitting}
+			>
+				Create profile
+			</Button>
 		</div>
 	</form>
 </div>

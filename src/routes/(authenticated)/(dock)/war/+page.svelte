@@ -93,10 +93,6 @@
 	};
 </script>
 
-<svelte:head>
-	<title>War room · PsyOps</title>
-</svelte:head>
-
 {#snippet stanceBadge(mySide: "attacker" | "defender" | null)}
 	{#if mySide === "attacker"}
 		<Badge tone="red" size="xs">You: attacker</Badge>
@@ -368,7 +364,7 @@
 							type="button"
 							onclick={() => (stance = filter.id)}
 							aria-pressed={stance === filter.id}
-							class="rounded-full border px-2.5 py-1 text-[11px] transition-colors {stance === filter.id
+							class="tap-target rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {stance === filter.id
 								? 'border-primary/60 bg-primary/15 text-primary-fg'
 								: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
 						>
@@ -407,7 +403,7 @@
 		<!-- Closed files -->
 		{#if data.finishedWars.length}
 			<details class="group space-y-2" open={data.activeWars.length === 0}>
-				<summary class="section-title cursor-pointer list-none select-none hover:text-fg">
+				<summary class="section-title tap-target min-h-10 cursor-pointer list-none select-none hover:text-fg">
 					<FluentHistory20Regular class="size-4" /> Closed files
 					<span class="ml-auto flex items-center gap-1 text-xs font-normal normal-case tracking-normal text-fg-muted">
 						{data.finishedWars.length} recent
@@ -423,7 +419,10 @@
 		{/if}
 	{/if}
 
-	<a href="/map" class="flex items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover">
+	<a
+		href="/map"
+		class="tap-target flex min-h-10 items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover"
+	>
 		See the front on the map <FluentArrowRight20Filled class="size-3" />
 	</a>
 </PageContainer>

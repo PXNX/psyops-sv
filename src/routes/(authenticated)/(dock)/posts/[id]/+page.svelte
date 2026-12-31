@@ -7,14 +7,13 @@
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import FluentHeart20Regular from "~icons/fluent/heart-20-regular";
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
-	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
 	import FluentEdit20Filled from "~icons/fluent/edit-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import ShareButton from "#lib/component/ShareButton.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
-	import { Button, IconButton } from "#lib/component/ui/index.js";
+	import { BackLink, Button } from "#lib/component/ui/index.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
 	import { stamp } from "#lib/component/press/time.js";
@@ -97,10 +96,10 @@
 	{/if}
 </svelte:head>
 
-<PageContainer maxWidth="3xl">
+<PageContainer maxWidth="4xl">
 	<!-- Top bar -->
-	<div class="flex items-center gap-2">
-		<IconButton icon={FluentArrowLeft20Filled} label="Go back" variant="secondary" onclick={() => history.back()} />
+	<div class="flex flex-wrap items-center gap-2">
+		<BackLink href="/posts" label="Front page" />
 		<div class="ml-auto flex items-center gap-2">
 			{#if data.isAuthor}
 				<Button variant="soft-amber" size="sm" href="/posts/{data.article.id}/edit" icon={FluentEdit20Filled}>

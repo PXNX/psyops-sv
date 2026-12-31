@@ -146,7 +146,12 @@
 	{:else}
 		<div class="flex flex-wrap items-end gap-2">
 			<div class="min-w-48 flex-1">
-				<span class="mb-1 block text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase">Formation</span>
+				<label
+					for="designer-formation"
+					class="mb-1 block text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase"
+				>
+					Formation
+				</label>
 				<SearchSelect
 					items={groupItems}
 					bind:value={selectedValue}
@@ -205,7 +210,7 @@
 										<input type="hidden" name="groupId" value="" />
 										<button
 											type="submit"
-											class="grid size-6 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error disabled:pointer-events-none disabled:opacity-40"
+											class="tap-target grid size-7 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-error/10 hover:text-error disabled:pointer-events-none disabled:opacity-40"
 											title="Detach {unit.name}"
 											aria-label="Detach {unit.name}"
 											disabled={busy}

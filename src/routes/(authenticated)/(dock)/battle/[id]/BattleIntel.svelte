@@ -127,7 +127,9 @@
 
 <section class="panel rounded-sm p-4 space-y-4" id="battle-intel">
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h2 class="section-title">Intel &amp; targeting</h2>
+		<h2 class="section-title">
+			<IconRadar class="size-4" /> Part II · Intelligence &amp; targeting
+		</h2>
 		{#if mySide && !ended}
 			<Button href="/region/{regionId}#region-situation" size="xs" variant="secondary" icon={IconRadar}>
 				Task recon

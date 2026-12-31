@@ -6,6 +6,7 @@
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
+	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import { newspaperSchema } from "./schema";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
@@ -143,7 +144,7 @@
 				<div class="flex items-start gap-3">
 					<FluentMoney20Filled class="size-5 text-primary-fg shrink-0 mt-0.5" />
 					<div class="space-y-1.5 flex-1">
-						<h3 class="font-semibold text-primary-fg text-sm">Insufficient Funds</h3>
+						<h3 class="font-semibold text-primary-fg text-sm">Insufficient funds</h3>
 						<p class="text-fg-body text-xs leading-relaxed">
 							You need <strong class="font-mono">{editCost.toLocaleString()}</strong> currency to edit the newspaper.
 							You currently have
@@ -159,12 +160,12 @@
 			<div class="space-y-4">
 				<div class="flex items-center gap-2">
 					<FluentDocument20Filled class="size-4 text-friendly" />
-					<h2 class="text-sm font-semibold text-fg">Basic Information</h2>
+					<h2 class="text-sm font-semibold text-fg">Basic information</h2>
 				</div>
 
 				<div>
 					<label for="edit-newspaper-name" class="field-label">
-						Newspaper Name <span class="text-red-400">*</span>
+						Newspaper name <span class="text-red-400">*</span>
 					</label>
 					<input
 						type="text"
@@ -184,7 +185,7 @@
 				</div>
 
 				<div>
-					<label for="edit-newspaper-background" class="field-label">Background Description (Optional)</label>
+					<label for="edit-newspaper-background" class="field-label">Background description (optional)</label>
 					<textarea
 						id="edit-newspaper-background"
 						name="background"
@@ -200,7 +201,7 @@
 			<div class="space-y-2">
 				<div class="flex items-center gap-2">
 					<FluentImage20Filled class="size-4 text-friendly" />
-					<h2 class="text-sm font-semibold text-fg">Newspaper Logo</h2>
+					<h2 class="text-sm font-semibold text-fg">Newspaper logo</h2>
 				</div>
 
 				<div
@@ -282,7 +283,7 @@
 								class: "absolute top-2 right-2"
 							})}
 						>
-							✕
+							<FluentDismiss20Filled class="size-4" />
 						</button>
 					{/if}
 				</div>
@@ -307,7 +308,7 @@
 				loadingText="Saving..."
 				icon={FluentCheckmark20Filled}
 			>
-				Save Changes
+				Save changes
 			</Button>
 		</form>
 

@@ -41,7 +41,7 @@
 	description="The open source packages and icon sets PsyOps builds on, with credits to everyone who maintains them."
 />
 
-<PageContainer maxWidth="3xl" class="py-10">
+<PageContainer maxWidth="4xl">
 	<div class="animate-soft-in space-y-8">
 		<AboutHeader
 			title="Licenses"
@@ -75,21 +75,21 @@
 		</div>
 
 		{#snippet row(name: string, url: string | null | undefined, detail: string, license: string)}
-			<li class="flex items-baseline justify-between gap-3 py-2">
-				<span class="min-w-0 truncate">
+			<li class="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+				<span class="min-w-0">
 					{#if url}
 						<a
 							href={url}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-sm font-medium text-fg hover:text-primary-hover hover:underline"
+							class="text-sm font-medium text-fg [overflow-wrap:anywhere] hover:text-primary-hover hover:underline"
 						>
 							{name}
 						</a>
 					{:else}
-						<span class="text-sm font-medium text-fg">{name}</span>
+						<span class="text-sm font-medium text-fg [overflow-wrap:anywhere]">{name}</span>
 					{/if}
-					<span class="ml-1.5 text-xs text-fg-muted">{detail}</span>
+					<span class="ml-1.5 text-xs text-fg-muted break-words">{detail}</span>
 				</span>
 				<span class="shrink-0 font-mono text-[11px] text-fg-muted">{license}</span>
 			</li>

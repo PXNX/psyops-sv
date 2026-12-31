@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { groupedDocs } from "#lib/docs/index.js";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import FluentRocket20Filled from "~icons/fluent/rocket-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
@@ -122,29 +123,21 @@
 						}}
 					/>
 					{#if query}
-						<button
-							type="button"
-							class="text-fg-muted hover:text-fg"
-							onclick={() => (query = "")}
-							aria-label="Clear search"
-						>
-							<FluentDismiss20Regular class="size-4" />
-						</button>
+						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
 					{/if}
 				</div>
 				<div class="mt-3 flex flex-wrap gap-1.5">
 					{#each categories as cat (cat)}
-						<button
+						<Button
 							type="button"
-							aria-pressed={activeCategory === cat}
-							class="rounded-full border px-2.5 py-1 text-[11px] transition {activeCategory === cat
-								? 'border-primary/40 bg-primary/15 text-primary-fg'
-								: 'border-line/20 bg-surface-3/40 text-fg-muted hover:border-line/40 hover:text-fg'}"
+							size="xs"
+							variant={activeCategory === cat ? "soft-amber" : "subtle"}
 							onclick={() => (activeCategory = cat)}
+							aria-pressed={activeCategory === cat}
 						>
 							{cat === "all" ? "All" : cat}
-							<span class="ml-1 tabular-nums opacity-60">{categoryCount(cat)}</span>
-						</button>
+							<span class="tabular-nums opacity-70">{categoryCount(cat)}</span>
+						</Button>
 					{/each}
 				</div>
 			</div>
@@ -191,20 +184,25 @@
 	</section>
 
 	<section aria-labelledby="guides-heading">
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 id="guides-heading" class="section-title">Guides</h2>
 			<div class="flex items-center gap-3">
 				<span class="text-xs tabular-nums text-fg-muted">{matchCount} shown</span>
 				{#if hasFilter}
-					<button type="button" class="text-xs text-primary-fg hover:underline" onclick={reset}>Reset</button>
+					<Button type="button" variant="ghost" size="xs" onclick={reset}>Reset</Button>
 				{/if}
 			</div>
 		</div>
 		{#if filteredGroups.length === 0}
-			<div class="panel-muted mt-3 flex flex-col items-start gap-3 rounded-sm p-6 text-sm text-fg-muted">
-				<p>No guides match “{query}”. Try a different keyword or clear the category filter.</p>
-				<Button variant="secondary" size="sm" onclick={reset} icon={FluentDismiss20Regular}>Clear filters</Button>
-			</div>
+			<EmptyState
+				icon={FluentDocument20Filled}
+				title="No guides match"
+				subtitle="Try a different keyword or clear the category filter."
+			>
+				{#snippet actions()}
+					<Button variant="secondary" size="sm" onclick={reset} icon={FluentDismiss20Regular}>Clear filters</Button>
+				{/snippet}
+			</EmptyState>
 		{/if}
 		{#each filteredGroups as group (group.category)}
 			<div class="mt-6">
@@ -224,10 +222,12 @@
 							</span>
 							<span class="min-w-0 flex-1">
 								<span class="flex flex-wrap items-center gap-2">
-									<span class="text-sm font-semibold text-heading group-hover:text-primary-hover">{doc.title}</span>
+									<span class="text-sm font-semibold text-heading break-words group-hover:text-primary-hover"
+										>{doc.title}</span
+									>
 								</span>
 								{#if doc.description}
-									<span class="mt-1 block text-xs leading-relaxed text-fg-muted">{doc.description}</span>
+									<span class="mt-1 block text-xs leading-relaxed text-fg-muted break-words">{doc.description}</span>
 								{/if}
 							</span>
 							<FluentChevronRight20Filled class="mt-2 size-4 shrink-0 text-fg-faint group-hover:text-primary-hover" />

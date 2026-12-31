@@ -10,7 +10,8 @@
 	import { fade, slide } from "svelte/transition";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
+	import EmptyState from "#lib/component/EmptyState.svelte";
+	import { Badge, Button, IconButton, SearchSelect } from "#lib/component/ui/index.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import CameraWall from "#lib/component/infiltration/CameraWall.svelte";
 	import IntrusionConsole from "#lib/component/infiltration/IntrusionConsole.svelte";
@@ -372,14 +373,21 @@
 	</PageHeader>
 
 	{#if !data.authority}
-		<p class="text-sm text-fg-muted">
-			Networks are run by your state's president, defence minister or foreign minister. What your state knows about
-			operations against it is on the operations console.
-		</p>
+		<EmptyState
+			icon={IconShield}
+			title="No network access"
+			subtitle="Networks are run by your state's president, defence minister or foreign minister. What your state knows about operations against it is on the operations console."
+		>
+			{#snippet actions()}
+				<Button href="/ops" variant="secondary" icon={IconNetwork}>Operations console</Button>
+			{/snippet}
+		</EmptyState>
 	{:else if !data.targets.length}
-		<p class="text-sm text-fg-muted">
-			There is no state to build a network in yet. Your own state and bloc partners are off limits.
-		</p>
+		<EmptyState
+			icon={IconTarget}
+			title="No target states"
+			subtitle="There is no state to build a network in yet. Your own state and bloc partners are off limits."
+		/>
 	{:else}
 		<!-- Status tiles -->
 		<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -441,16 +449,20 @@
 					<dd class="data text-lg text-fg">{data.files.length}</dd>
 					<dd class="text-[11px] text-fg-faint">
 						files copied{#if dossierHref}
-							{" "}· <a href={dossierHref} class="text-primary-fg hover:underline">read →</a>{/if}
+							{" "}· <a href={dossierHref} class="tap-target text-primary-fg hover:underline">read →</a>{/if}
 					</dd>
 				</div>
 			</div>
 		</dl>
 
 		{#if form?.error}
-			<p class="flex items-center gap-1.5 text-sm text-error" role="alert">
-				<IconAlert class="size-4 shrink-0" />{form.error}
-			</p>
+			<div
+				class="flex items-start gap-2 rounded-sm border border-red-500/30 bg-red-600/10 px-3 py-2 text-sm text-red-300"
+				role="alert"
+			>
+				<IconAlert class="mt-0.5 size-4 shrink-0 text-red-400" />
+				<span class="break-words">{form.error}</span>
+			</div>
 		{/if}
 
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
@@ -458,9 +470,9 @@
 			<div class="min-w-0 space-y-6">
 				<!-- Our network -->
 				<section aria-labelledby="network-title">
-					<div class="mb-2 flex items-center gap-2">
-						<h2 id="network-title" class="section-title flex-1">
-							<IconNetwork class="size-4" /> Network in {targetName}
+					<div class="mb-2 flex flex-wrap items-center gap-2">
+						<h2 id="network-title" class="section-title min-w-0 flex-1">
+							<IconNetwork class="size-4 shrink-0" /> Network in {targetName}
 						</h2>
 						<Button
 							variant="ghost"
@@ -632,13 +644,16 @@
 															}}
 															{available}
 														/>
-														<button
+														<Button
 															type="submit"
+															size="xs"
+															variant="ghost"
+															icon={IconCover}
 															disabled={treasury < INFILTRATION_ACTIONS.cover.cost || acting === `cover-`}
-															class="inline-flex items-center gap-1 text-xs text-fg-soft hover:text-primary-fg disabled:opacity-40"
+															loading={acting === `cover-`}
 														>
-															<IconCover class="size-3.5" /> Cover
-														</button>
+															Cover
+														</Button>
 													</form>
 													{#if lastAction && lastAction.siteId === "" && lastAction.codename === asset.codename}
 														<div class="px-3 pb-3">{@render actionResult(lastAction)}</div>
@@ -651,25 +666,22 @@
 							{/each}
 						</div>
 					{:else}
-						<div class="panel flex flex-col items-center gap-3 px-4 py-8 text-center">
-							<span class="grid size-12 place-items-center rounded-full bg-primary/10 text-primary-fg">
-								<IconAgent class="size-6" />
-							</span>
-							<div>
-								<p class="text-sm font-medium text-fg">No assets in {targetName} yet</p>
-								<p class="mt-1 max-w-sm text-xs text-fg-muted">
-									Plant a first foothold and the board fills with cells, their covers and their exposure.
-								</p>
-							</div>
-							<Button size="sm" icon={IconAdd} href="#plant-form">Recruit your first asset</Button>
-						</div>
+						<EmptyState
+							icon={IconAgent}
+							title="No assets in {targetName} yet"
+							subtitle="Plant a first foothold and the board fills with cells, their covers and their exposure."
+						>
+							{#snippet actions()}
+								<Button size="sm" icon={IconAdd} href="#plant-form">Recruit your first asset</Button>
+							{/snippet}
+						</EmptyState>
 					{/if}
 				</section>
 
 				<!-- Sites -->
 				<section aria-labelledby="sites-title">
-					<h2 id="sites-title" class="section-title mb-2">
-						<IconTarget class="size-4" /> Sites in {targetName}
+					<h2 id="sites-title" class="section-title mb-2 flex-wrap">
+						<IconTarget class="size-4 shrink-0" /> Sites in {targetName}
 						{#if selectedAsset}
 							<span class="ml-auto tracking-normal normal-case">
 								Operator <span class="text-fg-soft">“{selectedAsset.codename}”</span>
@@ -748,9 +760,7 @@
 							{const site = $derived(chosenSite)}
 							{const Icon = $derived(SITE_ICON[site.kind as SiteKind] ?? IconShield)}
 							<div id="site-workspace" class="panel mt-3 overflow-hidden" transition:slide={{ duration: 160 }}>
-								<div
-									class="flex items-start gap-3 border-b border-line/15 bg-linear-to-br from-primary/15 to-transparent p-4"
-								>
+								<div class="flex items-start gap-3 border-b border-line/15 bg-surface-5/50 p-4">
 									<span class="grid size-12 shrink-0 place-items-center rounded-sm bg-primary/15 text-primary-fg">
 										<Icon class="size-6" />
 									</span>
@@ -759,17 +769,19 @@
 											{SITE_TYPES[site.kind as SiteKind]?.label ?? "Site"} · {site.region}
 											<span class="data tracking-normal text-fg-faint">{site.code}</span>
 										</p>
-										<h3 class="text-lg leading-tight font-semibold text-fg">{site.name}</h3>
+										<h3 class="break-words text-lg leading-tight font-semibold text-fg">{site.name}</h3>
 										<p class="mt-1 text-xs text-fg-muted">{site.blurb}</p>
 									</div>
-									<button
+									<IconButton
 										type="button"
-										class="rounded-sm p-1 text-fg-muted hover:bg-surface-5 hover:text-fg"
+										icon={IconClose}
+										label="Close site"
+										variant="ghost"
+										size="xs"
+										shape="square"
+										class="shrink-0"
 										onclick={() => (openSiteId = null)}
-										aria-label="Close site"
-									>
-										<IconClose class="size-4" />
-									</button>
+									/>
 								</div>
 
 								<div class="space-y-4 p-4">
@@ -945,7 +957,7 @@
 				{#if dossierHref}
 					<a
 						href={dossierHref}
-						class="panel flex items-center gap-3 p-3 text-sm hover:bg-surface-4"
+						class="panel-interactive flex items-center gap-3 rounded-sm p-3 text-sm"
 						aria-label="Dossier on {targetName}: open the state page"
 					>
 						<IconLock class="size-5 shrink-0 text-warning" />
@@ -1007,9 +1019,17 @@
 
 			<!-- ── Side rail: planting, enemy assets ─────────────────────── -->
 			<div class="min-w-0 space-y-6 self-start lg:sticky lg:top-4">
-				<form id="plant-form" method="POST" action="?/plant" class="panel scroll-mt-4" use:enhance={plantForm}>
+				<form
+					id="plant-form"
+					method="POST"
+					action="?/plant"
+					class="panel scroll-mt-4"
+					use:enhance={plantForm}
+					aria-labelledby="plant-title"
+				>
 					<input type="hidden" name="targetStateId" value={data.selectedTargetId} />
-					<h3
+					<h2
+						id="plant-title"
 						class="section-title px-4 pt-3 pb-2"
 						title="Each live foothold adds +{Math.round(
 							NETWORK_ASSET_BONUS.SUCCESS_PER_ASSET * 100
@@ -1018,7 +1038,7 @@
 						)}% attribution to cyber operations and psyops (max {NETWORK_ASSET_BONUS.CAP})."
 					>
 						<IconAdd class="size-4" /> Plant an asset
-					</h3>
+					</h2>
 					<fieldset class="grid min-w-0 grid-cols-3 gap-1.5 px-4">
 						<legend class="sr-only">Asset type</legend>
 						{#each ASSET_KINDS as kind (kind)}
@@ -1065,13 +1085,13 @@
 				</form>
 
 				<section class="panel p-4" aria-labelledby="enemy-title">
-					<h3
+					<h2
 						id="enemy-title"
 						class="section-title mb-2"
 						title="Turning one is a long shot, but a double agent brings files."
 					>
 						<IconAlert class="size-4" /> Enemy assets in {data.state.name}
-					</h3>
+					</h2>
 					{#if data.enemyAssets.length}
 						<ul class="space-y-2">
 							{#each data.enemyAssets as enemy (enemy.id)}

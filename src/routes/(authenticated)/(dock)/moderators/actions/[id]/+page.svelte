@@ -263,315 +263,318 @@
 		</div>
 	</div>
 
-	<!-- Participants -->
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-		<div class="panel rounded-sm p-4">
-			<h3 class="section-title mb-3">
-				<FluentTarget20Filled class="size-4 text-friendly" />
-				Target
-			</h3>
-			{#if action.target}
-				{#if action.target.kind === "party"}
-					<a
-						href="/party/{action.target.id}"
-						class="inline-flex items-center gap-2 text-sm font-semibold text-fg hover:text-primary-hover transition-colors"
-					>
-						<FluentFlag20Filled class="size-4 text-politics" />
-						{action.target.name}
-					</a>
-				{:else}
-					<UserLink id={action.target.id} name={action.target.name} avatar={action.target.logoUrl} size="md" />
-				{/if}
-				{#if action.target.role === "admin" || action.target.role === "moderator"}
-					<Badge tone={action.target.role === "admin" ? "red" : "purple"} size="xs" class="mt-2">
-						{action.target.role === "admin" ? "Admin" : "Moderator"}
-					</Badge>
-				{/if}
-			{:else}
-				<p class="text-sm text-fg-soft">Deleted content or unavailable account.</p>
-			{/if}
-		</div>
-
-		<div class="panel rounded-sm p-4">
-			<h3 class="section-title mb-3">
-				<FluentShield20Filled class="size-4 text-politics" />
-				{action.type === "report_action" ? "Reviewed by" : "Handled by"}
-			</h3>
-			{#if action.moderator}
-				<UserLink id={action.moderator.id} name={action.moderator.name} avatar={action.moderator.logoUrl} size="md" />
-				{#if action.moderator.role === "admin"}
-					<Badge tone="red" size="xs" class="mt-2">Admin</Badge>
-				{:else if action.moderator.role === "moderator"}
-					<Badge tone="purple" size="xs" class="mt-2">Moderator</Badge>
-				{/if}
-			{:else}
-				<p class="text-sm text-fg-soft">Not shown or unavailable.</p>
-			{/if}
-		</div>
-
-		{#if action.type === "report_action" && action.reporter}
-			<div class="panel rounded-sm p-4 md:col-span-2">
-				<h3 class="section-title mb-3">
-					<FluentPerson20Filled class="size-4 text-friendly" />
-					Reported by
-				</h3>
-				<UserLink id={action.reporter.id} name={action.reporter.name} avatar={action.reporter.logoUrl} size="sm" />
-			</div>
-		{/if}
-	</div>
-
-	<!-- Case details -->
-	<div class="panel rounded-sm p-4 sm:p-5">
-		<h2 class="section-title mb-4">
-			<FluentInfo20Filled class="size-5 text-primary-fg" />
-			Case details
-		</h2>
-
-		<div class="space-y-4">
-			{#if action.type === "message_delete"}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-fg-muted" />
-						<span class="text-fg-muted">Sent</span>
-						<span class="text-fg">{formatStamp(action.sentAt)}</span>
-					</div>
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-hostile-fg" />
-						<span class="text-fg-muted">Deleted</span>
-						<span class="text-fg">{formatStamp(action.deletedAt)}</span>
-					</div>
-				</div>
-
-				<div>
-					<p class="text-sm text-fg-muted mb-2">Evidence · message content</p>
-					<blockquote class="panel-muted rounded-sm p-4 border-l-2 border-l-hostile/50">
-						<p class="text-fg-soft whitespace-pre-wrap">{action.messageContent}</p>
-					</blockquote>
-					{#if action.messageType}
-						<p class="text-xs text-fg-muted mt-2 inline-flex items-center gap-1">
-							<FluentChat20Filled class="size-3" />
-							{humanize(action.messageType)}
-						</p>
-					{/if}
-				</div>
-
-				{#if action.deletionReason}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Deletion reason</p>
-						<Badge tone="red">{VIOLATION_LABELS[action.deletionReason] ?? humanize(action.deletionReason)}</Badge>
-					</div>
-				{/if}
-				{#if action.deletionNote}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Moderator note</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.deletionNote}</p>
-						</div>
-					</div>
-				{/if}
-			{/if}
-
-			{#if action.type === "warning"}
-				<div class="flex items-center gap-2 text-sm">
-					<FluentCalendar20Filled class="size-4 text-primary-fg" />
-					<span class="text-fg-muted">Issued</span>
-					<span class="text-fg">{formatStamp(action.issuedAt)}</span>
-				</div>
-				{#if action.reason}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Violation type</p>
-						<Badge tone="amber">{VIOLATION_LABELS[action.reason] ?? humanize(action.reason)}</Badge>
-					</div>
-				{/if}
-				{#if action.description}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Description</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.description}</p>
-						</div>
-					</div>
-				{/if}
-			{/if}
-
-			{#if action.type === "restriction"}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-hostile-fg" />
-						<span class="text-fg-muted">Restricted</span>
-						<span class="text-fg">{formatStamp(action.restrictedAt)}</span>
-					</div>
-					<div class="flex items-center gap-2 text-sm">
-						<FluentClock20Filled class="size-4 text-hostile-fg" />
-						<span class="text-fg-muted">Duration</span>
-						{#if action.isPermanent}
-							<Badge tone="red" icon={FluentWarning20Filled}>Permanent</Badge>
-						{:else if action.expiresAt}
-							<Badge tone="amber" icon={FluentClock20Filled}>Until {formatStamp(action.expiresAt)}</Badge>
-						{:else}
-							<span class="text-fg">Unspecified</span>
-						{/if}
-					</div>
-				</div>
-				{#if action.reason}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Reason</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
-						</div>
-					</div>
-				{/if}
-			{/if}
-
-			{#if action.type === "report_action"}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-friendly" />
-						<span class="text-fg-muted">Reported</span>
-						<span class="text-fg">{formatStamp(action.reportedAt)}</span>
-					</div>
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-positive-fg" />
-						<span class="text-fg-muted">Reviewed</span>
-						<span class="text-fg">{formatStamp(action.reviewedAt)}</span>
-					</div>
-				</div>
-
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-sm text-fg-muted">Status</span>
-					<Badge tone={statusTone(action.status)}>{statusLabel(action.status)}</Badge>
-					{#if action.violationType}
-						<Badge tone="red">{VIOLATION_LABELS[action.violationType] ?? humanize(action.violationType)}</Badge>
-					{/if}
-				</div>
-
-				{#if action.reportReason}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Report reason</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.reportReason}</p>
-						</div>
-					</div>
-				{/if}
-				{#if action.actionTaken}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Action taken</p>
-						<Badge tone="green" icon={FluentCheckmark20Filled}>
-							{REPORT_ACTION_LABELS[action.actionTaken] ?? humanize(action.actionTaken)}
-						</Badge>
-					</div>
-				{/if}
-				{#if action.reviewNote}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Review note</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.reviewNote}</p>
-						</div>
-					</div>
-				{/if}
-			{/if}
-
-			{#if action.type === "content_flag"}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-					<div class="flex items-center gap-2 text-sm">
-						<FluentCalendar20Filled class="size-4 text-primary-fg" />
-						<span class="text-fg-muted">Flagged</span>
-						<span class="text-fg">{formatStamp(action.flaggedAt)}</span>
-					</div>
-					{#if action.resolvedAt}
-						<div class="flex items-center gap-2 text-sm">
-							<FluentCalendar20Filled class="size-4 text-positive-fg" />
-							<span class="text-fg-muted">Resolved</span>
-							<span class="text-fg">{formatStamp(action.resolvedAt)}</span>
-						</div>
-					{/if}
-				</div>
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-sm text-fg-muted">Flag</span>
-					<Badge tone="amber">{humanize(action.flagType)}</Badge>
-					<span class="text-sm text-fg-muted">on</span>
-					<Badge tone="neutral">{humanize(action.targetType)}</Badge>
-					{#if action.isResolved}
-						<Badge tone="green" icon={FluentCheckmark20Filled}>Resolved</Badge>
-					{:else}
-						<Badge tone="amber">Active</Badge>
-					{/if}
-				</div>
-				{#if action.reason}
-					<div>
-						<p class="text-sm text-fg-muted mb-2">Reason</p>
-						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
-						</div>
-					</div>
-				{/if}
-			{/if}
-		</div>
-	</div>
-
-	<!-- Related reports -->
-	{#if relatedReports.length > 0}
-		<div class="panel rounded-sm p-4 sm:p-5">
-			<div class="flex items-center justify-between gap-3 mb-3">
-				<h2 class="section-title">
-					<FluentDocument20Filled class="size-4 text-friendly" />
-					Related reports
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+		<div class="min-w-0 space-y-4">
+			<!-- Case details -->
+			<div class="panel rounded-sm p-4 sm:p-5">
+				<h2 class="section-title mb-4">
+					<FluentInfo20Filled class="size-5 text-primary-fg" />
+					Case details
 				</h2>
-				<Badge tone="neutral" size="xs">{relatedReports.length}</Badge>
-			</div>
-			<p class="text-xs text-fg-muted mb-3">Other reports filed against the same target.</p>
 
-			<div class="divide-y divide-line/10">
-				{#each relatedReports as report (report.id)}
-					<div class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
-						<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
-							<FluentDocument20Filled class="size-4 text-friendly" />
-						</span>
-						<div class="min-w-0 flex-1">
-							<div class="flex items-center gap-2 flex-wrap">
-								<Badge tone={statusTone(report.status)} size="xs">{statusLabel(report.status)}</Badge>
-								{#if report.violationType}
-									<Badge tone="red" size="xs">
-										{VIOLATION_LABELS[report.violationType] ?? humanize(report.violationType)}
-									</Badge>
-								{/if}
-								{#if report.actionTaken}
-									<Badge tone="green" size="xs">
-										{REPORT_ACTION_LABELS[report.actionTaken] ?? humanize(report.actionTaken)}
-									</Badge>
+				<div class="space-y-4">
+					{#if action.type === "message_delete"}
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-fg-muted" />
+								<span class="text-fg-muted">Sent</span>
+								<span class="text-fg">{formatStamp(action.sentAt)}</span>
+							</div>
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-hostile-fg" />
+								<span class="text-fg-muted">Deleted</span>
+								<span class="text-fg">{formatStamp(action.deletedAt)}</span>
+							</div>
+						</div>
+
+						<div>
+							<p class="text-sm text-fg-muted mb-2">Evidence · message content</p>
+							<blockquote class="panel-muted rounded-sm p-4 border-l-2 border-l-hostile/50">
+								<p class="text-fg-soft whitespace-pre-wrap">{action.messageContent}</p>
+							</blockquote>
+							{#if action.messageType}
+								<p class="text-xs text-fg-muted mt-2 inline-flex items-center gap-1">
+									<FluentChat20Filled class="size-3" />
+									{humanize(action.messageType)}
+								</p>
+							{/if}
+						</div>
+
+						{#if action.deletionReason}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Deletion reason</p>
+								<Badge tone="red">{VIOLATION_LABELS[action.deletionReason] ?? humanize(action.deletionReason)}</Badge>
+							</div>
+						{/if}
+						{#if action.deletionNote}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Moderator note</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.deletionNote}</p>
+								</div>
+							</div>
+						{/if}
+					{/if}
+
+					{#if action.type === "warning"}
+						<div class="flex items-center gap-2 text-sm">
+							<FluentCalendar20Filled class="size-4 text-primary-fg" />
+							<span class="text-fg-muted">Issued</span>
+							<span class="text-fg">{formatStamp(action.issuedAt)}</span>
+						</div>
+						{#if action.reason}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Violation type</p>
+								<Badge tone="amber">{VIOLATION_LABELS[action.reason] ?? humanize(action.reason)}</Badge>
+							</div>
+						{/if}
+						{#if action.description}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Description</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.description}</p>
+								</div>
+							</div>
+						{/if}
+					{/if}
+
+					{#if action.type === "restriction"}
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-hostile-fg" />
+								<span class="text-fg-muted">Restricted</span>
+								<span class="text-fg">{formatStamp(action.restrictedAt)}</span>
+							</div>
+							<div class="flex items-center gap-2 text-sm">
+								<FluentClock20Filled class="size-4 text-hostile-fg" />
+								<span class="text-fg-muted">Duration</span>
+								{#if action.isPermanent}
+									<Badge tone="red" icon={FluentWarning20Filled}>Permanent</Badge>
+								{:else if action.expiresAt}
+									<Badge tone="amber" icon={FluentClock20Filled}>Until {formatStamp(action.expiresAt)}</Badge>
+								{:else}
+									<span class="text-fg">Unspecified</span>
 								{/if}
 							</div>
-							<p class="text-xs text-fg-muted mt-1">
-								Report #{report.id} · {formatStamp(report.reportedAt)}
-								{#if report.reviewedAt}· reviewed {formatStamp(report.reviewedAt)}{/if}
-							</p>
 						</div>
-						{#if data.canViewReportDetails}
-							<a
-								href="/moderators/reports/{report.id}"
-								class="text-primary-fg hover:underline shrink-0"
-								aria-label="Open report #{report.id}"
-							>
-								<FluentChevronRight20Filled class="size-5" />
-							</a>
+						{#if action.reason}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Reason</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
+								</div>
+							</div>
 						{/if}
-					</div>
-				{/each}
-			</div>
-		</div>
-	{/if}
+					{/if}
 
-	{#if action.type === "report_action" && data.canViewReportDetails}
-		<div class="flex justify-end">
-			<Button
-				href="/moderators/reports/{action.id}"
-				variant="secondary"
-				size="sm"
-				iconRight={FluentChevronRight20Filled}
-			>
-				Open full report record
-			</Button>
+					{#if action.type === "report_action"}
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-friendly" />
+								<span class="text-fg-muted">Reported</span>
+								<span class="text-fg">{formatStamp(action.reportedAt)}</span>
+							</div>
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-positive-fg" />
+								<span class="text-fg-muted">Reviewed</span>
+								<span class="text-fg">{formatStamp(action.reviewedAt)}</span>
+							</div>
+						</div>
+
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="text-sm text-fg-muted">Status</span>
+							<Badge tone={statusTone(action.status)}>{statusLabel(action.status)}</Badge>
+							{#if action.violationType}
+								<Badge tone="red">{VIOLATION_LABELS[action.violationType] ?? humanize(action.violationType)}</Badge>
+							{/if}
+						</div>
+
+						{#if action.reportReason}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Report reason</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.reportReason}</p>
+								</div>
+							</div>
+						{/if}
+						{#if action.actionTaken}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Action taken</p>
+								<Badge tone="green" icon={FluentCheckmark20Filled}>
+									{REPORT_ACTION_LABELS[action.actionTaken] ?? humanize(action.actionTaken)}
+								</Badge>
+							</div>
+						{/if}
+						{#if action.reviewNote}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Review note</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.reviewNote}</p>
+								</div>
+							</div>
+						{/if}
+					{/if}
+
+					{#if action.type === "content_flag"}
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+							<div class="flex items-center gap-2 text-sm">
+								<FluentCalendar20Filled class="size-4 text-primary-fg" />
+								<span class="text-fg-muted">Flagged</span>
+								<span class="text-fg">{formatStamp(action.flaggedAt)}</span>
+							</div>
+							{#if action.resolvedAt}
+								<div class="flex items-center gap-2 text-sm">
+									<FluentCalendar20Filled class="size-4 text-positive-fg" />
+									<span class="text-fg-muted">Resolved</span>
+									<span class="text-fg">{formatStamp(action.resolvedAt)}</span>
+								</div>
+							{/if}
+						</div>
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="text-sm text-fg-muted">Flag</span>
+							<Badge tone="amber">{humanize(action.flagType)}</Badge>
+							<span class="text-sm text-fg-muted">on</span>
+							<Badge tone="neutral">{humanize(action.targetType)}</Badge>
+							{#if action.isResolved}
+								<Badge tone="green" icon={FluentCheckmark20Filled}>Resolved</Badge>
+							{:else}
+								<Badge tone="amber">Active</Badge>
+							{/if}
+						</div>
+						{#if action.reason}
+							<div>
+								<p class="text-sm text-fg-muted mb-2">Reason</p>
+								<div class="panel-muted rounded-sm p-4">
+									<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
+								</div>
+							</div>
+						{/if}
+					{/if}
+				</div>
+			</div>
+
+			<!-- Related reports -->
+			{#if relatedReports.length > 0}
+				<div class="panel rounded-sm p-4 sm:p-5">
+					<div class="flex items-center justify-between gap-3 mb-3">
+						<h2 class="section-title">
+							<FluentDocument20Filled class="size-4 text-friendly" />
+							Related reports
+						</h2>
+						<Badge tone="neutral" size="xs">{relatedReports.length}</Badge>
+					</div>
+					<p class="text-xs text-fg-muted mb-3">Other reports filed against the same target.</p>
+
+					<div class="divide-y divide-line/10">
+						{#each relatedReports as report (report.id)}
+							<div class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
+								<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
+									<FluentDocument20Filled class="size-4 text-friendly" />
+								</span>
+								<div class="min-w-0 flex-1">
+									<div class="flex items-center gap-2 flex-wrap">
+										<Badge tone={statusTone(report.status)} size="xs">{statusLabel(report.status)}</Badge>
+										{#if report.violationType}
+											<Badge tone="red" size="xs">
+												{VIOLATION_LABELS[report.violationType] ?? humanize(report.violationType)}
+											</Badge>
+										{/if}
+										{#if report.actionTaken}
+											<Badge tone="green" size="xs">
+												{REPORT_ACTION_LABELS[report.actionTaken] ?? humanize(report.actionTaken)}
+											</Badge>
+										{/if}
+									</div>
+									<p class="text-xs text-fg-muted mt-1">
+										Report #{report.id} · {formatStamp(report.reportedAt)}
+										{#if report.reviewedAt}· reviewed {formatStamp(report.reviewedAt)}{/if}
+									</p>
+								</div>
+								{#if data.canViewReportDetails}
+									<a
+										href="/moderators/reports/{report.id}"
+										class="tap-target grid size-10 shrink-0 place-items-center rounded-sm text-primary-fg transition-colors hover:bg-surface-5 hover:text-primary-hover"
+										aria-label="Open report #{report.id}"
+									>
+										<FluentChevronRight20Filled class="size-5" />
+									</a>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/if}
+
+			{#if action.type === "report_action" && data.canViewReportDetails}
+				<div class="flex justify-end">
+					<Button
+						href="/moderators/reports/{action.id}"
+						variant="secondary"
+						size="sm"
+						iconRight={FluentChevronRight20Filled}
+					>
+						Open full report record
+					</Button>
+				</div>
+			{/if}
 		</div>
-	{/if}
+
+		<aside class="min-w-0 space-y-4" aria-label="Participants">
+			<div class="panel rounded-sm p-4">
+				<h2 class="section-title mb-3">
+					<FluentTarget20Filled class="size-4 text-friendly" />
+					Target
+				</h2>
+				{#if action.target}
+					{#if action.target.kind === "party"}
+						<a
+							href="/party/{action.target.id}"
+							class="inline-flex items-center gap-2 text-sm font-semibold text-fg hover:text-primary-hover transition-colors"
+						>
+							<FluentFlag20Filled class="size-4 text-politics" />
+							{action.target.name}
+						</a>
+					{:else}
+						<UserLink id={action.target.id} name={action.target.name} avatar={action.target.logoUrl} size="md" />
+					{/if}
+					{#if action.target.role === "admin" || action.target.role === "moderator"}
+						<Badge tone={action.target.role === "admin" ? "red" : "purple"} size="xs" class="mt-2">
+							{action.target.role === "admin" ? "Admin" : "Moderator"}
+						</Badge>
+					{/if}
+				{:else}
+					<p class="text-sm text-fg-soft">Deleted content or unavailable account.</p>
+				{/if}
+			</div>
+
+			<div class="panel rounded-sm p-4">
+				<h2 class="section-title mb-3">
+					<FluentShield20Filled class="size-4 text-politics" />
+					{action.type === "report_action" ? "Reviewed by" : "Handled by"}
+				</h2>
+				{#if action.moderator}
+					<UserLink id={action.moderator.id} name={action.moderator.name} avatar={action.moderator.logoUrl} size="md" />
+					{#if action.moderator.role === "admin"}
+						<Badge tone="red" size="xs" class="mt-2">Admin</Badge>
+					{:else if action.moderator.role === "moderator"}
+						<Badge tone="purple" size="xs" class="mt-2">Moderator</Badge>
+					{/if}
+				{:else}
+					<p class="text-sm text-fg-soft">Not shown or unavailable.</p>
+				{/if}
+			</div>
+
+			{#if action.type === "report_action" && action.reporter}
+				<div class="panel rounded-sm p-4">
+					<h2 class="section-title mb-3">
+						<FluentPerson20Filled class="size-4 text-friendly" />
+						Reported by
+					</h2>
+					<UserLink id={action.reporter.id} name={action.reporter.name} avatar={action.reporter.logoUrl} size="sm" />
+				</div>
+			{/if}
+		</aside>
+	</div>
 
 	<div class="flex items-start gap-2 text-xs text-fg-muted">
 		<FluentInfo20Filled class="size-4 shrink-0 mt-0.5" />

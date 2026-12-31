@@ -65,7 +65,7 @@
 		return entry.kind === "newspaper" ? null : new Date(entry.date).getUTCFullYear();
 	}
 
-	// Dated career events (medals, offices and world history), newest first
+	// Dated career events (medals, offices, world history and enlistment), newest first.
 	const datedEntries = $derived.by(() => {
 		const entries: TimelineEntry[] = [];
 		for (const medal of data.career.medals) {
@@ -92,12 +92,13 @@
 			if (entry.kind === "founded" && entry.title === "Joined PsyOps") continue;
 			entries.push({ kind: "history", category: "world", date: new Date(entry.at).getTime(), entry });
 		}
+		entries.push({ kind: "joined", category: "other", date: new Date(data.user.createdAt).getTime() });
 		entries.sort((a, b) => b.date - a.date);
 		return entries;
 	});
 
-	// The full timeline, respecting the active filter. Newspaper positions and the
-	// "joined platform" milestone only appear when no filter is active.
+	// Newspaper positions have no date, so they collect under their own heading
+	// at the bottom when no filter is active.
 	const timelineEntries = $derived.by(() => {
 		if (activeFilter) {
 			return datedEntries.filter((entry) => entry.category === activeFilter);
@@ -107,8 +108,32 @@
 		for (const newspaper of data.career.newspaperPositions) {
 			entries.push({ kind: "newspaper", category: "other", date: 0, newspaper });
 		}
-		entries.push({ kind: "joined", category: "other", date: new Date(data.user.createdAt).getTime() });
 		return entries;
+	});
+
+	const timelineGroups = $derived.by(() => {
+		const groups: {
+			key: string;
+			heading: string;
+			note: string;
+			entries: TimelineEntry[];
+		}[] = [];
+		for (const entry of timelineEntries) {
+			const year = entryYear(entry);
+			const key = year === null ? "press-service" : String(year);
+			let group = groups.find((candidate) => candidate.key === key);
+			if (!group) {
+				group = {
+					key,
+					heading: year === null ? "Press service" : String(year),
+					note: year === null ? "Undated" : "Anno",
+					entries: []
+				};
+				groups.push(group);
+			}
+			group.entries.push(entry);
+		}
+		return groups;
 	});
 
 	const getRankIcon = (rank: string) => {
@@ -316,127 +341,124 @@
 		</div>
 
 		<div class="paper rounded-sm">
-			{#if timelineEntries.length === 0}
+			{#if timelineGroups.length === 0}
 				<p class="p-6 text-center text-sm text-fg-muted">Nothing on record yet.</p>
 			{:else}
-				{#each timelineEntries as entry, i (entry.kind + "-" + i)}
-					{@const year = entryYear(entry)}
-					{@const previous = i > 0 ? timelineEntries[i - 1] : null}
-					{@const previousYear = previous ? entryYear(previous) : null}
-					{#if year !== null && year !== previousYear}
-						<div class="flex items-baseline justify-between gap-3 border-b border-line/40 px-4 py-1.5">
-							<h3 class="font-serif text-lg leading-none">{year}</h3>
-							<span class="font-mono text-[9px] tracking-[0.24em] text-fg-muted uppercase">Anno</span>
-						</div>
-					{/if}
-					<div class="flex gap-3 border-b border-line/15 p-3 last:border-b-0 sm:gap-4 sm:p-4">
-						<!-- Date column: the ledger margin -->
-						<div
-							class="w-24 shrink-0 border-r border-line/20 pr-2 pt-0.5 text-right font-mono text-[10px] leading-tight tracking-[0.08em] text-fg-muted uppercase"
-						>
-							{#if entry.kind === "newspaper"}
-								—
-							{:else}
-								{formatDate(new Date(entry.date))}
-							{/if}
-						</div>
-
-						<!-- Mark -->
-						<div class="w-5 shrink-0 pt-0.5">
-							{#if entry.kind === "medal"}
-								<span
-									class="mt-0.5 block h-3 w-7 rounded-[1px] border border-line/50"
-									style="background: {medalInfo(entry.medal.medalType).ribbon}"
-								></span>
-							{:else if entry.kind === "state"}
-								<FluentBuildingGovernment20Filled class="size-5 text-fg-muted" />
-							{:else if entry.kind === "party"}
-								<FluentFlag20Filled class="size-5" style="color: {entry.membership.partyColor}" />
-							{:else if entry.kind === "newspaper"}
-								<FluentBriefcase20Filled class="size-5 text-fg-muted" />
-							{:else if entry.kind === "history"}
-								<span class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-1 {historyDot[entry.entry.tone]}"
-								></span>
-							{:else}
-								<FluentCalendar20Filled class="size-5 text-fg-muted" />
-							{/if}
-						</div>
-
-						<!-- Entry -->
-						<div class="min-w-0 flex-1 text-sm">
-							{#if entry.kind === "medal"}
-								<p class="font-semibold text-fg">{medalInfo(entry.medal.medalType).label}</p>
-								<p class="text-xs text-fg-muted">{entry.medal.stateName}</p>
-							{:else if entry.kind === "state"}
-								<p class="font-semibold text-fg">
-									{entry.position.title} of
-									<a
-										href="/state/{entry.position.stateId}"
-										class="text-primary-fg hover:text-primary-fg transition-colors">{entry.position.stateName}</a
-									>
-								</p>
-								{#if entry.position.term}
-									<p class="text-xs text-fg-muted">Term {entry.position.term}</p>
-								{/if}
-							{:else if entry.kind === "party"}
-								<p class="font-semibold text-fg">
-									<span class="capitalize">{entry.membership.role}</span> of
-									<a
-										href="/party/{entry.membership.partyId}"
-										class="hover:underline"
-										style="color: {entry.membership.partyColor}"
-									>
-										{entry.membership.partyName}{entry.membership.partyAbbreviation
-											? ` (${entry.membership.partyAbbreviation})`
-											: ""}
-									</a>
-								</p>
-								<a
-									href="/state/{entry.membership.stateId}"
-									class="text-xs text-fg-muted hover:text-fg-soft transition-colors"
-								>
-									{entry.membership.stateName}
-								</a>
-							{:else if entry.kind === "newspaper"}
-								<a
-									href="/newspaper/{entry.newspaper.newspaperId}"
-									class="font-semibold text-fg hover:text-primary-fg transition-colors"
-								>
-									{entry.newspaper.newspaperName}
-								</a>
-								<div class="mt-1 flex flex-wrap gap-1.5">
-									{#each entry.newspaper.positions as position}
-										<span
-											class="border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
-										>
-											{getRankIcon(position.rank)}
-											{position.rank}
-										</span>
-									{/each}
-								</div>
-							{:else if entry.kind === "history"}
-								<div class="flex flex-wrap items-center gap-1.5">
-									<span
-										class="flex items-center gap-1 border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
-									>
-										<span class="size-1.5 rounded-full {historyDot[entry.entry.tone]}" aria-hidden="true"></span>
-										{entry.entry.kind}
-									</span>
-									<span class="font-medium text-fg">{entry.entry.title}</span>
-								</div>
-								{#if entry.entry.person}
-									<p class="text-xs text-fg-muted mt-0.5">
-										<UserLink id={entry.entry.person.id} name={entry.entry.person.name} size="xs" plain />
-									</p>
-								{/if}
-								{#if entry.entry.detail}
-									<p class="text-xs text-fg-muted mt-0.5">{entry.entry.detail}</p>
-								{/if}
-							{:else}
-								<p class="font-semibold text-fg">Enlisted</p>
-							{/if}
-						</div>
+				{#each timelineGroups as group (group.key)}
+					<div class="flex items-baseline justify-between gap-3 border-b border-line/40 px-4 py-1.5">
+						<h3 class="font-serif text-lg leading-none">{group.heading}</h3>
+						<span class="font-mono text-[9px] tracking-[0.24em] text-fg-muted uppercase">{group.note}</span>
 					</div>
+					{#each group.entries as entry, i (group.key + "-" + entry.kind + "-" + i)}
+						<div class="flex gap-3 border-b border-line/15 p-3 last:border-b-0 sm:gap-4 sm:p-4">
+							<!-- Date column: the ledger margin -->
+							<div
+								class="w-24 shrink-0 border-r border-line/20 pr-2 pt-0.5 text-right font-mono text-[10px] leading-tight tracking-[0.08em] text-fg-muted uppercase"
+							>
+								{#if entry.kind === "newspaper"}
+									—
+								{:else}
+									{formatDate(new Date(entry.date))}
+								{/if}
+							</div>
+
+							<!-- Mark -->
+							<div class="w-5 shrink-0 pt-0.5">
+								{#if entry.kind === "medal"}
+									<span
+										class="mt-0.5 block h-3 w-7 rounded-[1px] border border-line/50"
+										style="background: {medalInfo(entry.medal.medalType).ribbon}"
+									></span>
+								{:else if entry.kind === "state"}
+									<FluentBuildingGovernment20Filled class="size-5 text-fg-muted" />
+								{:else if entry.kind === "party"}
+									<FluentFlag20Filled class="size-5" style="color: {entry.membership.partyColor}" />
+								{:else if entry.kind === "newspaper"}
+									<FluentBriefcase20Filled class="size-5 text-fg-muted" />
+								{:else if entry.kind === "history"}
+									<span class="mt-1 block size-2.5 rounded-full ring-4 ring-surface-1 {historyDot[entry.entry.tone]}"
+									></span>
+								{:else}
+									<FluentCalendar20Filled class="size-5 text-fg-muted" />
+								{/if}
+							</div>
+
+							<!-- Entry -->
+							<div class="min-w-0 flex-1 text-sm">
+								{#if entry.kind === "medal"}
+									<p class="font-semibold text-fg">{medalInfo(entry.medal.medalType).label}</p>
+									<p class="text-xs text-fg-muted">{entry.medal.stateName}</p>
+								{:else if entry.kind === "state"}
+									<p class="font-semibold text-fg">
+										{entry.position.title} of
+										<a
+											href="/state/{entry.position.stateId}"
+											class="text-primary-fg hover:text-primary-fg transition-colors">{entry.position.stateName}</a
+										>
+									</p>
+									{#if entry.position.term}
+										<p class="text-xs text-fg-muted">Term {entry.position.term}</p>
+									{/if}
+								{:else if entry.kind === "party"}
+									<p class="font-semibold text-fg">
+										<span class="capitalize">{entry.membership.role}</span> of
+										<a
+											href="/party/{entry.membership.partyId}"
+											class="hover:underline"
+											style="color: {entry.membership.partyColor}"
+										>
+											{entry.membership.partyName}{entry.membership.partyAbbreviation
+												? ` (${entry.membership.partyAbbreviation})`
+												: ""}
+										</a>
+									</p>
+									<a
+										href="/state/{entry.membership.stateId}"
+										class="text-xs text-fg-muted hover:text-fg-soft transition-colors"
+									>
+										{entry.membership.stateName}
+									</a>
+								{:else if entry.kind === "newspaper"}
+									<a
+										href="/newspaper/{entry.newspaper.newspaperId}"
+										class="font-semibold text-fg hover:text-primary-fg transition-colors"
+									>
+										{entry.newspaper.newspaperName}
+									</a>
+									<div class="mt-1 flex flex-wrap gap-1.5">
+										{#each entry.newspaper.positions as position}
+											<span
+												class="border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
+											>
+												{getRankIcon(position.rank)}
+												{position.rank}
+											</span>
+										{/each}
+									</div>
+								{:else if entry.kind === "history"}
+									<div class="flex flex-wrap items-center gap-1.5">
+										<span
+											class="flex items-center gap-1 border border-line/30 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-fg-muted uppercase"
+										>
+											<span class="size-1.5 rounded-full {historyDot[entry.entry.tone]}" aria-hidden="true"></span>
+											{entry.entry.kind}
+										</span>
+										<span class="font-medium text-fg">{entry.entry.title}</span>
+									</div>
+									{#if entry.entry.person}
+										<p class="text-xs text-fg-muted mt-0.5">
+											<UserLink id={entry.entry.person.id} name={entry.entry.person.name} size="xs" plain />
+										</p>
+									{/if}
+									{#if entry.entry.detail}
+										<p class="text-xs text-fg-muted mt-0.5">{entry.entry.detail}</p>
+									{/if}
+								{:else}
+									<p class="font-semibold text-fg">Enlisted</p>
+								{/if}
+							</div>
+						</div>
+					{/each}
 				{/each}
 			{/if}
 		</div>

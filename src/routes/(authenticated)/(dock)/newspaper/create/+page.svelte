@@ -115,7 +115,12 @@
 </script>
 
 <PageContainer maxWidth="5xl">
-	<PageHeader title="Found a newspaper" backHref="/newspaper" backLabel="Newspapers" />
+	<PageHeader
+		title="Found a newspaper"
+		subtitle="Give your publication a masthead, a tagline and a mark for the stand."
+		backHref="/newspaper"
+		backLabel="Newspapers"
+	/>
 
 	<!-- Success redirects to the new paper, so any message here is an error. -->
 	{#if $message}
@@ -310,7 +315,7 @@
 			</div>
 		</form>
 
-		<aside class="order-first space-y-3 lg:order-none lg:sticky lg:top-6">
+		<aside class="space-y-3 lg:sticky lg:top-6">
 			<div class="panel rounded-sm p-3">
 				<div class="mb-2 flex items-center justify-between gap-2">
 					<h2 class="section-title">

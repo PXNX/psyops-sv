@@ -63,7 +63,7 @@
 
 <!-- Drill yard -->
 <section bind:this={yard} class="space-y-2.5">
-	<div class="flex items-center justify-between gap-2">
+	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 class="section-title">
 			<FluentClock20Regular class="size-4" /> Drill yard
 			{#if training.length}<Badge tone="amber" size="xs">{training.length}</Badge>{/if}
@@ -140,7 +140,7 @@
 					<button
 						type="submit"
 						disabled={busy}
-						class="text-[11px] text-fg-faint transition-colors hover:text-error disabled:pointer-events-none disabled:opacity-40"
+						class="tap-target text-[11px] text-fg-faint transition-colors hover:text-error disabled:pointer-events-none disabled:opacity-40"
 						title="Stops the drain; the experience and spent equipment are lost"
 					>
 						Cancel exercise

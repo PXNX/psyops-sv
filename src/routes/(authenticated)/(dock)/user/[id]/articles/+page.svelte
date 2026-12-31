@@ -15,12 +15,12 @@
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
-	import UserLink from "#lib/component/UserLink.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import ArticleCard from "#lib/component/press/ArticleCard.svelte";
-	import { Button, IconButton, BackLink } from "#lib/component/ui/index.js";
+	import { Button, IconButton } from "#lib/component/ui/index.js";
 	import { formatDate } from "#lib/utils/formatting.js";
 
 	let { data }: { data: PageData } = $props();
@@ -65,20 +65,22 @@
 	<title>{data.user.name || "User"} · Articles · PsyOps</title>
 </svelte:head>
 
-<h1 class="sr-only">Articles</h1>
-<PageContainer maxWidth="3xl">
-	<header class="space-y-3">
-		<BackLink href="/user/{data.user.id}" label={data.user.name || "Profile"} class="-ml-3" />
-		<div class="flex items-center justify-between gap-3 border-b border-line/15 pb-3">
-			<div class="contents">
-				<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="md" />
-			</div>
-			<p class="shrink-0 text-xs text-fg-muted">
-				<span class="font-mono text-fg">{portfolio.total}</span>
-				{portfolio.total === 1 ? "article" : "articles"}
-			</p>
-		</div>
-	</header>
+<PageContainer maxWidth="5xl">
+	<PageHeader
+		title="Articles"
+		kicker="Press portfolio"
+		subtitle="Everything {data.user.name || 'this player'} has published, newest or most liked first."
+		backHref="/user/{data.user.id}"
+		backLabel={data.user.name || "Profile"}
+		icon={FluentDocument20Filled}
+		documentTitle={false}
+	>
+		{#snippet actions()}
+			{#if data.isOwnProfile}
+				<Button href="/posts/new" variant="primary" size="sm" icon={FluentDocument20Filled}>Write an article</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	{#if hasArticles}
 		<!-- Author portfolio: all-time figures plus the mastheads they write for. -->

@@ -6,6 +6,7 @@
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
+	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentImageOff20Filled from "~icons/fluent/image-off-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import { formatDateTime } from "#lib/utils/formatting.js";
@@ -166,9 +167,9 @@
 				<div class="flex items-start gap-3">
 					<FluentClock20Filled class="size-5 text-red-400 shrink-0 mt-0.5" />
 					<div class="space-y-1.5 flex-1">
-						<h3 class="font-semibold text-red-300 text-sm">Profile Edit Cooldown Active</h3>
+						<h3 class="font-semibold text-red-300 text-sm">Profile edit cooldown active</h3>
 						<div class="flex items-center justify-between text-xs">
-							<span class="text-fg-soft font-medium">Time Remaining:</span>
+							<span class="text-fg-soft font-medium">Time remaining:</span>
 							<span class="text-red-300 font-bold font-mono">{formatTimeRemaining(cooldownEndsAt)}</span>
 						</div>
 						<div class="flex items-center justify-between text-xs">
@@ -185,7 +186,7 @@
 			<div class="space-y-2">
 				<div class="flex items-center gap-2">
 					<FluentImage20Filled class="size-4 text-secondary" />
-					<h2 class="text-sm font-semibold text-fg">Profile Picture</h2>
+					<h2 class="text-sm font-semibold text-fg">Profile picture</h2>
 				</div>
 
 				<div
@@ -269,7 +270,7 @@
 								class: "absolute top-2 right-2"
 							})}
 						>
-							✕
+							<FluentDismiss20Filled class="size-4" />
 						</button>
 					{/if}
 				</div>
@@ -285,12 +286,12 @@
 			<div class="space-y-4">
 				<div class="flex items-center gap-2">
 					<FluentPerson20Filled class="size-4 text-secondary" />
-					<h2 class="text-sm font-semibold text-fg">Profile Information</h2>
+					<h2 class="text-sm font-semibold text-fg">Profile information</h2>
 				</div>
 
 				<div>
 					<label for="edit-name" class="field-label">
-						Display Name <span class="text-red-400">*</span>
+						Display name <span class="text-red-400">*</span>
 					</label>
 					<input
 						type="text"
@@ -310,7 +311,7 @@
 				</div>
 
 				<div>
-					<label for="edit-bio" class="field-label"> Bio (Optional) </label>
+					<label for="edit-bio" class="field-label">Bio (optional)</label>
 					<textarea
 						id="edit-bio"
 						name="bio"
@@ -339,13 +340,13 @@
 				loadingText="Saving..."
 				icon={FluentCheckmark20Filled}
 			>
-				Save Changes
+				Save changes
 			</Button>
 		</form>
 
 		<!-- Success Message -->
 		{#if $message && !$message.includes("error") && !$message.includes("failed") && !$message.includes("wait") && !$message.includes("Insufficient")}
-			<div class="bg-success/18 border border-success/30 text-positive-fg rounded-sm p-4 flex items-center gap-3">
+			<div class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 flex items-center gap-3">
 				<p class="text-sm font-medium">{$message}</p>
 			</div>
 		{/if}

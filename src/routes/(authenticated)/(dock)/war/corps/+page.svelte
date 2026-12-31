@@ -124,10 +124,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Officer corps · PsyOps</title>
-</svelte:head>
-
 <PageContainer maxWidth="5xl">
 	<PageHeader
 		title="Officer corps"
@@ -154,58 +150,70 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Officers</p>
-				<p class="font-mono text-2xl font-bold text-fg">
-					{data.stats.alive}<span class="text-sm text-fg-faint"> / {data.stats.total}</span>
-				</p>
+		<section class="panel overflow-hidden rounded-sm" aria-label="Corps status">
+			<div
+				class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+			>
+				<span>Corps board · J3</span>
+				<span class="data">
+					{data.stats.alive} officers · {data.formationStats.formations} formations
+				</span>
 			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Average level</p>
-				<p class="font-mono text-2xl font-bold text-fg">{data.stats.averageLevel}</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Assigned</p>
-				<p class="font-mono text-2xl font-bold {data.stats.assigned ? 'text-friendly-fg' : 'text-fg'}">
-					{data.stats.assigned}
-					<span class="text-sm text-fg-faint"> · {data.stats.unassigned} free</span>
-				</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Wounded</p>
-				<p class="font-mono text-2xl font-bold {data.stats.wounded ? 'text-hostile-fg' : 'text-fg'}">
-					{data.stats.wounded}
-					{#if data.stats.killed}<span class="text-sm text-fg-faint"> · {data.stats.killed} lost</span>{/if}
-				</p>
-			</div>
-		</div>
-
-		<!-- Formations summary -->
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Formations</p>
-				<p class="font-mono text-2xl font-bold text-fg">{data.formationStats.formations}</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Under command</p>
-				<p class="font-mono text-2xl font-bold text-fg">
-					{data.formationStats.commanded}<span class="text-sm text-fg-faint"> / {data.formationStats.formations}</span>
-				</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Units & hulls</p>
-				<p class="font-mono text-2xl font-bold text-fg">
-					{data.formationStats.units}<span class="text-sm text-fg-faint"> · {data.formationStats.regions} reg</span>
-				</p>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<p class="text-[10px] uppercase tracking-wide text-fg-muted">Avg readiness</p>
-				<p class="font-mono text-2xl font-bold {readinessText(data.formationStats.readiness)}">
-					{data.formationStats.readiness}%
-				</p>
-			</div>
-		</div>
+			<dl class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-4 [&>*]:bg-surface-4">
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Officers</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
+						{data.stats.alive}<span class="text-sm font-normal text-fg-faint"> / {data.stats.total}</span>
+					</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Average level</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">{data.stats.averageLevel}</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Assigned</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold {data.stats.assigned ? 'text-friendly-fg' : 'text-fg'}">
+						{data.stats.assigned}
+						<span class="text-sm font-normal text-fg-faint"> · {data.stats.unassigned} free</span>
+					</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Wounded</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold {data.stats.wounded ? 'text-hostile-fg' : 'text-fg'}">
+						{data.stats.wounded}
+						{#if data.stats.killed}<span class="text-sm font-normal text-fg-faint">
+								· {data.stats.killed} lost</span
+							>{/if}
+					</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Formations</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">{data.formationStats.formations}</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Under command</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
+						{data.formationStats.commanded}<span class="text-sm font-normal text-fg-faint">
+							/ {data.formationStats.formations}</span
+						>
+					</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Units &amp; hulls</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
+						{data.formationStats.units}<span class="text-sm font-normal text-fg-faint">
+							· {data.formationStats.regions} reg</span
+						>
+					</dd>
+				</div>
+				<div class="px-3 py-2.5">
+					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Avg readiness</dt>
+					<dd class="data mt-1 text-2xl leading-none font-bold {readinessText(data.formationStats.readiness)}">
+						{data.formationStats.readiness}%
+					</dd>
+				</div>
+			</dl>
+		</section>
 
 		<!-- Formations -->
 		<section class="space-y-2">
@@ -293,67 +301,6 @@
 						<Button href="/training" variant="secondary" icon={FluentShield20Filled}>Open Forces</Button>
 					{/snippet}
 				</EmptyState>
-			{/if}
-		</section>
-
-		<!-- Academy -->
-		<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
-			<h2 class="section-title">
-				<FluentHatGraduation20Regular class="size-4" /> Officer academy
-				{#if data.courses.length}<Badge tone="amber" size="xs">{data.courses.length} cadets</Badge>{/if}
-			</h2>
-			{#if data.courses.length}
-				<ul class="space-y-2 rise-stagger">
-					{#each data.courses as course (course.id)}
-						<li class="panel-muted rounded-sm p-2.5">
-							<div class="flex items-center justify-between gap-2 text-xs">
-								<span class="text-fg-soft">Cadet course</span>
-								<span class="font-mono text-primary-fg">{timeLeft(course.completesAt)}</span>
-							</div>
-							<progress
-								class="progress-fill progress-glide progress-fill-calm mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
-								value={courseProgress(course)}
-								max={100}
-								aria-label="Cadet course progress"
-							></progress>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<p class="text-sm text-fg-muted">No course running. A graduate joins the corps after 24 hours.</p>
-			{/if}
-			{#if data.canCommand}
-				<form
-					method="POST"
-					action="?/startTraining"
-					use:enhance={act((busy) => (trainingBusy = busy))}
-					class="space-y-2"
-				>
-					<ResourceRequirements
-						inline
-						title="Academy course, paid by the state treasury"
-						costs={{
-							currency: data.academy.money,
-							steel: data.academy.steel,
-							hours: data.academy.durationHours
-						}}
-						available={{}}
-						labels={{ hours: "course" }}
-					/>
-					<Button
-						type="submit"
-						size="sm"
-						variant="secondary"
-						icon={FluentHatGraduation20Regular}
-						loading={trainingBusy}
-					>
-						Train a commander
-					</Button>
-				</form>
-			{:else}
-				<p class="text-[11px] text-fg-faint">
-					Only the president or defence minister can run the academy or post commanders.
-				</p>
 			{/if}
 		</section>
 
@@ -455,7 +402,9 @@
 								</div>
 								{#if officer.medals.length}
 									<details class="group">
-										<summary class="cursor-pointer list-none text-[10px] text-fg-muted transition-colors hover:text-fg">
+										<summary
+											class="tap-target cursor-pointer list-none text-[10px] text-fg-muted transition-colors hover:text-fg"
+										>
 											Citations ({officer.medals.length})
 										</summary>
 										<ul class="mt-1 space-y-1">
@@ -505,7 +454,7 @@
 								{:else}
 									<details class="group border-t border-line/10 pt-2">
 										<summary
-											class="flex cursor-pointer list-none items-center gap-1 text-[10px] text-fg-muted transition-colors hover:text-fg"
+											class="tap-target flex cursor-pointer list-none items-center gap-1 text-[10px] text-fg-muted transition-colors hover:text-fg"
 										>
 											<FluentRibbonStar20Filled class="size-3" /> Commend this commander
 										</summary>
@@ -544,105 +493,183 @@
 				<EmptyState
 					icon={FluentHatGraduation20Regular}
 					title="No commanders yet"
-					subtitle="The academy above graduates the first officer in a day, then they can lead a fleet, airgroup or division."
+					subtitle="The academy below graduates the first officer in a day, then they can lead a fleet, airgroup or division."
 				/>
 			{/if}
 		</section>
 
-		<!-- Postings -->
-		<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
-			<h2 class="section-title">
-				<FluentTarget20Regular class="size-4" /> Posts
-				<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
-					{data.targets.length} slots
-				</span>
-			</h2>
+		<!-- Postings and academy -->
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+			<!-- Postings -->
+			<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
+				<h2 class="section-title">
+					<FluentTarget20Regular class="size-4" /> Posts
+					<span class="ml-auto text-xs font-normal normal-case tracking-normal text-fg-muted">
+						{data.targets.length} slots
+					</span>
+				</h2>
 
-			{#if data.canCommand && data.targets.length}
-				<form
-					method="POST"
-					action="?/assign"
-					use:enhance={act(
-						(busy) => (assignBusy = busy),
-						() => (commanderId = "")
-					)}
-					class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-				>
-					<div>
-						<span class="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">Unit</span>
-						<SearchSelect
-							name="target"
-							items={targetItems}
-							bind:value={target}
-							placeholder="Pick a fleet, airgroup or division…"
-							searchPlaceholder="Search posts…"
-							empty="No unit matches."
-							id="corps-target"
-						/>
-					</div>
-					<div>
-						<span class="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">
-							Commander
-						</span>
-						<SearchSelect
-							name="commanderId"
-							items={commanderItems}
-							bind:value={commanderId}
-							placeholder="Pick a commander…"
-							searchPlaceholder="Search commanders…"
-							empty="No living commander matches."
-							id="corps-commander"
-						/>
-					</div>
-					<Button
-						type="submit"
-						variant="primary"
-						icon={FluentCheckmark20Filled}
-						disabled={assignBusy || !target}
-						loading={assignBusy}
+				{#if data.canCommand && data.targets.length}
+					<form
+						method="POST"
+						action="?/assign"
+						use:enhance={act(
+							(busy) => (assignBusy = busy),
+							() => (commanderId = "")
+						)}
+						class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
 					>
-						Assign
-					</Button>
-				</form>
-			{:else if !data.targets.length}
-				<p class="text-sm text-fg-muted">
-					No fleets or formations yet. Form one on the Forces page, then post a commander here.
-				</p>
-			{/if}
+						<div>
+							<label
+								for="corps-target"
+								class="mb-1 block text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase"
+							>
+								Unit
+							</label>
+							<SearchSelect
+								name="target"
+								items={targetItems}
+								bind:value={target}
+								placeholder="Pick a fleet, airgroup or division…"
+								searchPlaceholder="Search posts…"
+								empty="No unit matches."
+								id="corps-target"
+							/>
+						</div>
+						<div>
+							<label
+								for="corps-commander"
+								class="mb-1 block text-[10px] font-semibold tracking-[0.14em] text-fg-faint uppercase"
+							>
+								Commander
+							</label>
+							<SearchSelect
+								name="commanderId"
+								items={commanderItems}
+								bind:value={commanderId}
+								placeholder="Pick a commander…"
+								searchPlaceholder="Search commanders…"
+								empty="No living commander matches."
+								id="corps-commander"
+							/>
+						</div>
+						<Button
+							type="submit"
+							variant="primary"
+							icon={FluentCheckmark20Filled}
+							disabled={assignBusy || !target}
+							loading={assignBusy}
+						>
+							Assign
+						</Button>
+					</form>
+				{:else if !data.targets.length}
+					<p class="text-sm text-fg-muted">
+						No fleets or formations yet. Form one on the Forces page, then post a commander here.
+					</p>
+				{/if}
 
-			{#if data.targets.length}
-				<ul class="divide-y divide-line/10">
-					{#each data.targets as post (post.id)}
-						{const holder = $derived(commanderName(post.commanderId))}
-						<li class="flex flex-wrap items-center gap-2 py-2">
-							<span class="min-w-0 w-full truncate text-sm text-fg sm:w-auto sm:flex-1">{post.name}</span>
-							<Badge tone="neutral" size="xs">{post.kind}</Badge>
-							<span class="flex items-center gap-1.5 text-[10px] text-fg-muted">
-								<span class="inline-flex h-1 w-14 overflow-hidden rounded-full bg-surface-0">
-									<span class="{readinessBar(post.readiness)} h-full" style:width="{post.readiness}%"></span>
+				{#if data.targets.length}
+					<ul class="divide-y divide-line/10">
+						{#each data.targets as post (post.id)}
+							{const holder = $derived(commanderName(post.commanderId))}
+							<li class="flex flex-wrap items-center gap-2 py-2">
+								<span class="min-w-0 w-full truncate text-sm text-fg sm:w-auto sm:flex-1">{post.name}</span>
+								<Badge tone="neutral" size="xs">{post.kind}</Badge>
+								<span class="flex items-center gap-1.5 text-[10px] text-fg-muted">
+									<span class="inline-flex h-1 w-14 overflow-hidden rounded-full bg-surface-0">
+										<span class="{readinessBar(post.readiness)} h-full" style:width="{post.readiness}%"></span>
+									</span>
+									<span class="font-mono {readinessText(post.readiness)}">{post.readiness}%</span>
+									<span class="text-fg-faint">{post.unitCount} {post.unitLabel}</span>
 								</span>
-								<span class="font-mono {readinessText(post.readiness)}">{post.readiness}%</span>
-								<span class="text-fg-faint">{post.unitCount} {post.unitLabel}</span>
-							</span>
-							{#if holder}
-								<span class="text-xs text-fg-soft">{holder}</span>
-								{#if data.canCommand}
-									<form method="POST" action="?/assign" use:enhance={act((busy) => (assignBusy = busy))}>
-										<input type="hidden" name="target" value={post.id} />
-										<input type="hidden" name="commanderId" value="" />
-										<Button type="submit" size="xs" variant="ghost" icon={FluentDismiss12Filled} disabled={assignBusy}>
-											Release
-										</Button>
-									</form>
+								{#if holder}
+									<span class="text-xs text-fg-soft">{holder}</span>
+									{#if data.canCommand}
+										<form method="POST" action="?/assign" use:enhance={act((busy) => (assignBusy = busy))}>
+											<input type="hidden" name="target" value={post.id} />
+											<input type="hidden" name="commanderId" value="" />
+											<Button
+												type="submit"
+												size="xs"
+												variant="ghost"
+												icon={FluentDismiss12Filled}
+												disabled={assignBusy}
+											>
+												Release
+											</Button>
+										</form>
+									{/if}
+								{:else}
+									<span class="text-xs text-fg-faint">Vacant</span>
 								{/if}
-							{:else}
-								<span class="text-xs text-fg-faint">Vacant</span>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+
+			<!-- Academy -->
+			<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
+				<h2 class="section-title">
+					<FluentHatGraduation20Regular class="size-4" /> Officer academy
+					{#if data.courses.length}<Badge tone="amber" size="xs">{data.courses.length} cadets</Badge>{/if}
+				</h2>
+				{#if data.courses.length}
+					<ul class="space-y-2 rise-stagger">
+						{#each data.courses as course (course.id)}
+							<li class="panel-muted rounded-sm p-2.5">
+								<div class="flex items-center justify-between gap-2 text-xs">
+									<span class="text-fg-soft">Cadet course</span>
+									<span class="font-mono text-primary-fg">{timeLeft(course.completesAt)}</span>
+								</div>
+								<progress
+									class="progress-fill progress-glide progress-fill-calm mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-surface-0 ring-1 ring-line/10"
+									value={courseProgress(course)}
+									max={100}
+									aria-label="Cadet course progress"
+								></progress>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="text-sm text-fg-muted">No course running. A graduate joins the corps after 24 hours.</p>
+				{/if}
+				{#if data.canCommand}
+					<form
+						method="POST"
+						action="?/startTraining"
+						use:enhance={act((busy) => (trainingBusy = busy))}
+						class="space-y-2"
+					>
+						<ResourceRequirements
+							inline
+							title="Academy course, paid by the state treasury"
+							costs={{
+								currency: data.academy.money,
+								steel: data.academy.steel,
+								hours: data.academy.durationHours
+							}}
+							available={{}}
+							labels={{ hours: "course" }}
+						/>
+						<Button
+							type="submit"
+							size="sm"
+							variant="secondary"
+							icon={FluentHatGraduation20Regular}
+							loading={trainingBusy}
+						>
+							Train a commander
+						</Button>
+					</form>
+				{:else}
+					<p class="text-[11px] text-fg-faint">
+						Only the president or defence minister can run the academy or post commanders.
+					</p>
+				{/if}
+			</section>
+		</div>
 	{/if}
 </PageContainer>
 

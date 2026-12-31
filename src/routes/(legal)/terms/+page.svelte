@@ -12,7 +12,7 @@
 	description="The rules for playing PsyOps: accounts, fair play, content and what happens when an account is suspended."
 />
 
-<PageContainer maxWidth="3xl" class="py-10">
+<PageContainer maxWidth="4xl">
 	<div class="animate-soft-in space-y-8">
 		<AboutHeader
 			title="Terms of Service"

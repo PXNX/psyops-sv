@@ -42,7 +42,9 @@
 	<title>{`${data.otherUser?.name || "Direct message"} · PsyOps`}</title>
 </svelte:head>
 
-<h1 class="sr-only">Direct messages</h1>
+<h1 class="sr-only">
+	{data.otherUser ? `Direct message with ${data.otherUser.name}` : "Direct messages"}
+</h1>
 {#if !data.otherUser}
 	<PageContainer maxWidth="3xl">
 		<EmptyState icon={FluentPerson20Filled} title="User not found">

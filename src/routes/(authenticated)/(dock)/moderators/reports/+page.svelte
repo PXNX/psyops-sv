@@ -263,6 +263,7 @@
 					size="sm"
 					variant={statusFilter === filter.value ? "soft-amber" : "subtle"}
 					onclick={() => (statusFilter = filter.value)}
+					aria-pressed={statusFilter === filter.value}
 				>
 					{filter.label} <span class="opacity-60">({filter.count})</span>
 				</Button>
@@ -429,7 +430,7 @@
 										<span class="text-[11px] text-fg-faint">Report #{report.id}</span>
 										<a
 											href="/moderators/reports/{report.id}"
-											class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline"
+											class="tap-target inline-flex min-h-10 items-center gap-1 rounded-sm px-2 text-xs font-medium text-primary-fg hover:bg-surface-5 hover:text-primary-hover"
 										>
 											Open report
 											<FluentChevronRight20Filled class="size-3.5" />

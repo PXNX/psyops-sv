@@ -5,7 +5,7 @@
 	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentBot20Filled from "~icons/fluent/bot-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
-	import { Button } from "#lib/component/ui/index.js";
+	import { Badge, Button } from "#lib/component/ui/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { formatDateTime } from "#lib/utils/formatting.js";
@@ -35,7 +35,7 @@
 				<p class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">
 					Automation warrant · PsyOps Command
 				</p>
-				<h2 class="mt-0.5 font-serif text-2xl font-black uppercase tracking-[0.06em] text-fg">Premium Membership</h2>
+				<h2 class="mt-0.5 font-serif text-2xl font-black uppercase tracking-[0.06em] text-fg">Membership warrant</h2>
 			</div>
 			<span
 				class="stamp animate-stamp shrink-0"
@@ -126,11 +126,7 @@
 				>
 					<span class="font-semibold text-fg">{plan.label}</span>
 					{#if plan.id === "starter"}
-						<span
-							class="badge badge-xs border border-primary/35 bg-primary/15 font-mono uppercase tracking-[0.12em] text-primary-fg"
-						>
-							Start here
-						</span>
+						<Badge tone="amber" size="xs" class="font-mono uppercase tracking-[0.12em]">Start here</Badge>
 					{/if}
 					<span class="ml-auto font-mono text-[11px] tabular-nums text-fg-muted">
 						{plan.days}d · ⭐ {plan.telegramStars}

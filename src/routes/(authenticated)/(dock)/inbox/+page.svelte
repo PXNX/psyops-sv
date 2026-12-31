@@ -575,6 +575,7 @@
 	.bin {
 		display: flex;
 		min-width: 7.5rem;
+		min-height: 2.5rem;
 		flex: 1;
 		align-items: center;
 		gap: 0.5rem;

@@ -196,7 +196,7 @@
 					{#if data.staff.length > 6}
 						<button
 							type="button"
-							class="mt-2.5 font-mono text-[9px] uppercase tracking-[0.14em] text-ink-link transition-colors hover:text-fg"
+							class="tap-target mt-2.5 inline-flex min-h-10 items-center font-mono text-[9px] uppercase tracking-[0.14em] text-ink-link transition-colors hover:text-fg"
 							onclick={() => (showAllStaff = !showAllStaff)}
 						>
 							{showAllStaff ? "Show fewer" : `Show all ${data.staff.length}`}

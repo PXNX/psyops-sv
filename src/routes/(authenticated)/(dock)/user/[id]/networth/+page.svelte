@@ -81,7 +81,7 @@
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
-	<PageHeader title="Net worth" subtitle={data.userName} documentTitle={false}>
+	<PageHeader title="Net worth" subtitle={data.userName} icon={FluentMoney20Filled} documentTitle={false}>
 		{#snippet actions()}
 			<Button href="/user/{data.userId}" variant="secondary" size="sm" icon={FluentChevronLeft20Filled}>Profile</Button>
 			<Button href="/user/richest" variant="ghost" size="sm" icon={FluentTrophy20Filled}>Richest board</Button>

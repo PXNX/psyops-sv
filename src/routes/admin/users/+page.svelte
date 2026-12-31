@@ -41,62 +41,64 @@
 		title="Users & roles"
 		subtitle="Find a player and manage their role, moderation state and flagged content."
 		icon={FluentPeople20Filled}
-		backHref="/admin"
-		backLabel="Admin overview"
 		documentTitle={false}
 	/>
 
 	{#if form?.error}
-		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
-			<FluentWarning20Filled class="size-5 shrink-0" />
-			<p>{form.error}</p>
+		<div class="flex items-start gap-3 rounded-sm border border-red-500/30 bg-red-600/10 p-4 text-red-300" role="alert">
+			<FluentWarning20Filled class="mt-0.5 size-5 shrink-0" />
+			<p class="min-w-0 break-words">{form.error}</p>
 		</div>
 	{/if}
 	{#if form?.success}
-		<div class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 flex items-center gap-3">
-			<FluentCheckmark20Filled class="size-5 shrink-0" />
-			<p>{form.message || "Done."}</p>
+		<div
+			class="flex items-start gap-3 rounded-sm border border-positive/30 bg-positive-bg/18 p-4 text-positive-fg"
+			role="status"
+		>
+			<FluentCheckmark20Filled class="mt-0.5 size-5 shrink-0" />
+			<p class="min-w-0 break-words">{form.message || "Done."}</p>
 		</div>
 	{/if}
 
-	<form method="GET" class="relative">
-		<FluentSearch20Filled class="size-5 text-fg-muted absolute left-4 top-1/2 -translate-y-1/2" />
-		<input
-			type="search"
-			name="q"
-			value={data.query}
-			placeholder="Search by name or email…"
-			aria-label="Search players by name or email"
-			class="field-control rounded-sm pl-12 pr-32 py-3 w-full"
-		/>
-		<Button type="submit" variant="primary" class="absolute right-2 top-1/2 -translate-y-1/2">Search</Button>
+	<form method="GET" class="flex flex-col gap-2 sm:flex-row">
+		<div class="relative min-w-0 flex-1">
+			<FluentSearch20Filled class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
+			<input
+				type="search"
+				name="q"
+				value={data.query}
+				placeholder="Search by name or email…"
+				aria-label="Search players by name or email"
+				class="field-control w-full rounded-sm py-2.5 pr-3 pl-10"
+			/>
+		</div>
+		<Button type="submit" variant="primary" class="w-full sm:w-auto">Search</Button>
 	</form>
 
-	<div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
-		<!-- Results -->
-		<div class="panel rounded-sm overflow-hidden lg:col-span-2">
-			<div class="px-4 py-3 border-b border-line/15 flex items-center justify-between">
+	<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+		<div class="panel min-w-0 overflow-hidden rounded-sm lg:col-span-2">
+			<div class="flex items-center justify-between gap-3 border-b border-line/15 px-4 py-3">
 				<h2 class="section-title">Players</h2>
 				<span class="text-xs text-fg-muted">{data.users.length} shown</span>
 			</div>
 			{#if data.users.length}
-				<div class="divide-y divide-line/10 max-h-[70vh] overflow-y-auto">
-					{#each data.users as user}
+				<div class="max-h-[70vh] divide-y divide-line/10 overflow-y-auto">
+					{#each data.users as user (user.id)}
 						<a
 							href="/admin/users?q={encodeURIComponent(data.query)}&id={user.id}"
-							class="flex items-center gap-3 p-4 hover:bg-surface-5/50 transition-colors {data.selected?.id === user.id
-								? 'bg-primary/10 border-l-2 border-primary'
+							class="flex items-center gap-3 p-4 transition-colors hover:bg-surface-5/50 {data.selected?.id === user.id
+								? 'border-l-2 border-primary bg-primary/10'
 								: ''}"
 						>
 							{#if user.logoUrl}
-								<img src={user.logoUrl} alt="" class="size-10 rounded-full shrink-0" loading="lazy" />
+								<img src={user.logoUrl} alt="" class="size-10 shrink-0 rounded-full" loading="lazy" />
 							{:else}
-								<div class="size-10 rounded-full bg-surface-4 shrink-0"></div>
+								<div class="size-10 shrink-0 rounded-full bg-surface-4"></div>
 							{/if}
-							<div class="flex-1 min-w-0">
-								<p class="font-medium text-fg truncate">{user.name ?? "Unknown user"}</p>
-								<p class="text-xs text-fg-muted truncate">{user.email}</p>
-								<div class="flex gap-1.5 mt-1 flex-wrap">
+							<div class="min-w-0 flex-1">
+								<p class="font-medium text-fg break-words">{user.name ?? "Unknown user"}</p>
+								<p class="text-xs text-fg-muted break-all">{user.email}</p>
+								<div class="mt-1 flex flex-wrap gap-1.5">
 									<Badge tone={roleTone(user.role) as any} size="xs">{user.role}</Badge>
 									{#if user.warnings > 0}<Badge tone="amber" size="xs">{user.warnings} ⚠</Badge>{/if}
 									{#if user.restricted}<Badge tone="red" size="xs">Restricted</Badge>{/if}
@@ -110,54 +112,52 @@
 			{/if}
 		</div>
 
-		<!-- Detail -->
-		<div class="lg:col-span-3 space-y-4">
+		<div class="min-w-0 space-y-4 lg:col-span-3">
 			{#if data.selected}
 				<div class="panel rounded-sm p-5">
-					<div class="flex items-center gap-4 mb-5">
+					<div class="mb-5 flex flex-wrap items-center gap-4">
 						{#if data.selected.logoUrl}
-							<img src={data.selected.logoUrl} alt="" class="size-14 rounded-full" />
+							<img src={data.selected.logoUrl} alt="" class="size-14 shrink-0 rounded-full" />
 						{:else}
-							<div class="size-14 rounded-full bg-surface-4"></div>
+							<div class="size-14 shrink-0 rounded-full bg-surface-4"></div>
 						{/if}
-						<div class="min-w-0">
-							<h2 class="text-xl font-bold text-fg truncate">{data.selected.name}</h2>
-							<p class="text-sm text-fg-muted">{data.selected.email}</p>
-							<p class="text-xs text-fg-muted flex items-center gap-1 mt-1">
-								<FluentCalendar20Filled class="size-3" /> Joined {formatDate(data.selected.createdAt)}
+						<div class="min-w-0 flex-1">
+							<h2 class="text-xl font-bold text-fg break-words">{data.selected.name}</h2>
+							<p class="text-sm text-fg-muted break-all">{data.selected.email}</p>
+							<p class="mt-1 flex items-center gap-1 text-xs text-fg-muted">
+								<FluentCalendar20Filled class="size-3 shrink-0" /> Joined {formatDate(data.selected.createdAt)}
 							</p>
 						</div>
-						<Badge tone={roleTone(data.selected.role) as any} class="ml-auto">{data.selected.role}</Badge>
+						<Badge tone={roleTone(data.selected.role) as any} class="ml-auto shrink-0">{data.selected.role}</Badge>
 					</div>
 
 					{#if data.selected.restriction?.active}
-						<div class="bg-red-600/10 border border-red-500/30 rounded-sm p-4 mb-5">
-							<p class="font-semibold text-red-300 flex items-center gap-2">
-								<FluentDismissCircle20Filled class="size-5" /> Currently restricted
+						<div class="mb-5 rounded-sm border border-red-500/30 bg-red-600/10 p-4">
+							<p class="flex items-center gap-2 font-semibold text-red-300">
+								<FluentDismissCircle20Filled class="size-5 shrink-0" /> Currently restricted
 							</p>
-							<p class="text-sm text-fg-soft mt-1">{data.selected.restriction.reason}</p>
+							<p class="mt-1 text-sm text-fg-soft break-words">{data.selected.restriction.reason}</p>
 							{#if data.selected.restriction.expiresAt}
-								<p class="text-xs text-fg-muted mt-1">Until {formatDateTime(data.selected.restriction.expiresAt)}</p>
+								<p class="mt-1 text-xs text-fg-muted">Until {formatDateTime(data.selected.restriction.expiresAt)}</p>
 							{/if}
 						</div>
 					{/if}
 
-					<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-						<div class="panel-muted rounded-sm p-3">
+					<div class="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+						<div class="panel-muted min-w-0 rounded-sm p-3">
 							<p class="text-[10px] text-fg-muted uppercase">Warnings</p>
-							<p class="text-2xl font-bold">{data.selected.warnings.length}</p>
+							<p class="data text-2xl font-bold">{data.selected.warnings.length}</p>
 						</div>
-						<div class="panel-muted rounded-sm p-3">
+						<div class="panel-muted min-w-0 rounded-sm p-3">
 							<p class="text-[10px] text-fg-muted uppercase">Reports filed</p>
-							<p class="text-2xl font-bold">{data.selected.reportsFiled}</p>
+							<p class="data text-2xl font-bold">{data.selected.reportsFiled}</p>
 						</div>
-						<div class="panel-muted rounded-sm p-3">
+						<div class="panel-muted min-w-0 rounded-sm p-3">
 							<p class="text-[10px] text-fg-muted uppercase">Open flags</p>
-							<p class="text-2xl font-bold">{data.selected.flags.filter((f) => !f.isResolved).length}</p>
+							<p class="data text-2xl font-bold">{data.selected.flags.filter((f) => !f.isResolved).length}</p>
 						</div>
 					</div>
 
-					<!-- Role -->
 					<section class="border-t border-line/15 pt-5">
 						<h3 class="section-title mb-3">Account role</h3>
 						<form
@@ -165,12 +165,12 @@
 							action="?/setRole"
 							use:enhance
 							use:confirmSubmit={{ title: "Change this role?", body: `${data.selected.name} will become ${role}.` }}
-							class="flex items-end gap-2"
+							class="flex flex-col gap-2 sm:flex-row sm:items-end"
 						>
 							<input type="hidden" name="userId" value={data.selected.id} />
-							<div class="flex-1">
+							<div class="min-w-0 flex-1">
 								<label class="field-label" for="role">Role</label>
-								<select id="role" name="role" bind:value={role} class="field-control rounded-sm px-3 py-2.5 w-full">
+								<select id="role" name="role" bind:value={role} class="field-control w-full rounded-sm px-3 py-2.5">
 									<option value="user">User</option>
 									<option value="moderator">Moderator</option>
 									<option value="admin">Administrator</option>
@@ -180,18 +180,18 @@
 								type="submit"
 								variant="secondary"
 								icon={FluentShield20Filled}
+								class="w-full sm:w-auto"
 								disabled={role === data.selected.role || data.selected.id === data.currentUserId}
 							>
 								Apply
 							</Button>
 						</form>
 						{#if data.selected.id === data.currentUserId}
-							<p class="text-xs text-fg-muted mt-2">You cannot change your own role.</p>
+							<p class="mt-2 text-xs text-fg-muted">You cannot change your own role.</p>
 						{/if}
 					</section>
 
-					<!-- Warning -->
-					<section class="border-t border-line/15 pt-5 mt-5">
+					<section class="mt-5 border-t border-line/15 pt-5">
 						<h3 class="section-title mb-3">Issue a warning</h3>
 						<form method="POST" action="?/warn" use:enhance class="space-y-3">
 							<input type="hidden" name="userId" value={data.selected.id} />
@@ -201,7 +201,7 @@
 									id="warnReason"
 									name="reason"
 									bind:value={warningReason}
-									class="field-control rounded-sm px-3 py-2.5 w-full"
+									class="field-control w-full rounded-sm px-3 py-2.5"
 								>
 									{#each reasons as [value, label]}
 										<option {value}>{label}</option>
@@ -215,16 +215,15 @@
 									name="note"
 									bind:value={warningNote}
 									rows="2"
-									class="field-control rounded-sm px-3 py-2.5 w-full"
+									class="field-control w-full rounded-sm px-3 py-2.5"
 									placeholder="Explain what needs to change…"></textarea>
 							</div>
 							<Button type="submit" variant="soft-amber" icon={FluentWarning20Filled}>Issue warning</Button>
 						</form>
-						<p class="text-xs text-fg-muted mt-2">Three warnings automatically apply a 7-day chat restriction.</p>
+						<p class="mt-2 text-xs text-fg-muted">Three warnings automatically apply a 7-day chat restriction.</p>
 					</section>
 
-					<!-- Restriction -->
-					<section class="border-t border-line/15 pt-5 mt-5">
+					<section class="mt-5 border-t border-line/15 pt-5">
 						<h3 class="section-title mb-3">Chat restriction</h3>
 						<form
 							method="POST"
@@ -241,7 +240,7 @@
 									id="restrictReason"
 									name="reason"
 									bind:value={restrictionReason}
-									class="field-control rounded-sm px-3 py-2.5 w-full"
+									class="field-control w-full rounded-sm px-3 py-2.5"
 									placeholder="Why is this restriction needed?"
 								/>
 							</div>
@@ -255,10 +254,10 @@
 										min="1"
 										bind:value={restrictionDays}
 										disabled={permanent}
-										class="field-control rounded-sm px-3 py-2.5 w-full"
+										class="field-control w-full rounded-sm px-3 py-2.5"
 									/>
 								</div>
-								<label class="flex items-center gap-2 pb-2.5 cursor-pointer">
+								<label class="flex cursor-pointer items-center gap-2 pb-2.5">
 									<input type="checkbox" bind:checked={permanent} class="checkbox checkbox-error" />
 									<span class="text-sm text-fg-soft">Permanent</span>
 								</label>
@@ -275,8 +274,7 @@
 						{/if}
 					</section>
 
-					<!-- Content -->
-					<section class="border-t border-line/15 pt-5 mt-5">
+					<section class="mt-5 border-t border-line/15 pt-5">
 						<h3 class="section-title mb-3">Flagged content</h3>
 						<div class="flex flex-wrap gap-2">
 							<form
@@ -308,20 +306,19 @@
 						</div>
 					</section>
 
-					<!-- History -->
 					{#if data.selected.warnings.length}
-						<section class="border-t border-line/15 pt-5 mt-5">
+						<section class="mt-5 border-t border-line/15 pt-5">
 							<h3 class="section-title mb-3">Warning history</h3>
 							<div class="space-y-2">
 								{#each data.selected.warnings as warning}
 									<div class="panel-muted rounded-sm p-3">
-										<div class="flex items-center justify-between gap-2 flex-wrap">
+										<div class="flex flex-wrap items-center justify-between gap-2">
 											<Badge tone="amber" size="xs">{VIOLATION_LABELS[warning.reason] ?? warning.reason}</Badge>
 											<span class="text-xs text-fg-muted">
 												{formatDateTime(warning.issuedAt)} · by {warning.issuerName}
 											</span>
 										</div>
-										<p class="text-sm text-fg-soft mt-2">{warning.description}</p>
+										<p class="mt-2 text-sm text-fg-soft break-words">{warning.description}</p>
 									</div>
 								{/each}
 							</div>

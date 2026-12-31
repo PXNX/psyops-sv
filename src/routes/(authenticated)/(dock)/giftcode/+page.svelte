@@ -10,7 +10,6 @@
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import { enhance } from "$app/forms";
 	import Button from "#lib/component/ui/Button.svelte";
-	import Badge from "#lib/component/ui/Badge.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -57,14 +56,17 @@
 			class="space-y-4 px-5 py-4"
 		>
 			{#if form?.success}
-				<div class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 space-y-3">
+				<div
+					role="status"
+					class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 space-y-3"
+				>
 					<div class="flex items-center gap-2">
 						<FluentCheckmark20Filled class="size-5 shrink-0" />
 						<p class="font-medium">Gift code redeemed successfully!</p>
 					</div>
 					{#if form.rewards && (form.rewards.currency > 0 || form.rewards.premiumDays > 0 || form.rewards.resources.length > 0)}
 						<div class="space-y-2">
-							<h3 class="text-xs font-medium text-fg-muted uppercase tracking-wide">Rewards Received</h3>
+							<h3 class="text-xs font-medium text-fg-muted uppercase tracking-wide">Rewards received</h3>
 							<div class="panel-muted rounded-sm p-2.5 space-y-1.5">
 								{#if form.rewards.currency > 0}
 									<div class="flex justify-between text-xs items-center">
@@ -110,7 +112,7 @@
 			{/if}
 
 			{#if form?.error}
-				<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4">
+				<div role="alert" class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4">
 					<div class="flex items-start gap-3">
 						<FluentDismiss20Filled class="size-5 mt-0.5 shrink-0" />
 						<p class="text-sm">{form.error}</p>
@@ -118,18 +120,18 @@
 				</div>
 			{/if}
 
-			<label class="block">
-				<span class="field-label">Code</span>
-				<div class="flex gap-3">
+			<div class="block">
+				<label for="gift-code" class="field-label">Code</label>
+				<div class="mt-1 flex gap-3">
 					<input
+						id="gift-code"
 						type="text"
 						name="code"
 						bind:value={giftCode}
 						placeholder="XXXX-XXXX-XXXX"
-						aria-label="Gift code"
 						disabled={submitting}
 						class={[
-							"field-control rounded-sm px-3 py-2.5 flex-1 uppercase font-mono tracking-[0.18em]",
+							"field-control rounded-sm px-3 py-2.5 flex-1 min-w-0 uppercase font-mono tracking-[0.18em]",
 							{ "border-red-500": form?.error }
 						]}
 					/>
@@ -145,7 +147,7 @@
 						Redeem
 					</Button>
 				</div>
-			</label>
+			</div>
 		</form>
 
 		<!-- Perforation: the counterfoil tears off -->
@@ -224,7 +226,7 @@
 		block
 		class="gap-3"
 	>
-		<svg class="size-6" fill="currentColor" viewBox="0 0 24 24">
+		<svg class="size-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 			<path
 				d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295-.042 0-.084 0-.126-.01l.21-3.051 5.56-5.023c.242-.213-.054-.328-.373-.115L6.765 13.08l-2.994-.924c-.651-.204-.666-.651.136-.968l11.708-4.514c.54-.203 1.01.122.84.953z"
 			/>
