@@ -66,5 +66,6 @@ Match CI locally by running the full suite and the build before you push.
 
 - Always use `bun --smol` (the package scripts already do).
 - Run one heavy job at a time and bound it: `timeout 300 bun --smol run check`.
-- If `svelte-check` grows past ~1 Gi and stops producing output, it is stuck, not
-  slow: kill the whole process tree and report it.
+- `bun run check` is incremental: about 8 s and 2 GB with a warm cache. The first run in
+  a fresh checkout takes about a minute and peaks above 5 GB, which is normal. Only a run
+  that hits its `timeout` is stuck: kill the whole process tree and report it.
