@@ -19,7 +19,7 @@
 	}
 </script>
 
-<PageContainer maxWidth="5xl">
+<PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Scenario Seasons"
 		subtitle="Fictional scenarios scored from the war you are already fighting"
@@ -32,11 +32,11 @@
 	</p>
 
 	{#if data.seasons.length === 0}
-		<div class="paper mt-4 rounded-sm px-6 py-10 text-center">
+		<div class="paper rounded-sm px-6 py-10 text-center">
 			<p class="font-serif text-lg italic text-fg-muted">No scenario files on the rack yet.</p>
 		</div>
 	{:else}
-		<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3 rise-stagger">
+		<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 rise-stagger">
 			{#each data.seasons as season, i (season.id)}
 				<section class="paper relative flex flex-col overflow-hidden rounded-sm">
 					<!-- File band -->

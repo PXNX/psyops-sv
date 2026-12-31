@@ -154,7 +154,14 @@
 </script>
 
 <PageContainer maxWidth="3xl">
-	<PageHeader title="New Factory" icon={FluentFactory20Filled} backHref="/production" backLabel="Production" />
+	<PageHeader
+		title="New Factory"
+		kicker="Production · Works licence"
+		subtitle="Survey the site, pick the line and staff the floor. Filing starts construction."
+		icon={FluentFactory20Filled}
+		backHref="/production"
+		backLabel="Production"
+	/>
 
 	{#if data.error}
 		<div class="bg-red-600/10 border border-red-500/30 rounded-sm p-5 flex items-start gap-3">
@@ -205,7 +212,7 @@
 			<!-- 1. Site survey -->
 			{#if data.region}
 				<fieldset class="space-y-2">
-					<legend class="field-label">1 · Site survey</legend>
+					<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">1 · Site survey</legend>
 					{#if regionResources.length > 0}
 						<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
 							{#each regionResources as resource (resource.resourceType)}
@@ -233,7 +240,7 @@
 
 			<!-- 2. Works -->
 			<fieldset class="space-y-3">
-				<legend class="field-label">2 · Works</legend>
+				<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">2 · Works</legend>
 				<input
 					type="text"
 					id="name"
@@ -246,15 +253,15 @@
 					disabled={isOnCooldown}
 				/>
 
-				<div class="grid grid-cols-3 gap-2">
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
 					{#each factoryTypes as type (type.value)}
 						{const selected = $derived(selectedFactoryType === type.value)}
 						<button
 							type="button"
 							aria-pressed={selected}
-							class="press-spring p-3 rounded-sm border text-center transition-colors {selected
-								? 'bg-primary/12 border-primary/55'
-								: 'bg-surface-4/70 border-line/15 hover:border-line/35'}"
+							class="press-spring tap-target min-w-0 rounded-sm border p-3 text-center transition-colors {selected
+								? 'border-primary/55 bg-primary/12'
+								: 'border-line/15 bg-surface-4/70 hover:border-line/35'}"
 							onclick={() => {
 								selectedFactoryType = type.value;
 								selectedOutput = "";
@@ -262,9 +269,9 @@
 							}}
 							disabled={isOnCooldown}
 						>
-							<type.icon class="size-7 mb-1 mx-auto" />
-							<span class="block font-bold text-sm {selected ? 'text-primary-fg' : 'text-fg'}">{type.label}</span>
-							<span class="block text-[11px] text-fg-muted leading-tight">{type.desc}</span>
+							<type.icon class="mx-auto mb-1 size-7" />
+							<span class="block text-sm font-bold {selected ? 'text-primary-fg' : 'text-fg'}">{type.label}</span>
+							<span class="block text-[11px] leading-tight break-words text-fg-muted">{type.desc}</span>
 						</button>
 					{/each}
 				</div>
@@ -277,16 +284,16 @@
 					{data.equipmentRules?.wearEvery ?? 5} shifts — build an equipment plant first.
 				</p>
 
-				<div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+				<div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
 					{#each outputsByType[selectedFactoryType] as output (output)}
 						{const minable = $derived(selectedFactoryType !== "mine" || canMine(output))}
 						{const selected = $derived(selectedOutput === output)}
 						<button
 							type="button"
 							aria-pressed={selected}
-							class="press-spring p-2 rounded-sm border text-center transition-colors disabled:opacity-40 {selected
-								? 'bg-primary/12 border-primary/55'
-								: 'bg-surface-4/70 border-line/15 hover:border-line/35'}"
+							class="press-spring tap-target min-w-0 rounded-sm border p-2 text-center transition-colors disabled:opacity-40 {selected
+								? 'border-primary/55 bg-primary/12'
+								: 'border-line/15 bg-surface-4/70 hover:border-line/35'}"
 							onclick={() => (selectedOutput = output)}
 							disabled={isOnCooldown || !minable}
 							title={minable ? undefined : "No deposit in this region"}
@@ -303,7 +310,7 @@
 
 			<!-- 3. Staffing -->
 			<fieldset class="space-y-3">
-				<legend class="field-label">3 · Staffing</legend>
+				<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">3 · Staffing</legend>
 				<div class="grid sm:grid-cols-2 gap-4">
 					<div>
 						<div class="flex items-center justify-between text-sm">
@@ -349,7 +356,9 @@
 			<!-- 4. Fees -->
 			{#if selectedFactoryTypeData}
 				<fieldset class="space-y-2">
-					<legend class="field-label">4 · Fees &amp; materials</legend>
+					<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">
+						4 · Fees &amp; materials
+					</legend>
 					<ResourceRequirements
 						costs={{
 							...selectedFactoryTypeData.costs,
@@ -367,7 +376,7 @@
 				</fieldset>
 			{/if}
 
-			<div class="flex gap-3 pt-2 border-t border-line/15">
+			<div class="flex flex-wrap gap-3 border-t border-line/15 pt-2">
 				<Button variant="secondary" grow href="/production">Cancel</Button>
 				<Button
 					type="submit"

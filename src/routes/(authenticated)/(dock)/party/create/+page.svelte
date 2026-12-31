@@ -369,8 +369,8 @@
 				<h2 class="section-title">Colour</h2>
 			</div>
 
-			<div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
-				{#each colorPresets as color}
+			<div class="grid grid-cols-5 gap-2 sm:grid-cols-10">
+				{#each colorPresets as color (color.value)}
 					<button
 						type="button"
 						class={[
@@ -379,6 +379,8 @@
 							{ "opacity-50": !canCreate }
 						]}
 						style="background-color: {color.value}"
+						aria-label={color.name}
+						aria-pressed={$form.color === color.value}
 						title={color.name}
 						onclick={() => ($form.color = color.value)}
 						disabled={$submitting || !canCreate}
@@ -446,7 +448,7 @@
 					disabled={$submitting || !canCreate}
 				>
 					<option value="">Select an ideology...</option>
-					{#each ideologies as ideologyOption}
+					{#each ideologies as ideologyOption (ideologyOption)}
 						<option value={ideologyOption.toLowerCase()}>{ideologyOption}</option>
 					{/each}
 				</select>
@@ -487,18 +489,19 @@
 		</div>
 
 		<!-- Submit -->
-		<div class="flex gap-3">
-			<Button href="/party" variant="secondary" grow disabled={$submitting}>Cancel</Button>
-			<Button type="submit" variant="primary" grow disabled={$submitting || !canCreate}>
-				{#if $delayed}
-					<span class="loading loading-spinner loading-sm"></span>
-					Creating...
-				{:else}
-					<FluentCheckmark20Filled class="size-5" />
-					{data.isIndependentRegion
-						? "Create Party & Form State"
-						: `Create Party (${data.creationCost.toLocaleString()})`}
-				{/if}
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+			<Button href="/party" variant="secondary" disabled={$submitting}>Cancel</Button>
+			<Button
+				type="submit"
+				variant="primary"
+				disabled={$submitting || !canCreate}
+				icon={FluentCheckmark20Filled}
+				loading={$delayed}
+				loadingText="Creating..."
+			>
+				{data.isIndependentRegion
+					? "Create Party & Form State"
+					: `Create Party (${data.creationCost.toLocaleString()})`}
 			</Button>
 		</div>
 	</form>

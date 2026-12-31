@@ -24,6 +24,13 @@
 
 	const active = $derived(data.bonds.filter((b) => b.status === "active"));
 	const matured = $derived(data.bonds.filter((b) => b.status !== "active"));
+	let certFilter = $state<"all" | "active" | "matured">("all");
+	const visibleBonds = $derived(certFilter === "all" ? data.bonds : certFilter === "active" ? active : matured);
+	const filterTabs = $derived([
+		{ id: "all" as const, label: "All", count: data.bonds.length },
+		{ id: "active" as const, label: "Active", count: active.length },
+		{ id: "matured" as const, label: "Closed", count: matured.length }
+	]);
 	const nextCoupon = $derived(
 		active
 			.filter((b) => b.nextCouponAt)
@@ -131,7 +138,7 @@
 		</div>
 	</section>
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
 		<!-- Primary market: the prospectus rail (second column on wide screens) -->
 		<div class="min-w-0 xl:order-2">
 			<section class="panel rounded-sm p-4">
@@ -260,17 +267,49 @@
 
 		<!-- Certificates: the desk's main ledger (first column on wide screens) -->
 		<section class="min-w-0 xl:order-1">
-			<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
-				<h2 class="section-title">Your certificates ({data.bonds.length})</h2>
-				{#if active.length > 0}
-					<span class="font-mono text-[11px] text-fg-muted">≈ {money(expectedRemaining)} still to earn</span>
+			<div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
+				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+					<h2 class="section-title">Your certificates ({data.bonds.length})</h2>
+					{#if active.length > 0}
+						<span class="font-mono text-[11px] text-fg-muted">≈ {money(expectedRemaining)} still to earn</span>
+					{/if}
+				</div>
+				{#if data.bonds.length > 0}
+					<div
+						class="flex rounded-sm border border-line/15 bg-surface-2 p-0.5"
+						role="group"
+						aria-label="Filter certificates"
+					>
+						{#each filterTabs as tab (tab.id)}
+							<button
+								type="button"
+								aria-pressed={certFilter === tab.id}
+								class="tap-target press-spring rounded-xs px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase transition-colors {certFilter ===
+								tab.id
+									? 'bg-primary text-primary-content'
+									: 'text-fg-muted hover:text-fg'}"
+								onclick={() => (certFilter = tab.id)}
+							>
+								{tab.label} <span class="opacity-70">{tab.count}</span>
+							</button>
+						{/each}
+					</div>
 				{/if}
 			</div>
 			{#if !data.bonds.length}
 				<EmptyState title="No bonds yet" subtitle="Buy a bond to start earning coupons." />
+			{:else if !visibleBonds.length}
+				<div class="panel-muted rounded-sm px-4 py-8 text-center">
+					<p class="text-sm text-fg-muted">
+						{certFilter === "active" ? "No active certificates." : "No closed certificates yet."}
+					</p>
+					<Button variant="secondary" size="sm" class="mt-3" onclick={() => (certFilter = "all")}>
+						Show all certificates
+					</Button>
+				</div>
 			{:else}
 				<ul class="space-y-3">
-					{#each data.bonds as bond (bond.id)}
+					{#each visibleBonds as bond (bond.id)}
 						{const stateName = $derived(data.stateNames[bond.stateId])}
 						{const progress = $derived(maturityProgress(bond))}
 						{const stubs = $derived(couponStubs(bond))}

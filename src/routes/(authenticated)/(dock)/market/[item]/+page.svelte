@@ -262,7 +262,7 @@
 					<ResourceIcon name={data.itemName} class="size-7" />
 				</div>
 				<div class="min-w-0">
-					<h1 class="truncate font-serif text-xl font-bold text-fg sm:text-2xl">{goodLabel(data.itemName)}</h1>
+					<h1 class="break-words font-serif text-xl font-bold text-fg sm:text-2xl">{goodLabel(data.itemName)}</h1>
 					<p class="font-mono text-[10px] uppercase tracking-wide text-fg-muted">
 						{data.itemType === "resource" ? "Raw material" : "Goods"} ·
 						<span class="text-fg-soft">{data.userItemQuantity.toLocaleString()}</span> in stock
@@ -299,13 +299,12 @@
 				</div>
 
 				<!-- Range selector -->
-				<div class="flex rounded-sm border border-line/15 bg-surface-2 p-0.5" role="tablist" aria-label="Time range">
+				<div class="flex rounded-sm border border-line/15 bg-surface-2 p-0.5" role="group" aria-label="Time range">
 					{#each Object.keys(RANGES) as Range[] as r}
 						<button
 							type="button"
-							role="tab"
-							aria-selected={range === r}
-							class="tap-target press-spring rounded-xs px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition-colors {range ===
+							aria-pressed={range === r}
+							class="tap-target press-spring rounded-xs px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase transition-colors {range ===
 							r
 								? 'bg-primary text-primary-content'
 								: 'text-fg-muted hover:text-fg'}"
@@ -359,30 +358,6 @@
 			<span>Vol {rangeVolume.toLocaleString()}</span>
 		</div>
 	</section>
-
-	{#if data.calls.length}
-		<section class="panel space-y-4 p-4" aria-label="Price calls">
-			{#each data.calls as call (call.subject)}
-				<CallIt
-					view={call}
-					question={call.open
-						? "Where does tomorrow close?"
-						: call.outcome === null
-							? "Your call for today"
-							: "Your call for yesterday"}
-					options={[
-						{ id: "up", label: "Higher" },
-						{ id: "flat", label: "Unchanged" },
-						{ id: "down", label: "Lower" }
-					]}
-				/>
-			{/each}
-		</section>
-	{/if}
-
-	{#if data.governedRegions.length}
-		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />
-	{/if}
 
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
 		<!-- Best offer: the market shows only the cheapest ask, never the rest of the book. -->
@@ -472,7 +447,9 @@
 					</li>
 				</ol>
 			{:else}
-				<p class="px-4 py-8 text-center text-sm text-fg-muted">No asks on the board.</p>
+				<div class="panel-muted m-3 rounded-sm px-4 py-6 text-center">
+					<p class="text-sm text-fg-muted">No asks on the board.</p>
+				</div>
 			{/if}
 		</section>
 
@@ -626,4 +603,28 @@
 			</div>
 		</section>
 	</div>
+
+	{#if data.calls.length}
+		<section class="panel space-y-4 p-4" aria-label="Price calls">
+			{#each data.calls as call (call.subject)}
+				<CallIt
+					view={call}
+					question={call.open
+						? "Where does tomorrow close?"
+						: call.outcome === null
+							? "Your call for today"
+							: "Your call for yesterday"}
+					options={[
+						{ id: "up", label: "Higher" },
+						{ id: "flat", label: "Unchanged" },
+						{ id: "down", label: "Lower" }
+					]}
+				/>
+			{/each}
+		</section>
+	{/if}
+
+	{#if data.governedRegions.length}
+		<RegionTradeDesk itemName={data.itemName} regions={data.governedRegions} desk={data.regionDesk} />
+	{/if}
 </PageContainer>

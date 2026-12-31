@@ -307,9 +307,9 @@
 			</div>
 		</section>
 
-		<div class="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
 			<!-- Depot ledger -->
-			<section class="panel animate-rise-in rounded-sm p-4">
+			<section class="panel animate-rise-in min-w-0 rounded-sm p-4">
 				<div class="mb-3 flex items-center justify-between gap-2">
 					<h2 class="section-title">Depot ledger</h2>
 					<span class="data text-[11px] text-fg-muted">{data.regions.length} REG</span>
@@ -436,7 +436,7 @@
 			</section>
 
 			<!-- Dispatch station -->
-			<aside class="flex flex-col gap-4">
+			<aside class="flex min-w-0 flex-col gap-4" aria-label="Dispatch desk">
 				{#if data.recommendation}
 					<div class="panel animate-rise-in rounded-sm border-friendly/25 p-3">
 						<div class="flex items-center justify-between gap-2">
@@ -452,7 +452,7 @@
 				{/if}
 
 				<!-- Waybill manifest -->
-				<section class="animate-rise-in">
+				<section class="animate-rise-in min-w-0">
 					<div class="paper rounded-sm p-4">
 						<div class="flex items-center justify-between gap-2">
 							<h2 class="section-title"><IconReceipt class="size-4" /> Dispatch station</h2>
@@ -696,69 +696,69 @@
 						</div>
 					</dl>
 				</section>
-
-				<!-- Recent convoys as a track -->
-				<section class="panel animate-rise-in rounded-sm p-4">
-					<div class="mb-3 flex items-center justify-between gap-2">
-						<h2 class="section-title">Recent convoys</h2>
-						<span class="data text-[11px] text-fg-muted">{data.convoys.length} ORD</span>
-					</div>
-					{#if data.convoys.length === 0}
-						<div class="text-sm text-fg-muted">No convoy orders yet.</div>
-					{:else}
-						<ol class="rise-stagger space-y-2">
-							{#each data.convoys as c (c.id)}
-								{const p = $derived(convoyProgress(c.createdAt, c.travelHours))}
-								{const arrived = $derived(p >= 1)}
-								{const tone = $derived(outcomeTone(c.outcome))}
-								<li class="panel-muted animate-rise-in rounded-sm p-3 text-xs">
-									<div class="flex items-center justify-between gap-2">
-										<span class="data text-fg-soft">#{String(c.id).padStart(4, "0")}</span>
-										<span class="min-w-0 flex-1 truncate text-fg">{c.originName} → {c.targetName}</span>
-										<Badge tone={tone.badge} size="xs">{c.outcome}</Badge>
-									</div>
-
-									<!-- Track: origin and target stations, car marker on the run -->
-									<div class="relative mt-2 h-5" aria-hidden="true">
-										<div class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-line/25"></div>
-										<div
-											class="absolute left-0 top-1/2 h-px -translate-y-1/2 opacity-80 {tone.bg} transition-[width] duration-1000 ease-linear"
-											style:width="{Math.max(2, p * 100)}%"
-										></div>
-										{#each [0, 50, 100] as stop}
-											<span
-												class="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line/40 bg-surface-3"
-												style:left="{stop}%"
-											></span>
-										{/each}
-										<span
-											class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 {tone.text} transition-[left] duration-1000 ease-linear {arrived
-												? 'opacity-80'
-												: ''}"
-											style:left="{Math.max(2, p * 100)}%"
-										>
-											<IconTruck class="size-4" />
-										</span>
-									</div>
-									<div class="flex items-center justify-between gap-2 text-[9px] uppercase tracking-wide text-fg-faint">
-										<span class="truncate">{c.originName}</span>
-										<span class="data shrink-0">ETA {convoyEta(c.createdAt, c.travelHours)}</span>
-										<span class="truncate text-right">{c.targetName}</span>
-									</div>
-
-									<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-fg-muted">
-										<span>{c.cargo} units</span>
-										<span>{formatMoney(c.cost)}</span>
-										<span>{c.interceptionChance}% intercept</span>
-										<span>escort {c.escortPoints}</span>
-										<span>{c.travelHours}h</span>
-									</div>
-								</li>
-							{/each}
-						</ol>
-					{/if}
-				</section>
 			</aside>
 		</div>
+
+		<!-- Recent convoys as a track -->
+		<section class="panel animate-rise-in rounded-sm p-4">
+			<div class="mb-3 flex items-center justify-between gap-2">
+				<h2 class="section-title">Recent convoys</h2>
+				<span class="data text-[11px] text-fg-muted">{data.convoys.length} ORD</span>
+			</div>
+			{#if data.convoys.length === 0}
+				<div class="panel-muted rounded-sm px-4 py-6 text-center text-sm text-fg-muted">No convoy orders yet.</div>
+			{:else}
+				<ol class="rise-stagger grid gap-2 md:grid-cols-2">
+					{#each data.convoys as c (c.id)}
+						{const p = $derived(convoyProgress(c.createdAt, c.travelHours))}
+						{const arrived = $derived(p >= 1)}
+						{const tone = $derived(outcomeTone(c.outcome))}
+						<li class="panel-muted animate-rise-in min-w-0 rounded-sm p-3 text-xs">
+							<div class="flex items-center justify-between gap-2">
+								<span class="data text-fg-soft">#{String(c.id).padStart(4, "0")}</span>
+								<span class="min-w-0 flex-1 truncate text-fg">{c.originName} → {c.targetName}</span>
+								<Badge tone={tone.badge} size="xs">{c.outcome}</Badge>
+							</div>
+
+							<!-- Track: origin and target stations, car marker on the run -->
+							<div class="relative mt-2 h-5" aria-hidden="true">
+								<div class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-line/25"></div>
+								<div
+									class="absolute left-0 top-1/2 h-px -translate-y-1/2 opacity-80 {tone.bg} transition-[width] duration-1000 ease-linear"
+									style:width="{Math.max(2, p * 100)}%"
+								></div>
+								{#each [0, 50, 100] as stop}
+									<span
+										class="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line/40 bg-surface-3"
+										style:left="{stop}%"
+									></span>
+								{/each}
+								<span
+									class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 {tone.text} transition-[left] duration-1000 ease-linear {arrived
+										? 'opacity-80'
+										: ''}"
+									style:left="{Math.max(2, p * 100)}%"
+								>
+									<IconTruck class="size-4" />
+								</span>
+							</div>
+							<div class="flex items-center justify-between gap-2 text-[9px] uppercase tracking-wide text-fg-faint">
+								<span class="truncate">{c.originName}</span>
+								<span class="data shrink-0">ETA {convoyEta(c.createdAt, c.travelHours)}</span>
+								<span class="truncate text-right">{c.targetName}</span>
+							</div>
+
+							<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-fg-muted">
+								<span>{c.cargo} units</span>
+								<span>{formatMoney(c.cost)}</span>
+								<span>{c.interceptionChance}% intercept</span>
+								<span>escort {c.escortPoints}</span>
+								<span>{c.travelHours}h</span>
+							</div>
+						</li>
+					{/each}
+				</ol>
+			{/if}
+		</section>
 	{/if}
 </PageContainer>

@@ -121,12 +121,24 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Statement of Account" icon={FluentArrowTrendingLines20Filled} />
+	<PageHeader
+		title="Statement of Account"
+		kicker="Treasury ledger"
+		subtitle="Every credit, debit and balance movement on your personal account."
+		icon={FluentArrowTrendingLines20Filled}
+	>
+		{#snippet actions()}
+			<div class="panel-muted rounded-sm px-3 py-2 text-right">
+				<p class="text-[10px] tracking-[0.2em] text-fg-muted uppercase">Current balance</p>
+				<p class="data text-xs font-semibold text-fg">{formatCurrency(data.analytics.currentBalance)}</p>
+			</div>
+		{/snippet}
+	</PageHeader>
 
 	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
-		<main class="min-w-0 space-y-3">
+		<div class="min-w-0 space-y-3">
 			<!-- The statement itself: a sheet of paper in the console. -->
-			<section class="paper animate-soft-in rounded-sm px-4 py-5 sm:px-7 sm:py-6">
+			<section class="paper animate-soft-in rounded-sm px-4 py-5 sm:px-7 sm:py-6" aria-label="Account statement">
 				<!-- Masthead -->
 				<header class="border-b-2 border-double border-ink/40 pb-3">
 					<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -295,7 +307,7 @@
 
 			<!-- Pagination -->
 			{#if data.pagination.totalPages > 1}
-				<nav class="flex items-center justify-center gap-2 pt-1 pb-4">
+				<nav class="flex flex-wrap items-center justify-center gap-2 pt-1 pb-4" aria-label="Statement pages">
 					{#if data.pagination.hasPreviousPage}
 						<Button
 							href="?page={data.pagination.currentPage - 1}"
@@ -309,7 +321,7 @@
 						<Button variant="subtle" size="sm" icon={FluentChevronLeft20Filled} disabled>Prev</Button>
 					{/if}
 
-					<div class="flex items-center gap-1">
+					<div class="flex flex-wrap items-center justify-center gap-1">
 						{#each Array.from({ length: data.pagination.totalPages }, (_, i) => i + 1) as pageNum}
 							{#if pageNum === data.pagination.currentPage}
 								<span class={buttonClass({ variant: "soft-amber", size: "sm", class: "min-w-[2.5rem] font-mono" })}>
@@ -339,10 +351,10 @@
 					{/if}
 				</nav>
 			{/if}
-		</main>
+		</div>
 
 		<!-- Ledger index -->
-		<aside class="space-y-4">
+		<aside class="space-y-4" aria-label="Ledger index">
 			<section class="panel rounded-sm p-3">
 				<h2 class="section-title mb-2">Balance</h2>
 				<p class="data text-xl font-bold leading-none text-fg">{formatCurrency(data.analytics.currentBalance)}</p>

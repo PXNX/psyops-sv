@@ -103,7 +103,7 @@
 	</section>
 
 	<!-- Centralization, transport and electricity trade -->
-	<section class="panel mt-4 rounded-sm p-5 space-y-4">
+	<section class="panel rounded-sm p-5 space-y-4">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div class="min-w-0">
 				<h2 class="section-title">Transmission &amp; trade</h2>
@@ -191,58 +191,87 @@
 		</p>
 	</section>
 
-	<!-- Per-region balance and battery parks -->
-	<section class="panel mt-4 rounded-sm overflow-hidden">
-		<div class="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-3">
-			<h2 class="section-title"><FluentBattery20Filled class="size-5 text-positive-fg" /> Regions &amp; batteries</h2>
-			<span class="text-xs text-fg-muted">{data.batteryPark.capacityMW} MW per park</span>
-		</div>
-		<ul class="divide-y divide-line/10">
-			{#each data.regions as region (region.id)}
-				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-xs">
-					<span class="min-w-0 flex-1 truncate font-semibold text-fg">{region.name}</span>
-					<span class="font-mono text-fg-muted">gen {region.generation}</span>
-					<span class="font-mono text-fg-muted">need {region.demand}</span>
-					{#if region.imported > 0}
-						<span class="font-mono text-primary-fg">in {region.imported}</span>
-					{/if}
-					{#if region.shortage > 0}
-						<span class="font-mono text-red-300">short {region.shortage}</span>
-					{/if}
-					<span class="font-mono text-fg-muted">🔋 {region.batteryParks}/{data.batteryPark.maxPerRegion}</span>
-					<form
-						method="POST"
-						action="?/buildBattery"
-						use:enhance={() =>
-							async ({ result, update }) => {
-								await update({ reset: false });
-								toastResult(result);
-							}}
-					>
-						<input type="hidden" name="regionId" value={region.id} />
-						<Button
-							type="submit"
-							size="xs"
-							variant="ghost"
-							disabled={region.batteryParks >= data.batteryPark.maxPerRegion || data.treasury < data.batteryPark.cost}
+	<div class="grid items-start gap-4 lg:grid-cols-2">
+		<!-- Per-region balance and battery parks -->
+		<section class="panel rounded-sm overflow-hidden">
+			<div class="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-3">
+				<h2 class="section-title"><FluentBattery20Filled class="size-5 text-positive-fg" /> Regions &amp; batteries</h2>
+				<span class="text-xs text-fg-muted">{data.batteryPark.capacityMW} MW per park</span>
+			</div>
+			<ul class="divide-y divide-line/10">
+				{#each data.regions as region (region.id)}
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-xs">
+						<span class="min-w-0 flex-1 truncate font-semibold text-fg">{region.name}</span>
+						<span class="font-mono text-fg-muted">gen {region.generation}</span>
+						<span class="font-mono text-fg-muted">need {region.demand}</span>
+						{#if region.imported > 0}
+							<span class="font-mono text-primary-fg">in {region.imported}</span>
+						{/if}
+						{#if region.shortage > 0}
+							<span class="font-mono text-red-300">short {region.shortage}</span>
+						{/if}
+						<span class="font-mono text-fg-muted">🔋 {region.batteryParks}/{data.batteryPark.maxPerRegion}</span>
+						<form
+							method="POST"
+							action="?/buildBattery"
+							use:enhance={() =>
+								async ({ result, update }) => {
+									await update({ reset: false });
+									toastResult(result);
+								}}
 						>
-							+ Battery · {formatCurrency(data.batteryPark.cost)}
-						</Button>
-					</form>
-				</li>
-			{:else}
-				<li class="px-5 py-4">
-					<EmptyState
-						icon={FluentBattery20Filled}
-						title="No regions to balance"
-						subtitle="This state holds no regions yet, so there is no grid to show."
-					/>
-				</li>
-			{/each}
-		</ul>
-	</section>
+							<input type="hidden" name="regionId" value={region.id} />
+							<Button
+								type="submit"
+								size="xs"
+								variant="ghost"
+								disabled={region.batteryParks >= data.batteryPark.maxPerRegion || data.treasury < data.batteryPark.cost}
+							>
+								+ Battery · {formatCurrency(data.batteryPark.cost)}
+							</Button>
+						</form>
+					</li>
+				{:else}
+					<li class="px-5 py-4">
+						<EmptyState
+							icon={FluentBattery20Filled}
+							title="No regions to balance"
+							subtitle="This state holds no regions yet, so there is no grid to show."
+						/>
+					</li>
+				{/each}
+			</ul>
+		</section>
 
-	<section class="panel mt-4 rounded-sm p-5">
+		<!-- The plants themselves -->
+		<section class="panel rounded-sm overflow-hidden">
+			<div class="px-5 py-3 border-b border-line/15">
+				<h2 class="section-title"><FluentFlash20Filled class="size-5 text-primary-fg" /> Generating stations</h2>
+			</div>
+			{#if data.plants.length === 0}
+				<p class="p-5 text-sm text-fg-muted">
+					No plants yet. Site one below, then build out the region's grid network.
+				</p>
+			{:else}
+				<ul class="divide-y divide-line/10">
+					{#each data.plants as plant (plant.id)}
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm min-w-0">
+							<span class="text-lg shrink-0">{plant.icon}</span>
+							<span class="min-w-0 flex-1 truncate font-semibold text-fg">{plant.name}</span>
+							<span class="min-w-0 truncate text-xs text-fg-muted"
+								>{plant.regionName ?? "State grid"} · {plant.label}</span
+							>
+							<span class="ml-auto font-mono text-xs shrink-0 {plant.underConstruction ? 'text-warning' : 'text-fg'}">
+								{plant.underConstruction ? "Under construction" : plant.operational ? `${plant.output} MW` : "Offline"}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	</div>
+
+	<section class="panel rounded-sm p-5">
 		<h2 class="section-title text-base">Power history</h2>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Sparkline
@@ -264,7 +293,7 @@
 		</p>
 	</section>
 
-	<div class="grid gap-4 lg:grid-cols-2 items-start mt-4">
+	<div class="grid gap-4 lg:grid-cols-2 items-start">
 		<!-- Refined-fuel policy -->
 		<form
 			method="POST"
@@ -419,31 +448,8 @@
 		</form>
 	</div>
 
-	<!-- The plants themselves -->
-	<section class="panel rounded-sm mt-4 overflow-hidden">
-		<div class="px-5 py-3 border-b border-line/15">
-			<h2 class="section-title"><FluentFlash20Filled class="size-5 text-primary-fg" /> Generating stations</h2>
-		</div>
-		{#if data.plants.length === 0}
-			<p class="p-5 text-sm text-fg-muted">No plants yet. Site one above, then build out the region's grid network.</p>
-		{:else}
-			<ul class="divide-y divide-line/10">
-				{#each data.plants as plant (plant.id)}
-					<li class="flex items-center gap-3 px-5 py-3 text-sm min-w-0">
-						<span class="text-lg shrink-0">{plant.icon}</span>
-						<span class="font-semibold text-fg truncate">{plant.name}</span>
-						<span class="text-xs text-fg-muted truncate">{plant.regionName ?? "State grid"} · {plant.label}</span>
-						<span class="ml-auto font-mono text-xs shrink-0 {plant.underConstruction ? 'text-warning' : 'text-fg'}">
-							{plant.underConstruction ? "Under construction" : plant.operational ? `${plant.output} MW` : "Offline"}
-						</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-
 	<!-- Network and storage note -->
-	<section class="panel-muted rounded-sm p-4 mt-4 flex items-start gap-3">
+	<section class="panel-muted rounded-sm p-4 flex items-start gap-3">
 		<FluentBattery20Filled class="size-5 shrink-0 text-positive-fg" />
 		<div class="text-xs text-fg-muted space-y-1">
 			<p class="text-fg font-semibold">Grid networks and battery storage</p>

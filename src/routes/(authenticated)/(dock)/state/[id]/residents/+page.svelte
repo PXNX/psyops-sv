@@ -18,7 +18,7 @@
 	<title>Residents · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="Residents"
@@ -29,7 +29,7 @@
 	/>
 
 	{#if !data.intel.exact}
-		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} class="mb-4" />
+		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} />
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-2">
@@ -61,7 +61,7 @@
 		</div>
 	</div>
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 		<h2 class="section-title">By region</h2>
 		{#if data.regions.length}
 			<ul class="divide-y divide-line/10">

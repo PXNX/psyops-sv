@@ -12,7 +12,6 @@
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentPersonDelete20Filled from "~icons/fluent/person-delete-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentChat20Filled from "~icons/fluent/chat-20-filled";
@@ -25,7 +24,6 @@
 	import { celebrate } from "#lib/utils/celebrate.js";
 	import { vanish } from "#lib/utils/motion.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
-	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import WarHistory from "#lib/component/WarHistory.svelte";
@@ -57,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.bloc.name}</title>
+	<title>{data.bloc.name} · PsyOps</title>
 	<meta name="description" content={data.bloc.description || `The ${data.bloc.name} alliance in PsyOps.`} />
 </svelte:head>
 
@@ -381,17 +379,17 @@
 			<ul class="space-y-1.5">
 				{#each data.strength.members as member (member.id)}
 					<li class="rounded-sm panel-muted px-3 py-2">
-						<a href="/state/{member.id}" class="flex items-center gap-2 text-sm group">
+						<a href="/state/{member.id}" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm group">
 							<Logo
 								src={member.logo}
 								alt={member.name}
 								class="size-6! rounded-sm! shrink-0"
 								placeholderIcon={FluentBuildingGovernment20Filled}
 							/>
-							<span class="truncate group-hover:text-primary-fg">{member.name}</span>
-							<span class="ml-auto font-mono text-xs text-fg-muted">{member.population.toLocaleString()} people</span>
+							<span class="min-w-0 flex-1 truncate group-hover:text-primary-fg">{member.name}</span>
+							<span class="font-mono text-xs text-fg-muted">{member.population.toLocaleString()} people</span>
 							<span class="font-mono text-xs text-fg-muted">stability {member.stability}</span>
-							<span class="w-28 shrink-0 font-mono text-xs text-positive-fg text-right">{member.score} pts</span>
+							<span class="w-28 shrink-0 text-right font-mono text-xs text-positive-fg">{member.score} pts</span>
 						</a>
 						<div class="mt-1 h-1 rounded-full bg-surface-8 overflow-hidden">
 							<div
@@ -438,12 +436,9 @@
 			{#each data.diplomats as diplomat (diplomat.id)}
 				<UserLink size="sm" id={diplomat.userId} name={diplomat.name} avatar={diplomat.logo} subtitle="Diplomat" />
 			{:else}
-				<EmptyState
-					icon={FluentPeople20Filled}
-					title="No diplomats yet"
-					subtitle="The bloc leader can appoint diplomats to represent the alliance."
-					class="w-full"
-				/>
+				<p class="panel-muted w-full rounded-sm px-3 py-2.5 text-xs text-fg-muted">
+					No diplomats appointed yet — the bloc leader can appoint up to two to represent the alliance.
+				</p>
 			{/each}
 		</div>
 
@@ -634,6 +629,11 @@
 	<!-- Active wars -->
 	{#if data.activeWars.length > 0}
 		<section class="space-y-2">
+			<h2 class="section-title">
+				Active wars
+				<span class="h-px flex-1 bg-line/15"></span>
+				<span class="data normal-case tracking-normal text-fg-faint">{data.activeWars.length}</span>
+			</h2>
 			{#each data.activeWars as war (war.id)}
 				<a
 					href="/war/{war.id}"

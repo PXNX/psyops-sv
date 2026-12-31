@@ -21,7 +21,7 @@
 	<title>Power rating · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="Power rating"
@@ -32,7 +32,7 @@
 	/>
 
 	<!-- The headline: your score, your rank and how the field looks. -->
-	<section class="panel animate-soft-in mt-3 rounded-sm p-4 sm:p-5">
+	<section class="panel animate-soft-in rounded-sm p-4 sm:p-5">
 		<div class="flex flex-wrap items-center gap-4">
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -70,10 +70,10 @@
 	</section>
 
 	{#if !data.intel.exact}
-		<IntelNote stateId={data.state.id} group="military" level={data.intel.level} class="mt-3" />
+		<IntelNote stateId={data.state.id} group="military" level={data.intel.level} />
 	{/if}
 
-	<section class="panel mt-3 space-y-3 rounded-sm p-4 sm:p-5">
+	<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
 		<p class="text-sm text-fg-body">
 			The rating is an explainable score from the state's territory, people, forces, fleet, industry, energy network and
 			public buildings. Each component adds points, capped so one strength cannot run away with the score.
@@ -111,7 +111,7 @@
 		</div>
 	</section>
 
-	<section class="panel mt-4 space-y-3 rounded-sm p-4 sm:p-5">
+	<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
 		<div class="flex items-baseline justify-between gap-2">
 			<h2 class="section-title">All states, ranked</h2>
 			<span class="font-mono text-[11px] text-fg-faint">{data.ranking.length} states</span>

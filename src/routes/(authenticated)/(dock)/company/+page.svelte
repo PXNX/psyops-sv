@@ -1,6 +1,6 @@
 <!-- src/routes/company/+page.svelte -->
-<!-- The commercial register: a seal and count in the header, an A–Z index,
-     filters, then ruled entries with the objects of each firm in italic. -->
+<!-- The commercial register: a seal and count in the header, search and
+     filters, an A–Z index, then ruled entries with the objects of each firm in italic. -->
 <script lang="ts">
 	import Logo from "#lib/component/Logo.svelte";
 	import FluentBuilding20Filled from "~icons/fluent/building-20-filled";
@@ -156,42 +156,6 @@
 			</div>
 		</div>
 
-		<!-- A–Z index strip -->
-		<div
-			class="flex flex-wrap items-center gap-0.5 border-b border-line/15 bg-surface-0/30 px-3 py-1.5"
-			role="group"
-			aria-label="Alphabetical index"
-		>
-			<span class="mr-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint">Index</span>
-			{#each ALPHABET as letter (letter)}
-				{const count = $derived(letterCounts.get(letter) ?? 0)}
-				<button
-					type="button"
-					disabled={count === 0}
-					aria-pressed={selectedLetter === letter}
-					onclick={() => (selectedLetter = selectedLetter === letter ? null : letter)}
-					class="min-w-5 rounded-xs px-1 py-0.5 font-mono text-[10px] uppercase transition-colors {selectedLetter ===
-					letter
-						? 'bg-primary text-primary-content'
-						: count > 0
-							? 'text-fg-soft hover:bg-surface-7 hover:text-fg'
-							: 'cursor-default text-fg-faint/40'}"
-					title={count > 0 ? `${count} entr${count === 1 ? "y" : "ies"}` : "No entries"}
-				>
-					{letter}
-				</button>
-			{/each}
-			{#if selectedLetter}
-				<button
-					type="button"
-					class="ml-1 inline-flex items-center gap-0.5 text-[10px] text-fg-muted transition-colors hover:text-fg"
-					onclick={() => (selectedLetter = null)}
-				>
-					<FluentDismiss20Filled class="size-3" /> clear
-				</button>
-			{/if}
-		</div>
-
 		<!-- Search and filters -->
 		<div class="space-y-2 border-b border-line/15 px-3 py-2.5">
 			<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_14rem]">
@@ -242,10 +206,46 @@
 			{#if filtering}
 				<button
 					type="button"
-					class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
+					class="tap-target inline-flex items-center gap-1 py-1 text-xs text-fg-muted transition-colors hover:text-fg"
 					onclick={clearFilters}
 				>
 					<FluentDismiss20Filled class="size-3.5" /> Clear filters
+				</button>
+			{/if}
+		</div>
+
+		<!-- A–Z index strip -->
+		<div
+			class="flex flex-wrap items-center gap-0.5 border-b border-line/15 bg-surface-0/30 px-3 py-1.5"
+			role="group"
+			aria-label="Alphabetical index"
+		>
+			<span class="mr-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint">Index</span>
+			{#each ALPHABET as letter (letter)}
+				{const count = $derived(letterCounts.get(letter) ?? 0)}
+				<button
+					type="button"
+					disabled={count === 0}
+					aria-pressed={selectedLetter === letter}
+					onclick={() => (selectedLetter = selectedLetter === letter ? null : letter)}
+					class="tap-target inline-flex min-h-7 min-w-7 items-center justify-center rounded-xs px-1 py-1 font-mono text-[10px] uppercase transition-colors {selectedLetter ===
+					letter
+						? 'bg-primary text-primary-content'
+						: count > 0
+							? 'text-fg-soft hover:bg-surface-7 hover:text-fg'
+							: 'cursor-default text-fg-faint/40'}"
+					title={count > 0 ? `${count} entr${count === 1 ? "y" : "ies"}` : "No entries"}
+				>
+					{letter}
+				</button>
+			{/each}
+			{#if selectedLetter}
+				<button
+					type="button"
+					class="tap-target ml-1 inline-flex min-h-7 items-center gap-0.5 px-1 text-[10px] text-fg-muted transition-colors hover:text-fg"
+					onclick={() => (selectedLetter = null)}
+				>
+					<FluentDismiss20Filled class="size-3" /> clear
 				</button>
 			{/if}
 		</div>

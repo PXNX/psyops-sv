@@ -26,6 +26,7 @@
 	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { Button, IconButton, Badge } from "#lib/component/ui/index.js";
@@ -87,7 +88,7 @@
 	const chartChange = $derived(changePct(chartSeries));
 	const myValue = $derived(currentPrice !== null ? data.myHolding * currentPrice : null);
 
-	type StatTile = { label: string; value: string; hint?: string };
+	type StatTile = { label: string; value: string; hint?: string; tone?: string; title?: string };
 	const statTiles = $derived.by(() => {
 		const tiles: StatTile[] = [];
 		if (valuation !== null) {
@@ -101,8 +102,26 @@
 			label: "Shares issued",
 			value: data.shares ? data.shares.totalShares.toLocaleString() : "None"
 		});
+		tiles.push({
+			label: "Workforce",
+			value: `${data.totalWorkers} in ${data.factories.length} ${data.factories.length === 1 ? "factory" : "factories"}`
+		});
+		tiles.push({
+			label: "Civilians available",
+			value: data.civilianWorkforce.toLocaleString(),
+			hint: "In operating regions",
+			title: "Civilians still available in the regions where this company operates, after employed workers are counted"
+		});
+		tiles.push({
+			label: "EBITDA / shift",
+			value: `$${data.ebitda.toLocaleString()}`,
+			tone: data.ebitda >= 0 ? "text-positive-fg" : "text-hostile-fg",
+			title: "Operating earnings per shift before interest, tax and depreciation"
+		});
 		return tiles;
 	});
+
+	const hasSideRail = $derived(data.payroll.length > 0 || (data.isOwner && data.resourceProduction.length > 0));
 
 	/** Successes celebrate the part of the page that changed; failures toast. */
 	function settle(target: () => HTMLElement | null) {
@@ -137,7 +156,7 @@
 <PageContainer maxWidth="5xl">
 	{#if data.firstCompanyDetail}
 		<aside
-			class="panel rounded-sm p-4 mb-4 border-l-4 border-positive/60 flex items-start gap-3"
+			class="panel flex items-start gap-3 rounded-sm border-l-4 border-positive/60 p-4"
 			role="note"
 			aria-label="Your first company"
 		>
@@ -154,64 +173,66 @@
 	{/if}
 
 	<!-- Register extract -->
-	<header class="panel rounded-sm p-5 sm:p-6 relative">
-		{#if data.isOwner}
-			<IconButton
-				icon={FluentEdit20Filled}
-				label="Edit Company"
-				variant="secondary"
-				size="sm"
-				shape="square"
-				class="absolute top-3 right-3"
-				onclick={() => (showEditCompanySheet = true)}
-			/>
-		{/if}
-
-		<div class="flex items-start gap-4 pr-12">
-			<Logo
-				src={data.company.logo}
-				alt=""
-				placeholderIcon={FluentBuilding20Filled}
-				placeholderGradient="from-surface-13 to-surface-6"
-				class="size-16 sm:size-20 rounded-sm shrink-0"
-			/>
-			<div class="min-w-0 flex-1">
-				<h1 class="font-serif text-2xl sm:text-4xl font-black text-fg leading-tight break-words">
-					{data.company.name}
-				</h1>
-				<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">
-					Commercial register · extract CR-{String(data.company.id).padStart(5, "0")} · {today}
-				</p>
-				<Badge tone={data.shares ? "green" : "amber"} size="xs" class="sm:hidden mt-1 uppercase tracking-widest">
-					{data.shares ? "Listed" : "Private"}
-				</Badge>
-				{#if data.company.description}
-					<p class="mt-1.5 font-serif italic text-sm sm:text-base text-fg-soft max-w-2xl">
-						{data.company.description}
+	<header class="panel relative rounded-sm p-5 sm:p-6">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div class="flex min-w-0 flex-1 items-start gap-4">
+				<Logo
+					src={data.company.logo}
+					alt=""
+					placeholderIcon={FluentBuilding20Filled}
+					placeholderGradient="from-surface-13 to-surface-6"
+					class="size-16 shrink-0 rounded-sm sm:size-20"
+				/>
+				<div class="min-w-0 flex-1">
+					<h1 class="font-serif text-2xl leading-tight font-black break-words text-fg sm:text-4xl">
+						{data.company.name}
+					</h1>
+					<p class="mt-1 font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">
+						Commercial register · extract CR-{String(data.company.id).padStart(5, "0")} · {today}
 					</p>
-				{/if}
-				<div class="mt-2 flex flex-wrap items-center gap-1.5">
-					{#if sector}
-						<Badge tone="purple" size="xs" icon={FluentTag20Filled}>{sector}</Badge>
-					{/if}
-					<Badge tone="neutral" size="xs" icon={FluentCalendar20Filled}>
-						Est. {formatDate(data.company.foundedAt)}
+					<Badge tone={data.shares ? "green" : "amber"} size="xs" class="mt-1 uppercase tracking-widest sm:hidden">
+						{data.shares ? "Listed" : "Private"}
 					</Badge>
+					{#if data.company.description}
+						<p class="mt-1.5 max-w-2xl font-serif text-sm text-fg-soft italic sm:text-base">
+							{data.company.description}
+						</p>
+					{/if}
+					<div class="mt-2 flex flex-wrap items-center gap-1.5">
+						{#if sector}
+							<Badge tone="purple" size="xs" icon={FluentTag20Filled}>{sector}</Badge>
+						{/if}
+						<Badge tone="neutral" size="xs" icon={FluentCalendar20Filled}>
+							Est. {formatDate(data.company.foundedAt)}
+						</Badge>
+					</div>
 				</div>
 			</div>
-			<span
-				class="hidden sm:inline-block shrink-0 self-center animate-stamp border-2 rounded-sm px-3 py-1 font-serif text-sm font-black uppercase tracking-widest {data.shares
-					? 'border-positive/70 text-positive-fg'
-					: 'border-primary/60 text-primary-fg'}"
-				style="transform: rotate(-8deg)"
-			>
-				{data.shares ? "Listed" : "Private"}
-			</span>
+			<div class="flex shrink-0 flex-col items-end gap-2">
+				{#if data.isOwner}
+					<IconButton
+						icon={FluentEdit20Filled}
+						label="Edit Company"
+						variant="secondary"
+						size="sm"
+						shape="square"
+						onclick={() => (showEditCompanySheet = true)}
+					/>
+				{/if}
+				<span
+					class="hidden animate-stamp rounded-sm border-2 px-3 py-1 font-serif text-sm font-black tracking-widest uppercase sm:inline-block {data.shares
+						? 'border-positive/70 text-positive-fg'
+						: 'border-primary/60 text-primary-fg'}"
+					style="transform: rotate(-8deg)"
+				>
+					{data.shares ? "Listed" : "Private"}
+				</span>
+			</div>
 		</div>
 
-		<dl class="mt-5 grid grid-cols-1 sm:grid-cols-2 border-t border-line/20">
-			<div class="py-3 sm:pr-4 border-b border-line/10">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted mb-1.5">Proprietor</dt>
+		<dl class="mt-5 grid grid-cols-1 border-t border-line/20 sm:grid-cols-3">
+			<div class="border-b border-line/10 py-3 sm:border-b-0 sm:pr-4">
+				<dt class="mb-1.5 text-[10px] tracking-wide text-fg-muted uppercase">Proprietor</dt>
 				<dd>
 					<UserLink
 						id={data.company.ownerId}
@@ -223,24 +244,24 @@
 				</dd>
 			</div>
 
-			<div class="py-3 sm:pl-4 border-b border-line/10 sm:border-l">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted mb-1.5">Registered office</dt>
+			<div class="border-b border-line/10 py-3 sm:border-b-0 sm:border-l sm:border-line/10 sm:px-4">
+				<dt class="mb-1.5 text-[10px] tracking-wide text-fg-muted uppercase">Registered office</dt>
 				<dd class="space-y-2">
 					{#if data.company.stateName}
 						<a
 							href="/state/{data.company.stateId}"
-							class="flex items-center gap-2 text-sm text-fg-body hover:text-primary-hover transition-colors"
+							class="flex items-center gap-2 text-sm text-fg-body transition-colors hover:text-primary-hover"
 						>
 							{#if data.company.regionId}
 								<img
 									src={regionCoatUrl(data.company.regionId)}
 									alt=""
-									class="size-6 object-contain shrink-0"
+									class="size-6 shrink-0 object-contain"
 									loading="lazy"
 									decoding="async"
 								/>
 							{:else}
-								<FluentHome20Filled class="size-5 text-friendly shrink-0" />
+								<FluentHome20Filled class="size-5 shrink-0 text-friendly" />
 							{/if}
 							<span class="truncate">
 								<span class="font-semibold">{data.company.regionName ?? data.company.stateName}</span>
@@ -276,38 +297,8 @@
 				</dd>
 			</div>
 
-			<div class="py-3 sm:pr-4 border-b sm:border-b-0 border-line/10 grid grid-cols-2 sm:grid-cols-3 gap-3">
-				<div>
-					<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Workforce</dt>
-					<dd class="text-sm font-semibold text-fg">
-						{data.totalWorkers} in {data.factories.length}
-						{data.factories.length === 1 ? "factory" : "factories"}
-					</dd>
-				</div>
-				<div>
-					<dt
-						class="text-[10px] uppercase tracking-wide text-fg-muted"
-						title="Civilians still available in the regions where this company operates, after employed workers are counted"
-					>
-						Civilians available
-					</dt>
-					<dd class="text-sm font-semibold font-mono text-fg">{data.civilianWorkforce.toLocaleString()}</dd>
-				</div>
-				<div>
-					<dt
-						class="text-[10px] uppercase tracking-wide text-fg-muted"
-						title="Operating earnings per shift before interest, tax and depreciation"
-					>
-						EBITDA / shift
-					</dt>
-					<dd class="text-sm font-semibold font-mono {data.ebitda >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}">
-						${data.ebitda.toLocaleString()}
-					</dd>
-				</div>
-			</div>
-
-			<div class="py-3 sm:pl-4 sm:border-l border-line/10">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted mb-1">Operating in</dt>
+			<div class="py-3 sm:border-l sm:border-line/10 sm:pl-4">
+				<dt class="mb-1.5 text-[10px] tracking-wide text-fg-muted uppercase">Operating in</dt>
 				<dd class="flex flex-wrap gap-1.5">
 					{#each data.uniqueStates as state (state.id)}
 						<a href="/state/{state.id}">
@@ -324,711 +315,746 @@
 	<!-- Today's roll call -->
 	<Muster kind="company" id={data.company.id} />
 
-	<!-- The register at a glance: valuation and issued capital -->
-	<dl class="grid grid-cols-2 gap-2">
-		{#each statTiles as tile (tile.label)}
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">{tile.label}</dt>
-				<dd class="mt-1 font-mono text-lg font-bold leading-tight text-fg">{tile.value}</dd>
-				{#if tile.hint}
-					<p class="mt-0.5 text-[10px] text-fg-muted">{tile.hint}</p>
-				{/if}
-			</div>
-		{/each}
+	<!-- Summary strip: the whole register entry on one ruled line -->
+	<dl class="panel animate-rise-in overflow-hidden rounded-sm" aria-label="Company at a glance">
+		<div class="grid grid-cols-2 gap-px bg-line/10 sm:grid-cols-3 lg:grid-cols-5">
+			{#each statTiles as tile (tile.label)}
+				<div class="min-w-0 bg-surface-4 p-3" title={tile.title}>
+					<dt class="text-[10px] tracking-wide text-fg-muted uppercase">{tile.label}</dt>
+					<dd class="data mt-1 text-base leading-tight font-bold break-words {tile.tone ?? 'text-fg'}">
+						{tile.value}
+					</dd>
+					{#if tile.hint}
+						<p class="mt-0.5 text-[10px] text-fg-muted">{tile.hint}</p>
+					{/if}
+				</div>
+			{/each}
+		</div>
 	</dl>
 
 	{#if data.embargoReason}
-		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3">
-			<FluentWarning20Filled class="size-5 text-red-400 shrink-0" />
+		<div
+			class="flex items-center gap-3 rounded-sm border border-red-500/30 bg-red-600/10 p-4 text-red-300"
+			role="alert"
+		>
+			<FluentWarning20Filled class="size-5 shrink-0 text-red-400" />
 			<p class="text-sm">{data.embargoReason}</p>
 		</div>
 	{/if}
 
-	<!-- Share price history -->
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
-		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 class="section-title">Share price</h2>
-			<div class="text-right">
-				<p class="font-mono text-sm text-fg">
-					{#if currentPrice !== null}
-						${money(currentPrice)}
-						{#if chartChange !== null}
-							<span
-								class="ml-2 font-sans text-xs font-semibold {chartChange >= 0 ? 'text-positive-fg' : 'text-hostile-fg'}"
-							>
-								{chartChange >= 0 ? "▲" : "▼"}
-								{Math.abs(chartChange).toFixed(1)}%
-							</span>
-						{/if}
-					{:else}
-						<span class="text-fg-muted">Private · not quoted</span>
-					{/if}
-				</p>
-				<p class="text-[11px] text-fg-muted">last 30 days of trades</p>
-			</div>
-		</div>
-
-		{#if chartSeries.length}
-			<PriceChart points={chartSeries} start={data.stockChart.start} end={data.stockChart.end} height={200} />
-			<dl class="grid grid-cols-2 gap-2 border-t border-line/10 pt-3 text-xs sm:grid-cols-3">
-				<div>
-					<dt class="text-fg-muted">30d high</dt>
-					<dd class="font-mono text-fg">${money(chartHigh ?? 0)}</dd>
-				</div>
-				<div>
-					<dt class="text-fg-muted">30d low</dt>
-					<dd class="font-mono text-fg">${money(chartLow ?? 0)}</dd>
-				</div>
-				<div>
-					<dt class="text-fg-muted">Volume</dt>
-					<dd class="font-mono text-fg">{chartVolume.toLocaleString()} shares</dd>
-				</div>
-			</dl>
-		{:else}
-			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-				{#if currentPrice !== null && data.shares}
-					<div class="panel-muted rounded-sm p-3">
-						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Last quote</p>
-						<p class="font-mono text-lg font-bold text-fg">${money(currentPrice)}</p>
-					</div>
-				{:else}
-					<div class="panel-muted col-span-2 rounded-sm p-3 sm:col-span-3">
-						<p class="text-[10px] uppercase tracking-wide text-fg-muted">Status</p>
-						<p class="text-sm font-semibold text-fg">Privately held · no shares issued</p>
-						<p class="mt-0.5 text-xs text-fg-muted">
-							There is no quote to chart yet. An owner can file for an IPO from the share capital section.
+	<!-- Primary ledger: price, balance sheet, share capital and distributions -->
+	<div class="grid items-start gap-4 {hasSideRail ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : ''}">
+		<div class="min-w-0 space-y-4">
+			<!-- Share price history -->
+			<section class="panel space-y-3 rounded-sm p-4 sm:p-5">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<h2 class="section-title">Share price</h2>
+					<div class="text-right">
+						<p class="font-mono text-sm text-fg">
+							{#if currentPrice !== null}
+								${money(currentPrice)}
+								{#if chartChange !== null}
+									<span
+										class="ml-2 font-sans text-xs font-semibold {chartChange >= 0
+											? 'text-positive-fg'
+											: 'text-hostile-fg'}"
+									>
+										{chartChange >= 0 ? "▲" : "▼"}
+										{Math.abs(chartChange).toFixed(1)}%
+									</span>
+								{/if}
+							{:else}
+								<span class="text-fg-muted">Private · not quoted</span>
+							{/if}
 						</p>
-					</div>
-				{/if}
-			</div>
-			{#if data.shares}
-				<p class="text-xs text-fg-muted">No share trades recorded yet — the chart starts with the first sale.</p>
-			{/if}
-		{/if}
-	</section>
-
-	<!-- Balance sheet (owner only) -->
-	{#if data.isOwner}
-		<section class="panel rounded-sm p-5 sm:p-6" bind:this={balanceEl}>
-			<div class="flex items-baseline justify-between gap-3 border-b-2 border-double border-line/40 pb-2">
-				<h2 class="font-serif text-xl font-bold text-fg">Balance Sheet</h2>
-				<span class="text-xs text-fg-muted">as of {today}</span>
-			</div>
-
-			<div class="mt-3 grid gap-x-8 gap-y-4 font-mono text-sm sm:grid-cols-2">
-				<!-- Assets -->
-				<div>
-					<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">Assets</h3>
-					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
-						<span class="font-sans text-fg-soft">Cash at bank</span>
-						{#key data.budget.balance}
-							<span class="text-fg animate-tick">{money(data.budget.balance)}</span>
-						{/key}
-					</div>
-					<div
-						class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
-					>
-						<span>Total assets</span>
-						<span>{money(data.budget.balance)}</span>
+						<p class="text-[11px] text-fg-muted">last 30 days of trades</p>
 					</div>
 				</div>
-				<!-- Liabilities and equity -->
-				<div>
-					<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">Liabilities &amp; equity</h3>
-					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
-						<span class="font-sans text-fg-soft">Share capital · paid in</span>
-						<span class="text-positive-fg">{money(data.budget.totalDeposited)}</span>
-					</div>
-					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
-						<span class="font-sans text-fg-soft">Retained earnings</span>
-						<span class={data.budget.balance - data.budget.totalDeposited >= 0 ? "text-fg-body" : "text-red-300"}>
-							{money(data.budget.balance - data.budget.totalDeposited)}
-						</span>
-					</div>
-					<div
-						class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
-					>
-						<span>Total liabilities &amp; equity</span>
-						<span>{money(data.budget.balance)}</span>
-					</div>
-				</div>
-			</div>
 
-			<!-- Memorandum: the running figures behind the sheet -->
-			<dl class="mt-3 grid gap-2 text-xs sm:grid-cols-3">
-				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
-					<dt class="text-fg-muted">Wages &amp; costs paid</dt>
-					<dd class="font-mono text-fg-body">{money(data.budget.totalSpent)}</dd>
-				</div>
-				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
-					<dt class="text-fg-muted">Wage bill / shift</dt>
-					<dd class="font-mono text-fg-body">{money(data.totalWageCost)}</dd>
-				</div>
-				<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
-					<dt class="text-fg-muted">Shifts covered</dt>
-					<dd class="font-mono text-fg-body">{data.totalWageCost > 0 ? data.shiftsAffordable : "—"}</dd>
-				</div>
-			</dl>
-
-			<div class="mt-5 grid sm:grid-cols-2 gap-3">
-				<form
-					method="POST"
-					action="?/depositBudget"
-					class="panel-muted rounded-sm p-3 space-y-2"
-					use:enhance={() => {
-						isDepositing = true;
-						const handle = settle(() => balanceEl);
-						return async (args) => {
-							await handle(args);
-							isDepositing = false;
-						};
-					}}
-				>
-					<label class="field-label flex justify-between" for="amount">
-						<span>Pay in from wallet</span>
-						<span class="text-positive-fg flex items-center gap-1">
-							<FluentMoney20Filled class="size-3.5" />{money(data.ownerBalance)}
-						</span>
-					</label>
-					<div class="flex gap-2">
-						<input
-							id="amount"
-							type="number"
-							name="amount"
-							bind:value={depositAmount}
-							min="1"
-							max={data.ownerBalance}
-							class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
-							required
-						/>
-						<Button
-							type="submit"
-							variant="soft-emerald"
-							icon={FluentArrowDownload20Filled}
-							loading={isDepositing}
-							disabled={depositAmount > data.ownerBalance || depositAmount < 1}
-						>
-							Deposit
-						</Button>
+				{#if chartSeries.length}
+					<PriceChart points={chartSeries} start={data.stockChart.start} end={data.stockChart.end} height={200} />
+					<dl class="grid grid-cols-2 gap-2 border-t border-line/10 pt-3 text-xs sm:grid-cols-3">
+						<div>
+							<dt class="text-fg-muted">30d high</dt>
+							<dd class="font-mono text-fg">${money(chartHigh ?? 0)}</dd>
+						</div>
+						<div>
+							<dt class="text-fg-muted">30d low</dt>
+							<dd class="font-mono text-fg">${money(chartLow ?? 0)}</dd>
+						</div>
+						<div>
+							<dt class="text-fg-muted">Volume</dt>
+							<dd class="font-mono text-fg">{chartVolume.toLocaleString()} shares</dd>
+						</div>
+					</dl>
+				{:else}
+					<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+						{#if currentPrice !== null && data.shares}
+							<div class="panel-muted rounded-sm p-3">
+								<p class="text-[10px] uppercase tracking-wide text-fg-muted">Last quote</p>
+								<p class="font-mono text-lg font-bold text-fg">${money(currentPrice)}</p>
+							</div>
+						{:else}
+							<div class="panel-muted col-span-2 rounded-sm p-3 sm:col-span-3">
+								<p class="text-[10px] uppercase tracking-wide text-fg-muted">Status</p>
+								<p class="text-sm font-semibold text-fg">Privately held · no shares issued</p>
+								<p class="mt-0.5 text-xs text-fg-muted">
+									There is no quote to chart yet. An owner can file for an IPO from the share capital section.
+								</p>
+							</div>
+						{/if}
 					</div>
-				</form>
-
-				<form
-					method="POST"
-					action="?/fundWages"
-					class="panel-muted rounded-sm p-3 space-y-2"
-					use:enhance={() => {
-						isFunding = true;
-						const handle = settle(() => balanceEl);
-						return async (args) => {
-							await handle(args);
-							isFunding = false;
-						};
-					}}
-				>
-					<label class="field-label flex justify-between" for="shifts">
-						<span>Pay wages in advance</span>
-						<span class="font-mono text-fg-muted">{money(data.totalWageCost * (fundShifts || 0))}</span>
-					</label>
-					<div class="flex gap-2">
-						<input
-							id="shifts"
-							type="number"
-							name="shifts"
-							bind:value={fundShifts}
-							min="1"
-							max={Math.max(1, data.shiftsAffordable)}
-							class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
-							required
-							disabled={data.totalWageCost === 0}
-						/>
-						<Button
-							type="submit"
-							variant="secondary"
-							loading={isFunding}
-							disabled={data.totalWageCost === 0 || fundShifts < 1 || fundShifts > data.shiftsAffordable}
-						>
-							Fund shifts
-						</Button>
-					</div>
-					{#if data.totalWageCost === 0}
-						<p class="field-hint">No workers on the payroll.</p>
+					{#if data.shares}
+						<p class="text-xs text-fg-muted">No share trades recorded yet — the chart starts with the first sale.</p>
 					{/if}
-				</form>
-			</div>
-		</section>
-	{/if}
+				{/if}
+			</section>
 
-	{#if data.payroll.length}
-		<section class="panel rounded-sm p-4 sm:p-5 mt-4">
-			<h2 class="section-title mb-3">Payroll · {data.payroll.length} worker{data.payroll.length === 1 ? "" : "s"}</h2>
-			<ul class="divide-y divide-line/15">
-				{#each data.payroll as worker (worker.userId)}
-					<li class="flex flex-wrap items-center gap-2 py-2 text-sm">
-						<UserLink id={worker.userId} name={worker.name} size="sm" />
-						<span class="text-xs text-fg-muted truncate">{worker.factoryName}</span>
-						{#if data.isOwner}
-							<form method="POST" action="?/fireWorker" use:enhance={fireWorker} class="ml-auto">
-								<input type="hidden" name="userId" value={worker.userId} />
-								<Button type="submit" size="xs" variant="soft-red" loading={isFiring} loadingText="Dismissing…">
-									Dismiss
+			<!-- Balance sheet (owner only) -->
+			{#if data.isOwner}
+				<section class="panel rounded-sm p-5 sm:p-6" bind:this={balanceEl}>
+					<div class="flex items-baseline justify-between gap-3 border-b-2 border-double border-line/40 pb-2">
+						<h2 class="font-serif text-xl font-bold text-fg">Balance Sheet</h2>
+						<span class="text-xs text-fg-muted">as of {today}</span>
+					</div>
+
+					<div class="mt-3 grid gap-x-8 gap-y-4 font-mono text-sm sm:grid-cols-2">
+						<!-- Assets -->
+						<div>
+							<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">Assets</h3>
+							<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+								<span class="font-sans text-fg-soft">Cash at bank</span>
+								{#key data.budget.balance}
+									<span class="text-fg animate-tick">{money(data.budget.balance)}</span>
+								{/key}
+							</div>
+							<div
+								class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
+							>
+								<span>Total assets</span>
+								<span>{money(data.budget.balance)}</span>
+							</div>
+						</div>
+						<!-- Liabilities and equity -->
+						<div>
+							<h3 class="mb-1 font-sans text-[10px] uppercase tracking-[0.18em] text-fg-muted">
+								Liabilities &amp; equity
+							</h3>
+							<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+								<span class="font-sans text-fg-soft">Share capital · paid in</span>
+								<span class="text-positive-fg">{money(data.budget.totalDeposited)}</span>
+							</div>
+							<div class="flex justify-between gap-2 border-b border-dashed border-line/15 py-1.5">
+								<span class="font-sans text-fg-soft">Retained earnings</span>
+								<span class={data.budget.balance - data.budget.totalDeposited >= 0 ? "text-fg-body" : "text-red-300"}>
+									{money(data.budget.balance - data.budget.totalDeposited)}
+								</span>
+							</div>
+							<div
+								class="mt-1 flex justify-between gap-2 border-b-4 border-double border-line/40 py-1.5 text-xs font-bold uppercase tracking-wide"
+							>
+								<span>Total liabilities &amp; equity</span>
+								<span>{money(data.budget.balance)}</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Memorandum: the running figures behind the sheet -->
+					<dl class="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+						<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+							<dt class="text-fg-muted">Wages &amp; costs paid</dt>
+							<dd class="font-mono text-fg-body">{money(data.budget.totalSpent)}</dd>
+						</div>
+						<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+							<dt class="text-fg-muted">Wage bill / shift</dt>
+							<dd class="font-mono text-fg-body">{money(data.totalWageCost)}</dd>
+						</div>
+						<div class="panel-muted flex items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5">
+							<dt class="text-fg-muted">Shifts covered</dt>
+							<dd class="font-mono text-fg-body">{data.totalWageCost > 0 ? data.shiftsAffordable : "—"}</dd>
+						</div>
+					</dl>
+
+					<div class="mt-5 grid sm:grid-cols-2 gap-3">
+						<form
+							method="POST"
+							action="?/depositBudget"
+							class="panel-muted rounded-sm p-3 space-y-2"
+							use:enhance={() => {
+								isDepositing = true;
+								const handle = settle(() => balanceEl);
+								return async (args) => {
+									await handle(args);
+									isDepositing = false;
+								};
+							}}
+						>
+							<label class="field-label flex justify-between" for="amount">
+								<span>Pay in from wallet</span>
+								<span class="text-positive-fg flex items-center gap-1">
+									<FluentMoney20Filled class="size-3.5" />{money(data.ownerBalance)}
+								</span>
+							</label>
+							<div class="flex gap-2">
+								<input
+									id="amount"
+									type="number"
+									name="amount"
+									bind:value={depositAmount}
+									min="1"
+									max={data.ownerBalance}
+									class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
+									required
+								/>
+								<Button
+									type="submit"
+									variant="soft-emerald"
+									icon={FluentArrowDownload20Filled}
+									loading={isDepositing}
+									disabled={depositAmount > data.ownerBalance || depositAmount < 1}
+								>
+									Deposit
+								</Button>
+							</div>
+						</form>
+
+						<form
+							method="POST"
+							action="?/fundWages"
+							class="panel-muted rounded-sm p-3 space-y-2"
+							use:enhance={() => {
+								isFunding = true;
+								const handle = settle(() => balanceEl);
+								return async (args) => {
+									await handle(args);
+									isFunding = false;
+								};
+							}}
+						>
+							<label class="field-label flex justify-between" for="shifts">
+								<span>Pay wages in advance</span>
+								<span class="font-mono text-fg-muted">{money(data.totalWageCost * (fundShifts || 0))}</span>
+							</label>
+							<div class="flex gap-2">
+								<input
+									id="shifts"
+									type="number"
+									name="shifts"
+									bind:value={fundShifts}
+									min="1"
+									max={Math.max(1, data.shiftsAffordable)}
+									class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
+									required
+									disabled={data.totalWageCost === 0}
+								/>
+								<Button
+									type="submit"
+									variant="secondary"
+									loading={isFunding}
+									disabled={data.totalWageCost === 0 || fundShifts < 1 || fundShifts > data.shiftsAffordable}
+								>
+									Fund shifts
+								</Button>
+							</div>
+							{#if data.totalWageCost === 0}
+								<p class="field-hint">No workers on the payroll.</p>
+							{/if}
+						</form>
+					</div>
+				</section>
+			{/if}
+
+			<!-- Share capital -->
+			<section class="panel rounded-sm p-5 sm:p-6 space-y-5" bind:this={capitalEl}>
+				<h2 class="section-title">Share Capital</h2>
+
+				{#if !data.shares}
+					{#if data.isOwner}
+						<div class="border-2 border-dashed border-line/30 rounded-sm p-4 sm:p-5 text-center">
+							<p class="font-serif text-lg text-fg-body">
+								{data.ipoConfig.totalShares.toLocaleString()} shares, unissued
+							</p>
+							<p class="mt-1 text-xs text-fg-muted">
+								You keep a locked {data.ipoConfig.founderLockedPercent}% block; the rest lists after {data.ipoQuote
+									?.listingHours}h.
+							</p>
+							{#if data.ipoQuote}
+								<div class="mt-3 inline-block text-left text-xs text-fg-muted">
+									<span class="font-mono text-base font-bold text-primary-fg">
+										${data.ipoQuote.price.toLocaleString()}/share
+									</span>
+									· ${data.ipoQuote.cash.toLocaleString()} cash + {data.ipoQuote.factories} × ${data.ipoQuote.factoryValue.toLocaleString()}
+									factories ÷ {data.ipoConfig.totalShares.toLocaleString()} shares
+								</div>
+							{/if}
+							<form
+								method="POST"
+								action="?/goPublic"
+								class="mt-3 flex justify-center"
+								use:enhance={() => {
+									isGoingPublic = true;
+									const handle = settle(() => capitalEl);
+									return async (args) => {
+										await handle(args);
+										isGoingPublic = false;
+									};
+								}}
+							>
+								<Button type="submit" variant="primary" loading={isGoingPublic} loadingText="Filing…"
+									>File for IPO</Button
+								>
+							</form>
+						</div>
+					{:else}
+						<p class="text-sm text-fg-muted">Privately held. No shares issued.</p>
+					{/if}
+				{:else}
+					<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+						<div class="panel-muted rounded-sm p-3">
+							<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issued</dt>
+							<dd class="font-mono text-base font-bold text-fg">{data.shares.totalShares.toLocaleString()}</dd>
+						</div>
+						<div class="panel-muted rounded-sm p-3">
+							<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issue price</dt>
+							<dd class="font-mono text-base font-bold text-primary-fg">${data.shares.ipoPrice.toLocaleString()}</dd>
+						</div>
+						<div
+							class="panel-muted rounded-sm p-3"
+							title="All {data.shares.totalShares.toLocaleString()} issued shares at the current price per share"
+						>
+							<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Market cap</dt>
+							<dd class="font-mono text-base font-bold text-positive-fg">
+								${(data.marketCap ?? 0).toLocaleString()}
+							</dd>
+						</div>
+					</dl>
+
+					<!-- Who owns the capital: the founder's locked block, the holders and
+				     the float, plus your own position when you hold shares. -->
+					<div class="grid gap-3 sm:grid-cols-2">
+						<div class="panel-muted rounded-sm p-3">
+							<h3 class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">Ownership</h3>
+							<dl class="space-y-1.5 text-sm">
+								<div class="flex justify-between gap-2">
+									<dt class="text-fg-muted">Founder block (locked)</dt>
+									<dd class="font-mono text-fg">
+										{data.shares.founderLockedShares.toLocaleString()} · {founderPercent}%
+									</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-fg-muted">Held by shareholders</dt>
+									<dd class="font-mono text-fg">{(data.dividends?.heldShares ?? 0).toLocaleString()}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-fg-muted">On offer</dt>
+									<dd class="font-mono text-fg">{data.floatOutstanding.toLocaleString()}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-fg-muted">Registered holders</dt>
+									<dd class="font-mono text-fg">{(data.dividends?.holderCount ?? 0).toLocaleString()}</dd>
+								</div>
+							</dl>
+						</div>
+
+						{#if data.myHolding > 0}
+							<div class="paper relative overflow-hidden rounded-sm p-2.5">
+								<!-- Ornate frame: double rule with corner fleurons -->
+								<div class="relative border-2 border-double border-ink/45 px-3 py-2.5">
+									{#each ["left-1 top-0.5", "right-1 top-0.5", "left-1 bottom-0.5 rotate-180", "right-1 bottom-0.5 rotate-180"] as corner (corner)}
+										<span
+											class="pointer-events-none absolute {corner} font-serif text-[10px] text-ink/40"
+											aria-hidden="true">❧</span
+										>
+									{/each}
+
+									<div class="flex items-start justify-between gap-2">
+										<div class="min-w-0">
+											<p class="font-serif text-base font-bold leading-none">Share Certificate</p>
+											<p class="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60">
+												No. {certNo}
+											</p>
+										</div>
+										<span
+											class="stamp shrink-0 text-[9px]"
+											style="--stamp-tilt: -7deg; --color-stamp: var(--color-positive-bg)"
+										>
+											Registered
+										</span>
+									</div>
+
+									<dl class="mt-2 space-y-1 font-mono text-[10px]">
+										<div class="flex justify-between gap-2">
+											<dt class="shrink-0 uppercase tracking-wide opacity-55">Holder</dt>
+											<dd class="truncate font-bold">{holderName}</dd>
+										</div>
+										<div class="flex justify-between gap-2">
+											<dt class="shrink-0 uppercase tracking-wide opacity-55">Company</dt>
+											<dd class="truncate">{data.company.name}</dd>
+										</div>
+										<div class="flex justify-between gap-2">
+											<dt class="shrink-0 uppercase tracking-wide opacity-55">Shares</dt>
+											<dd class="font-bold">{data.myHolding.toLocaleString()}</dd>
+										</div>
+										<div class="flex justify-between gap-2">
+											<dt class="shrink-0 uppercase tracking-wide opacity-55">Holding</dt>
+											<dd>{myPercent}% of issued capital</dd>
+										</div>
+										{#if myValue !== null}
+											<div class="flex justify-between gap-2">
+												<dt class="shrink-0 uppercase tracking-wide opacity-55">Value at quote</dt>
+												<dd>${money(myValue)}</dd>
+											</div>
+										{/if}
+									</dl>
+
+									<div class="mt-3 flex items-end justify-between gap-3">
+										<div class="min-w-0 flex-1">
+											<p class="border-t border-ink/45 pt-0.5 font-serif text-[9px] italic opacity-65">
+												Registrar signature
+											</p>
+										</div>
+										<p class="shrink-0 font-mono text-[8px] uppercase tracking-wide opacity-50">
+											{data.shares.totalShares.toLocaleString()} issued
+										</p>
+									</div>
+								</div>
+							</div>
+						{/if}
+					</div>
+
+					{#if !data.shares.isListed}
+						<div class="panel-muted rounded-sm p-3 text-sm text-fg-muted">
+							<p class="font-semibold text-fg">Shares pending listing</p>
+							<p>
+								The IPO is filed at ${data.shares.ipoPrice.toLocaleString()}/share. Shares reach the market on
+								{formatDate(data.shares.listAt)}, {data.ipoQuote?.listingHours ?? 72} hours after filing. The order book opens
+								automatically.
+							</p>
+						</div>
+					{/if}
+
+					{#if data.shares.isListed}
+						<!-- Shareholder register -->
+						{#if data.topHolders.length > 0}
+							<div>
+								<div class="mb-2 flex items-baseline justify-between gap-2">
+									<h3 class="text-[10px] uppercase tracking-wide text-fg-muted">Register of shareholders</h3>
+									<span class="font-mono text-[10px] text-fg-faint">
+										{data.topHolders.length} entry{data.topHolders.length === 1 ? "" : "ies"}
+									</span>
+								</div>
+								<div class="overflow-x-auto">
+									<table class="w-full text-xs">
+										<thead>
+											<tr
+												class="border-y border-line/15 text-left text-[9px] uppercase tracking-[0.16em] text-fg-muted"
+											>
+												<th class="w-8 py-1.5 pr-2 text-right font-medium">No.</th>
+												<th class="py-1.5 pr-2 font-medium">Holder of record</th>
+												<th class="py-1.5 pr-2 text-right font-medium">Shares</th>
+												<th class="py-1.5 pr-2 text-right font-medium">Held</th>
+												<th class="w-20 py-1.5 font-medium sm:w-28">Share</th>
+											</tr>
+										</thead>
+										<tbody class="divide-y divide-line/10">
+											{#each data.topHolders as holder, i (holder.userId)}
+												<tr class="transition-colors hover:bg-surface-3/40">
+													<td class="py-2 pr-2 text-right font-mono text-[10px] text-fg-faint">
+														{String(i + 1).padStart(2, "0")}
+													</td>
+													<td class="py-2 pr-2">
+														<UserLink id={holder.userId} name={holder.name} avatar={holder.avatar} size="xs" />
+													</td>
+													<td class="py-2 pr-2 text-right font-mono text-fg-body">
+														{holder.quantity.toLocaleString()}
+													</td>
+													<td class="py-2 pr-2 text-right font-mono text-primary-fg">{holder.percent}%</td>
+													<td class="py-2">
+														<div class="h-1 overflow-hidden rounded-full bg-surface-4">
+															<div class="h-full rounded-full bg-primary/70" style="width: {holder.percent}%"></div>
+														</div>
+													</td>
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						{/if}
+
+						<!-- Order book -->
+						<div>
+							<div class="flex items-baseline justify-between mb-2">
+								<h3 class="text-[10px] uppercase tracking-wide text-fg-muted">Best offer</h3>
+								{#if data.embargoReason}
+									<span class="text-xs text-red-300">Buying blocked by embargo</span>
+								{/if}
+							</div>
+
+							{#if data.listings.length > 0}
+								<ul class="space-y-1.5">
+									{#each data.listings as listing (listing.id)}
+										<li
+											out:vanish
+											class="panel-muted rounded-sm px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2"
+										>
+											<div class="min-w-0 flex-1">
+												<p class="font-mono text-base font-bold text-primary-fg">
+													${listing.pricePerUnit.toLocaleString()}
+													<span class="font-sans text-xs font-normal text-fg-muted">
+														× {listing.quantity.toLocaleString()}
+													</span>
+												</p>
+												{#if listing.isMine}
+													<Badge tone="amber" size="xs">Your offer</Badge>
+												{:else}
+													<UserLink
+														id={listing.sellerId}
+														name={listing.sellerName}
+														avatar={listing.sellerAvatar}
+														size="xs"
+													/>
+												{/if}
+											</div>
+
+											{#if listing.isMine}
+												<form
+													method="POST"
+													action="?/removeShareListing"
+													use:enhance={() =>
+														async ({ update, result }) => {
+															await update();
+															toastResult(result);
+														}}
+												>
+													<input type="hidden" name="listingId" value={listing.id} />
+													<Button type="submit" variant="subtle" size="sm">Withdraw</Button>
+												</form>
+											{:else}
+												<form
+													method="POST"
+													action="?/buyShareListing"
+													class="flex items-center gap-2 shrink-0"
+													use:enhance={() => {
+														isBuying[listing.id] = true;
+														const handle = settle(() => capitalEl);
+														return async (args) => {
+															await handle(args);
+															isBuying[listing.id] = false;
+														};
+													}}
+												>
+													<input type="hidden" name="listingId" value={listing.id} />
+													<input
+														type="number"
+														name="quantity"
+														bind:value={buyQuantities[listing.id]}
+														min="1"
+														max={listing.quantity}
+														placeholder="Qty"
+														aria-label="Quantity"
+														class="field-control rounded-sm px-2 py-1.5 w-20 text-sm font-mono"
+														required
+														disabled={!!data.embargoReason}
+													/>
+													<Button
+														type="submit"
+														variant="primary"
+														size="sm"
+														loading={isBuying[listing.id]}
+														disabled={!!data.embargoReason}
+													>
+														Buy
+													</Button>
+												</form>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							{:else}
+								<div class="panel-muted rounded-sm px-4 py-5 text-center">
+									<p class="text-sm text-fg-muted">No shares on offer.</p>
+								</div>
+							{/if}
+						</div>
+
+						{#if data.myHolding > 0}
+							<form
+								method="POST"
+								action="?/createShareListing"
+								class="panel-muted rounded-sm p-3 grid grid-cols-2 sm:grid-cols-[8rem_8rem_auto] gap-2 items-end"
+								use:enhance={() => {
+									isListing = true;
+									return async ({ update, result }) => {
+										await update();
+										isListing = false;
+										toastResult(result);
+									};
+								}}
+							>
+								<div>
+									<label class="field-label" for="listQuantity">Shares</label>
+									<input
+										id="listQuantity"
+										type="number"
+										name="quantity"
+										bind:value={listQuantity}
+										min="1"
+										max={data.myHolding}
+										class="field-control rounded-sm px-3 py-2 w-full font-mono"
+										required
+									/>
+								</div>
+								<div>
+									<label class="field-label" for="listPrice">Price each</label>
+									<input
+										id="listPrice"
+										type="number"
+										name="pricePerUnit"
+										bind:value={listPrice}
+										min={data.ipoConfig.minPrice}
+										class="field-control rounded-sm px-3 py-2 w-full font-mono"
+										required
+									/>
+								</div>
+								<Button type="submit" variant="secondary" loading={isListing} class="col-span-2 sm:col-span-1">
+									Offer for sale
 								</Button>
 							</form>
 						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-
-	<!-- Share capital -->
-	<section class="panel rounded-sm p-5 sm:p-6 space-y-5" bind:this={capitalEl}>
-		<h2 class="section-title">Share Capital</h2>
-
-		{#if !data.shares}
-			{#if data.isOwner}
-				<div class="border-2 border-dashed border-line/30 rounded-sm p-4 sm:p-5 text-center">
-					<p class="font-serif text-lg text-fg-body">
-						{data.ipoConfig.totalShares.toLocaleString()} shares, unissued
-					</p>
-					<p class="mt-1 text-xs text-fg-muted">
-						You keep a locked {data.ipoConfig.founderLockedPercent}% block; the rest lists after {data.ipoQuote
-							?.listingHours}h.
-					</p>
-					{#if data.ipoQuote}
-						<div class="mt-3 inline-block text-left text-xs text-fg-muted">
-							<span class="font-mono text-base font-bold text-primary-fg">
-								${data.ipoQuote.price.toLocaleString()}/share
-							</span>
-							· ${data.ipoQuote.cash.toLocaleString()} cash + {data.ipoQuote.factories} × ${data.ipoQuote.factoryValue.toLocaleString()}
-							factories ÷ {data.ipoConfig.totalShares.toLocaleString()} shares
-						</div>
 					{/if}
-					<form
-						method="POST"
-						action="?/goPublic"
-						class="mt-3 flex justify-center"
-						use:enhance={() => {
-							isGoingPublic = true;
-							const handle = settle(() => capitalEl);
-							return async (args) => {
-								await handle(args);
-								isGoingPublic = false;
-							};
-						}}
-					>
-						<Button type="submit" variant="primary" loading={isGoingPublic} loadingText="Filing…">File for IPO</Button>
-					</form>
-				</div>
-			{:else}
-				<p class="text-sm text-fg-muted">Privately held. No shares issued.</p>
-			{/if}
-		{:else}
-			<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-				<div class="panel-muted rounded-sm p-3">
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issued</dt>
-					<dd class="font-mono text-base font-bold text-fg">{data.shares.totalShares.toLocaleString()}</dd>
-				</div>
-				<div class="panel-muted rounded-sm p-3">
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Issue price</dt>
-					<dd class="font-mono text-base font-bold text-primary-fg">${data.shares.ipoPrice.toLocaleString()}</dd>
-				</div>
-				<div
-					class="panel-muted rounded-sm p-3"
-					title="All {data.shares.totalShares.toLocaleString()} issued shares at the current price per share"
-				>
-					<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Market cap</dt>
-					<dd class="font-mono text-base font-bold text-positive-fg">
-						${(data.marketCap ?? 0).toLocaleString()}
-					</dd>
-				</div>
-			</dl>
-
-			<!-- Who owns the capital: the founder's locked block, the holders and
-			     the float, plus your own position when you hold shares. -->
-			<div class="grid gap-3 sm:grid-cols-2">
-				<div class="panel-muted rounded-sm p-3">
-					<h3 class="mb-2 text-[10px] uppercase tracking-wide text-fg-muted">Ownership</h3>
-					<dl class="space-y-1.5 text-sm">
-						<div class="flex justify-between gap-2">
-							<dt class="text-fg-muted">Founder block (locked)</dt>
-							<dd class="font-mono text-fg">
-								{data.shares.founderLockedShares.toLocaleString()} · {founderPercent}%
-							</dd>
-						</div>
-						<div class="flex justify-between gap-2">
-							<dt class="text-fg-muted">Held by shareholders</dt>
-							<dd class="font-mono text-fg">{(data.dividends?.heldShares ?? 0).toLocaleString()}</dd>
-						</div>
-						<div class="flex justify-between gap-2">
-							<dt class="text-fg-muted">On offer</dt>
-							<dd class="font-mono text-fg">{data.floatOutstanding.toLocaleString()}</dd>
-						</div>
-						<div class="flex justify-between gap-2">
-							<dt class="text-fg-muted">Registered holders</dt>
-							<dd class="font-mono text-fg">{(data.dividends?.holderCount ?? 0).toLocaleString()}</dd>
-						</div>
-					</dl>
-				</div>
-
-				{#if data.myHolding > 0}
-					<div class="paper relative overflow-hidden rounded-sm p-2.5">
-						<!-- Ornate frame: double rule with corner fleurons -->
-						<div class="relative border-2 border-double border-ink/45 px-3 py-2.5">
-							{#each ["left-1 top-0.5", "right-1 top-0.5", "left-1 bottom-0.5 rotate-180", "right-1 bottom-0.5 rotate-180"] as corner (corner)}
-								<span
-									class="pointer-events-none absolute {corner} font-serif text-[10px] text-ink/40"
-									aria-hidden="true">❧</span
-								>
-							{/each}
-
-							<div class="flex items-start justify-between gap-2">
-								<div class="min-w-0">
-									<p class="font-serif text-base font-bold leading-none">Share Certificate</p>
-									<p class="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60">
-										No. {certNo}
-									</p>
-								</div>
-								<span
-									class="stamp shrink-0 text-[9px]"
-									style="--stamp-tilt: -7deg; --color-stamp: var(--color-positive-bg)"
-								>
-									Registered
-								</span>
-							</div>
-
-							<dl class="mt-2 space-y-1 font-mono text-[10px]">
-								<div class="flex justify-between gap-2">
-									<dt class="shrink-0 uppercase tracking-wide opacity-55">Holder</dt>
-									<dd class="truncate font-bold">{holderName}</dd>
-								</div>
-								<div class="flex justify-between gap-2">
-									<dt class="shrink-0 uppercase tracking-wide opacity-55">Company</dt>
-									<dd class="truncate">{data.company.name}</dd>
-								</div>
-								<div class="flex justify-between gap-2">
-									<dt class="shrink-0 uppercase tracking-wide opacity-55">Shares</dt>
-									<dd class="font-bold">{data.myHolding.toLocaleString()}</dd>
-								</div>
-								<div class="flex justify-between gap-2">
-									<dt class="shrink-0 uppercase tracking-wide opacity-55">Holding</dt>
-									<dd>{myPercent}% of issued capital</dd>
-								</div>
-								{#if myValue !== null}
-									<div class="flex justify-between gap-2">
-										<dt class="shrink-0 uppercase tracking-wide opacity-55">Value at quote</dt>
-										<dd>${money(myValue)}</dd>
-									</div>
-								{/if}
-							</dl>
-
-							<div class="mt-3 flex items-end justify-between gap-3">
-								<div class="min-w-0 flex-1">
-									<p class="border-t border-ink/45 pt-0.5 font-serif text-[9px] italic opacity-65">
-										Registrar signature
-									</p>
-								</div>
-								<p class="shrink-0 font-mono text-[8px] uppercase tracking-wide opacity-50">
-									{data.shares.totalShares.toLocaleString()} issued
-								</p>
-							</div>
-						</div>
-					</div>
 				{/if}
-			</div>
+			</section>
 
-			{#if !data.shares.isListed}
-				<div class="panel-muted rounded-sm p-3 text-sm text-fg-muted">
-					<p class="font-semibold text-fg">Shares pending listing</p>
-					<p>
-						The IPO is filed at ${data.shares.ipoPrice.toLocaleString()}/share. Shares reach the market on
-						{formatDate(data.shares.listAt)}, {data.ipoQuote?.listingHours ?? 72} hours after filing. The order book opens
-						automatically.
-					</p>
-				</div>
+			{#if data.dividends}
+				<DividendsPanel
+					dividends={data.dividends}
+					config={data.dividendConfig}
+					budgetBalance={data.budget.balance}
+					isOwner={data.isOwner}
+				/>
 			{/if}
 
-			{#if data.shares.isListed}
-				<!-- Shareholder register -->
-				{#if data.topHolders.length > 0}
-					<div>
-						<div class="mb-2 flex items-baseline justify-between gap-2">
-							<h3 class="text-[10px] uppercase tracking-wide text-fg-muted">Register of shareholders</h3>
-							<span class="font-mono text-[10px] text-fg-faint">
-								{data.topHolders.length} entry{data.topHolders.length === 1 ? "" : "ies"}
-							</span>
-						</div>
-						<div class="overflow-x-auto">
-							<table class="w-full text-xs">
-								<thead>
-									<tr class="border-y border-line/15 text-left text-[9px] uppercase tracking-[0.16em] text-fg-muted">
-										<th class="w-8 py-1.5 pr-2 text-right font-medium">No.</th>
-										<th class="py-1.5 pr-2 font-medium">Holder of record</th>
-										<th class="py-1.5 pr-2 text-right font-medium">Shares</th>
-										<th class="py-1.5 pr-2 text-right font-medium">Held</th>
-										<th class="w-20 py-1.5 font-medium sm:w-28">Share</th>
+			<!-- Fortnightly earnings, published by the investment cron. -->
+			<section class="panel rounded-sm p-4">
+				<h2 class="section-title mb-3">Earnings reports</h2>
+				{#if !data.earnings.length}
+					<div class="panel-muted rounded-sm px-4 py-6 text-center">
+						<p class="text-sm text-fg-muted">The next report is published at the fortnightly close.</p>
+					</div>
+				{:else}
+					<div class="overflow-x-auto">
+						<table class="w-full text-sm">
+							<thead>
+								<tr class="text-left text-[10px] uppercase tracking-wide text-fg-muted">
+									<th class="py-1.5 pr-3 font-medium">Period ended</th>
+									<th class="py-1.5 pr-3 font-medium text-right">Revenue</th>
+									<th class="py-1.5 pr-3 font-medium text-right">Costs</th>
+									<th class="py-1.5 pr-3 font-medium text-right">Profit</th>
+									<th
+										class="py-1.5 pr-3 font-medium text-right"
+										title="Earnings before interest, taxes, depreciation and amortisation"
+									>
+										EBITDA
+									</th>
+									<th class="py-1.5 font-medium text-right">Dividends</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-line/15">
+								{#each data.earnings as report (report.id)}
+									<tr>
+										<td class="py-2 pr-3 font-mono text-xs text-fg-soft">{dtgDate(report.periodEnd)}</td>
+										<td class="py-2 pr-3 text-right font-mono text-xs">{report.revenue.toLocaleString()}</td>
+										<td class="py-2 pr-3 text-right font-mono text-xs text-fg-muted"
+											>{report.expenses.toLocaleString()}</td
+										>
+										<td
+											class="py-2 pr-3 text-right font-mono text-xs {report.profit >= 0
+												? 'text-positive-fg'
+												: 'text-hostile-fg'}"
+										>
+											{report.profit.toLocaleString()}
+										</td>
+										<td
+											class="py-2 pr-3 text-right font-mono text-xs {report.ebitda >= 0
+												? 'text-positive-fg'
+												: 'text-hostile-fg'}"
+										>
+											{report.ebitda.toLocaleString()}
+										</td>
+										<td class="py-2 text-right font-mono text-xs">{report.dividendsPaid.toLocaleString()}</td>
 									</tr>
-								</thead>
-								<tbody class="divide-y divide-line/10">
-									{#each data.topHolders as holder, i (holder.userId)}
-										<tr class="transition-colors hover:bg-surface-3/40">
-											<td class="py-2 pr-2 text-right font-mono text-[10px] text-fg-faint">
-												{String(i + 1).padStart(2, "0")}
-											</td>
-											<td class="py-2 pr-2">
-												<UserLink id={holder.userId} name={holder.name} avatar={holder.avatar} size="xs" />
-											</td>
-											<td class="py-2 pr-2 text-right font-mono text-fg-body">
-												{holder.quantity.toLocaleString()}
-											</td>
-											<td class="py-2 pr-2 text-right font-mono text-primary-fg">{holder.percent}%</td>
-											<td class="py-2">
-												<div class="h-1 overflow-hidden rounded-full bg-surface-4">
-													<div class="h-full rounded-full bg-primary/70" style="width: {holder.percent}%"></div>
-												</div>
-											</td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
+								{/each}
+							</tbody>
+						</table>
 					</div>
 				{/if}
+			</section>
+		</div>
 
-				<!-- Order book -->
-				<div>
-					<div class="flex items-baseline justify-between mb-2">
-						<h3 class="text-[10px] uppercase tracking-wide text-fg-muted">Best offer</h3>
-						{#if data.embargoReason}
-							<span class="text-xs text-red-300">Buying blocked by embargo</span>
-						{/if}
-					</div>
-
-					{#if data.listings.length > 0}
-						<ul class="space-y-1.5">
-							{#each data.listings as listing (listing.id)}
-								<li out:vanish class="panel-muted rounded-sm px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-									<div class="min-w-0 flex-1">
-										<p class="font-mono text-base font-bold text-primary-fg">
-											${listing.pricePerUnit.toLocaleString()}
-											<span class="font-sans text-xs font-normal text-fg-muted">
-												× {listing.quantity.toLocaleString()}
-											</span>
-										</p>
-										{#if listing.isMine}
-											<Badge tone="amber" size="xs">Your offer</Badge>
-										{:else}
-											<UserLink
-												id={listing.sellerId}
-												name={listing.sellerName}
-												avatar={listing.sellerAvatar}
-												size="xs"
-											/>
-										{/if}
-									</div>
-
-									{#if listing.isMine}
-										<form
-											method="POST"
-											action="?/removeShareListing"
-											use:enhance={() =>
-												async ({ update, result }) => {
-													await update();
-													toastResult(result);
-												}}
-										>
-											<input type="hidden" name="listingId" value={listing.id} />
-											<Button type="submit" variant="subtle" size="sm">Withdraw</Button>
-										</form>
-									{:else}
-										<form
-											method="POST"
-											action="?/buyShareListing"
-											class="flex items-center gap-2 shrink-0"
-											use:enhance={() => {
-												isBuying[listing.id] = true;
-												const handle = settle(() => capitalEl);
-												return async (args) => {
-													await handle(args);
-													isBuying[listing.id] = false;
-												};
-											}}
-										>
-											<input type="hidden" name="listingId" value={listing.id} />
-											<input
-												type="number"
-												name="quantity"
-												bind:value={buyQuantities[listing.id]}
-												min="1"
-												max={listing.quantity}
-												placeholder="Qty"
-												aria-label="Quantity"
-												class="field-control rounded-sm px-2 py-1.5 w-20 text-sm font-mono"
-												required
-												disabled={!!data.embargoReason}
-											/>
-											<Button
-												type="submit"
-												variant="primary"
-												size="sm"
-												loading={isBuying[listing.id]}
-												disabled={!!data.embargoReason}
-											>
-												Buy
+		{#if hasSideRail}
+			<aside class="min-w-0 space-y-4" aria-label="Operations">
+				{#if data.payroll.length}
+					<section class="panel rounded-sm p-4 sm:p-5">
+						<h2 class="section-title mb-3">
+							Payroll · {data.payroll.length} worker{data.payroll.length === 1 ? "" : "s"}
+						</h2>
+						<ul class="divide-y divide-line/15">
+							{#each data.payroll as worker (worker.userId)}
+								<li class="flex flex-wrap items-center gap-2 py-2 text-sm">
+									<UserLink id={worker.userId} name={worker.name} size="sm" />
+									<span class="text-xs text-fg-muted truncate">{worker.factoryName}</span>
+									{#if data.isOwner}
+										<form method="POST" action="?/fireWorker" use:enhance={fireWorker} class="ml-auto">
+											<input type="hidden" name="userId" value={worker.userId} />
+											<Button type="submit" size="xs" variant="soft-red" loading={isFiring} loadingText="Dismissing…">
+												Dismiss
 											</Button>
 										</form>
 									{/if}
 								</li>
 							{/each}
 						</ul>
-					{:else}
-						<p class="text-sm text-fg-muted">No shares on offer.</p>
-					{/if}
-				</div>
-
-				{#if data.myHolding > 0}
-					<form
-						method="POST"
-						action="?/createShareListing"
-						class="panel-muted rounded-sm p-3 grid grid-cols-2 sm:grid-cols-[8rem_8rem_auto] gap-2 items-end"
-						use:enhance={() => {
-							isListing = true;
-							return async ({ update, result }) => {
-								await update();
-								isListing = false;
-								toastResult(result);
-							};
-						}}
-					>
-						<div>
-							<label class="field-label" for="listQuantity">Shares</label>
-							<input
-								id="listQuantity"
-								type="number"
-								name="quantity"
-								bind:value={listQuantity}
-								min="1"
-								max={data.myHolding}
-								class="field-control rounded-sm px-3 py-2 w-full font-mono"
-								required
-							/>
-						</div>
-						<div>
-							<label class="field-label" for="listPrice">Price each</label>
-							<input
-								id="listPrice"
-								type="number"
-								name="pricePerUnit"
-								bind:value={listPrice}
-								min={data.ipoConfig.minPrice}
-								class="field-control rounded-sm px-3 py-2 w-full font-mono"
-								required
-							/>
-						</div>
-						<Button type="submit" variant="secondary" loading={isListing} class="col-span-2 sm:col-span-1">
-							Offer for sale
-						</Button>
-					</form>
+					</section>
 				{/if}
-			{/if}
-		{/if}
-	</section>
 
-	{#if data.dividends}
-		<DividendsPanel
-			dividends={data.dividends}
-			config={data.dividendConfig}
-			budgetBalance={data.budget.balance}
-			isOwner={data.isOwner}
-		/>
-	{/if}
-
-	<!-- Fortnightly earnings, published by the investment cron. -->
-	<section class="panel rounded-sm p-4">
-		<h2 class="section-title mb-3">Earnings reports</h2>
-		{#if !data.earnings.length}
-			<p class="text-sm text-fg-muted">The next report is published at the fortnightly close.</p>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="w-full text-sm">
-					<thead>
-						<tr class="text-left text-[10px] uppercase tracking-wide text-fg-muted">
-							<th class="py-1.5 pr-3 font-medium">Period ended</th>
-							<th class="py-1.5 pr-3 font-medium text-right">Revenue</th>
-							<th class="py-1.5 pr-3 font-medium text-right">Costs</th>
-							<th class="py-1.5 pr-3 font-medium text-right">Profit</th>
-							<th
-								class="py-1.5 pr-3 font-medium text-right"
-								title="Earnings before interest, taxes, depreciation and amortisation"
-							>
-								EBITDA
-							</th>
-							<th class="py-1.5 font-medium text-right">Dividends</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-line/15">
-						{#each data.earnings as report (report.id)}
-							<tr>
-								<td class="py-2 pr-3 font-mono text-xs text-fg-soft">{dtgDate(report.periodEnd)}</td>
-								<td class="py-2 pr-3 text-right font-mono text-xs">{report.revenue.toLocaleString()}</td>
-								<td class="py-2 pr-3 text-right font-mono text-xs text-fg-muted">{report.expenses.toLocaleString()}</td>
-								<td
-									class="py-2 pr-3 text-right font-mono text-xs {report.profit >= 0
-										? 'text-positive-fg'
-										: 'text-hostile-fg'}"
-								>
-									{report.profit.toLocaleString()}
-								</td>
-								<td
-									class="py-2 pr-3 text-right font-mono text-xs {report.ebitda >= 0
-										? 'text-positive-fg'
-										: 'text-hostile-fg'}"
-								>
-									{report.ebitda.toLocaleString()}
-								</td>
-								<td class="py-2 text-right font-mono text-xs">{report.dividendsPaid.toLocaleString()}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-	</section>
-
-	<!-- Output schedule (owner) -->
-	{#if data.isOwner && data.resourceProduction.length > 0}
-		<section class="panel rounded-sm p-5 sm:p-6">
-			<div class="flex items-center justify-between gap-3 mb-3">
-				<h2 class="section-title">Output per Shift</h2>
-				<Button href="/production" variant="ghost" size="sm">Inventory</Button>
-			</div>
-			<ul class="space-y-3">
-				{#each data.resourceProduction as resource (resource.type)}
-					<li>
-						<div class="flex items-baseline justify-between gap-3 text-sm">
-							<span class="font-semibold text-fg-body">{goodLabel(resource.type)}</span>
-							<span class="font-mono text-fg">{resource.productionRate.toLocaleString()}</span>
+				<!-- Output schedule (owner) -->
+				{#if data.isOwner && data.resourceProduction.length > 0}
+					<section class="panel rounded-sm p-4 sm:p-5">
+						<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+							<h2 class="section-title">Output per Shift</h2>
+							<Button href="/production" variant="ghost" size="sm">Inventory</Button>
 						</div>
-						<div class="mt-1 h-2 rounded-full bg-surface-4 overflow-hidden">
-							<div
-								class="h-full rounded-full bg-primary/75"
-								style="width: {(resource.productionRate / maxRate) * 100}%"
-							></div>
-						</div>
-						<p class="mt-0.5 text-xs text-fg-muted">
-							{resource.factoryCount}
-							{resource.factoryCount === 1 ? "factory" : "factories"} · {resource.totalWorkers}
-							{resource.totalWorkers === 1 ? "worker" : "workers"}
-						</p>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+						<ul class="space-y-3">
+							{#each data.resourceProduction as resource (resource.type)}
+								<li>
+									<div class="flex items-baseline justify-between gap-3 text-sm">
+										<span class="font-semibold text-fg-body">{goodLabel(resource.type)}</span>
+										<span class="font-mono text-fg">{resource.productionRate.toLocaleString()}</span>
+									</div>
+									<div class="mt-1 h-2 rounded-full bg-surface-4 overflow-hidden">
+										<div
+											class="h-full rounded-full bg-primary/75"
+											style="width: {(resource.productionRate / maxRate) * 100}%"
+										></div>
+									</div>
+									<p class="mt-0.5 text-xs text-fg-muted">
+										{resource.factoryCount}
+										{resource.factoryCount === 1 ? "factory" : "factories"} · {resource.totalWorkers}
+										{resource.totalWorkers === 1 ? "worker" : "workers"}
+									</p>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+			</aside>
+		{/if}
+	</div>
 
 	<!-- Works -->
 	<section class="space-y-3">
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="section-title">Works</h2>
 			{#if data.isOwner}
 				<Button href="/factory/create" variant="secondary" size="sm" icon={FluentAdd20Filled}>New factory</Button>
@@ -1092,10 +1118,13 @@
 				{/each}
 			</div>
 		{:else}
-			<div class="panel-muted rounded-sm p-8 text-center">
-				<FluentFactory20Filled class="size-10 mx-auto text-fg-muted/40 mb-2 animate-idle-float" />
-				<p class="text-sm text-fg-muted">No works yet.</p>
-			</div>
+			<EmptyState
+				icon={FluentFactory20Filled}
+				title="No works yet"
+				subtitle={data.isOwner
+					? "Found a factory to start producing and put your crew to work."
+					: "This company has not built any factories yet."}
+			/>
 		{/if}
 	</section>
 </PageContainer>

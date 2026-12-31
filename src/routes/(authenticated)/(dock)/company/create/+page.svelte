@@ -189,7 +189,7 @@
 	);
 </script>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="3xl">
 	<PageHeader
 		title="Register a Company"
 		subtitle="One firm per player · filed in your region of residence"
@@ -224,13 +224,63 @@
 		</div>
 	{/if}
 
-	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+	<div class="grid gap-4">
+		<!-- Specimen of the entry the register will show -->
+		<aside class="panel rounded-sm p-4 sm:p-5" aria-label="Registration preview">
+			<div class="flex items-start justify-between gap-2">
+				<p class="font-mono text-[9px] tracking-[0.2em] text-fg-muted uppercase">Specimen entry</p>
+				<span
+					class="stamp shrink-0 text-[8px]"
+					style="--stamp-tilt: 6deg; --color-stamp: var(--color-fg-muted); mix-blend-mode: normal"
+				>
+					Draft
+				</span>
+			</div>
+			<div class="mt-3 flex flex-wrap items-start gap-3">
+				<div
+					class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line/15 bg-surface-2"
+				>
+					{#if previewUrl}
+						<img src={previewUrl} alt="" class="size-full object-cover" />
+					{:else}
+						<FluentBriefcase20Filled class="size-7 text-fg-muted" />
+					{/if}
+				</div>
+				<div class="min-w-0 flex-1">
+					<h2 class="font-serif text-lg leading-tight font-bold break-words text-fg">{previewName}</h2>
+					<p class="mt-0.5 text-xs text-fg-muted">Private · no shares issued</p>
+					<p class="mt-1.5 text-sm text-fg-soft break-words">{previewDescription}</p>
+				</div>
+			</div>
+			<dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/15 pt-3 text-xs sm:grid-cols-4">
+				<div class="min-w-0">
+					<dt class="text-fg-muted">Entry no.</dt>
+					<dd class="mt-0.5 font-mono text-fg-body">HRB · assigned on filing</dd>
+				</div>
+				<div class="min-w-0">
+					<dt class="text-fg-muted">Registered office</dt>
+					<dd class="mt-0.5 text-fg-body break-words">{data.registrationRegion?.name ?? "No residence"}</dd>
+				</div>
+				<div class="min-w-0">
+					<dt class="text-fg-muted">Seal</dt>
+					<dd class="mt-0.5 text-fg-body">{previewUrl ? "On file" : "Optional"}</dd>
+				</div>
+				<div class="min-w-0">
+					<dt class="text-fg-muted">Registration fee</dt>
+					<dd class="mt-0.5 font-mono text-fg">${data.companyCost.toLocaleString()}</dd>
+				</div>
+			</dl>
+			<p class="mt-3 text-[11px] leading-snug text-fg-muted">
+				The entry number is assigned by the register on filing. You can build works and issue shares afterwards.
+			</p>
+		</aside>
+
 		<!-- The application form, laid out like a registry filing -->
 		<form
 			method="POST"
 			enctype="multipart/form-data"
 			use:enhance
-			class="panel order-2 rounded-sm p-5 sm:p-7 lg:order-1"
+			class="panel rounded-sm p-5 sm:p-7"
 			aria-describedby="filing-help"
 		>
 			<!-- Docket head -->
@@ -470,7 +520,7 @@
 				</div>
 			</div>
 
-			<div class="mt-5 flex gap-3">
+			<div class="mt-5 flex flex-wrap gap-3">
 				<Button href="/company" variant="secondary" grow disabled={$submitting}>Cancel</Button>
 				<Button
 					type="submit"
@@ -490,56 +540,6 @@
 				</p>
 			{/if}
 		</form>
-
-		<!-- Specimen of the entry the register will show -->
-		<aside class="panel order-1 rounded-sm p-4 lg:order-2 lg:sticky lg:top-4" aria-label="Registration preview">
-			<div class="flex items-start justify-between gap-2">
-				<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">Specimen entry</p>
-				<span
-					class="stamp shrink-0 text-[8px]"
-					style="--stamp-tilt: 6deg; --color-stamp: var(--color-fg-muted); mix-blend-mode: normal"
-				>
-					Draft
-				</span>
-			</div>
-			<div class="mt-3 flex items-start gap-3">
-				<div
-					class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line/15 bg-surface-2"
-				>
-					{#if previewUrl}
-						<img src={previewUrl} alt="" class="size-full object-cover" />
-					{:else}
-						<FluentBriefcase20Filled class="size-7 text-fg-muted" />
-					{/if}
-				</div>
-				<div class="min-w-0">
-					<h2 class="font-serif text-lg font-bold leading-tight text-fg break-words">{previewName}</h2>
-					<p class="mt-0.5 text-xs text-fg-muted">Private · no shares issued</p>
-				</div>
-			</div>
-			<p class="mt-3 text-sm text-fg-soft">{previewDescription}</p>
-			<dl class="mt-4 space-y-1.5 border-t border-line/15 pt-3 text-xs">
-				<div class="flex justify-between gap-2">
-					<dt class="text-fg-muted">Entry no.</dt>
-					<dd class="text-right font-mono text-fg-body">HRB · assigned on filing</dd>
-				</div>
-				<div class="flex justify-between gap-2">
-					<dt class="text-fg-muted">Registered office</dt>
-					<dd class="text-right text-fg-body">{data.registrationRegion?.name ?? "No residence"}</dd>
-				</div>
-				<div class="flex justify-between gap-2">
-					<dt class="text-fg-muted">Seal</dt>
-					<dd class="text-fg-body">{previewUrl ? "On file" : "Optional"}</dd>
-				</div>
-				<div class="flex justify-between gap-2">
-					<dt class="text-fg-muted">Registration fee</dt>
-					<dd class="font-mono text-fg">${data.companyCost.toLocaleString()}</dd>
-				</div>
-			</dl>
-			<p class="mt-3 text-[11px] leading-snug text-fg-muted">
-				The entry number is assigned by the register on filing. You can build works and issue shares afterwards.
-			</p>
-		</aside>
 	</div>
 </PageContainer>
 

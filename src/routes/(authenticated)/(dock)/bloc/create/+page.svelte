@@ -180,7 +180,7 @@
 	</section>
 
 	<!-- Requirements and cost, in full before the charter is signed -->
-	<section class="panel-muted mt-3 space-y-3 rounded-sm p-4">
+	<section class="panel-muted space-y-3 rounded-sm p-4">
 		<div class="flex items-center gap-3">
 			<Logo
 				src={data.state.logo}
@@ -225,7 +225,7 @@
 	</section>
 
 	{#if data.onCooldown}
-		<div class="mt-3 flex items-center gap-3 rounded-sm border border-primary/35 bg-primary/12 p-4">
+		<div class="flex items-center gap-3 rounded-sm border border-primary/35 bg-primary/12 p-4">
 			<FluentClock20Filled class="size-5 shrink-0 text-primary-fg" />
 			<p class="text-sm font-medium text-primary-fg">
 				{data.timeRemaining}h until your state may found, join or leave a bloc.
@@ -235,7 +235,7 @@
 
 	{#if $message}
 		<div
-			class="mt-3 flex items-center gap-3 rounded-sm border p-4 {$message.includes('success')
+			class="flex items-center gap-3 rounded-sm border p-4 {$message.includes('success')
 				? 'border-positive/30 bg-positive-bg/18 text-positive-fg'
 				: 'border-hostile/30 bg-hostile/10 text-hostile-fg'}"
 			role="status"
@@ -250,7 +250,7 @@
 		</div>
 	{/if}
 
-	<form method="POST" enctype="multipart/form-data" use:enhance class="mt-3 space-y-6">
+	<form method="POST" enctype="multipart/form-data" use:enhance class="space-y-6">
 		<div class="panel space-y-3 rounded-sm p-5">
 			<div class="flex items-center gap-2">
 				<FluentFlag20Filled class="size-5 text-primary-fg" />
@@ -395,15 +395,16 @@
 			</div>
 
 			<div class="grid grid-cols-5 gap-2 sm:grid-cols-10">
-				{#each colorPresets as color}
+				{#each colorPresets as color (color.value)}
 					<button
 						type="button"
 						class={[
 							"size-12 rounded-sm transition-all hover:brightness-110",
-							{ "ring-4": $form.color === color.value, "ring-fg": $form.color === color.value }
+							{ "ring-4 ring-fg": $form.color === color.value }
 						]}
 						style="background-color: {color.value}"
 						aria-label={color.name}
+						aria-pressed={$form.color === color.value}
 						title={color.name}
 						onclick={() => ($form.color = color.value)}
 						disabled={$submitting || data.onCooldown}

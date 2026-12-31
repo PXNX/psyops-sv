@@ -106,48 +106,50 @@
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<BackLink href="/region/{data.region.id}" label={data.region.name} />
+	<div class="space-y-3">
+		<BackLink href="/region/{data.region.id}" label={data.region.name} />
 
-	<!-- Hero: the region's mood and your part in it -->
-	<header class="panel relative overflow-hidden rounded-sm">
-		<CivicArt
-			kind="skyline"
-			class="pointer-events-none absolute inset-0 h-full w-full opacity-70"
-			label="A town lit by private patronage"
-		/>
-		<div
-			class="pointer-events-none absolute inset-0 bg-linear-to-r from-surface-1 via-surface-1/80 to-surface-1/20"
-		></div>
-		<div class="relative flex flex-wrap items-center gap-4 p-4 sm:p-6">
-			<OddsRing value={opinion / 100} color="var(--color-positive)" size={84} label="Civilian opinion">
-				<span class="flex flex-col items-center leading-none">
-					<span class="data text-lg {t.text}">{opinion}</span>
-					<span class="mt-0.5 text-[9px] tracking-wide text-fg-faint uppercase">opinion</span>
-				</span>
-			</OddsRing>
-			<div class="min-w-0 flex-1">
-				<p class="section-title">Patronage</p>
-				<h1 class="mt-1 font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">{data.region.name}</h1>
-				<p class="mt-1 text-sm text-fg-muted">
-					{#if data.region.stateId}
-						<a href="/state/{data.region.stateId}" class="hover:text-primary-fg">{data.region.stateName}</a>
-					{:else}
-						Unclaimed
-					{/if}
-					· {data.existing} civic building{data.existing === 1 ? "" : "s"}
-				</p>
-				<div class="mt-2 flex flex-wrap gap-1.5">
-					<Badge tone="green" icon={IconWallet}>{money(data.walletBalance)} in wallet</Badge>
-					{#if data.region.home}
-						<Badge tone="blue" icon={IconHome}>Your home</Badge>
-					{/if}
-					<a href="/civic" class="contents">
-						<Badge tone="amber" icon={IconStar}>Your patronage</Badge>
-					</a>
+		<!-- Hero: the region's mood and your part in it -->
+		<header class="panel relative overflow-hidden rounded-sm">
+			<CivicArt
+				kind="skyline"
+				class="pointer-events-none absolute inset-0 h-full w-full opacity-70"
+				label="A town lit by private patronage"
+			/>
+			<div
+				class="pointer-events-none absolute inset-0 bg-linear-to-r from-surface-1 via-surface-1/80 to-surface-1/20"
+			></div>
+			<div class="relative flex flex-wrap items-center gap-4 p-4 sm:p-6">
+				<OddsRing value={opinion / 100} color="var(--color-positive)" size={84} label="Civilian opinion">
+					<span class="flex flex-col items-center leading-none">
+						<span class="data text-lg {t.text}">{opinion}</span>
+						<span class="mt-0.5 text-[9px] tracking-wide text-fg-faint uppercase">opinion</span>
+					</span>
+				</OddsRing>
+				<div class="min-w-0 flex-1">
+					<p class="section-title">Patronage</p>
+					<h1 class="mt-1 font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">{data.region.name}</h1>
+					<p class="mt-1 text-sm text-fg-muted">
+						{#if data.region.stateId}
+							<a href="/state/{data.region.stateId}" class="hover:text-primary-fg">{data.region.stateName}</a>
+						{:else}
+							Unclaimed
+						{/if}
+						· {data.existing} civic building{data.existing === 1 ? "" : "s"}
+					</p>
+					<div class="mt-2 flex flex-wrap gap-1.5">
+						<Badge tone="green" icon={IconWallet}>{money(data.walletBalance)} in wallet</Badge>
+						{#if data.region.home}
+							<Badge tone="blue" icon={IconHome}>Your home</Badge>
+						{/if}
+						<a href="/civic" class="contents">
+							<Badge tone="amber" icon={IconStar}>Your patronage</Badge>
+						</a>
+					</div>
 				</div>
 			</div>
-		</div>
-	</header>
+		</header>
+	</div>
 
 	<!-- Stat tiles -->
 	<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">

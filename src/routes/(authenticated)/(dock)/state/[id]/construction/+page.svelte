@@ -52,8 +52,8 @@
 		{#if data.regions.length === 0}
 			<p class="text-sm text-fg-muted">This state has no regions.</p>
 		{:else}
-			<div class="overflow-x-auto -mx-1">
-				<table class="w-full text-sm">
+			<div class="overflow-x-auto">
+				<table class="w-full min-w-[44rem] text-sm">
 					<thead>
 						<tr class="text-[10px] text-fg-muted uppercase tracking-wide text-left">
 							<th class="px-1 py-2 font-normal">Region</th>

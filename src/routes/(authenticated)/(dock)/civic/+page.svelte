@@ -167,7 +167,7 @@
 	</header>
 
 	<!-- Works in progress: what your money is currently building -->
-	<section aria-labelledby="works-title" class="mt-4">
+	<section aria-labelledby="works-title">
 		<div class="paper rounded-sm px-4 py-4 sm:px-5">
 			<div class="flex items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
 				<h2 id="works-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">Works in progress</h2>
@@ -248,7 +248,7 @@
 		{/if}
 	</section>
 
-	<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 		<!-- Municipal register -->
 		<section class="min-w-0" aria-labelledby="regions-title">
 			<div class="paper rounded-sm px-4 py-4">
@@ -267,44 +267,46 @@
 						Settle somewhere or fund a building to follow a region's mood.
 					</p>
 				{:else}
-					<table class="mt-1 w-full text-sm">
-						<thead>
-							<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
-								<th class="py-1 pr-2 text-left font-medium">Region</th>
-								<th class="px-2 py-1 text-right font-medium">Bldg.</th>
-								<th class="px-2 py-1 text-right font-medium">Opinion</th>
-								<th class="px-2 py-1 text-right font-medium">Yours</th>
-								<th class="py-1 pl-2 text-right font-medium">Next</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.goodwillView as row (row.regionId)}
-								{const t = $derived(tone(row.opinion))}
-								<tr class="border-b border-line/20 align-top last:border-0">
-									<td class="min-w-0 py-1.5 pr-2">
-										<a
-											href="/region/{row.regionId}/patronage"
-											class="flex items-center gap-1 font-medium text-fg hover:underline"
-										>
-											{#if row.home}<IconHome class="size-3.5 shrink-0 text-fg-muted" />{/if}
-											<span class="truncate">{row.name}</span>
-										</a>
-										<span class="block truncate text-[10px] text-fg-muted">
-											{#if row.stateId}
-												<a href="/state/{row.stateId}" class="hover:underline">{row.stateName}</a>
-											{:else}
-												Unclaimed
-											{/if}
-										</span>
-									</td>
-									<td class="data px-2 py-1.5 text-right text-xs">{row.buildings}</td>
-									<td class="data px-2 py-1.5 text-right text-xs {t.text}">{row.opinion}</td>
-									<td class="data px-2 py-1.5 text-right text-xs">{row.mine ? `+${fmt(row.mine)}` : "—"}</td>
-									<td class="data py-1.5 pl-2 text-right text-xs">{pct(row.nextMultiplier)}</td>
+					<div class="overflow-x-auto">
+						<table class="mt-1 w-full min-w-[30rem] text-sm">
+							<thead>
+								<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+									<th class="py-1 pr-2 text-left font-medium">Region</th>
+									<th class="px-2 py-1 text-right font-medium">Bldg.</th>
+									<th class="px-2 py-1 text-right font-medium">Opinion</th>
+									<th class="px-2 py-1 text-right font-medium">Yours</th>
+									<th class="py-1 pl-2 text-right font-medium">Next</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each data.goodwillView as row (row.regionId)}
+									{const t = $derived(tone(row.opinion))}
+									<tr class="border-b border-line/20 align-top last:border-0">
+										<td class="min-w-0 py-1.5 pr-2">
+											<a
+												href="/region/{row.regionId}/patronage"
+												class="flex items-center gap-1 font-medium text-fg hover:underline"
+											>
+												{#if row.home}<IconHome class="size-3.5 shrink-0 text-fg-muted" />{/if}
+												<span class="truncate">{row.name}</span>
+											</a>
+											<span class="block truncate text-[10px] text-fg-muted">
+												{#if row.stateId}
+													<a href="/state/{row.stateId}" class="hover:underline">{row.stateName}</a>
+												{:else}
+													Unclaimed
+												{/if}
+											</span>
+										</td>
+										<td class="data px-2 py-1.5 text-right text-xs">{row.buildings}</td>
+										<td class="data px-2 py-1.5 text-right text-xs {t.text}">{row.opinion}</td>
+										<td class="data px-2 py-1.5 text-right text-xs">{row.mine ? `+${fmt(row.mine)}` : "—"}</td>
+										<td class="data py-1.5 pl-2 text-right text-xs">{pct(row.nextMultiplier)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
 			</div>
 		</section>
@@ -327,33 +329,35 @@
 						Your first donation will start the record.
 					</p>
 				{:else}
-					<table class="mt-1 w-full text-sm">
-						<thead>
-							<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
-								<th class="py-1 pr-2 text-left font-medium">Date</th>
-								<th class="px-2 py-1 text-left font-medium">Entry</th>
-								<th class="py-1 pl-2 text-right font-medium">Kind</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
-								{const Icon = $derived(HISTORY_ICON[event.kind])}
-								{const future = $derived(new Date(event.at).getTime() > data.now)}
-								<tr class="border-b border-line/20 last:border-0 {future ? 'opacity-70' : ''}">
-									<td class="data py-1.5 pr-2 align-top text-[10px] whitespace-nowrap text-fg-muted">
-										{dtgDate(event.at)}
-									</td>
-									<td class="px-2 py-1.5 align-top text-xs leading-snug">{event.text}</td>
-									<td class="py-1.5 pl-2 text-right align-top font-mono text-[9px] uppercase text-fg-muted">
-										<span class="inline-flex items-center gap-1">
-											<Icon class="size-3.5" />
-											{future ? "due" : event.kind}
-										</span>
-									</td>
+					<div class="overflow-x-auto">
+						<table class="mt-1 w-full min-w-[24rem] text-sm">
+							<thead>
+								<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+									<th class="py-1 pr-2 text-left font-medium">Date</th>
+									<th class="px-2 py-1 text-left font-medium">Entry</th>
+									<th class="py-1 pl-2 text-right font-medium">Kind</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each data.history as event, i (`${event.projectId}-${event.kind}-${i}`)}
+									{const Icon = $derived(HISTORY_ICON[event.kind])}
+									{const future = $derived(new Date(event.at).getTime() > data.now)}
+									<tr class="border-b border-line/20 last:border-0 {future ? 'opacity-70' : ''}">
+										<td class="data py-1.5 pr-2 align-top text-[10px] whitespace-nowrap text-fg-muted">
+											{dtgDate(event.at)}
+										</td>
+										<td class="px-2 py-1.5 align-top text-xs leading-snug">{event.text}</td>
+										<td class="py-1.5 pl-2 text-right align-top font-mono text-[9px] uppercase text-fg-muted">
+											<span class="inline-flex items-center gap-1">
+												<Icon class="size-3.5" />
+												{future ? "due" : event.kind}
+											</span>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
 			</div>
 		</section>

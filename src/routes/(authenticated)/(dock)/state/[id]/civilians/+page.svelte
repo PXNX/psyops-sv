@@ -44,7 +44,7 @@
 	<title>Civilians · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="Civilians"
@@ -55,7 +55,7 @@
 	/>
 
 	{#if !exact}
-		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} class="mb-4" />
+		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} />
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-2">
@@ -86,7 +86,7 @@
 	</div>
 
 	<!-- Vital rates and the forces behind them -->
-	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5 space-y-3">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Vital rates &amp; national service</h2>
 			<span
@@ -164,7 +164,7 @@
 	</section>
 
 	<!-- Disease watch -->
-	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5 mt-4 space-y-3" style="--rise-delay: 80ms">
+	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5 space-y-3" style="--rise-delay: 80ms">
 		<h2 class="section-title">Disease watch</h2>
 		{#if data.outbreaks.length}
 			<ul class="space-y-2">
@@ -208,7 +208,7 @@
 		</details>
 	</section>
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">By region</h2>
 			<input
@@ -266,7 +266,7 @@
 		{/if}
 	</section>
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-4">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Civilian Stance</h2>
 			<input

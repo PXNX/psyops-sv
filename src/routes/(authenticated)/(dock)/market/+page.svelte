@@ -92,24 +92,24 @@
 	const pctArrow = (pct: number | null) => (pct === null ? "" : pct >= 0 ? "▲" : "▼");
 </script>
 
-<PageContainer maxWidth="7xl">
+<PageContainer maxWidth="6xl">
 	<PageHeader title="Exchange" subtitle="Commodities, goods and listed company shares." documentTitle="Market">
 		{#snippet actions()}
-			<div class="flex flex-wrap justify-end gap-2">
-				<div class="panel-muted rounded-sm px-3 py-2 text-right">
-					<p class="text-[10px] text-fg-muted uppercase tracking-wide">Cash</p>
-					<p class="text-sm sm:text-base font-bold text-fg font-mono">
+			<div class="panel-muted flex items-stretch divide-x divide-line/10 rounded-sm">
+				<div class="px-3 py-1.5 text-right">
+					<p class="text-[10px] tracking-wide text-fg-muted uppercase">Cash</p>
+					<p class="data text-sm font-bold text-fg sm:text-base">
 						$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
 							{data.wallet.balance.toLocaleString()}
 						</span>
 					</p>
 				</div>
-				<div class="panel-muted rounded-sm px-3 py-2 text-right">
-					<p class="flex items-center justify-end gap-1.5 text-[10px] text-fg-muted uppercase tracking-wide">
+				<div class="px-3 py-1.5 text-right">
+					<p class="flex items-center justify-end gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
 						<span class="size-1.5 rounded-full bg-positive" aria-hidden="true"></span> Exchange open
 					</p>
 					<p class="data mt-0.5 text-xs font-bold text-fg-soft">Last update {dtgTime(data.now)}Z</p>
-					<p class="data text-[9px] uppercase tracking-wide text-fg-faint">{dtgDate(data.now)}</p>
+					<p class="data text-[9px] tracking-wide text-fg-faint uppercase">{dtgDate(data.now)}</p>
 				</div>
 			</div>
 		{/snippet}
@@ -117,7 +117,11 @@
 
 	<!-- Ticker tape: the board's last prices, running under the masthead. -->
 	{#if tape.length}
-		<div class="ticker overflow-hidden border-y border-line/15 bg-surface-0/50" aria-label="Market ticker">
+		<div
+			class="ticker overflow-hidden border-y border-line/15 bg-surface-0/50"
+			role="region"
+			aria-label="Market ticker"
+		>
 			<div class="ticker-track flex w-max items-center gap-5 py-1.5 pr-5">
 				{#each [tape, tape] as copy, copyIndex (copyIndex)}
 					<div
@@ -127,7 +131,7 @@
 						{#each copy as t (t.key)}
 							<a
 								href={t.href}
-								class="ticker-item group flex shrink-0 items-baseline gap-2 font-mono text-[11px] tabular-nums"
+								class="ticker-item group tap-target flex shrink-0 items-baseline gap-2 py-1 font-mono text-[11px] tabular-nums"
 								tabindex={copyIndex === 1 ? -1 : undefined}
 							>
 								<span class="text-[10px] uppercase tracking-wide text-fg-muted group-hover:text-fg">{t.name}</span>
@@ -146,10 +150,10 @@
 	{/if}
 
 	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
-		<main class="min-w-0 space-y-4">
+		<div class="min-w-0 space-y-4">
 			<!-- Featured instrument -->
 			{#if hero}
-				<section class="panel overflow-hidden rounded-sm">
+				<section class="panel overflow-hidden rounded-sm" aria-label="Featured instrument">
 					<div class="flex flex-wrap items-start justify-between gap-3 px-4 pt-3 sm:px-5">
 						<a href={hero.href ?? `/market/${hero.name}`} class="group flex min-w-0 items-center gap-3">
 							<span class="panel-muted flex size-10 shrink-0 items-center justify-center rounded-sm">
@@ -263,7 +267,7 @@
 						{const price = $derived(q.ask ?? q.last)}
 						<a
 							href={q.href ?? `/market/${q.name}`}
-							class="{boardGrid} group border-b border-line/5 px-3 py-1.5 transition-colors last:border-0 hover:bg-surface-3/50"
+							class="{boardGrid} group min-h-10 border-b border-line/5 px-3 py-2 transition-colors last:border-0 hover:bg-surface-3/50"
 						>
 							<span class="flex min-w-0 items-center gap-2">
 								<span
@@ -310,194 +314,59 @@
 							</span>
 						</a>
 					{:else}
-						<div class="px-3 py-2">
-							<EmptyState
-								icon={FluentArrowTrending20Filled}
-								title="Nothing trading in this group yet"
-								subtitle="Quotes show up here once something in it is on the market."
-							/>
+						<div class="panel-muted m-3 rounded-sm px-3 py-4 text-center">
+							<p class="text-xs text-fg-muted">Nothing trading in this group yet.</p>
+							<p class="mt-0.5 text-[10px] text-fg-faint">Quotes show up here once something in it is on the market.</p>
 						</div>
 					{/each}
 				{/each}
 			</section>
-
-			<!-- Listed instruments: public company shares -->
-			<section class="panel overflow-hidden rounded-sm">
-				<header
-					class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-3 py-2"
-				>
-					<div>
-						<h2 class="section-title">Listed instruments</h2>
-						<p class="mt-0.5 text-[10px] text-fg-faint">
-							Public company shares · trade <span class="text-fg-soft">72h</span> after the IPO.
-						</p>
-					</div>
-					<a href="/company" class="text-xs text-fg-muted transition-colors hover:text-primary-fg">
-						Browse companies →
-					</a>
-				</header>
-				{#if form?.error}
-					<p class="field-error px-3 pt-2">{form.error}</p>
-				{/if}
-				{#if data.stocks.length === 0}
-					<p class="px-3 py-4 text-sm text-fg-muted">
-						No public companies yet — shares appear here once one files for an IPO.
-					</p>
-				{:else}
-					<ul class="divide-y divide-line/10">
-						{#each data.stocks as stock (stock.companyId)}
-							<li class="px-3 py-2.5">
-								<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-									<a
-										href="/company/{stock.companyId}"
-										class="truncate text-sm font-semibold text-fg transition-colors hover:text-primary-fg"
-									>
-										{stock.name}
-									</a>
-									{#if stock.embargoReason}
-										<span
-											class="text-[9px] font-semibold uppercase tracking-wide text-hostile-fg"
-											title={stock.embargoReason}
-										>
-											Embargoed
-										</span>
-									{/if}
-								</div>
-								<dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono text-[10px] sm:grid-cols-4">
-									<div class="flex justify-between gap-2 border-b border-dotted border-line/15 sm:block sm:border-0">
-										<dt class="uppercase tracking-wide text-fg-faint">Last</dt>
-										<dd class="font-bold text-fg">{money(stock.price)}</dd>
-									</div>
-									<div class="flex justify-between gap-2 border-b border-dotted border-line/15 sm:block sm:border-0">
-										<dt class="uppercase tracking-wide text-fg-faint">Ask</dt>
-										<dd class="text-fg-body">{stock.ask === null ? "—" : money(stock.ask)}</dd>
-									</div>
-									<div class="flex justify-between gap-2 border-b border-dotted border-line/15 sm:block sm:border-0">
-										<dt class="uppercase tracking-wide text-fg-faint">Offer</dt>
-										<dd class="text-fg-body">
-											<span use:countUp={{ value: stock.unitsOnOffer, format: (n) => Math.round(n).toLocaleString() }}>
-												{stock.unitsOnOffer.toLocaleString()}
-											</span>
-										</dd>
-									</div>
-									<div class="flex justify-between gap-2 border-b border-dotted border-line/15 sm:block sm:border-0">
-										<dt class="uppercase tracking-wide text-fg-faint">Yours</dt>
-										<dd class="font-bold text-primary-fg">
-											<span use:countUp={{ value: stock.held, format: (n) => Math.round(n).toLocaleString() }}>
-												{stock.held.toLocaleString()}
-											</span>
-										</dd>
-									</div>
-								</dl>
-								<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-									{#if stock.bestAskId !== null}
-										<form
-											method="POST"
-											action="?/buyStock"
-											use:enhance={() => stockEnhance("buy", stock.companyId)}
-											class="flex items-center gap-1 rounded-sm border border-line/15 bg-surface-2/50 px-1.5 py-1"
-										>
-											<input type="hidden" name="listingId" value={stock.bestAskId} />
-											<span class="font-mono text-[9px] uppercase tracking-wide text-fg-faint">Buy</span>
-											<input
-												type="number"
-												name="quantity"
-												min="1"
-												max={stock.unitsOnOffer}
-												value="1"
-												aria-label="Shares to buy"
-												class="field-control w-14 rounded-sm px-1.5 py-0.5 text-xs font-mono"
-												disabled={!!stock.embargoReason}
-											/>
-											<Button
-												type="submit"
-												size="xs"
-												variant="primary"
-												loading={buyingStock === stock.companyId}
-												disabled={!!stock.embargoReason}
-												title={stock.embargoReason ?? undefined}
-											>
-												Buy
-											</Button>
-										</form>
-									{/if}
-									{#if stock.held > 0}
-										<form
-											method="POST"
-											action="?/listStock"
-											use:enhance={() => stockEnhance("list", stock.companyId)}
-											class="flex items-center gap-1 rounded-sm border border-line/15 bg-surface-2/50 px-1.5 py-1"
-										>
-											<input type="hidden" name="companyId" value={stock.companyId} />
-											<span class="font-mono text-[9px] uppercase tracking-wide text-fg-faint">Sell</span>
-											<input
-												type="number"
-												name="quantity"
-												min="1"
-												max={stock.held}
-												value="1"
-												aria-label="Shares to sell"
-												class="field-control w-14 rounded-sm px-1.5 py-0.5 text-xs font-mono"
-											/>
-											<input
-												type="number"
-												name="pricePerUnit"
-												min="1"
-												value={stock.ask ?? stock.price}
-												aria-label="Price per share"
-												class="field-control w-16 rounded-sm px-1.5 py-0.5 text-xs font-mono"
-											/>
-											<Button type="submit" size="xs" variant="secondary" loading={listingStock === stock.companyId}>
-												List
-											</Button>
-										</form>
-									{/if}
-								</div>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</section>
-		</main>
+		</div>
 
 		<!-- Side boards -->
-		<aside class="space-y-4">
+		<aside class="space-y-4" aria-label="Exchange side boards">
 			<section class="panel overflow-hidden rounded-sm">
 				<header class="flex items-baseline justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-3 py-2">
 					<h2 class="section-title">Movers</h2>
 					<span class="data text-[9px] uppercase tracking-wide text-fg-faint">24h</span>
 				</header>
-				<ol class="divide-y divide-line/10">
-					{#each movers as m, i (m.name)}
-						{const pct = $derived(m.change24h ?? m.change7d)}
-						{const on = $derived(m.name === hero?.name)}
-						<li>
-							<button
-								type="button"
-								onclick={() => {
-									picked = m.name;
-									hover = null;
-								}}
-								aria-pressed={on}
-								class="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-surface-3/60 {on
-									? 'bg-primary/10'
-									: ''}"
-							>
-								<span class="data w-4 shrink-0 text-[10px] text-fg-faint">{i + 1}</span>
-								<span class="flex min-w-0 flex-1 items-center gap-1.5">
-									{#if m.kind === "stock"}<span class="text-xs">📈</span>{:else}<ResourceIcon
-											name={m.name}
-											class="size-3.5 shrink-0"
-										/>{/if}
-									<span class="truncate text-xs text-fg">{goodLabel(m.label ?? m.name)}</span>
-								</span>
-								<span class="data shrink-0 text-[11px] tabular-nums {pctTone(pct)}">
-									{pct === null ? "—" : `${pctArrow(pct)}${Math.abs(pct).toFixed(1)}%`}
-								</span>
-							</button>
-						</li>
-					{/each}
-				</ol>
+				{#if movers.length}
+					<ol class="divide-y divide-line/10">
+						{#each movers as m, i (m.name)}
+							{const pct = $derived(m.change24h ?? m.change7d)}
+							{const on = $derived(m.name === hero?.name)}
+							<li>
+								<button
+									type="button"
+									onclick={() => {
+										picked = m.name;
+										hover = null;
+									}}
+									aria-pressed={on}
+									class="flex w-full min-h-10 items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-surface-3/60 {on
+										? 'bg-primary/10'
+										: ''}"
+								>
+									<span class="data w-4 shrink-0 text-[10px] text-fg-faint">{i + 1}</span>
+									<span class="flex min-w-0 flex-1 items-center gap-1.5">
+										{#if m.kind === "stock"}<span class="text-xs">📈</span>{:else}<ResourceIcon
+												name={m.name}
+												class="size-3.5 shrink-0"
+											/>{/if}
+										<span class="truncate text-xs text-fg">{goodLabel(m.label ?? m.name)}</span>
+									</span>
+									<span class="data shrink-0 text-[11px] tabular-nums {pctTone(pct)}">
+										{pct === null ? "—" : `${pctArrow(pct)}${Math.abs(pct).toFixed(1)}%`}
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ol>
+				{:else}
+					<div class="panel-muted m-3 rounded-sm px-3 py-4 text-center text-xs text-fg-muted">
+						No movers to report yet.
+					</div>
+				{/if}
 			</section>
 
 			{#if data.earnings.length}
@@ -554,6 +423,148 @@
 			</section>
 		</aside>
 	</div>
+
+	<!-- Listed instruments: public company shares -->
+	<section class="panel overflow-hidden rounded-sm" aria-labelledby="listed-instruments-heading">
+		<header
+			class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-4 py-2"
+		>
+			<div>
+				<h2 id="listed-instruments-heading" class="section-title">Listed instruments</h2>
+				<p class="mt-0.5 text-[10px] text-fg-faint">
+					Public company shares · trade <span class="text-fg-soft">72h</span> after the IPO.
+				</p>
+			</div>
+			<a href="/company" class="tap-target py-1 text-xs text-fg-muted transition-colors hover:text-primary-fg">
+				Browse companies →
+			</a>
+		</header>
+		{#if form?.error}
+			<p class="field-error px-4 pt-3">{form.error}</p>
+		{/if}
+		{#if data.stocks.length === 0}
+			<div class="p-4">
+				<EmptyState
+					icon={FluentArrowTrending20Filled}
+					title="No public companies yet"
+					subtitle="Shares appear here once a company files for an IPO."
+				/>
+			</div>
+		{:else}
+			<ul class="grid gap-3 p-3 sm:p-4 md:grid-cols-2">
+				{#each data.stocks as stock (stock.companyId)}
+					<li class="panel-muted flex min-w-0 flex-col rounded-sm p-3">
+						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+							<a
+								href="/company/{stock.companyId}"
+								class="min-w-0 truncate text-sm font-semibold text-fg transition-colors hover:text-primary-fg"
+							>
+								{stock.name}
+							</a>
+							{#if stock.embargoReason}
+								<span
+									class="text-[9px] font-semibold tracking-wide text-hostile-fg uppercase"
+									title={stock.embargoReason}
+								>
+									Embargoed
+								</span>
+							{/if}
+						</div>
+						<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px] sm:grid-cols-4">
+							<div class="flex justify-between gap-2 border-b border-dotted border-line/15 pb-0.5">
+								<dt class="tracking-wide text-fg-faint uppercase">Last</dt>
+								<dd class="font-bold text-fg">{money(stock.price)}</dd>
+							</div>
+							<div class="flex justify-between gap-2 border-b border-dotted border-line/15 pb-0.5">
+								<dt class="tracking-wide text-fg-faint uppercase">Ask</dt>
+								<dd class="text-fg-body">{stock.ask === null ? "—" : money(stock.ask)}</dd>
+							</div>
+							<div class="flex justify-between gap-2 border-b border-dotted border-line/15 pb-0.5">
+								<dt class="tracking-wide text-fg-faint uppercase">Offer</dt>
+								<dd class="text-fg-body">
+									<span use:countUp={{ value: stock.unitsOnOffer, format: (n) => Math.round(n).toLocaleString() }}>
+										{stock.unitsOnOffer.toLocaleString()}
+									</span>
+								</dd>
+							</div>
+							<div class="flex justify-between gap-2 border-b border-dotted border-line/15 pb-0.5">
+								<dt class="tracking-wide text-fg-faint uppercase">Yours</dt>
+								<dd class="font-bold text-primary-fg">
+									<span use:countUp={{ value: stock.held, format: (n) => Math.round(n).toLocaleString() }}>
+										{stock.held.toLocaleString()}
+									</span>
+								</dd>
+							</div>
+						</dl>
+						<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+							{#if stock.bestAskId !== null}
+								<form
+									method="POST"
+									action="?/buyStock"
+									use:enhance={() => stockEnhance("buy", stock.companyId)}
+									class="flex items-center gap-1 rounded-sm border border-line/15 bg-surface-2/50 px-1.5 py-1"
+								>
+									<input type="hidden" name="listingId" value={stock.bestAskId} />
+									<span class="font-mono text-[9px] tracking-wide text-fg-faint uppercase">Buy</span>
+									<input
+										type="number"
+										name="quantity"
+										min="1"
+										max={stock.unitsOnOffer}
+										value="1"
+										aria-label="Shares to buy"
+										class="field-control h-9 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
+										disabled={!!stock.embargoReason}
+									/>
+									<Button
+										type="submit"
+										size="xs"
+										variant="primary"
+										loading={buyingStock === stock.companyId}
+										disabled={!!stock.embargoReason}
+										title={stock.embargoReason ?? undefined}
+									>
+										Buy
+									</Button>
+								</form>
+							{/if}
+							{#if stock.held > 0}
+								<form
+									method="POST"
+									action="?/listStock"
+									use:enhance={() => stockEnhance("list", stock.companyId)}
+									class="flex flex-wrap items-center gap-1 rounded-sm border border-line/15 bg-surface-2/50 px-1.5 py-1"
+								>
+									<input type="hidden" name="companyId" value={stock.companyId} />
+									<span class="font-mono text-[9px] tracking-wide text-fg-faint uppercase">Sell</span>
+									<input
+										type="number"
+										name="quantity"
+										min="1"
+										max={stock.held}
+										value="1"
+										aria-label="Shares to sell"
+										class="field-control h-9 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
+									/>
+									<input
+										type="number"
+										name="pricePerUnit"
+										min="1"
+										value={stock.ask ?? stock.price}
+										aria-label="Price per share"
+										class="field-control h-9 w-20 rounded-sm px-1.5 py-1 text-xs font-mono"
+									/>
+									<Button type="submit" size="xs" variant="secondary" loading={listingStock === stock.companyId}>
+										List
+									</Button>
+								</form>
+							{/if}
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
 </PageContainer>
 
 <style>

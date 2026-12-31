@@ -86,7 +86,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.state.name} - Procurement · PsyOps</title>
+	<title>Procurement · {data.state.name} · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
@@ -181,13 +181,12 @@
 		>
 			<input type="hidden" name="resourceName" value={selectedResource} />
 
-			<div class="grid grid-cols-2 border-b border-line/15" role="tablist">
-				{#each [{ mode: "buy", label: "Purchase order" }, { mode: "sell", label: "Disposal order" }] as tab}
+			<div class="grid grid-cols-2 border-b border-line/15" role="group" aria-label="Order type">
+				{#each [{ mode: "buy", label: "Purchase order" }, { mode: "sell", label: "Disposal order" }] as tab (tab.mode)}
 					{const active = $derived(tradeMode === tab.mode)}
 					<button
 						type="button"
-						role="tab"
-						aria-selected={active}
+						aria-pressed={active}
 						disabled={!data.canTrade}
 						onclick={() => (tradeMode = tab.mode as "buy" | "sell")}
 						class="tap-target py-3 text-xs font-semibold uppercase tracking-wide border-b-2 transition-colors disabled:opacity-50 {active

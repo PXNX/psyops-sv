@@ -214,7 +214,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.region.name}</title>
+	<title>{data.region.name} · PsyOps</title>
 	<meta
 		name="description"
 		content={`Region ${data.region.name} ${data.region.stateName ? "in " + data.region.stateName : ""} on PsyOps.`}
@@ -684,7 +684,7 @@
 						<div
 							class="size-10 bg-primary/15 rounded-sm border border-primary/35 flex items-center justify-center flex-shrink-0"
 						>
-							<span class="text-xl">🛡️</span>
+							<FluentShield20Filled class="size-5 text-primary-fg" />
 						</div>
 						<div class="flex-1">
 							<div class="text-sm font-bold text-primary-fg">Region Under Protection</div>

@@ -92,6 +92,7 @@
 	<PageHeader
 		documentTitle={false}
 		title="Political Blocs"
+		icon={FluentFlag20Filled}
 		subtitle="{data.blocs.length} {data.blocs.length === 1 ? 'alliance' : 'alliances'} in force"
 	>
 		{#snippet actions()}
@@ -133,7 +134,7 @@
 	{#if yourBloc}
 		<a
 			href="/bloc/{yourBloc.id}"
-			class="paper group relative mt-3 flex items-center gap-3 overflow-hidden rounded-sm px-4 py-3"
+			class="paper group relative flex items-center gap-3 overflow-hidden rounded-sm px-4 py-3"
 		>
 			<span
 				class="relative grid size-11 shrink-0 place-items-center rounded-full border-2"
@@ -156,25 +157,28 @@
 	{/if}
 
 	<!-- Filters -->
-	<div class="mt-3 flex flex-col gap-3 sm:flex-row">
+	<div class="panel flex flex-col gap-3 rounded-sm p-3 sm:flex-row sm:items-center sm:p-4">
 		<!-- Search -->
-		<div class="relative flex-1">
-			<FluentSearch20Filled class="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-muted" />
+		<div class="relative min-w-0 flex-1">
+			<FluentSearch20Filled
+				class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-muted"
+			/>
 			<input
 				type="text"
 				bind:value={searchInput}
 				oninput={handleSearchInput}
-				onkeypress={handleKeyPress}
+				onkeydown={handleKeyPress}
 				placeholder="Search blocs by name or charter..."
 				aria-label="Search blocs"
-				class="field-control w-full rounded-sm py-2.5 pr-4 pl-11"
+				class="field-control w-full rounded-sm py-2.5 pr-10 pl-11"
 			/>
 			{#if searchInput}
 				<button
 					type="button"
 					onclick={clearSearch}
 					aria-label="Clear search"
-					class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-1 text-fg-muted transition-colors hover:bg-primary/10 hover:text-fg"
+					title="Clear search"
+					class="tap-target absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-1 text-fg-muted transition-colors hover:bg-primary/10 hover:text-fg"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>
@@ -188,7 +192,7 @@
 			aria-label="Sort blocs"
 			class="field-control rounded-sm px-4 py-2.5 sm:w-auto"
 		>
-			{#each sortOptions as option}
+			{#each sortOptions as option (option.value)}
 				<option value={option.value}>Sort: {option.label}</option>
 			{/each}
 		</select>
@@ -196,7 +200,7 @@
 
 	<!-- Active search indicator -->
 	{#if data.search}
-		<div class="flex items-center gap-2 text-sm text-fg-muted">
+		<div class="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
 			<span>
 				{data.blocs.length}
 				{data.blocs.length === 1 ? "result" : "results"} for
@@ -208,7 +212,7 @@
 
 	<!-- The register -->
 	{#if orderedBlocs.length > 0}
-		<div class="paper mt-3 rounded-sm px-4 py-4 sm:px-6 sm:py-5">
+		<div class="paper rounded-sm px-4 py-4 sm:px-6 sm:py-5">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
 				<p class="font-serif text-sm font-bold uppercase tracking-[0.22em]">Register of Alliances</p>
 				<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
@@ -325,7 +329,7 @@
 			</p>
 		</div>
 	{:else}
-		<div class="paper mt-3 rounded-sm px-6 py-10 text-center">
+		<div class="paper rounded-sm px-6 py-10 text-center">
 			<p class="font-serif text-lg italic text-fg-muted">
 				{data.search ? `No alliances match "${data.search}".` : "No alliances on file yet."}
 			</p>

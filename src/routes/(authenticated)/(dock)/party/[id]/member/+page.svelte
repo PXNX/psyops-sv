@@ -87,7 +87,7 @@
 	}
 </script>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<!-- Header -->
 	<PageHeader
 		title="Roster"
@@ -97,28 +97,7 @@
 		icon={FluentPeople20Filled}
 		backHref="/party/{data.party.id}"
 		backLabel={data.party.name}
-	>
-		{#snippet actions()}
-			<a href="/party/{data.party.id}" class="shrink-0" aria-label={data.party.name}>
-				<div
-					class="size-9 rounded-sm overflow-hidden border border-line/15 flex items-center justify-center sm:size-12"
-					style="background-color: {data.party.color}"
-				>
-					{#if data.party.logoUrl}
-						<img
-							loading="lazy"
-							decoding="async"
-							src={data.party.logoUrl}
-							alt={data.party.name}
-							class="size-7 object-contain sm:size-10"
-						/>
-					{:else}
-						<FluentShield20Filled class="size-6 text-fg" />
-					{/if}
-				</div>
-			</a>
-		{/snippet}
-	</PageHeader>
+	/>
 
 	<div class="space-y-4 sm:space-y-5">
 		<!-- Auto-Accept Settings -->
@@ -148,7 +127,7 @@
 						<input
 							type="checkbox"
 							aria-label="Auto-accept new members"
-							class="toggle toggle-sm border-line/25 checked:border-positive/50 checked:bg-positive-bg checked:text-positive-fg"
+							class="toggle toggle-sm tap-target border-line/25 checked:border-positive/50 checked:bg-positive-bg checked:text-positive-fg"
 							checked={data.party.autoAcceptMembers}
 							disabled={togglingAutoAccept}
 							onchange={(e) => e.currentTarget.form?.requestSubmit()}
@@ -261,49 +240,64 @@
 			<div class="flex items-center gap-2">
 				<h2 class="section-title">
 					<FluentPeople20Filled class="size-5" style="color: {data.party.color}" />
-					Roster
+					Roster by rank
 				</h2>
 				<PartyTag abbreviation={data.party.abbreviation} color={data.party.color} />
 				<span class="h-px flex-1 bg-line/15"></span>
+				<a href="/party/{data.party.id}" class="shrink-0" aria-label={data.party.name} title={data.party.name}>
+					<span
+						class="grid size-8 place-items-center overflow-hidden rounded-sm border border-line/15"
+						style="background-color: {data.party.color}"
+					>
+						{#if data.party.logoUrl}
+							<img loading="lazy" decoding="async" src={data.party.logoUrl} alt="" class="size-6 object-contain" />
+						{:else}
+							<FluentShield20Filled class="size-5 text-fg" />
+						{/if}
+					</span>
+				</a>
 				<span class="data text-xs text-fg-faint">{data.members.length}</span>
 			</div>
 
 			<!-- Search and role filters -->
-			<div class="relative">
-				<FluentSearch20Filled
-					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
-				/>
-				<input
-					type="search"
-					bind:value={search}
-					placeholder="Search the roster…"
-					aria-label="Search members by name"
-					class="field-control w-full rounded-sm py-2 pr-9 pl-9 text-sm"
-				/>
-				{#if search}
-					<button
-						type="button"
-						class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
-						onclick={() => (search = "")}
-						aria-label="Clear search"
-					>
-						<FluentDismissCircle20Filled class="size-5" />
-					</button>
-				{/if}
-			</div>
-			<div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
-				{#each ROLE_FILTERS as filter (filter.value)}
-					<button
-						type="button"
-						class="rounded-full border px-3 py-1 text-xs transition-colors {roleFilter === filter.value
-							? 'border-primary bg-primary/12 text-primary-fg'
-							: 'border-line/20 text-fg-muted hover:border-primary/40'}"
-						aria-pressed={roleFilter === filter.value}
-						onclick={() => (roleFilter = filter.value)}
-					>
-						{filter.label}<span class="ml-1.5 text-[10px] opacity-70">{filter.count}</span>
-					</button>
-				{/each}
+			<div class="panel-muted space-y-2 rounded-sm p-3">
+				<div class="relative">
+					<FluentSearch20Filled
+						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
+					/>
+					<input
+						type="search"
+						bind:value={search}
+						placeholder="Search the roster…"
+						aria-label="Search members by name"
+						class="field-control w-full rounded-sm py-2 pr-9 pl-9 text-sm"
+					/>
+					{#if search}
+						<button
+							type="button"
+							class="tap-target absolute top-1/2 right-2 -translate-y-1/2 rounded-full text-fg-muted transition-colors hover:text-fg"
+							onclick={() => (search = "")}
+							aria-label="Clear search"
+							title="Clear search"
+						>
+							<FluentDismissCircle20Filled class="size-5" />
+						</button>
+					{/if}
+				</div>
+				<div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
+					{#each ROLE_FILTERS as filter (filter.value)}
+						<button
+							type="button"
+							class="tap-target rounded-full border px-3 py-1.5 text-xs transition-colors {roleFilter === filter.value
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
+							aria-pressed={roleFilter === filter.value}
+							onclick={() => (roleFilter = filter.value)}
+						>
+							{filter.label}<span class="ml-1.5 text-[10px] opacity-70">{filter.count}</span>
+						</button>
+					{/each}
+				</div>
 			</div>
 
 			{#if roster.length === 0}

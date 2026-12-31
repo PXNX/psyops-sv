@@ -31,7 +31,7 @@
 	<title>Energy usage · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="Energy usage"
@@ -42,7 +42,7 @@
 	/>
 
 	{#if !data.intel.exact}
-		<IntelNote stateId={data.state.id} group="energy" level={data.intel.level} class="mb-4" />
+		<IntelNote stateId={data.state.id} group="energy" level={data.intel.level} />
 	{/if}
 
 	{#if !usage}
@@ -148,7 +148,7 @@
 		</section>
 
 		{#if data.history.length}
-			<section class="panel animate-rise-in mt-4 rounded-sm p-4 sm:p-5" style="--rise-delay: 80ms">
+			<section class="panel animate-rise-in rounded-sm p-4 sm:p-5" style="--rise-delay: 80ms">
 				<div class="grid gap-4 sm:grid-cols-2">
 					<div>
 						<h2 class="section-title mb-2">Power generated</h2>
@@ -171,7 +171,7 @@
 		{/if}
 	{/if}
 
-	<section class="panel animate-rise-in mt-4 rounded-sm p-4 sm:p-5" style="--rise-delay: 140ms">
+	<section class="panel animate-rise-in rounded-sm p-4 sm:p-5" style="--rise-delay: 140ms">
 		<h2 class="section-title mb-1">All states, ranked by consumption</h2>
 		<p class="mb-3 text-xs text-fg-muted">
 			Other states are ranked by your estimates; only your own state's figures are exact.

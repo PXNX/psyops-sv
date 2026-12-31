@@ -7,9 +7,9 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-<svelte:head><title>History of {data.title} – PsyOps</title></svelte:head>
+<svelte:head><title>History of {data.title} · PsyOps</title></svelte:head>
 
-<PageContainer>
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		title="History"
 		subtitle={data.title}

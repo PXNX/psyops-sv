@@ -282,37 +282,39 @@
 					<p class="mt-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
 						{data.state.name} · {data.election.totalSeats} seats · {data.totalVotes.toLocaleString()} ballots
 					</p>
-					<table class="mt-3 w-full text-sm">
-						<thead>
-							<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
-								<th class="py-1 pr-2 text-left font-medium">Party</th>
-								<th class="py-1 px-2 text-right font-medium">Votes</th>
-								<th class="py-1 pl-2 text-right font-medium">Share</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each sortedParties as party (party.id)}
-								<tr class="border-b border-line/20 last:border-0">
-									<td class="py-1.5 pr-2">
-										<span
-											class="inline-block size-2.5 rounded-[1px] align-middle"
-											style="background-color: {party.color}"
-										></span>
-										<span class="ml-1.5 align-middle">{party.name}</span>
-									</td>
-									<td class="data py-1.5 px-2 text-right">{votesFor(party.id)}</td>
-									<td class="data py-1.5 pl-2 text-right">{percentOf(party.id).toFixed(1)}%</td>
+					<div class="overflow-x-auto">
+						<table class="mt-3 w-full min-w-[20rem] text-sm">
+							<thead>
+								<tr class="border-b border-line/40 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+									<th class="py-1 pr-2 text-left font-medium">Party</th>
+									<th class="py-1 px-2 text-right font-medium">Votes</th>
+									<th class="py-1 pl-2 text-right font-medium">Share</th>
 								</tr>
-							{/each}
-						</tbody>
-						<tfoot>
-							<tr class="border-t-2 border-double border-line/50 font-bold">
-								<td class="py-1.5 pr-2 uppercase tracking-[0.1em]">Total ballots</td>
-								<td class="data py-1.5 px-2 text-right">{data.totalVotes}</td>
-								<td class="data py-1.5 pl-2 text-right">100%</td>
-							</tr>
-						</tfoot>
-					</table>
+							</thead>
+							<tbody>
+								{#each sortedParties as party (party.id)}
+									<tr class="border-b border-line/20 last:border-0">
+										<td class="py-1.5 pr-2">
+											<span
+												class="inline-block size-2.5 rounded-[1px] align-middle"
+												style="background-color: {party.color}"
+											></span>
+											<span class="ml-1.5 align-middle">{party.name}</span>
+										</td>
+										<td class="data py-1.5 px-2 text-right">{votesFor(party.id)}</td>
+										<td class="data py-1.5 pl-2 text-right">{percentOf(party.id).toFixed(1)}%</td>
+									</tr>
+								{/each}
+							</tbody>
+							<tfoot>
+								<tr class="border-t-2 border-double border-line/50 font-bold">
+									<td class="py-1.5 pr-2 uppercase tracking-[0.1em]">Total ballots</td>
+									<td class="data py-1.5 px-2 text-right">{data.totalVotes}</td>
+									<td class="data py-1.5 pl-2 text-right">100%</td>
+								</tr>
+							</tfoot>
+						</table>
+					</div>
 					<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
 						Certified by the returning officer · {formatWhen(data.election.endDate, settings.timeFormat)}
 					</p>

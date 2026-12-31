@@ -140,7 +140,9 @@
 						Paid from the regional budget · no market tax
 					</p>
 				{:else}
-					<p class="mt-2 text-sm text-fg-muted">No offer the region can buy.</p>
+					<p class="panel-muted mt-2 rounded-sm px-3 py-4 text-center text-sm text-fg-muted">
+						No offer the region can buy.
+					</p>
 				{/if}
 			</div>
 
@@ -212,7 +214,9 @@
 						<Button type="submit" size="sm" variant="secondary" grow>Post region ask</Button>
 					</form>
 				{:else}
-					<p class="mt-2 text-sm text-fg-muted">No {goodLabel(itemName)} in the regional stockpile.</p>
+					<p class="panel-muted mt-2 rounded-sm px-3 py-4 text-center text-sm text-fg-muted">
+						No {goodLabel(itemName)} in the regional stockpile.
+					</p>
 				{/if}
 			</div>
 		</div>

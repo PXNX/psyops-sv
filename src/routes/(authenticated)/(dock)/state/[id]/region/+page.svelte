@@ -60,7 +60,7 @@
 	/>
 
 	<!-- Search and Filters -->
-	<div class="panel flex flex-col gap-3 rounded-sm p-4 md:flex-row md:items-center">
+	<div class="panel flex flex-col gap-3 rounded-sm p-3 sm:flex-row sm:items-center sm:p-4">
 		<!-- Search -->
 		<div class="relative min-w-0 flex-1">
 			<FluentSearch20Filled class="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-fg-muted" />
@@ -90,7 +90,7 @@
 	<!-- Regions Grid -->
 	{#if data.regions.length > 0}
 		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 rise-stagger">
-			{#each data.regions as region}
+			{#each data.regions as region (region.id)}
 				{const resources = $derived(resourceChips.filter((chip) => region[chip.key]))}
 				<a href="/region/{region.id}" class="group panel-interactive rounded-sm overflow-hidden">
 					<!-- Region Header -->

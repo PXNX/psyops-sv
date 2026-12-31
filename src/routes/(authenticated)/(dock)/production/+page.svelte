@@ -135,7 +135,13 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Workshop" documentTitle="Production" icon={FluentProduction20Filled}>
+	<PageHeader
+		title="Workshop"
+		kicker="Production · Floor"
+		subtitle="Clock in for a shift on the factory floor, run the line and keep the racks stocked."
+		documentTitle="Production"
+		icon={FluentProduction20Filled}
+	>
 		{#snippet actions()}
 			{#if data.userCompany}
 				<Button variant="secondary" size="sm" href="/company" icon={FluentBuilding20Filled}>My Company</Button>
@@ -342,7 +348,7 @@
 		</section>
 	{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
 		<!-- Machine station -->
 		<div class="min-w-0 space-y-4">
 			<section class="panel overflow-hidden rounded-sm">
@@ -544,7 +550,7 @@
 					<form
 						method="POST"
 						action="?/queueAffordable"
-						class="flex items-center justify-between gap-3 border-t border-line/10 px-4 py-2.5"
+						class="flex flex-wrap items-center justify-between gap-3 border-t border-line/10 px-4 py-2.5"
 						use:enhance={() => {
 							isQueueing = true;
 							return async ({ update, result }) => {
@@ -574,7 +580,7 @@
 		</div>
 
 		<!-- Storeroom -->
-		<aside class="panel rounded-sm p-4">
+		<aside class="panel min-w-0 rounded-sm p-4 lg:sticky lg:top-4">
 			<div class="flex items-center justify-between gap-2 border-b border-line/15 pb-2">
 				<h2 class="section-title">Storeroom</h2>
 				<span class="flex items-center gap-1 text-xs text-fg-muted">

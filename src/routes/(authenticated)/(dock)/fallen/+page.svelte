@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import SectionCard from "#lib/component/SectionCard.svelte";
+	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import Candle from "#lib/component/live/Candle.svelte";
 	import { Button } from "#lib/component/ui/index.js";
@@ -79,9 +79,10 @@
 	<title>Fallen States & Blocs · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Fallen States & Blocs"
+		icon={FluentBuildingGovernment20Filled}
 		subtitle="A memorial to states and blocs that were conquered and dissolved."
 	>
 		{#snippet actions()}
@@ -95,9 +96,9 @@
 		<div class="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full border border-line/10"></div>
 		<!-- Mourning band -->
 		<div class="mb-4 flex items-center gap-3" aria-hidden="true">
-			<span class="h-1.5 flex-1 bg-black/85"></span>
+			<span class="h-1.5 flex-1 bg-fg/85"></span>
 			<span class="font-serif text-[11px] tracking-[0.4em] text-fg-muted uppercase">In memoriam</span>
-			<span class="h-1.5 flex-1 bg-black/85"></span>
+			<span class="h-1.5 flex-1 bg-fg/85"></span>
 		</div>
 		<h2 class="mt-2 font-serif text-2xl text-heading">The map remembers</h2>
 
@@ -158,18 +159,18 @@
 	</section>
 
 	<!-- Fallen States -->
-	<section class="mt-6 space-y-3">
+	<section class="space-y-3">
 		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentBuildingGovernment20Filled class="size-4" />
 			Fallen States
 		</h2>
 
 		{#if data.fallenStates.length === 0}
-			<SectionCard>
-				<p class="py-4 text-center text-sm text-fg-muted">
-					No states have fallen yet. The map still belongs to the living.
-				</p>
-			</SectionCard>
+			<EmptyState
+				icon={FluentBuildingGovernment20Filled}
+				title="No states have fallen yet"
+				subtitle="The map still belongs to the living."
+			/>
 		{:else}
 			<div class="space-y-4">
 				{#each stateGroups as group (group.key)}
@@ -181,7 +182,7 @@
 							<span class="truncate">{group.name}</span>
 							<span class="text-fg-faint">· {group.states.length}</span>
 						</div>
-						<div class="grid gap-2">
+						<div class="grid gap-2 md:grid-cols-2">
 							{#each group.states as state (state.id)}
 								<article
 									class="paper relative rounded-sm border-2 border-line/60 p-4 transition-colors focus-within:border-line hover:border-line"
@@ -249,18 +250,16 @@
 	</section>
 
 	<!-- Fallen Blocs -->
-	<section class="mt-6 space-y-3">
+	<section class="space-y-3">
 		<h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-fg-muted uppercase">
 			<FluentFlag20Filled class="size-4" />
 			Dissolved Blocs
 		</h2>
 
 		{#if data.fallenBlocs.length === 0}
-			<SectionCard>
-				<p class="py-4 text-center text-sm text-fg-muted">No blocs have been dissolved yet.</p>
-			</SectionCard>
+			<EmptyState icon={FluentFlag20Filled} title="No blocs have been dissolved yet" />
 		{:else}
-			<div class="grid gap-2 sm:grid-cols-2">
+			<div class="grid gap-2 md:grid-cols-2">
 				{#each data.fallenBlocs as bloc (bloc.id)}
 					<div
 						class="paper animate-rise-in relative flex flex-wrap items-start gap-4 rounded-sm border-2 border-line/60 p-4"

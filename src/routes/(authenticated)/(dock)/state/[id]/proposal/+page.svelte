@@ -126,15 +126,14 @@
 		backLabel="Parliament"
 	/>
 
-	<div class="mt-2 grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+	<div class="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
 		<!-- Docket rail: filters, search and the bill list -->
 		<aside class="min-w-0 space-y-3 lg:sticky lg:top-4" aria-label="Docket">
-			<div class="folder-tabs flex gap-1 overflow-x-auto" role="tablist">
+			<div class="folder-tabs flex gap-1 overflow-x-auto" role="group" aria-label="Docket filter">
 				{#each tabs as tab (tab.key)}
 					<button
 						type="button"
-						role="tab"
-						aria-selected={selectedTab === tab.key}
+						aria-pressed={selectedTab === tab.key}
 						onclick={() => {
 							selectedTab = tab.key;
 							pickedId = null;
@@ -288,9 +287,9 @@
 
 					<!-- Long title -->
 					<p class="mt-3 font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">A Bill for an Act</p>
-					<h3 class="mt-0.5 font-serif text-xl leading-snug font-black break-words text-fg sm:text-2xl">
+					<h2 class="mt-0.5 font-serif text-xl leading-snug font-black break-words text-fg sm:text-2xl">
 						{selected.changeTitle}
-					</h3>
+					</h2>
 
 					<!-- Enacting clause and clause 1 -->
 					<p class="mt-3 font-serif text-sm italic text-fg-soft">
@@ -333,24 +332,26 @@
 								{selected.votesCast === 1 ? "ballot" : "ballots"} · {selected.totalVotes} decided
 							</p>
 						</div>
-						<table class="mt-1 w-full border-y-2 border-double border-line/50">
-							<thead>
-								<tr class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">
-									<th class="py-1 pr-3 text-left font-medium">Ayes</th>
-									<th class="px-3 py-1 text-right font-medium">Noes</th>
-									<th class="py-1 pl-3 text-right font-medium">Abstain</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr class="border-t border-line/30">
-									<td class="data py-1 pr-3 text-3xl leading-none font-bold">{selected.voteCounts.for}</td>
-									<td class="data px-3 py-1 text-right text-3xl leading-none font-bold">
-										{selected.voteCounts.against}
-									</td>
-									<td class="data py-1 pl-3 text-right text-3xl leading-none">{selected.voteCounts.abstain}</td>
-								</tr>
-							</tbody>
-						</table>
+						<div class="overflow-x-auto">
+							<table class="mt-1 w-full min-w-[16rem] border-y-2 border-double border-line/50">
+								<thead>
+									<tr class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">
+										<th class="py-1 pr-3 text-left font-medium">Ayes</th>
+										<th class="px-3 py-1 text-right font-medium">Noes</th>
+										<th class="py-1 pl-3 text-right font-medium">Abstain</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr class="border-t border-line/30">
+										<td class="data py-1 pr-3 text-3xl leading-none font-bold">{selected.voteCounts.for}</td>
+										<td class="data px-3 py-1 text-right text-3xl leading-none font-bold">
+											{selected.voteCounts.against}
+										</td>
+										<td class="data py-1 pl-3 text-right text-3xl leading-none">{selected.voteCounts.abstain}</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
 						<div class="relative mt-2 h-2 border border-line/40" aria-hidden="true">
 							<div class="absolute inset-y-0 left-0 bg-fg/70" style="width: {shares.for}%"></div>
 							<div class="absolute inset-y-0 right-0 bg-fg/15" style="width: {shares.against}%"></div>
@@ -440,7 +441,7 @@
 	.folder-tab:hover {
 		color: var(--color-fg);
 	}
-	.folder-tab[aria-selected="true"] {
+	.folder-tab[aria-pressed="true"] {
 		background: var(--color-paper);
 		border-color: color-mix(in oklab, var(--color-ink) 35%, transparent);
 		color: var(--color-ink);

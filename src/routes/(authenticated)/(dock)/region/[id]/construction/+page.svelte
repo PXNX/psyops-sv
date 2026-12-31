@@ -70,7 +70,7 @@
 						href="?fund=treasury"
 						data-sveltekit-noscroll
 						aria-current={data.payFrom === "treasury" ? "true" : undefined}
-						class="rounded-sm border px-2.5 py-1 text-xs {data.payFrom === 'treasury'
+						class="tap-target rounded-sm border px-2.5 py-1.5 text-xs {data.payFrom === 'treasury'
 							? 'border-positive/50 bg-positive/12 text-positive-fg'
 							: 'border-line/20 text-fg-body hover:border-line/40'}"
 					>
@@ -80,7 +80,7 @@
 						href="?fund=region"
 						data-sveltekit-noscroll
 						aria-current={data.payFrom === "region" ? "true" : undefined}
-						class="rounded-sm border px-2.5 py-1 text-xs {data.payFrom === 'region'
+						class="tap-target rounded-sm border px-2.5 py-1.5 text-xs {data.payFrom === 'region'
 							? 'border-primary/50 bg-primary/12 text-primary-fg'
 							: 'border-line/20 text-fg-body hover:border-line/40'}"
 					>
@@ -125,7 +125,7 @@
 		</div>
 
 		<!-- Building space: a bigger region holds more -->
-		<div class="panel rounded-sm p-4 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+		<div class="panel rounded-sm p-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
 			<span class="section-title">Building space</span>
 			<span class="font-mono text-fg">{data.space.used} / {data.space.capacity} levels</span>
 			<span class="text-fg-muted">
@@ -140,19 +140,20 @@
 		</div>
 
 		<!-- Building menu -->
-		<div class="flex flex-wrap items-center gap-2 mt-4 mb-3">
+		<div class="panel-muted flex flex-wrap items-center gap-2 rounded-sm p-3">
 			<label class="min-w-0 flex-1 sm:max-w-xs">
 				<span class="sr-only">Find a building</span>
 				<input
 					type="search"
 					bind:value={query}
 					placeholder="Find a building…"
-					class="field-control rounded-sm h-9 w-full px-3 text-sm"
+					aria-label="Find a building"
+					class="field-control rounded-sm h-10 w-full px-3 text-sm"
 				/>
 			</label>
 			<button
 				type="button"
-				class="rounded-sm border px-3 py-1.5 text-xs transition-colors {onlyAvailable
+				class="tap-target rounded-sm border px-3 py-2 text-xs transition-colors {onlyAvailable
 					? 'border-positive/50 bg-positive/12 text-positive-fg'
 					: 'border-line/25 text-fg-muted hover:text-fg'}"
 				aria-pressed={onlyAvailable}
@@ -160,7 +161,7 @@
 			>
 				Buildable only
 			</button>
-			<span class="font-mono text-xs text-fg-muted ml-auto">
+			<span class="ml-auto font-mono text-xs text-fg-muted">
 				{visibleBuildings.length}/{data.buildings.length} works
 			</span>
 		</div>

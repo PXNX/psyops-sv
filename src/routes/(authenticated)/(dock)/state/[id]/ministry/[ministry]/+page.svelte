@@ -117,7 +117,7 @@
 
 <svelte:head><title>{data.spec.label} · {data.state.name} · PsyOps</title></svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="{data.spec.icon} {data.spec.label}"

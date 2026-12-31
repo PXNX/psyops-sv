@@ -190,7 +190,7 @@
 	{/if}
 
 	{#if data.totalSeats > 0}
-		<div class="mt-4 space-y-6">
+		<div class="space-y-6">
 			<!-- The chamber: the hemicycle is the centrepiece -->
 			<section class="panel rounded-sm p-4 sm:p-6 space-y-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
@@ -251,7 +251,7 @@
 									type="button"
 									onclick={() => (selectedParty = active ? null : key)}
 									aria-pressed={active}
-									class="flex w-full items-center gap-3 px-2 py-2 text-left transition-colors {active
+									class="tap-target flex w-full items-center gap-3 px-2 py-2 text-left transition-colors {active
 										? 'bg-primary/10'
 										: 'hover:bg-surface-4/60'}"
 								>
@@ -568,48 +568,50 @@
 			<!-- Division record: the tally of every bill before the house -->
 			<section class="paper rounded-sm px-4 py-4 sm:px-6">
 				<header class="border-b-[3px] border-double border-line/50 pb-2 text-center">
-					<p class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</p>
+					<h2 class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</h2>
 					<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
 						House of {data.state.name} · Sitting of {data.proposals[0] ? formatDate(data.proposals[0].createdAt) : "—"}
 					</p>
 				</header>
-				<table class="mt-2 w-full text-sm">
-					<thead>
-						<tr class="border-b border-line/50 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
-							<th class="py-1 pr-2 text-left font-medium">Bill</th>
-							<th class="px-2 py-1 text-right font-medium">Ayes</th>
-							<th class="px-2 py-1 text-right font-medium">Noes</th>
-							<th class="px-2 py-1 text-right font-medium">Aye %</th>
-							<th class="px-2 py-1 text-right font-medium">Needed</th>
-							<th class="py-1 pl-2 text-right font-medium">Standing</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.proposals as proposal (proposal.id)}
-							{const required = $derived(proposal.requiredMajority ?? 50)}
-							{const carried = $derived(proposal.percentageFor >= required)}
-							<tr class="border-b border-line/20 last:border-0">
-								<td class="min-w-0 py-1.5 pr-2">
-									<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">No. {proposal.id}</span>
-									<span class="block truncate">{proposal.changeTitle}</span>
-								</td>
-								<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
-								<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
-								<td class="data px-2 py-1.5 text-right">{proposal.percentageFor.toFixed(0)}%</td>
-								<td class="data px-2 py-1.5 text-right">{required}%</td>
-								<td class="py-1.5 pl-2 text-right">
-									<span
-										class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
-											? 'text-[#2f6b46]'
-											: 'text-[var(--color-stamp)]'}"
-									>
-										{carried ? "Carried" : "Negatived"}
-									</span>
-								</td>
+				<div class="overflow-x-auto">
+					<table class="mt-2 w-full min-w-[32rem] text-sm">
+						<thead>
+							<tr class="border-b border-line/50 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+								<th class="py-1 pr-2 text-left font-medium">Bill</th>
+								<th class="px-2 py-1 text-right font-medium">Ayes</th>
+								<th class="px-2 py-1 text-right font-medium">Noes</th>
+								<th class="px-2 py-1 text-right font-medium">Aye %</th>
+								<th class="px-2 py-1 text-right font-medium">Needed</th>
+								<th class="py-1 pl-2 text-right font-medium">Standing</th>
 							</tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{#each data.proposals as proposal (proposal.id)}
+								{const required = $derived(proposal.requiredMajority ?? 50)}
+								{const carried = $derived(proposal.percentageFor >= required)}
+								<tr class="border-b border-line/20 last:border-0">
+									<td class="min-w-0 py-1.5 pr-2">
+										<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">No. {proposal.id}</span>
+										<span class="block truncate">{proposal.changeTitle}</span>
+									</td>
+									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
+									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
+									<td class="data px-2 py-1.5 text-right">{proposal.percentageFor.toFixed(0)}%</td>
+									<td class="data px-2 py-1.5 text-right">{required}%</td>
+									<td class="py-1.5 pl-2 text-right">
+										<span
+											class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
+												? 'text-[#2f6b46]'
+												: 'text-[var(--color-stamp)]'}"
+										>
+											{carried ? "Carried" : "Negatived"}
+										</span>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 				<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
 					Clerk of the House · {data.proposals.length} division{data.proposals.length === 1 ? "" : "s"} recorded
 				</p>

@@ -58,8 +58,8 @@
 
 <svelte:head><title>{data.state.name} Treasury · PsyOps</title></svelte:head>
 
-<PageContainer maxWidth="4xl">
-	<FormError message={form?.error} />
+<PageContainer maxWidth="5xl">
+	<FormError message={form?.error} class="" />
 	<PageHeader
 		documentTitle={false}
 		title="Treasury"
@@ -67,12 +67,12 @@
 		icon={FluentBuildingBank20Filled}
 		backHref="/state/{data.state.id}"
 		backLabel={data.state.name}
-	/>
-
-	<div class="flex flex-wrap gap-2">
-		<Button href="/state/{data.state.id}/market" size="sm" variant="secondary">Buy resources →</Button>
-		<Button href="/market" size="sm" variant="ghost">World market</Button>
-	</div>
+	>
+		{#snippet actions()}
+			<Button href="/state/{data.state.id}/market" size="sm" variant="secondary">Buy resources →</Button>
+			<Button href="/market" size="sm" variant="ghost">World market</Button>
+		{/snippet}
+	</PageHeader>
 
 	<!-- Statement head -->
 	<section class="panel rounded-sm overflow-hidden">

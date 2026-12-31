@@ -75,7 +75,7 @@
 </script>
 
 <svelte:head>
-	<title>All States</title>
+	<title>States · PsyOps</title>
 	<meta name="description" content="Browse every state in PsyOps." />
 </svelte:head>
 
@@ -84,6 +84,7 @@
 	<PageHeader
 		documentTitle={false}
 		title="States"
+		icon={FluentFlag20Filled}
 		subtitle="{data.regions.length} {data.regions.length === 1 ? 'state' : 'states'}"
 	>
 		{#snippet actions()}
@@ -92,25 +93,28 @@
 	</PageHeader>
 
 	<!-- Filters -->
-	<div class="flex flex-col sm:flex-row gap-3 animate-rise-in">
+	<div class="panel flex animate-rise-in flex-col gap-3 rounded-sm p-3 sm:flex-row sm:items-center sm:p-4">
 		<!-- Search -->
-		<div class="relative flex-1">
-			<FluentSearch20Filled class="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-fg-muted" />
+		<div class="relative min-w-0 flex-1">
+			<FluentSearch20Filled
+				class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-muted"
+			/>
 			<input
 				type="text"
 				bind:value={searchInput}
 				oninput={handleSearchInput}
-				onkeypress={handleKeyPress}
+				onkeydown={handleKeyPress}
 				placeholder="Search states by name..."
 				aria-label="Search states"
-				class="field-control w-full rounded-sm pl-11 pr-4 py-2.5"
+				class="field-control w-full rounded-sm py-2.5 pr-10 pl-11"
 			/>
 			{#if searchInput}
 				<button
 					type="button"
 					onclick={clearSearch}
 					aria-label="Clear search"
-					class="tap-target absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-fg-muted hover:text-fg hover:bg-primary/10 transition-colors"
+					title="Clear search"
+					class="tap-target absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-1 text-fg-muted transition-colors hover:bg-primary/10 hover:text-fg"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>
@@ -124,7 +128,7 @@
 			aria-label="Sort states"
 			class="field-control rounded-sm px-4 py-2.5 sm:w-auto"
 		>
-			{#each sortOptions as option}
+			{#each sortOptions as option (option.value)}
 				<option value={option.value}>Sort: {option.label}</option>
 			{/each}
 		</select>
@@ -132,7 +136,7 @@
 
 	<!-- Active search indicator -->
 	{#if data.search}
-		<div class="flex items-center gap-2 text-sm text-fg-muted">
+		<div class="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
 			<span>
 				{data.regions.length}
 				{data.regions.length === 1 ? "result" : "results"} for
@@ -144,7 +148,7 @@
 
 	<!-- Almanac register -->
 	{#if data.regions.length > 0}
-		<div class="paper mt-4 rounded-sm px-4 py-4 sm:px-6 sm:py-5">
+		<div class="paper rounded-sm px-4 py-4 sm:px-6 sm:py-5">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
 				<p class="font-serif text-sm font-bold uppercase tracking-[0.22em]">Roll of States</p>
 				<p class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
@@ -279,7 +283,7 @@
 			</p>
 		</div>
 	{:else}
-		<div class="paper mt-4 rounded-sm px-6 py-10 text-center">
+		<div class="paper rounded-sm px-6 py-10 text-center">
 			<p class="font-serif text-lg italic text-fg-muted">
 				{data.search ? `No entries match "${data.search}".` : "The register has no entries yet."}
 			</p>

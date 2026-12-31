@@ -11,6 +11,7 @@
 	import FluentCheckmarkCircle20Regular from "~icons/fluent/checkmark-circle-20-regular";
 	import FluentWarning20Regular from "~icons/fluent/warning-20-regular";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import LogisticsPanel from "./LogisticsPanel.svelte";
 	import TradePanel from "./TradePanel.svelte";
 	import SeaPanel from "./SeaPanel.svelte";
@@ -114,96 +115,89 @@
 	const lastError = $derived(form && "error" in form && form.error ? String(form.error) : null);
 </script>
 
-<svelte:head><title>Domains · PsyOps</title></svelte:head>
-
 <PageContainer maxWidth="6xl">
 	<FormError message={lastError} />
-	<div class="space-y-5 py-6">
-		<header class="flex flex-wrap items-end justify-between gap-3">
-			<div class="min-w-0">
-				<p class="section-title">J3 · Joint command</p>
-				<h1 class="mt-1 text-2xl font-semibold text-fg">Domains</h1>
-				<p class="mt-1 text-sm text-fg-muted">
-					Supply, trade, sea, space and cyber{data.state ? ` for ${data.state.name}` : ""} at a glance.
-				</p>
-			</div>
-		</header>
+	<PageHeader
+		kicker="J3 · Joint command"
+		title="Domains"
+		icon={FluentPlanet20Regular}
+		subtitle="Supply, trade, sea, space and cyber{data.state ? ` for ${data.state.name}` : ''} at a glance."
+	/>
 
-		{#if lastMessage}
-			<p class="animate-rise-in flex items-start gap-2 text-sm text-positive-fg" role="status">
-				<FluentCheckmarkCircle20Regular class="mt-0.5 size-4 shrink-0" />{lastMessage}
-			</p>
-		{/if}
+	{#if lastMessage}
+		<p class="animate-rise-in flex items-start gap-2 text-sm text-positive-fg" role="status">
+			<FluentCheckmarkCircle20Regular class="mt-0.5 size-4 shrink-0" />{lastMessage}
+		</p>
+	{/if}
 
-		{#if !data.state}
-			<div class="panel p-6 text-sm text-fg-muted">Settle in a state to see its command picture.</div>
-		{:else}
-			{#if p}
-				<nav class="panel overflow-hidden" aria-label="Joint picture">
-					<div
-						class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
-					>
-						<span>Joint picture · J3</span>
-						<span class="data">{data.state.name}</span>
-					</div>
-					<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface-4">
-						{#each picture as item (item.href)}
-							<a href={item.href} class="group flex flex-col gap-1 px-2.5 py-2 transition-colors hover:bg-surface-5">
-								<span class="flex items-center gap-1 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">
-									<item.icon class="size-3" />{item.label}
-								</span>
-								<span class="flex items-baseline gap-1">
-									<span class="data text-lg leading-none font-bold {item.tone}">{item.value}</span>
-									<span class="truncate text-[9px] text-fg-muted">{item.unit}</span>
-								</span>
-								<span class="h-1 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
-									<span class="block h-full {item.bar}" style:width="{item.fill}%"></span>
-								</span>
-							</a>
-						{/each}
-					</div>
-				</nav>
-			{/if}
-
-			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-				<div class="min-w-0 space-y-4">
-					{#if p}
-						<LogisticsPanel {p} />
-						<TradePanel {p} {targets} />
-						<SeaPanel {p} {targets} />
-						<SpacePanel {p} {targets} />
-					{:else}
-						<div class="panel p-4 text-sm text-fg-muted">
-							The command picture is for the president and the defence, economy and foreign ministers.
-						</div>
-					{/if}
+	{#if !data.state}
+		<div class="panel p-6 text-sm text-fg-muted">Settle in a state to see its command picture.</div>
+	{:else}
+		{#if p}
+			<nav class="panel overflow-hidden" aria-label="Joint picture">
+				<div
+					class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+				>
+					<span>Joint picture · J3</span>
+					<span class="data">{data.state.name}</span>
 				</div>
-
-				<aside class="min-w-0 space-y-4">
-					{#if p}
-						<section class="panel p-4" aria-labelledby="alerts-title">
-							<h2 id="alerts-title" class="section-title mb-2">
-								<FluentWarning20Regular class="size-4" />Alerts
-							</h2>
-							{#if alerts.length}
-								<ul class="space-y-1.5 text-xs">
-									{#each alerts as a (a)}
-										<li class="flex items-start gap-2 text-warning">
-											<span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"></span>{a}
-										</li>
-									{/each}
-								</ul>
-							{:else}
-								<p class="flex items-center gap-2 text-xs text-positive-fg">
-									<FluentCheckmarkCircle20Regular class="size-4" />All domains nominal.
-								</p>
-							{/if}
-						</section>
-						<CyberPanel {p} />
-					{/if}
-					{#if data.civilian}<ShadowPanel {p} civilian={data.civilian} {targets} />{/if}
-				</aside>
-			</div>
+				<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface-4">
+					{#each picture as item (item.href)}
+						<a href={item.href} class="group flex flex-col gap-1 px-2.5 py-2 transition-colors hover:bg-surface-5">
+							<span class="flex items-center gap-1 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">
+								<item.icon class="size-3" />{item.label}
+							</span>
+							<span class="flex items-baseline gap-1">
+								<span class="data text-lg leading-none font-bold {item.tone}">{item.value}</span>
+								<span class="truncate text-[9px] text-fg-muted">{item.unit}</span>
+							</span>
+							<span class="h-1 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
+								<span class="block h-full {item.bar}" style:width="{item.fill}%"></span>
+							</span>
+						</a>
+					{/each}
+				</div>
+			</nav>
 		{/if}
-	</div>
+
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div class="min-w-0 space-y-4">
+				{#if p}
+					<LogisticsPanel {p} />
+					<TradePanel {p} {targets} />
+					<SeaPanel {p} {targets} />
+					<SpacePanel {p} {targets} />
+				{:else}
+					<div class="panel p-4 text-sm text-fg-muted">
+						The command picture is for the president and the defence, economy and foreign ministers.
+					</div>
+				{/if}
+			</div>
+
+			<aside class="min-w-0 space-y-4">
+				{#if p}
+					<section class="panel p-4" aria-labelledby="alerts-title">
+						<h2 id="alerts-title" class="section-title mb-2">
+							<FluentWarning20Regular class="size-4" />Alerts
+						</h2>
+						{#if alerts.length}
+							<ul class="space-y-1.5 text-xs">
+								{#each alerts as a (a)}
+									<li class="flex items-start gap-2 text-warning">
+										<span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"></span>{a}
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="flex items-center gap-2 text-xs text-positive-fg">
+								<FluentCheckmarkCircle20Regular class="size-4" />All domains nominal.
+							</p>
+						{/if}
+					</section>
+					<CyberPanel {p} />
+				{/if}
+				{#if data.civilian}<ShadowPanel {p} civilian={data.civilian} {targets} />{/if}
+			</aside>
+		</div>
+	{/if}
 </PageContainer>

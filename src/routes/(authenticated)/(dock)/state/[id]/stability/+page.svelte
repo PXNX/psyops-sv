@@ -55,7 +55,7 @@
 	<title>Regime stability · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="Regime stability"
@@ -66,11 +66,11 @@
 	/>
 
 	{#if !data.intel.exact}
-		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} class="mt-3" />
+		<IntelNote stateId={data.state.id} group="population" level={data.intel.level} />
 	{/if}
 
 	<!-- The score as a gauge, with what pushes it up and down beside it. -->
-	<section class="panel animate-soft-in mt-4 rounded-sm p-4 sm:p-5">
+	<section class="panel animate-soft-in rounded-sm p-4 sm:p-5">
 		{#if data.stability}
 			<div class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
 				<div class="relative grid size-40 shrink-0 place-items-center">
@@ -148,7 +148,7 @@
 	</section>
 
 	{#if data.facts}
-		<section class="panel mt-4 rounded-sm p-4 sm:p-5">
+		<section class="panel rounded-sm p-4 sm:p-5">
 			<h2 class="section-title">What feeds the score</h2>
 			<dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
 				{#each facts as fact (fact.label)}

@@ -12,7 +12,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Badge } from "#lib/component/ui/index.js";
+	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { goto } from "$app/navigation";
 	import { countUp } from "#lib/utils/count-up.js";
 
@@ -58,24 +58,27 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Regions" subtitle="{data.regions.length} regions" />
+	<PageHeader title="Regions" icon={FluentGlobe20Filled} subtitle="{data.regions.length} regions" />
 
-	<div class="flex flex-col sm:flex-row gap-3 animate-rise-in">
-		<div class="flex-1 relative">
-			<FluentSearch20Filled class="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-fg-muted" />
+	<div class="panel flex animate-rise-in flex-col gap-3 rounded-sm p-3 sm:flex-row sm:items-center sm:p-4">
+		<div class="relative min-w-0 flex-1">
+			<FluentSearch20Filled
+				class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-muted"
+			/>
 			<input
 				type="text"
 				bind:value={searchInput}
 				placeholder="Find a region or state…"
 				aria-label="Search regions"
-				class="field-control w-full rounded-sm pl-11 pr-10 py-2.5"
+				class="field-control w-full rounded-sm py-2.5 pr-10 pl-11"
 			/>
 			{#if searchInput}
 				<button
 					type="button"
 					onclick={() => (searchInput = "")}
 					aria-label="Clear search"
-					class="tap-target absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-fg-muted hover:text-fg"
+					title="Clear search"
+					class="tap-target absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-1 text-fg-muted hover:text-fg"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>
@@ -94,7 +97,15 @@
 	</div>
 
 	{#if filtered.length === 0}
-		<EmptyState icon={FluentGlobe20Filled} title="No region by that name" />
+		<EmptyState
+			icon={FluentGlobe20Filled}
+			title="No region by that name"
+			subtitle="Try a different region or state, or clear the search."
+		>
+			{#snippet actions()}
+				<Button variant="secondary" size="sm" onclick={() => (searchInput = "")}>Clear search</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<section class="panel rounded-sm overflow-hidden">
 			<div

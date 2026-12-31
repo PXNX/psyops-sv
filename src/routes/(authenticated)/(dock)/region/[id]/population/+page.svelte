@@ -3,17 +3,16 @@
 <script lang="ts">
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentArrowSort20Filled from "~icons/fluent/arrow-sort-20-filled";
-	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import Logo from "#lib/component/Logo.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
+	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button, IconButton, Badge } from "#lib/component/ui/index.js";
 	import Sparkline from "#lib/component/charts/Sparkline.svelte";
 	import CivilianNeeds from "../CivilianNeeds.svelte";
-	import { formatDate, regionCoatUrl } from "#lib/utils/formatting.js";
+	import { formatDate } from "#lib/utils/formatting.js";
 
 	const { data } = $props();
 
@@ -37,35 +36,19 @@
 	<title>{`Population · ${data.region.name} · PsyOps`}</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
-	<!-- Register header -->
-	<header class="panel rounded-sm p-4 sm:p-5 flex items-center gap-4">
-		<a href="/region/{data.region.id}" class="shrink-0" aria-label={data.region.name}>
-			<Logo
-				src={regionCoatUrl(data.region.id, 128)}
-				alt={data.region.name}
-				class="size-14 sm:size-16 rounded-sm"
-				placeholderIcon={FluentShield20Filled}
-				placeholderGradient="from-politics-bg/40 to-politics-bg/40"
-			/>
-		</a>
-		<div class="flex-1 min-w-0">
-			<p class="text-[10px] uppercase tracking-[0.25em] text-fg-muted">Civil register</p>
-			<h1 class="font-serif text-2xl sm:text-3xl font-bold text-fg truncate">
-				<a href="/region/{data.region.id}" class="hover:text-primary-hover transition-colors">{data.region.name}</a>
-			</h1>
-			<p class="text-sm text-fg-muted">
-				<span class="font-mono text-fg-body">{data.totalResidents.toLocaleString()}</span>
-				{data.totalResidents === 1 ? "resident" : "residents"}
-			</p>
-		</div>
-		<Button variant="secondary" size="sm" icon={FluentArrowSort20Filled} onclick={toggleSort} class="shrink-0">
-			<span class="hidden sm:inline">{data.sortOrder === "asc" ? "Oldest First" : "Newest First"}</span>
-			<span class="sm:hidden">{data.sortOrder === "asc" ? "Oldest" : "Newest"}</span>
-		</Button>
-	</header>
+<PageContainer maxWidth="5xl">
+	<PageHeader
+		documentTitle={false}
+		title="Population"
+		subtitle="{data.region.name} · {data.totalResidents.toLocaleString()} {data.totalResidents === 1
+			? 'resident'
+			: 'residents'}"
+		icon={FluentPeople20Filled}
+		backHref="/region/{data.region.id}"
+		backLabel={data.region.name}
+	/>
 
-	<div class="grid gap-4 items-start lg:grid-cols-2 mt-4">
+	<div class="grid items-start gap-4 lg:grid-cols-2">
 		<section class="panel rounded-sm p-4">
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h2 class="section-title text-base">Civilian population</h2>
@@ -124,7 +107,7 @@
 		<CivilianNeeds needs={data.civilianNeeds} />
 	</div>
 
-	<section class="panel rounded-sm p-4 mt-4">
+	<section class="panel rounded-sm p-4">
 		<h2 class="section-title text-base">Recent migration</h2>
 		{#if data.movement.length === 0}
 			<EmptyState
@@ -152,54 +135,66 @@
 		{/if}
 	</section>
 
-	<h2 class="section-title mt-5 mb-2">Registered residents</h2>
+	<section class="space-y-3" aria-labelledby="residents-title">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h2 id="residents-title" class="section-title">
+				Registered residents
+				<span class="h-px flex-1 bg-line/15"></span>
+				<span class="data normal-case tracking-normal text-fg-faint">{data.totalResidents.toLocaleString()}</span>
+			</h2>
+			<Button variant="secondary" size="sm" icon={FluentArrowSort20Filled} onclick={toggleSort} class="shrink-0">
+				<span class="hidden sm:inline">{data.sortOrder === "asc" ? "Oldest First" : "Newest First"}</span>
+				<span class="sm:hidden">{data.sortOrder === "asc" ? "Oldest" : "Newest"}</span>
+			</Button>
+		</div>
 
-	{#if data.residents.length === 0}
-		<EmptyState icon={FluentPeople20Filled} title="Nobody registered yet" class="p-6" />
-	{:else}
-		<ol class="panel rounded-sm divide-y divide-line/10">
-			{#each data.residents as resident, i (resident.userId)}
-				{const isYou = $derived(resident.userId === data.currentUserId)}
-				<li class="flex items-center gap-3 px-3 sm:px-4 py-2.5 {isYou ? 'bg-friendly/12' : ''}">
-					<span class="w-10 shrink-0 font-mono text-xs text-fg-muted/70 text-right">
-						{(data.currentPage - 1) * data.pageSize + i + 1}
-					</span>
-					<UserLink
-						id={resident.userId}
-						name={resident.user.name || "Anonymous"}
-						avatar={resident.user.logo}
-						class="flex-1"
+		{#if data.residents.length === 0}
+			<EmptyState icon={FluentPeople20Filled} title="Nobody registered yet" class="p-6" />
+		{:else}
+			<ol class="panel rounded-sm divide-y divide-line/10">
+				{#each data.residents as resident, i (resident.userId)}
+					{const isYou = $derived(resident.userId === data.currentUserId)}
+					<li class="flex items-center gap-3 px-3 sm:px-4 py-2.5 {isYou ? 'bg-friendly/12' : ''}">
+						<span class="w-10 shrink-0 font-mono text-xs text-fg-muted/70 text-right">
+							{(data.currentPage - 1) * data.pageSize + i + 1}
+						</span>
+						<UserLink
+							id={resident.userId}
+							name={resident.user.name || "Anonymous"}
+							avatar={resident.user.logo}
+							class="flex-1"
+						/>
+						{#if isYou}
+							<Badge tone="blue" size="xs">You</Badge>
+						{/if}
+						<span class="shrink-0 font-mono text-xs text-fg-muted">{formatDate(resident.movedInAt)}</span>
+					</li>
+				{/each}
+			</ol>
+
+			{#if totalPages > 1}
+				<div class="flex items-center justify-center gap-2">
+					<IconButton
+						icon={FluentChevronLeft20Filled}
+						label="Previous page"
+						size="sm"
+						disabled={data.currentPage === 1}
+						onclick={() => goToPage(data.currentPage - 1)}
 					/>
-					{#if isYou}
-						<Badge tone="blue" size="xs">You</Badge>
-					{/if}
-					<span class="shrink-0 font-mono text-xs text-fg-muted">{formatDate(resident.movedInAt)}</span>
-				</li>
-			{/each}
-		</ol>
 
-		{#if totalPages > 1}
-			<div class="flex items-center justify-center gap-2">
-				<IconButton
-					icon={FluentChevronLeft20Filled}
-					label="Previous page"
-					size="sm"
-					disabled={data.currentPage === 1}
-					onclick={() => goToPage(data.currentPage - 1)}
-				/>
+					<span class="text-sm font-mono text-fg-muted">
+						{data.currentPage} / {totalPages}
+					</span>
 
-				<span class="text-sm font-mono text-fg-muted">
-					{data.currentPage} / {totalPages}
-				</span>
-
-				<IconButton
-					icon={FluentChevronRight20Filled}
-					label="Next page"
-					size="sm"
-					disabled={data.currentPage === totalPages}
-					onclick={() => goToPage(data.currentPage + 1)}
-				/>
-			</div>
+					<IconButton
+						icon={FluentChevronRight20Filled}
+						label="Next page"
+						size="sm"
+						disabled={data.currentPage === totalPages}
+						onclick={() => goToPage(data.currentPage + 1)}
+					/>
+				</div>
+			{/if}
 		{/if}
-	{/if}
+	</section>
 </PageContainer>

@@ -5,6 +5,7 @@
 	import { enhance, type SubmitFunction } from "$app/forms";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import FormError from "#lib/component/FormError.svelte";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import FluentTrophy20Regular from "~icons/fluent/trophy-20-regular";
 	import {
@@ -78,7 +79,7 @@
 		<div class="mt-1 grid grid-cols-3 gap-1">
 			{#each SCENARIO_DIFFICULTIES as option (option.id)}
 				<label
-					class="cursor-pointer rounded-sm border px-2 py-1.5 text-center text-xs transition-colors {difficulty ===
+					class="tap-target cursor-pointer rounded-sm border px-2 py-2 text-center text-xs transition-colors {difficulty ===
 					option.id
 						? 'border-primary/60 bg-primary/10 text-fg'
 						: 'border-line/20 bg-surface-1 text-fg-muted hover:border-primary/40'}"
@@ -103,9 +104,7 @@
 		backLabel="Scenarios"
 	/>
 
-	{#if form?.error}
-		<div class="mb-4 rounded-sm border border-red-500/30 bg-red-600/10 p-3 text-sm text-red-300">{form.error}</div>
-	{/if}
+	<FormError message={form?.error} />
 
 	{#if !run}
 		<!-- ── Briefing and side picker: the operations order ────────────── -->
@@ -259,6 +258,23 @@
 			{/if}
 		</div>
 
+		<!-- Turn actions: the primary order of the skirmish -->
+		{#if run.outcome === "playing"}
+			<div class="panel flex flex-wrap items-center gap-2 rounded-sm p-3">
+				<p class="min-w-0 flex-1 text-xs text-fg-muted">End the turn when every unit has acted.</p>
+				<div class="flex w-full flex-wrap gap-2 sm:w-auto">
+					<form method="POST" action="?/command" use:enhance={resetSelection} class="flex-1 sm:flex-none">
+						<input type="hidden" name="command" value="end" />
+						<Button type="submit" size="sm" block>End turn</Button>
+					</form>
+					<form method="POST" action="?/command" use:enhance={resetSelection}>
+						<input type="hidden" name="command" value="resign" />
+						<Button type="submit" size="sm" variant="ghost">Resign</Button>
+					</form>
+				</div>
+			</div>
+		{/if}
+
 		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<div class="panel min-w-0 rounded-sm p-3">
 				<div class="overflow-x-auto">
@@ -347,19 +363,8 @@
 					</ul>
 				</section>
 
-				<!-- Turn controls -->
-				{#if run.outcome === "playing"}
-					<div class="flex gap-2">
-						<form method="POST" action="?/command" use:enhance={resetSelection} class="flex-1">
-							<input type="hidden" name="command" value="end" />
-							<Button type="submit" size="sm" block>End turn</Button>
-						</form>
-						<form method="POST" action="?/command" use:enhance={resetSelection}>
-							<input type="hidden" name="command" value="resign" />
-							<Button type="submit" size="sm" variant="ghost">Resign</Button>
-						</form>
-					</div>
-				{:else}
+				<!-- Replay after the scenario ends -->
+				{#if run.outcome !== "playing"}
 					<section class="panel rounded-sm p-4">
 						<h2 class="section-title">{run.outcome === "won" ? "Victory" : "Defeat"}</h2>
 						<p class="mt-1 text-xs text-fg-muted">Pick a side to play the scenario again.</p>
@@ -370,7 +375,7 @@
 									type="submit"
 									name="side"
 									value={side.id}
-									class="press-spring block w-full rounded-sm border border-line/25 bg-surface-1 p-2 text-left text-sm text-fg transition-colors hover:border-primary/50 hover:bg-surface-7"
+									class="press-spring tap-target block w-full rounded-sm border border-line/25 bg-surface-1 p-2 text-left text-sm text-fg transition-colors hover:border-primary/50 hover:bg-surface-7"
 								>
 									<span class="flex items-center gap-2">
 										<span class="size-2 rounded-full" style:background-color={side.color}></span>

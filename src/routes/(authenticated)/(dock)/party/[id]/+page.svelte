@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.party.name}</title>
+	<title>{data.party.name} · PsyOps</title>
 	<meta
 		name="description"
 		content={data.party.description ||

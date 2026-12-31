@@ -223,7 +223,7 @@
 					class={badgeClass({
 						tone: "neutral",
 						size: "xs",
-						class: "shrink-0 gap-1 hover:border-primary/40 hover:text-primary-fg"
+						class: "tap-target shrink-0 gap-1 hover:border-primary/40 hover:text-primary-fg"
 					})}
 				>
 					<Icon class="size-3" />

@@ -110,69 +110,79 @@
 		</div>
 	</PassportPage>
 
+	<!-- Valid visas -->
 	{#if data.activeVisas.length > 0}
-		<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-			{#each data.activeVisas as visa, i (visa.id)}
-				<a href="/state/{visa.stateId}" class="group press-spring block rounded-sm">
-					<PassportPage heading="Visa · Visum" page={i + 1}>
-						<div class="flex items-center gap-3">
-							{#if visa.stateLogo}
-								<img
-									loading="lazy"
-									decoding="async"
-									src={visa.stateLogo}
-									alt=""
-									class="size-11 rounded-sm border border-ink/20 object-cover"
-								/>
-							{:else}
-								<div class="size-11 rounded-sm bg-ink/10 border border-ink/20 flex items-center justify-center">
-									<FluentBuildingGovernment20Filled class="size-6 text-ink/40" />
+		<section class="space-y-3" aria-labelledby="valid-visas-title">
+			<h2 id="valid-visas-title" class="section-title">
+				Valid visas
+				<span class="h-px flex-1 bg-line/15"></span>
+				<span class="data normal-case tracking-normal text-fg-faint">{data.activeVisas.length}</span>
+			</h2>
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				{#each data.activeVisas as visa, i (visa.id)}
+					<a href="/state/{visa.stateId}" class="group press-spring block rounded-sm">
+						<PassportPage heading="Visa · Visum" page={i + 1}>
+							<div class="flex items-center gap-3">
+								{#if visa.stateLogo}
+									<img
+										loading="lazy"
+										decoding="async"
+										src={visa.stateLogo}
+										alt=""
+										class="size-11 rounded-sm border border-ink/20 object-cover"
+									/>
+								{:else}
+									<div class="size-11 rounded-sm bg-ink/10 border border-ink/20 flex items-center justify-center">
+										<FluentBuildingGovernment20Filled class="size-6 text-ink/40" />
+									</div>
+								{/if}
+								<div class="min-w-0">
+									<h3
+										class="font-serif text-lg font-bold leading-tight truncate group-hover:underline transition-colors"
+									>
+										{visa.stateName}
+									</h3>
+									<p class="text-[10px] font-mono text-ink/60">No. {String(visa.id).padStart(8, "0")}</p>
 								</div>
-							{/if}
-							<div class="min-w-0">
-								<h2 class="font-serif text-lg font-bold leading-tight truncate group-hover:underline transition-colors">
-									{visa.stateName}
-								</h2>
-								<p class="text-[10px] font-mono text-ink/60">No. {String(visa.id).padStart(8, "0")}</p>
 							</div>
-						</div>
 
-						<div class="relative mt-3 pt-3 border-t border-dashed border-ink/25">
-							<dl class="grid grid-cols-2 gap-x-4 gap-y-2 pr-24 sm:pr-28">
-								<div>
-									<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Issued</dt>
-									<dd class="text-sm font-semibold font-mono">{formatDate(visa.issuedAt)}</dd>
-								</div>
-								<div>
-									<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Valid until</dt>
-									<dd class="text-sm font-semibold font-mono {visa.isExpiringSoon ? 'text-stamp' : ''}">
-										{formatDate(visa.expiresAt)}
-									</dd>
-								</div>
-								<div>
-									<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Fee</dt>
-									<dd class="text-sm font-semibold font-mono">${visa.cost.toLocaleString()}</dd>
-								</div>
-								<div>
-									<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Remaining</dt>
-									<dd class="text-sm font-semibold {visa.isExpiringSoon ? 'text-stamp' : ''}">
-										{visa.daysUntilExpiry} day{visa.daysUntilExpiry !== 1 ? "s" : ""}
-									</dd>
-								</div>
-							</dl>
-							<VisaStamp
-								label="Approved"
-								title={visa.stateName}
-								date={formatDate(visa.approvedAt || visa.issuedAt)}
-								tone={visa.isExpiringSoon ? "gold" : "green"}
-								tilt={tiltFor(visa.id)}
-								delay={160 + i * 90}
-								class="absolute right-0 top-1/2 -translate-y-1/2 transition-transform duration-300 group-hover:scale-105"
-							/>
-						</div>
-					</PassportPage>
-				</a>
-			{/each}
+							<div class="relative mt-3 pt-3 border-t border-dashed border-ink/25">
+								<dl class="grid grid-cols-2 gap-x-4 gap-y-2 pr-24 sm:pr-28">
+									<div>
+										<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Issued</dt>
+										<dd class="text-sm font-semibold font-mono">{formatDate(visa.issuedAt)}</dd>
+									</div>
+									<div>
+										<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Valid until</dt>
+										<dd class="text-sm font-semibold font-mono {visa.isExpiringSoon ? 'text-stamp' : ''}">
+											{formatDate(visa.expiresAt)}
+										</dd>
+									</div>
+									<div>
+										<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Fee</dt>
+										<dd class="text-sm font-semibold font-mono">${visa.cost.toLocaleString()}</dd>
+									</div>
+									<div>
+										<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Remaining</dt>
+										<dd class="text-sm font-semibold {visa.isExpiringSoon ? 'text-stamp' : ''}">
+											{visa.daysUntilExpiry} day{visa.daysUntilExpiry !== 1 ? "s" : ""}
+										</dd>
+									</div>
+								</dl>
+								<VisaStamp
+									label="Approved"
+									title={visa.stateName}
+									date={formatDate(visa.approvedAt || visa.issuedAt)}
+									tone={visa.isExpiringSoon ? "gold" : "green"}
+									tilt={tiltFor(visa.id)}
+									delay={160 + i * 90}
+									class="absolute right-0 top-1/2 -translate-y-1/2 transition-transform duration-300 group-hover:scale-105"
+								/>
+							</div>
+						</PassportPage>
+					</a>
+				{/each}
+			</div>
 		</section>
 	{:else}
 		<PassportPage heading="Visas" class="max-w-md mx-auto w-full">

@@ -3,10 +3,10 @@
 <script lang="ts">
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import FormError from "#lib/component/FormError.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentBuilding20Filled from "~icons/fluent/building-20-filled";
-	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import { countdown } from "#lib/utils/military.js";
 	import { formatDate } from "#lib/utils/formatting.js";
@@ -29,17 +29,10 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if form?.error}
-		<div
-			class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-3 mb-4 flex items-center gap-2 text-sm"
-		>
-			<FluentWarning20Filled class="size-4 shrink-0" />
-			{form.error}
-		</div>
-	{/if}
+	<FormError message={form?.error} class="" />
 	{#if form?.success && form.message}
 		<div
-			class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-3 mb-4 flex items-center gap-2 text-sm"
+			class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-3 flex items-center gap-2 text-sm"
 		>
 			<FluentCheckmark20Filled class="size-4 shrink-0" />
 			{form.message}
@@ -67,7 +60,7 @@
 		</section>
 	{/if}
 
-	<section class="panel rounded-sm p-4 mt-4">
+	<section class="panel rounded-sm p-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 class="section-title">Construction queue</h2>
 			<a href={worksHref} class="text-xs text-fg-muted hover:text-primary-fg"> Full building plans → </a>
@@ -78,7 +71,7 @@
 				<input type="hidden" name="quantity" value="1" />
 				<label class="min-w-0 flex-1">
 					<span class="field-label">Add a building to the queue</span>
-					<select name="buildingType" class="field-control rounded-sm h-9 w-full px-2 text-sm" required>
+					<select name="buildingType" class="field-control rounded-sm h-10 w-full px-2 text-sm" required>
 						{#each data.buildOptions as option (option.type)}
 							<option value={option.type}>
 								{option.label} · {option.days} days · ${option.currency.toLocaleString()}
@@ -111,14 +104,12 @@
 		{/if}
 	</section>
 
-	<div class="mt-4">
-		{#if data.budget}
-			<RegionBudget regionId={data.region.id} budget={data.budget} />
-		{:else}
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">Regional budget</h2>
-				<p class="mt-2 text-sm text-fg-muted">An independent region has no state tax share to spend.</p>
-			</section>
-		{/if}
-	</div>
+	{#if data.budget}
+		<RegionBudget regionId={data.region.id} budget={data.budget} />
+	{:else}
+		<section class="panel rounded-sm p-4">
+			<h2 class="section-title">Regional budget</h2>
+			<p class="mt-2 text-sm text-fg-muted">An independent region has no state tax share to spend.</p>
+		</section>
+	{/if}
 </PageContainer>

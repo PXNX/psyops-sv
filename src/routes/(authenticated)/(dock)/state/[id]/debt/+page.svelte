@@ -32,7 +32,7 @@
 	<title>Debt · {data.state.name} · PsyOps</title>
 </svelte:head>
 
-<PageContainer maxWidth="4xl">
+<PageContainer maxWidth="5xl">
 	<PageHeader
 		documentTitle={false}
 		title="State debt"
@@ -43,7 +43,7 @@
 	/>
 
 	{#if !data.intel.exact}
-		<IntelNote stateId={data.state.id} group="economy" level={data.intel.level} class="mb-4" />
+		<IntelNote stateId={data.state.id} group="economy" level={data.intel.level} />
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-3">
@@ -65,7 +65,7 @@
 		</div>
 	</div>
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="section-title">Credit rating</h2>
 			<p class="text-sm text-fg-body">
@@ -92,7 +92,7 @@
 		</p>
 	</section>
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 		<h2 class="section-title">How GDP is estimated</h2>
 		<p class="text-sm text-fg-body">
 			A year of tax receipts is grossed up by the average tax rate to estimate the taxable base, then household
@@ -127,7 +127,7 @@
 	</section>
 
 	{#if data.canIssueBonds}
-		<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 			<h2 class="section-title">Hand out bonds</h2>
 			<p class="text-sm text-fg-body">
 				As this state's president or economy minister you decide how much it borrows. Investors buy slices of the
@@ -162,7 +162,7 @@
 	{/if}
 
 	{#if data.bondOfferings.length}
-		<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-2">
+		<section class="panel rounded-sm p-4 sm:p-5 space-y-2">
 			<h2 class="section-title">Open offerings</h2>
 			{#each data.bondOfferings as offering (offering.id)}
 				<div class="flex flex-wrap justify-between gap-2 border-b border-line/10 py-1 text-sm last:border-0">
@@ -176,7 +176,7 @@
 		</section>
 	{/if}
 
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-3">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
 		<h2 class="section-title">Who holds the debt</h2>
 		{#if !data.creditors}
 			<p class="text-sm text-fg-body">

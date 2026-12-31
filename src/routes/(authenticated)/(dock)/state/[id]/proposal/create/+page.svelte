@@ -796,9 +796,9 @@
 						<p class="font-serif text-[10px] uppercase tracking-[0.2em] text-fg-muted">
 							Parliament of {data.state.name}
 						</p>
-						<h3 class="mt-1 font-serif text-lg font-black text-fg">
+						<p class="mt-1 font-serif text-lg font-black text-fg">
 							{selectedType ? `${selectedType.label} Bill` : "A Bill"}
-						</h3>
+						</p>
 						<ol class="mt-2 space-y-1.5 text-sm text-fg-body">
 							{#each motionLines as line, i (i)}
 								<li class="flex gap-2">
