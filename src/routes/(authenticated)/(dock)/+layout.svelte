@@ -1,17 +1,13 @@
-<!-- The command console shell: top bar, icon rail and status bar on wide
-     screens; a flat bottom bar on phones. Layout is pure Tailwind utilities on
-     top of daisyUI components (btn, menu, dropdown, progress), so there is no
-     component-level CSS to keep in sync. -->
+<!-- The command console shell: grouped sidebar navigation on wide screens, an
+     icon rail on tablets, and a compact bottom bar with a full navigation
+     sheet on phones. The top bar carries the breadcrumb, search, clock and
+     the player's live controls; the footer carries the status wire. -->
 <script lang="ts">
-	import FluentChartMultiple from "~icons/fluent/chart-multiple-24-regular";
-	import FluentMap from "~icons/fluent/map-24-regular";
-	import FluentNews from "~icons/fluent/news-24-regular";
-	import FluentBuildingFactory from "~icons/fluent/building-factory-24-regular";
-	import FluentShield from "~icons/fluent/shield-24-regular";
-	import FluentContactCard from "~icons/fluent/contact-card-24-regular";
 	import FluentMail from "~icons/fluent/mail-24-regular";
 	import FluentCalendar from "~icons/fluent/calendar-ltr-24-regular";
 	import FluentSearch from "~icons/fluent/search-20-regular";
+	import FluentMenu from "~icons/fluent/line-horizontal-3-24-regular";
+	import FluentGrid from "~icons/fluent/grid-24-regular";
 	import OnboardingSheet from "#lib/component/OnboardingSheet.svelte";
 	import AideDeCamp from "#lib/component/AideDeCamp.svelte";
 	import CareerChip from "#lib/component/career/CareerChip.svelte";
@@ -20,11 +16,23 @@
 	import LinkLamp from "#lib/component/live/LinkLamp.svelte";
 	import PresenceStack from "#lib/component/live/PresenceStack.svelte";
 	import WorldTicker from "#lib/component/live/WorldTicker.svelte";
+	import AppNav from "#lib/component/shell/AppNav.svelte";
+	import NavSheet from "#lib/component/shell/NavSheet.svelte";
+	import { navIcon } from "#lib/component/shell/nav-icons.js";
 	import { liveTopic, pageTopic } from "#lib/config/game/live.config.js";
 	import { live, onLive, refreshPageGently, refreshSoon } from "#lib/live.svelte.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { toast } from "#lib/ui/toast.svelte.js";
-	import { APP_SECTIONS } from "#lib/config/sections.js";
+	import {
+		APP_NAV_GROUPS,
+		APP_SECTIONS,
+		APP_STAFF_NAV,
+		findNavItem,
+		sectionLabelFor,
+		type AppNavGroup,
+		type AppNavItem,
+		type AppSection
+	} from "#lib/config/sections.js";
 	import { navigating, page } from "$app/state";
 	import { afterNavigate } from "$app/navigation";
 	import { gameDate } from "#lib/utils/game-time.js";
@@ -33,42 +41,86 @@
 
 	const { children, data } = $props();
 
-	// The dock is a handful of entry points, not an index of the app:
-	// everything else is reached from the pages that own it, the Overview
-	// carries a directory, and Cmd/Ctrl+K searches every section.
-	const DOCK_ICONS: Record<string, typeof FluentMap> = {
-		"/": FluentChartMultiple,
-		"/map": FluentMap,
-		"/posts": FluentNews,
-		"/production": FluentBuildingFactory,
-		"/training": FluentShield
-	};
-	type NavItem = { href: string; icon: typeof FluentMap; label: string };
 	// No account (shouldn't happen behind the authenticated layout) falls
 	// back to settings rather than a broken profile link.
 	const profileHref = $derived(data.account ? "/user/" + data.account.id : "/settings");
-	const navItems: NavItem[] = $derived([
-		...APP_SECTIONS.filter((s) => s.dock).map((s) => ({
-			href: s.href,
-			label: s.label,
-			icon: DOCK_ICONS[s.href] ?? FluentMap
-		})),
-		{ href: profileHref, icon: FluentContactCard, label: "Profile" }
-	]);
+	const profileItem: AppNavItem = $derived({
+		href: profileHref,
+		label: "Profile",
+		description: "Personnel file, career and decorations",
+		icon: "profile",
+		keywords: ["account", "me", "career"]
+	});
+
+	const role = $derived(data.account?.role ?? "user");
+	const staffItems = $derived(
+		role === "admin"
+			? APP_STAFF_NAV
+			: role === "moderator"
+				? APP_STAFF_NAV.filter((item) => item.href !== "/admin")
+				: []
+	);
+
+	const navGroups: AppNavGroup[] = $derived.by(() => {
+		const groups = APP_NAV_GROUPS.map((group) => ({ ...group, items: [...group.items] }));
+		if (staffItems.length) {
+			const index = groups.findIndex((group) => group.id === "account");
+			groups.splice(Math.max(0, index), 0, {
+				id: "staff",
+				label: "Staff",
+				blurb: "Moderation and administration",
+				items: staffItems
+			});
+		}
+		return groups;
+	});
+
+	const allNavItems = $derived([...APP_SECTIONS, profileItem, ...staffItems]);
 
 	let paletteOpen = $state(false);
-	const paletteItems = $derived([
-		...APP_SECTIONS.map((s) => ({ href: s.href, label: s.label })),
-		{ href: profileHref, label: "Profile" }
-	]);
+	let navSheetOpen = $state(false);
+	const paletteItems = $derived.by(() => {
+		const items: {
+			href: string;
+			label: string;
+			description: string;
+			group: string;
+			icon: AppNavItem["icon"];
+			keywords?: string[];
+		}[] = [];
+		for (const group of navGroups) {
+			const groupItems = group.id === "account" ? [profileItem, ...group.items] : group.items;
+			for (const item of groupItems) {
+				items.push({
+					href: item.href,
+					label: item.label,
+					description: item.description,
+					group: group.label,
+					icon: item.icon,
+					keywords: item.keywords
+				});
+			}
+		}
+		return items;
+	});
+
+	const DOCK_ORDER = ["/", "/map", "/posts", "/training", "/production"];
+	const dockItems = $derived(
+		DOCK_ORDER.map((href) => APP_SECTIONS.find((item) => item.href === href)).filter(
+			(item): item is AppSection => !!item
+		)
+	);
 
 	const isActive = (href: string) => {
 		if (href === "/") return page.url.pathname === "/";
 		return page.url.pathname === href || page.url.pathname.startsWith(href + "/");
 	};
+	const isNavItemActive = (item: AppSection) => [item.href, ...(item.aliases ?? [])].some((href) => isActive(href));
+	const anyDockActive = $derived(dockItems.some(isNavItemActive));
 
-	// "PSYOPS / STATE" - the first path segment names the section.
-	const section = $derived(page.url.pathname.split("/")[1]?.replace(/-/g, " ") || "overview");
+	// "PSYOPS / FORCES" - the destination that owns the current path.
+	const section = $derived(sectionLabelFor(page.url.pathname, allNavItems));
+	const currentNavItem = $derived(findNavItem(page.url.pathname, allNavItems));
 
 	// Live UTC clock for the bar, like any ops console.
 	let now = $state(new Date());
@@ -140,6 +192,8 @@
 	let onNavigated: ((pathname: string) => void) | undefined;
 
 	afterNavigate(({ to }) => {
+		paletteOpen = false;
+		navSheetOpen = false;
 		// Honour #anchors (e.g. /newspaper/1#staff); otherwise start at the top.
 		const anchor = to?.url.hash ? document.getElementById(decodeURIComponent(to.url.hash.slice(1))) : null;
 		if (anchor) anchor.scrollIntoView({ block: "start" });
@@ -198,24 +252,43 @@
 	});
 </script>
 
+<!-- Let keyboard and screen-reader users jump past the shell navigation. -->
+<a
+	href="#main-content"
+	class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[6000] focus:rounded-sm focus:border focus:border-primary/40 focus:bg-surface-2 focus:px-3 focus:py-2 focus:text-sm focus:text-fg"
+>
+	Skip to main content
+</a>
+
 {#if navigating.to}
 	<!-- Non-blocking progress hint: the outgoing page stays visible and
 	     interactive while the next one loads. -->
 	<progress class="progress progress-primary fixed inset-x-0 top-0 z-50 h-0.5 w-full" aria-hidden="true"></progress>
 {/if}
 
-<div class="flex h-dvh flex-col overflow-clip">
+<div class="flex h-dvh flex-col overflow-clip bg-surface-1">
 	<header
-		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-line/15 bg-surface-2 px-3 [padding-top:env(safe-area-inset-top)] md:px-4"
+		class="z-40 flex min-h-[calc(2.75rem+env(safe-area-inset-top))] min-w-0 items-center gap-2 border-b border-line/15 bg-surface-2 px-2 [padding-top:env(safe-area-inset-top)] sm:gap-3 sm:px-3 md:px-4"
 	>
+		<button
+			type="button"
+			class="btn btn-ghost btn-square btn-sm tap-target md:hidden"
+			aria-label="Open navigation menu"
+			aria-haspopup="dialog"
+			aria-expanded={navSheetOpen}
+			onclick={() => (navSheetOpen = true)}
+		>
+			<FluentMenu class="size-5" aria-hidden="true" />
+		</button>
 		<a href="/" class="tap-target flex min-w-0 items-center gap-2">
 			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
 			<span class="text-sm font-semibold tracking-[0.3em] text-fg">PSYOPS</span>
-			<span class="hidden text-fg-faint sm:inline">/</span>
+			<span class="hidden text-fg-faint sm:inline" aria-hidden="true">/</span>
 			<span class="hidden truncate text-xs uppercase tracking-[0.2em] text-fg-muted sm:inline">{section}</span>
 		</a>
-		<div class="ml-auto flex items-center gap-1">
-			<!-- Wide screens get a visible entry point for the palette. -->
+		<div class="ml-auto flex min-w-0 items-center gap-1">
+			<!-- Wide screens get a visible entry point for the palette; phones
+			     reach it through the navigation sheet. -->
 			<button
 				type="button"
 				class="btn btn-ghost btn-sm mr-1 hidden items-center gap-2 md:inline-flex"
@@ -229,10 +302,10 @@
 			<!-- The console's date-time, always in the top bar: NATO DTG (UTC).
 			     The game calendar (one real week = one year) rides in the tooltip. -->
 			<span
-				class="data flex items-center gap-1 text-[11px] whitespace-nowrap text-fg-muted sm:text-xs"
+				class="data hidden items-center gap-1 text-[11px] whitespace-nowrap text-fg-muted sm:flex sm:text-xs"
 				title="{gameDate(now)} - the game calendar runs one year per real week"
 			>
-				<FluentCalendar class="hidden size-4 sm:block" aria-hidden="true" />
+				<FluentCalendar class="hidden size-4 lg:block" aria-hidden="true" />
 				{dtg(now)}
 			</span>
 			<InstallPrompt />
@@ -261,65 +334,99 @@
 
 	<WorldTicker mode="flash" {selfId} />
 
-	<div class="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-		<!-- Dock targets are the most common destinations: preload the code of
-		     the ones currently on screen so a tap only waits for data. "viewport"
-		     (not "eager") skips the links hidden in the phone More menu. -->
-		<nav
-			class="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line/15 bg-surface-2 pb-[env(safe-area-inset-bottom)] md:static md:inset-auto md:min-h-0 md:w-[4.5rem] md:flex-col md:justify-start md:gap-0.5 md:overflow-y-auto md:border-t-0 md:border-r md:py-2 md:pb-2 [scrollbar-width:none]"
-			data-sveltekit-preload-code="viewport"
-			aria-label="Main"
+	<div class="flex min-h-0 flex-1">
+		<!-- The desktop sidebar starts as a compact icon rail at md and opens
+		     into the labelled, grouped directory at xl. -->
+		<aside
+			class="hidden shrink-0 border-r border-line/15 bg-surface-2 md:flex md:w-[4.5rem] md:flex-col xl:w-52"
+			aria-label="Sidebar"
 		>
-			{#each navItems as item (item.href)}
-				{const active = $derived(isActive(item.href))}
-				<a
-					href={item.href}
-					class="press-spring relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg md:mx-1.5 md:h-12 md:flex-none md:rounded-sm md:hover:bg-surface-7 {active
-						? 'text-primary-fg md:bg-primary/12'
-						: ''}"
-					title={item.label}
-					aria-current={active ? "page" : undefined}
-				>
-					{#if active}
-						<span
-							class="absolute inset-x-1/4 top-0 h-0.5 bg-primary md:inset-x-auto md:inset-y-2 md:left-0 md:h-auto md:w-0.5"
-							aria-hidden="true"
-						></span>
-					{/if}
-					<item.icon class="size-5" />
-					<span class="max-w-full truncate text-[10px] font-medium tracking-tight">{item.label}</span>
-				</a>
-			{/each}
-		</nav>
+			<AppNav groups={navGroups} pathname={page.url.pathname} {profileHref} variant="rail" />
+		</aside>
 
-		<main
-			bind:this={mainEl}
-			class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
-		>
-			{@render children()}
-		</main>
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+			<main
+				id="main-content"
+				tabindex="-1"
+				bind:this={mainEl}
+				class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+				data-section={currentNavItem?.label ?? section}
+			>
+				{@render children()}
+			</main>
+
+			<footer
+				class="hidden shrink-0 items-center gap-4 border-t border-line/15 bg-surface-2 px-4 text-[11px] tracking-wider text-fg-muted uppercase md:flex"
+			>
+				<LinkLamp />
+				<PresenceStack
+					topic={liveTopic.online}
+					label="online"
+					{selfId}
+					evenAlone
+					above
+					class="tracking-normal normal-case"
+				/>
+				{#if data.residence?.stateName}
+					<span class="shrink-0">AO · {data.residence.stateName}</span>
+				{/if}
+				<WorldTicker recent={data.headlines} />
+				<!-- The simulation clock: one real week is one game year. -->
+				<span class="ml-auto hidden shrink-0 normal-case tracking-normal text-fg-faint lg:inline">{gameDate(now)}</span>
+			</footer>
+		</div>
 	</div>
 
-	<footer
-		class="hidden items-center gap-4 border-t border-line/15 bg-surface-2 px-4 text-[11px] tracking-wider text-fg-muted uppercase md:flex"
+	<!-- Phones: five primary destinations plus the full navigation sheet. -->
+	<nav
+		class="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line/15 bg-surface-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+		data-sveltekit-preload-code="viewport"
+		aria-label="Main"
 	>
-		<LinkLamp />
-		<PresenceStack
-			topic={liveTopic.online}
-			label="online"
-			{selfId}
-			evenAlone
-			above
-			class="tracking-normal normal-case"
-		/>
-		{#if data.residence?.stateName}
-			<span class="shrink-0">AO · {data.residence.stateName}</span>
-		{/if}
-		<WorldTicker recent={data.headlines} />
-		<!-- The simulation clock: one real week is one game year. -->
-		<span class="ml-auto hidden shrink-0 normal-case tracking-normal text-fg-faint lg:inline">{gameDate(now)}</span>
-	</footer>
+		{#each dockItems as item (item.href)}
+			{const Icon = $derived(navIcon(item.icon))}
+			{const active = $derived(isNavItemActive(item))}
+			<a
+				href={item.href}
+				class="press-spring relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted transition-colors hover:text-fg {active
+					? 'text-primary-fg'
+					: ''}"
+				title={item.label}
+				aria-current={active ? "page" : undefined}
+			>
+				{#if active}
+					<span class="absolute inset-x-1/4 top-0 h-0.5 bg-primary" aria-hidden="true"></span>
+				{/if}
+				<Icon class="size-5" />
+				<span class="max-w-full truncate text-[10px] font-medium tracking-tight">{item.label}</span>
+			</a>
+		{/each}
+		<button
+			type="button"
+			class="press-spring relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 transition-colors {!anyDockActive
+				? 'text-primary-fg'
+				: 'text-fg-muted hover:text-fg'}"
+			aria-label="Open all sections"
+			aria-haspopup="dialog"
+			aria-expanded={navSheetOpen}
+			onclick={() => (navSheetOpen = true)}
+		>
+			{#if !anyDockActive}
+				<span class="absolute inset-x-1/4 top-0 h-0.5 bg-primary" aria-hidden="true"></span>
+			{/if}
+			<FluentGrid class="size-5" />
+			<span class="max-w-full truncate text-[10px] font-medium tracking-tight">More</span>
+		</button>
+	</nav>
 </div>
+
+<NavSheet
+	bind:open={navSheetOpen}
+	groups={navGroups}
+	pathname={page.url.pathname}
+	{profileHref}
+	onSearch={() => (paletteOpen = true)}
+/>
 
 {#if data.needsOnboarding && data.onboardingStep != null}
 	<OnboardingSheet onboardingStep={data.onboardingStep} profile={data.profile} residence={data.residence} />

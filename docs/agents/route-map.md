@@ -8,8 +8,7 @@ runtime value such as `/state/{id}` is matched to the route it resolves to.
 - **115 page routes**, **7 layouts**, **437 edges**.
 - Solid arrows are links between pages; dashed arrows come from a layout (the app
   shell: rail, top bar, dock), so they are available on every page under it.
-- Phones show only the six dock entries plus the More sheet; the dock layout marks
-  which destinations the bottom bar keeps.
+- Phones show five primary destinations plus the More navigation sheet; desktops show the grouped sidebar (icon rail on tablets) defined in `src/lib/config/sections.ts`.
 
 ```mermaid
 flowchart TD

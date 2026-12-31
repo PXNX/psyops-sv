@@ -129,16 +129,25 @@ try {
 
 	group("Shell and session");
 	await test("the prefilled admin lands on a rendered dashboard", async () => {
-		const html = await expectHtml("/", /Situation briefing/);
+		const html = await expectHtml("/", /Situation report/);
 		assert(html.includes("Dashboard"), "dashboard title missing");
 	});
 
-	await test("the dock is a short list of entry points", async () => {
-		const html = await expectHtml("/", /aria-label="Main"/);
+	await test("the shell exposes grouped navigation, the phone bar and search", async () => {
+		const html = await expectHtml("/", /aria-label="Section navigation"/);
+		const sidebar = html.match(/<nav[^>]*aria-label="Section navigation"[\s\S]*?<\/nav>/)?.[0] ?? "";
+		const sections = [...sidebar.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1]);
+		assert(sections.length >= 25, `sidebar has only ${sections.length} links`);
+		assert(
+			sections.includes("/chronicle") && sections.includes("/map") && sections.includes("/state"),
+			"core sidebar destinations missing"
+		);
 		const dock = html.match(/<nav[^>]*aria-label="Main"[\s\S]*?<\/nav>/)?.[0] ?? "";
 		const links = [...dock.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1]);
-		assert(links.length >= 5 && links.length <= 8, `dock has ${links.length} links: ${links.join(", ")}`);
-		assert(links.includes("/chronicle") && links.includes("/map"), "core entry points missing");
+		assert(links.length >= 4 && links.length <= 7, `phone bar has ${links.length} links: ${links.join(", ")}`);
+		assert(links.includes("/map") && links.includes("/training"), "core phone destinations missing");
+		assert(html.includes("Open all sections"), "phone navigation sheet trigger missing");
+		assert(html.includes("Search sections (Command K)"), "command palette trigger missing");
 	});
 
 	await test("/chronicles redirects to /chronicle", async () => {

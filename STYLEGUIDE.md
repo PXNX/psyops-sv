@@ -103,6 +103,10 @@ new table is added, apply it with `bun x drizzle-kit push` in the same change.
   `OddsRing`, `IconButton`) and the shared surfaces (`panel`, `panel-muted`,
   `panel-interactive`, `press-spring`). If a piece of markup appears on two
   screens, extract a component instead of copying it.
+- Global navigation lives in `src/lib/config/sections.ts` and the dock shell
+  (`(authenticated)/(dock)/+layout.svelte`). Do not hand-roll top bars or nested
+  `<main>` landmarks inside pages; use `PageContainer` and `PageHeader` for the
+  page masthead, and follow `docs/UI_STYLE_GUIDE.md` for layout and tokens.
 - **State and region ids are always chosen with `SearchSelect`**, showing
   `Name (#id)`. Never ask a user to type an id into a number field.
 - Every cost must be shown in full before an action is committed, using

@@ -66,7 +66,7 @@
 
 <div class="space-y-3">
 	<div class="flex items-center gap-2">
-		<h3 class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">Today's directives</h3>
+		<p class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">Today's directives</p>
 		<span class="ml-auto flex items-center gap-1" aria-label="{done} of {career.directives.length} collected">
 			{#each career.directives as directive (directive.slot)}
 				<span

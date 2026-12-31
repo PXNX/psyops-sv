@@ -51,33 +51,52 @@
 	{/if}
 </svelte:head>
 
-<div class="space-y-3 {className}">
+<header class="space-y-3 {className}">
 	{#if backHref}
 		<BackLink href={backHref} label={backLabel} class="-ml-3" />
 	{/if}
-	<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+	<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 		<div class="min-w-0">
 			{#if kicker}
-				<p class="text-[10px] font-bold uppercase tracking-[0.22em] text-fg-faint">{kicker}</p>
+				<p
+					class="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.22em] text-fg-faint uppercase"
+				>
+					<span class="h-px w-5 bg-primary/70" aria-hidden="true"></span>
+					{kicker}
+				</p>
 			{/if}
-			<h1 class="font-serif text-3xl font-bold text-heading flex items-center gap-3 flex-wrap">
+			<div class="mt-1.5 flex items-start gap-3">
 				{#if Icon}
-					<Icon class="size-7 shrink-0 text-primary {entrance ? 'animate-pop-in' : ''}" />
+					<span
+						class="mt-0.5 grid size-10 shrink-0 place-items-center rounded-sm border border-primary/25 bg-primary/10 {entrance
+							? 'animate-pop-in'
+							: ''}"
+					>
+						<Icon class="size-6 text-primary-fg" />
+					</span>
 				{/if}
-				<span class="break-words">{title}</span>
-			</h1>
-			{#if subtitle}
-				<p class="text-fg-muted mt-1">{subtitle}</p>
-			{/if}
+				<div class="min-w-0">
+					<h1 class="font-serif text-3xl leading-tight font-bold text-heading sm:text-4xl">
+						<span class="break-words">{title}</span>
+					</h1>
+					{#if subtitle}
+						<p class="mt-1.5 max-w-2xl text-sm text-fg-muted sm:text-[15px]">{subtitle}</p>
+					{/if}
+				</div>
+			</div>
 		</div>
-		<div class="flex shrink-0 flex-wrap items-center gap-2">
+		<div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
 			<!-- Other players looking at the same page; nothing while alone. -->
 			<PresenceStack topic={pageTopic(page.url.pathname)} label="here" selfId={page.data.account?.id ?? null} />
 			{@render actions?.()}
 		</div>
 	</div>
-	<!-- Brass trim under the title bar; draws itself in on arrival. -->
-	<div
-		class="h-0.5 bg-gradient-to-r from-primary/80 via-line/30 to-transparent {entrance ? 'animate-trim-draw' : ''}"
-	></div>
-</div>
+	<!-- A rule under the masthead; the signal segment draws itself in on arrival. -->
+	<div class="h-px w-full overflow-hidden bg-line/15" aria-hidden="true">
+		<div
+			class="h-full w-1/2 bg-gradient-to-r from-primary via-primary/50 to-transparent {entrance
+				? 'animate-trim-draw'
+				: ''}"
+		></div>
+	</div>
+</header>

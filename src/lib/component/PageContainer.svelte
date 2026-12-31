@@ -34,8 +34,8 @@
 
 	const containerClass = $derived(
 		maxWidth === "full"
-			? `w-full px-4 py-6 ${className}`.trim()
-			: `w-full ${maxWidthClasses[maxWidth]} mx-auto px-4 py-6 ${className}`.trim()
+			? `w-full px-4 py-6 sm:px-6 md:py-8 ${className}`.trim()
+			: `w-full ${maxWidthClasses[maxWidth]} mx-auto px-4 py-6 sm:px-6 md:py-8 ${className}`.trim()
 	);
 </script>
 
