@@ -8,6 +8,9 @@
 //
 // Nothing in here may import SvelteKit virtual modules ($app/*, $env/*): the
 // test runner loads this file directly.
+import { existsSync } from "node:fs";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
@@ -33,8 +36,33 @@ export interface MockDbHandle {
 	close: () => Promise<void>;
 }
 
+/**
+ * Snapshot of a finished database, shared by the test files of one run. The test runner
+ * sets the folder (rstest.global-setup.ts); without it every call builds from scratch.
+ */
+function snapshotPath(seed: boolean): string | null {
+	const dir = process.env.MOCK_DB_SNAPSHOT_DIR;
+	return dir ? join(dir, seed ? "seeded.tar" : "schema.tar") : null;
+}
+
+/** Save the database for later test files. Two workers may both do this; the rename keeps it atomic. */
+async function saveSnapshot(client: PGlite, path: string): Promise<void> {
+	const dump = await client.dumpDataDir("none");
+	const partial = `${path}.${process.pid}.${crypto.randomUUID()}`;
+	await writeFile(partial, new Uint8Array(await dump.arrayBuffer()));
+	await rename(partial, path);
+}
+
 /** Boot a fresh in-memory Postgres, create every table and optionally seed it. */
 export async function createMockDb({ seed = true }: MockDbOptions = {}): Promise<MockDbHandle> {
+	const snapshot = snapshotPath(seed);
+	if (snapshot && existsSync(snapshot)) {
+		const restored = new PGlite({ loadDataDir: new Blob([new Uint8Array(await readFile(snapshot))]) });
+		await restored.waitReady;
+		const db = drizzle(restored, { schema: fullSchema }) as unknown as MockDatabase;
+		return { db, close: () => restored.close() };
+	}
+
 	const client = new PGlite();
 	const pglite = drizzle(client, { schema: fullSchema });
 
@@ -52,6 +80,8 @@ export async function createMockDb({ seed = true }: MockDbOptions = {}): Promise
 		await seedMockDatabase(db as unknown as Parameters<typeof seedMockDatabase>[0]);
 		await seedArmsMarket(db as unknown as Parameters<typeof seedArmsMarket>[0]);
 	}
+
+	if (snapshot) await saveSnapshot(client, snapshot);
 
 	return { db, close: () => client.close() };
 }
