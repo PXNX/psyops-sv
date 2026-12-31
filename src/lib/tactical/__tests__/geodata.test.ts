@@ -717,4 +717,67 @@ describe("cap priorities and checksum guards", () => {
 		expect(env.source).toBe("procedural");
 		expect(env.sector).toBeNull();
 	});
+
+	it("assigns multipolygon holes to the correct outer ring", () => {
+		const data = {
+			elements: [
+				{
+					type: "way",
+					id: 60,
+					geometry: geom([
+						[-30, -20],
+						[-5, -20],
+						[-5, 5],
+						[-30, 5],
+						[-30, -20]
+					]),
+					tags: {}
+				},
+				{
+					type: "way",
+					id: 61,
+					geometry: geom([
+						[5, -20],
+						[30, -20],
+						[30, 5],
+						[5, 5],
+						[5, -20]
+					]),
+					tags: {}
+				},
+				{
+					type: "way",
+					id: 62,
+					geometry: geom([
+						[-22, -12],
+						[-12, -12],
+						[-12, -2],
+						[-22, -2],
+						[-22, -12]
+					]),
+					tags: {}
+				},
+				{
+					type: "relation",
+					id: 63,
+					tags: { type: "multipolygon", natural: "water" },
+					members: [
+						{ type: "way", ref: 60, role: "outer" },
+						{ type: "way", ref: 61, role: "outer" },
+						{ type: "way", ref: 62, role: "inner" }
+					]
+				}
+			]
+		};
+		const sector = buildSectorFromOverpass(data, OPTS);
+		const first = sector.polygons.find((p) => p.id === "poly-rel-63-1");
+		const second = sector.polygons.find((p) => p.id === "poly-rel-63-2");
+		expect(first).toBeDefined();
+		expect(second).toBeDefined();
+		expect(first!.points).toHaveLength(2);
+		expect(second!.points).toHaveLength(1);
+		// The hole belongs to the western outer ring (negative x), not the eastern one.
+		expect(Math.max(...first!.points[0]!.map(([x]) => x))).toBeLessThan(0);
+		expect(Math.max(...second!.points[0]!.map(([x]) => x))).toBeGreaterThan(0);
+	});
 });

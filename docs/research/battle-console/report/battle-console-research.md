@@ -108,7 +108,7 @@ This dossier answers one question: **which sources, tools and references should 
 - **deck.gl 10.0.0** (MIT, ~1.28 MB umbrella) — trial for large GPU-animated footprint sets (MapLibreOverlay/GlobeView; WebGPU default with WebGL2 fallback); React bindings irrelevant; interleaved globe depth caveats.
 - **PixiJS 8.24.0** (MIT, ~257 KB) — trial for tactical 2.5D particles/sprites; not geo-aware.
 - **Three.js 0.188.0** (MIT, ~92 KB core), **OpenLayers 10.11.0** (BSD-2-Clause, ~298 KB full), **Leaflet 1.9.4** (BSD-2-Clause, ~42 KB) — skip for this app (overkill/no globe/weak vector tiles).
-- Bundlephobia returned 403; sizes measured from jsDelivr dist gzip -9; tree-shaken app impact and mobile WebGL frame times unverified (manual benchmark target).
+- Bundlephobia/Packagephobia were intermittent or 403/429; sizes measured from jsDelivr dist gzip -9; tree-shaken app impact and mobile WebGL frame times unverified (manual benchmark target).
 
 ### Wargame mechanics (`findings/mechanics.md`)
 

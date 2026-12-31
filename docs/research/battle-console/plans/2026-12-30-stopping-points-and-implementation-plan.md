@@ -38,7 +38,7 @@ Reviewed:
 | P8 | Medium | Sample payload bloat and label clutter: Berlin asset was 3.8 MB pretty JSON then 8.4 MB after balanced selection with 10 m road simplification; 1,035 real places would draw 995 village labels on top of each other. | `ls -la static/battle-sectors/2.json`; original bake log; code inspection. | **Fixed:** simplified roads/rivers/rings (0.03/0.05/0.035 km), capped line/ring points (256/192), write compact JSON one-line; Berlin now **2,066,627 bytes** (~2.07 MB); dense-settlement label thinning added to Canvas and MapLibre renderers (>80 labels hides village labels / strides dense markers). |
 | P9 | Medium | Integrity hole: `parseBakedSector` accepted a mismatched checksum; loader and `buildEnvironment` trusted sector data without verifying; a corrupt/edited asset would render silently. | `geodata.ts` parse note; `battle-sector.ts`/`battle-map.ts` code. | **Fixed:** `loadBakedSector` rejects checksum mismatch; `buildEnvironment` ignores tampered sectors and falls back to procedural; unit test + probe tampered-sector check added. |
 | P10 | Medium | Real-data March/river model over-penalised: route crossed every tiny stream and non-engineer armor divisions got `black` status immediately (e.g. 40.3 km Berlin route counted many stream intersections, no engineer support). | Berlin integration run printed `black` status/reasons. | **Fixed:** river crossing count now counts distinct major rivers (width ≥0.35 km) not streams; division formations count as having organic engineer support; Berlin sample march now reports `red` with explicit reasons (7 major river/canal crossings + medium threat) instead of uncrossable black. |
-| P11 | Low | Subagent limitations: sector road graph merges endpoints only (interior crossings are not nodes); multipolygons only simple outer/inner rings; heightmap/terrainClasses fixed 64×44 canonical grid; MapLibre has no glyph layers (DOM markers), globe falls back to mercator and requires WebGL2; doctrine SIDC/gap/AAR formulas are explicitly provisional internal rules, not certified APP-6E/ATP tables. | Subagent summaries; code comments. | Documented as explicit limitations; road/terrain tests cover graph routing and grid; browser/WebGL and interior-junction graph upgrades remain P2. |
+| P11 | Low | Subagent limitations: sector road graph merges endpoints only (interior crossings are not nodes — intentional for OSM bridge/tunnel topology); multipolygon holes originally dropped for multi-outer relations; heightmap/terrainClasses fixed 64×44 canonical grid; MapLibre has no glyph layers (DOM markers), globe falls back to mercator and requires WebGL2; doctrine SIDC/gap/AAR formulas are explicitly provisional internal rules, not certified APP-6E/ATP tables. | Subagent summaries; code comments. | **Fixed:** multipolygon inner rings are now assigned to the containing outer ring by point-in-polygon (smallest containing outer) with per-polygon ring cap, unit-tested with a two-outer/hole relation. Remaining items documented as intentional/limitations; browser/WebGL remains P2. |
 | P12 | Low | Verification gap for shipped real asset: probe previously only tested a synthetic Overpass fixture, not `static/battle-sectors/2.json` or terrain heightmap/selection balance. | `scripts/battle-map-probe.ts` before this pass. | **Fixed:** probe now parses/checksums the shipped Berlin asset, verifies OSM attribution, heightmap dimensions/relief/non-constant values, baked environment road/river counts/grid size, balanced road classes (≥3), and tampered-checksum fallback; checks rose 12,220 → 12,246. |
 
 ## 3. Implementation plan (prioritised)
@@ -86,8 +86,9 @@ Reviewed:
     `bun run smoke` once memory/swap pressure allows; current scoped check is
     0 errors / 0 warnings in battle/tactical files.
 12. **Geodata graph upgrade**: optional interior-intersection node splitting
-    and multi-outer multipolygon holes for OSM sectors if routing or water
-    rendering needs it; consider Protomaps/Geofabrik production pipeline
+    (note OSM crossings without shared nodes are usually bridges/tunnels, so
+    endpoint merging is deliberate); multi-outer multipolygon holes are now
+    fixed and tested; consider Protomaps/Geofabrik production pipeline
     instead of public Overpass for larger/global coverage (Overpass Berlin
     response was ~139 MB raw).
 13. **Ledger tooling**: add per-batch ledger validation/import to the
@@ -112,8 +113,11 @@ Reviewed:
   classes + 128×88 Terrarium heightmap (2,066,627 bytes, checksum
   `06304b79e56102b9`, elevation -2.47..154.85 m, OSM ODbL + terrain-tiles
   attribution).
-- `src/lib/tactical/__tests__/geodata.test.ts`: over-cap priority test and
-  tampered-checksum fallback test.
+- `src/lib/tactical/geodata.ts`: multipolygon inner rings are assigned to the
+  containing outer ring (point-in-polygon, smallest containing area) with
+  per-polygon ring cap.
+- `src/lib/tactical/__tests__/geodata.test.ts`: over-cap priority test,
+  tampered-checksum fallback test and two-outer/hole multipolygon test.
 - `scripts/battle-map-probe.ts`: shipped Berlin sector checks (parse/checksum/
   attribution/heightmap/baked env/balanced classes/tampered fallback).
 - Docs: research retries applied (mechanics/geodata/pipeline/render), report

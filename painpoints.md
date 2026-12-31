@@ -662,4 +662,13 @@ Where research/implementation subagents stopped and what was fixed:
 - **Probe coverage:** now parses/checksums the shipped Berlin sector, checks
   OSM attribution, heightmap relief/dimensions, baked environment, ≥3 road
   classes and tampered-checksum fallback; total 12,246 checks. New geodata
-  tests cover over-cap priority selection and tampered checksum fallback.
+  tests cover over-cap priority selection, tampered checksum fallback and
+  multi-outer multipolygon hole assignment.
+- **2026-12-31 retry:** fixed the remaining multi-outer multipolygon hole
+  loss in `geodata.ts` (inner rings assigned to the smallest containing outer
+  ring; unit-tested) and corrected the stale Bundlephobia line in the research
+  report. Full `svelte-check` retried with a 300 s timeout and was terminated
+  under 1.0–1.9 GiB available RAM; scoped svelte-check also hit its 150 s
+  timeout at 1.0 GiB free. Targeted `tsc` (tactical + baker), 66 targeted
+  tests, `check:battle` (12,246 checks), lint (0 problems) and compile checks
+  all pass.

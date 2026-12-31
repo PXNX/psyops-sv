@@ -1687,13 +1687,32 @@ export function buildSectorFromOverpass(data: unknown, opts: BuildSectorOptions)
 			return rings.map((r) => r.ring);
 		};
 		const outers = projectSorted(outersRaw);
-		const inners = projectSorted(innersRaw).slice(0, SECTOR_LIMITS.rings - 1);
-		if (outers.length === 1) {
-			polygons.push({ id: `poly-rel-${relation.id}`, kind, points: [outers[0]!, ...inners] });
-		} else if (outers.length > 1) {
+		const inners = projectSorted(innersRaw);
+		if (outers.length > 0) {
+			const outerAreas = outers.map((ring) => ringAreaTuples(ring));
+			const holesByOuter: [number, number][][][] = outers.map(() => []);
+			for (const inner of inners) {
+				const first = inner[0];
+				if (!first) continue;
+				const probe = { x: first[0], y: first[1] };
+				const innerArea = ringAreaTuples(inner);
+				let bestIndex = -1;
+				let bestArea = Number.POSITIVE_INFINITY;
+				for (let i = 0; i < outers.length; i++) {
+					const area = outerAreas[i]!;
+					if (area <= innerArea + 1e-9 || area >= bestArea) continue;
+					const outerPt = outers[i]!.map(([x, y]) => ({ x, y }));
+					if (pointInPolygon(probe, outerPt)) {
+						bestIndex = i;
+						bestArea = area;
+					}
+				}
+				if (bestIndex >= 0) holesByOuter[bestIndex]!.push(inner);
+			}
 			outers.forEach((outer, index) => {
-				const id = `poly-rel-${relation.id}-${index + 1}`;
-				polygons.push({ id, kind, points: [outer] });
+				const holes = holesByOuter[index]!.slice(0, Math.max(0, SECTOR_LIMITS.rings - 1));
+				const id = outers.length === 1 ? `poly-rel-${relation.id}` : `poly-rel-${relation.id}-${index + 1}`;
+				polygons.push({ id, kind, points: [outer, ...holes] });
 			});
 		}
 	}
