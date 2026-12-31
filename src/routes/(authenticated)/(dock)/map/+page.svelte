@@ -3809,7 +3809,7 @@
 
 	<!-- Status bar: plotting readout -->
 	<div
-		class="map-status absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-2 border-t border-line/15 bg-base-200/90 px-3 font-mono text-[11px] text-fg-soft"
+		class="map-status absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-2 border-t border-line/15 bg-surface-2/90 px-3 font-mono text-[11px] text-fg-soft"
 		style:display={strategicOpen ? "none" : undefined}
 	>
 		<h1 class="shrink-0 font-semibold tracking-[0.16em] text-fg uppercase">Situation map</h1>
