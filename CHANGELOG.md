@@ -6,6 +6,12 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ## [Unreleased]
 
+## [2026-12-31]
+
+### Added
+
+- feat(site): the whole interface is reorganized around a grouped navigation shell - a labelled sidebar on wide screens, an icon rail on tablets, a five-destination bar with a full navigation sheet on phones, and a grouped command palette listing every section - with tighter page layouts, clearer headers, responsive grids and reorganized dashboards, statecraft, economy, forces, social, admin and public pages
+
 ## [2026-12-30]
 
 ### Added
