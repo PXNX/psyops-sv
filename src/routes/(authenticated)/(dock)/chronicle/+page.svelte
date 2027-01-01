@@ -512,7 +512,7 @@
 	}
 
 	function tabHref(tabId: string): string {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		params.set("tab", tabId);
 		return `${page.url.pathname}?${params.toString()}`;
 	}

@@ -1,6 +1,7 @@
 # Manual TODO / queries
 
 <!-- research-kit:ledger:start -->
+
 ## Open manual targets
 
 - [ ] **Verify JP 3-0 Rev 1 (10 Sep 2024) and Appendix D JADO (Sep 2024) full text** · https://jdeis.js.mil/jdeis/index.jsp?pindex=27&pubId=932 · status: open · tried: 2026-12-30 · jcs.mil WAF 403 and JEL+ CAC/login blocked automated retrieval; edition/title/date verified from JCS index, USMC library guide and USNWC syllabus. · next: official DoD/library access or authenticated browser session; capture page-level citations for JADO and joint functions
@@ -79,4 +80,5 @@
 - [2026-12-30] [battle-console-render-retry] negative: negative · Bundlephobia versioned request · https://bundlephobia.com/api/size?package=maplibre-gl@6.23.1 · HTTP 200 body was JSON error QueueTimeoutError 'build queue currently full'; earlier batch got HTTP 403. Intermittent; cross-check only.
 - [2026-12-30] [battle-console-render-retry] negative: negative · bundlejs API · https://bundlejs.com/api?q=maplibre-gl · HTTP 404; not available.
 - [2026-12-30] [battle-console-render-retry] negative: negative · pkg-size API endpoint · https://pkg-size.dev/api/package/maplibre-gl · HTTP 200 HTML app shell, no JSON API; not used.
+
 <!-- research-kit:ledger:end -->

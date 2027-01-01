@@ -4,16 +4,16 @@ Scope: browser mapping/rendering libraries for the PsyOps battle console (Svelte
 
 ## Ranking and verdicts
 
-| Rank | Candidate | Licence | Verdict | Gzip size (latest dist) | Why |
-|---|---|---|---|---|---|
-| 1 | MapLibre GL JS v6.23.1 | BSD-3-Clause | adopt | 270 KB + 144 KB worker | Only candidate with built-in globe projection AND vector-tile/topo map, custom layers, GeoJSON, self-hosted PMTiles; official SvelteKit/Vite SSR guidance. |
-| 2 | Canvas 2D API | web standard | adopt | 0 KB | Current renderer for globe/map/tactical; proven, free, works on every browser; keep for tactical 2.5D and fallback. |
-| 3 | D3-Geo 3.1.2 | ISC | adopt | 13 KB | Tiny spherical projection/clipping/path helper (geoOrthographic, geoPath to Canvas); complements either Canvas 2D or MapLibre. |
-| 4 | deck.gl 10.0.0 | MIT | trial | 1.28 MB umbrella | GPU layer framework (WebGPU default, WebGL2 fallback) with MapLibreOverlay and GlobeView; only if Canvas/MapLibre cannot handle thousands of animated footprints. |
-| 5 | PixiJS 8.24.0 | MIT | trial | 257 KB | GPU 2D scene graph with particles/filters; good tactical 2.5D upgrade path, but not geo-aware. |
-| 6 | Three.js 0.188.0 | MIT | skip | 92 KB core | Full 3D engine with no map/tile/projection stack; overkill for 2.5D and already covered as a MapLibre custom layer if ever needed. |
-| 7 | OpenLayers 10.11.0 | BSD-2-Clause | skip | 298 KB full | Strong 2D GIS/WebGLVectorLayer, but no 3D globe; would add a second map stack. |
-| 8 | Leaflet 1.9.4 (2.0 beta) | BSD-2-Clause | skip | 42 KB | Simple raster-tile map with Canvas/SVG overlays; no globe, no built-in vector tiles, weak for animated footprints. |
+| Rank | Candidate                | Licence      | Verdict | Gzip size (latest dist) | Why                                                                                                                                                               |
+| ---- | ------------------------ | ------------ | ------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | MapLibre GL JS v6.23.1   | BSD-3-Clause | adopt   | 270 KB + 144 KB worker  | Only candidate with built-in globe projection AND vector-tile/topo map, custom layers, GeoJSON, self-hosted PMTiles; official SvelteKit/Vite SSR guidance.        |
+| 2    | Canvas 2D API            | web standard | adopt   | 0 KB                    | Current renderer for globe/map/tactical; proven, free, works on every browser; keep for tactical 2.5D and fallback.                                               |
+| 3    | D3-Geo 3.1.2             | ISC          | adopt   | 13 KB                   | Tiny spherical projection/clipping/path helper (geoOrthographic, geoPath to Canvas); complements either Canvas 2D or MapLibre.                                    |
+| 4    | deck.gl 10.0.0           | MIT          | trial   | 1.28 MB umbrella        | GPU layer framework (WebGPU default, WebGL2 fallback) with MapLibreOverlay and GlobeView; only if Canvas/MapLibre cannot handle thousands of animated footprints. |
+| 5    | PixiJS 8.24.0            | MIT          | trial   | 257 KB                  | GPU 2D scene graph with particles/filters; good tactical 2.5D upgrade path, but not geo-aware.                                                                    |
+| 6    | Three.js 0.188.0         | MIT          | skip    | 92 KB core              | Full 3D engine with no map/tile/projection stack; overkill for 2.5D and already covered as a MapLibre custom layer if ever needed.                                |
+| 7    | OpenLayers 10.11.0       | BSD-2-Clause | skip    | 298 KB full             | Strong 2D GIS/WebGLVectorLayer, but no 3D globe; would add a second map stack.                                                                                    |
+| 8    | Leaflet 1.9.4 (2.0 beta) | BSD-2-Clause | skip    | 42 KB                   | Simple raster-tile map with Canvas/SVG overlays; no globe, no built-in vector tiles, weak for animated footprints.                                                |
 
 ## Trade-offs vs current Canvas 2D
 

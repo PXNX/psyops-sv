@@ -1,581 +1,571 @@
 {
-  "as_of": "2026-12-30",
-  "record_count": 33,
-  "counts": {
-    "adopt": 16,
-    "reference": 5,
-    "skip": 4,
-    "trial": 8
-  },
-  "metrics": {
-    "entities": {
-      "name": 33
-    },
-    "criteria": {
-      "no": 3,
-      "partial": 43,
-      "yes": 119
-    },
-    "unknown_criteria": {},
-    "verification": {
-      "probable": 3,
-      "proven": 30
-    },
-    "access": {
-      "blocked-waf": 1,
-      "js-shell": 1,
-      "login": 2,
-      "open": 29
-    },
-    "deadlines": {
-      "passed": 0,
-      "open": 0
-    },
-    "invalid_dates": 0,
-    "unverified": 5,
-    "sources": {
-      "citations": 165,
-      "unique": 160
-    }
-  },
-  "records": [
-    {
-      "name": "OpenStreetMap",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "OpenStreetMap",
-          "canonical_name": "OpenStreetMap",
-          "id": "osm"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 5
-    },
-    {
-      "name": "Natural Earth",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Natural Earth",
-          "canonical_name": "Natural Earth",
-          "id": "natural-earth"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 7
-    },
-    {
-      "name": "HydroRIVERS",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "HydroRIVERS",
-          "canonical_name": "HydroRIVERS",
-          "id": "hydrorivers"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "Copernicus DEM GLO-30",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Copernicus DEM GLO-30",
-          "canonical_name": "Copernicus DEM GLO-30",
-          "id": "copernicus-dem"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 6
-    },
-    {
-      "name": "SRTM",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "SRTM",
-          "canonical_name": "SRTM",
-          "id": "srtm"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 5
-    },
-    {
-      "name": "Protomaps",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Protomaps",
-          "canonical_name": "Protomaps",
-          "id": "protomaps"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 5
-    },
-    {
-      "name": "Overture Maps",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "Overture Maps",
-          "canonical_name": "Overture Maps",
-          "id": "overture"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 6
-    },
-    {
-      "name": "OpenTopoMap",
-      "verdict": "skip",
-      "registries": {
-        "name": {
-          "canonical": "OpenTopoMap",
-          "canonical_name": "OpenTopoMap",
-          "id": "opentopomap"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 3
-    },
-    {
-      "name": "osmium-tool",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "osmium-tool",
-          "canonical_name": "osmium-tool",
-          "id": "osmium"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 3
-    },
-    {
-      "name": "Tippecanoe",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Tippecanoe",
-          "canonical_name": "Tippecanoe",
-          "id": "tippecanoe"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 2
-    },
-    {
-      "name": "PMTiles",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "PMTiles",
-          "canonical_name": "PMTiles",
-          "id": "pmtiles"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "Mapshaper",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Mapshaper",
-          "canonical_name": "Mapshaper",
-          "id": "mapshaper"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "GDAL/OGR",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "GDAL/OGR",
-          "canonical_name": "GDAL/OGR",
-          "id": "gdal"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "Geojson-VT",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "Geojson-VT",
-          "canonical_name": "Geojson-VT",
-          "id": "geojson-vt"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 2
-    },
-    {
-      "name": "FlatGeobuf",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "FlatGeobuf",
-          "canonical_name": "FlatGeobuf",
-          "id": "flatgeobuf"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 3
-    },
-    {
-      "name": "Turf.js",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Turf.js",
-          "canonical_name": "Turf.js",
-          "id": "turf"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 2
-    },
-    {
-      "name": "MapLibre GL JS",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "MapLibre GL JS",
-          "canonical_name": "MapLibre GL JS",
-          "id": "maplibre"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [
-        "extras"
-      ],
-      "criteria_unknown": [],
-      "source_count": 12
-    },
-    {
-      "name": "deck.gl",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "deck.gl",
-          "canonical_name": "deck.gl",
-          "id": "deckgl"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
-      "criteria_unknown": [],
-      "source_count": 10
-    },
-    {
-      "name": "PixiJS",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "PixiJS",
-          "canonical_name": "PixiJS",
-          "id": "pixijs"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
-      "criteria_unknown": [],
-      "source_count": 8
-    },
-    {
-      "name": "Three.js",
-      "verdict": "skip",
-      "registries": {
-        "name": {
-          "canonical": "Three.js",
-          "canonical_name": "Three.js",
-          "id": "threejs"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 6
-    },
-    {
-      "name": "D3-Geo",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "D3-Geo",
-          "canonical_name": "D3-Geo",
-          "id": "d3geo"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
-      "criteria_unknown": [],
-      "source_count": 9
-    },
-    {
-      "name": "OpenLayers",
-      "verdict": "skip",
-      "registries": {
-        "name": {
-          "canonical": "OpenLayers",
-          "canonical_name": "OpenLayers",
-          "id": "openlayers"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 6
-    },
-    {
-      "name": "Leaflet",
-      "verdict": "skip",
-      "registries": {
-        "name": {
-          "canonical": "Leaflet",
-          "canonical_name": "Leaflet",
-          "id": "leaflet"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [
-        "limitations"
-      ],
-      "criteria_unknown": [],
-      "source_count": 8
-    },
-    {
-      "name": "Canvas 2D API",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "Canvas 2D API",
-          "canonical_name": "Canvas 2D API",
-          "id": "canvas2d"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 3
-    },
-    {
-      "name": "NATO APP-6",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "NATO APP-6",
-          "canonical_name": "NATO APP-6",
-          "id": "nato-app6"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 8
-    },
-    {
-      "name": "MIL-STD-2525",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "MIL-STD-2525",
-          "canonical_name": "MIL-STD-2525",
-          "id": "milstd2525"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "FM 3-0 Operations (US Army)",
-      "verdict": "reference",
-      "registries": {
-        "name": {
-          "canonical": "FM 3-0 Operations (US Army)",
-          "canonical_name": "FM 3-0 Operations (US Army)",
-          "id": "fm3-0"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 2
-    },
-    {
-      "name": "JP 3-0 Joint Operations",
-      "verdict": "reference",
-      "registries": {
-        "name": {
-          "canonical": "JP 3-0 Joint Operations",
-          "canonical_name": "JP 3-0 Joint Operations",
-          "id": "jp3-0"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 6
-    },
-    {
-      "name": "ATP 4-16 Movement Control",
-      "verdict": "adopt",
-      "registries": {
-        "name": {
-          "canonical": "ATP 4-16 Movement Control",
-          "canonical_name": "ATP 4-16 Movement Control",
-          "id": "atp4-16"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 2
-    },
-    {
-      "name": "FM 3-34 Engineer Operations",
-      "verdict": "reference",
-      "registries": {
-        "name": {
-          "canonical": "FM 3-34 Engineer Operations",
-          "canonical_name": "FM 3-34 Engineer Operations",
-          "id": "fm3-34"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 5
-    },
-    {
-      "name": "Flashpoint Campaigns",
-      "verdict": "trial",
-      "registries": {
-        "name": {
-          "canonical": "Flashpoint Campaigns",
-          "canonical_name": "Flashpoint Campaigns",
-          "id": "flashpoint"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "Command: Modern Operations",
-      "verdict": "reference",
-      "registries": {
-        "name": {
-          "canonical": "Command: Modern Operations",
-          "canonical_name": "Command: Modern Operations",
-          "id": "command-modern-ops"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 4
-    },
-    {
-      "name": "ATP 3-90.4",
-      "verdict": "reference",
-      "registries": {
-        "name": {
-          "canonical": "ATP 3-90.4",
-          "canonical_name": "ATP 3-90.4",
-          "id": "atp3-90-4"
-        }
-      },
-      "deadlines": [],
-      "invalid_dates": [],
-      "unverified_fields": [],
-      "criteria_unknown": [],
-      "source_count": 3
-    }
-  ]
+	"as_of": "2026-12-30",
+	"record_count": 33,
+	"counts": {
+		"adopt": 16,
+		"reference": 5,
+		"skip": 4,
+		"trial": 8
+	},
+	"metrics": {
+		"entities": {
+			"name": 33
+		},
+		"criteria": {
+			"no": 3,
+			"partial": 43,
+			"yes": 119
+		},
+		"unknown_criteria": {},
+		"verification": {
+			"probable": 3,
+			"proven": 30
+		},
+		"access": {
+			"blocked-waf": 1,
+			"js-shell": 1,
+			"login": 2,
+			"open": 29
+		},
+		"deadlines": {
+			"passed": 0,
+			"open": 0
+		},
+		"invalid_dates": 0,
+		"unverified": 5,
+		"sources": {
+			"citations": 165,
+			"unique": 160
+		}
+	},
+	"records": [
+		{
+			"name": "OpenStreetMap",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "OpenStreetMap",
+					"canonical_name": "OpenStreetMap",
+					"id": "osm"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 5
+		},
+		{
+			"name": "Natural Earth",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Natural Earth",
+					"canonical_name": "Natural Earth",
+					"id": "natural-earth"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 7
+		},
+		{
+			"name": "HydroRIVERS",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "HydroRIVERS",
+					"canonical_name": "HydroRIVERS",
+					"id": "hydrorivers"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "Copernicus DEM GLO-30",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Copernicus DEM GLO-30",
+					"canonical_name": "Copernicus DEM GLO-30",
+					"id": "copernicus-dem"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 6
+		},
+		{
+			"name": "SRTM",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "SRTM",
+					"canonical_name": "SRTM",
+					"id": "srtm"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 5
+		},
+		{
+			"name": "Protomaps",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Protomaps",
+					"canonical_name": "Protomaps",
+					"id": "protomaps"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 5
+		},
+		{
+			"name": "Overture Maps",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "Overture Maps",
+					"canonical_name": "Overture Maps",
+					"id": "overture"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 6
+		},
+		{
+			"name": "OpenTopoMap",
+			"verdict": "skip",
+			"registries": {
+				"name": {
+					"canonical": "OpenTopoMap",
+					"canonical_name": "OpenTopoMap",
+					"id": "opentopomap"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 3
+		},
+		{
+			"name": "osmium-tool",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "osmium-tool",
+					"canonical_name": "osmium-tool",
+					"id": "osmium"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 3
+		},
+		{
+			"name": "Tippecanoe",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Tippecanoe",
+					"canonical_name": "Tippecanoe",
+					"id": "tippecanoe"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 2
+		},
+		{
+			"name": "PMTiles",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "PMTiles",
+					"canonical_name": "PMTiles",
+					"id": "pmtiles"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "Mapshaper",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Mapshaper",
+					"canonical_name": "Mapshaper",
+					"id": "mapshaper"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "GDAL/OGR",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "GDAL/OGR",
+					"canonical_name": "GDAL/OGR",
+					"id": "gdal"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "Geojson-VT",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "Geojson-VT",
+					"canonical_name": "Geojson-VT",
+					"id": "geojson-vt"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 2
+		},
+		{
+			"name": "FlatGeobuf",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "FlatGeobuf",
+					"canonical_name": "FlatGeobuf",
+					"id": "flatgeobuf"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 3
+		},
+		{
+			"name": "Turf.js",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Turf.js",
+					"canonical_name": "Turf.js",
+					"id": "turf"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 2
+		},
+		{
+			"name": "MapLibre GL JS",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "MapLibre GL JS",
+					"canonical_name": "MapLibre GL JS",
+					"id": "maplibre"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": ["extras"],
+			"criteria_unknown": [],
+			"source_count": 12
+		},
+		{
+			"name": "deck.gl",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "deck.gl",
+					"canonical_name": "deck.gl",
+					"id": "deckgl"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": ["limitations"],
+			"criteria_unknown": [],
+			"source_count": 10
+		},
+		{
+			"name": "PixiJS",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "PixiJS",
+					"canonical_name": "PixiJS",
+					"id": "pixijs"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": ["limitations"],
+			"criteria_unknown": [],
+			"source_count": 8
+		},
+		{
+			"name": "Three.js",
+			"verdict": "skip",
+			"registries": {
+				"name": {
+					"canonical": "Three.js",
+					"canonical_name": "Three.js",
+					"id": "threejs"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 6
+		},
+		{
+			"name": "D3-Geo",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "D3-Geo",
+					"canonical_name": "D3-Geo",
+					"id": "d3geo"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": ["limitations"],
+			"criteria_unknown": [],
+			"source_count": 9
+		},
+		{
+			"name": "OpenLayers",
+			"verdict": "skip",
+			"registries": {
+				"name": {
+					"canonical": "OpenLayers",
+					"canonical_name": "OpenLayers",
+					"id": "openlayers"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 6
+		},
+		{
+			"name": "Leaflet",
+			"verdict": "skip",
+			"registries": {
+				"name": {
+					"canonical": "Leaflet",
+					"canonical_name": "Leaflet",
+					"id": "leaflet"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": ["limitations"],
+			"criteria_unknown": [],
+			"source_count": 8
+		},
+		{
+			"name": "Canvas 2D API",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "Canvas 2D API",
+					"canonical_name": "Canvas 2D API",
+					"id": "canvas2d"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 3
+		},
+		{
+			"name": "NATO APP-6",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "NATO APP-6",
+					"canonical_name": "NATO APP-6",
+					"id": "nato-app6"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 8
+		},
+		{
+			"name": "MIL-STD-2525",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "MIL-STD-2525",
+					"canonical_name": "MIL-STD-2525",
+					"id": "milstd2525"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "FM 3-0 Operations (US Army)",
+			"verdict": "reference",
+			"registries": {
+				"name": {
+					"canonical": "FM 3-0 Operations (US Army)",
+					"canonical_name": "FM 3-0 Operations (US Army)",
+					"id": "fm3-0"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 2
+		},
+		{
+			"name": "JP 3-0 Joint Operations",
+			"verdict": "reference",
+			"registries": {
+				"name": {
+					"canonical": "JP 3-0 Joint Operations",
+					"canonical_name": "JP 3-0 Joint Operations",
+					"id": "jp3-0"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 6
+		},
+		{
+			"name": "ATP 4-16 Movement Control",
+			"verdict": "adopt",
+			"registries": {
+				"name": {
+					"canonical": "ATP 4-16 Movement Control",
+					"canonical_name": "ATP 4-16 Movement Control",
+					"id": "atp4-16"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 2
+		},
+		{
+			"name": "FM 3-34 Engineer Operations",
+			"verdict": "reference",
+			"registries": {
+				"name": {
+					"canonical": "FM 3-34 Engineer Operations",
+					"canonical_name": "FM 3-34 Engineer Operations",
+					"id": "fm3-34"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 5
+		},
+		{
+			"name": "Flashpoint Campaigns",
+			"verdict": "trial",
+			"registries": {
+				"name": {
+					"canonical": "Flashpoint Campaigns",
+					"canonical_name": "Flashpoint Campaigns",
+					"id": "flashpoint"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "Command: Modern Operations",
+			"verdict": "reference",
+			"registries": {
+				"name": {
+					"canonical": "Command: Modern Operations",
+					"canonical_name": "Command: Modern Operations",
+					"id": "command-modern-ops"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 4
+		},
+		{
+			"name": "ATP 3-90.4",
+			"verdict": "reference",
+			"registries": {
+				"name": {
+					"canonical": "ATP 3-90.4",
+					"canonical_name": "ATP 3-90.4",
+					"id": "atp3-90-4"
+				}
+			},
+			"deadlines": [],
+			"invalid_dates": [],
+			"unverified_fields": [],
+			"criteria_unknown": [],
+			"source_count": 3
+		}
+	]
 }

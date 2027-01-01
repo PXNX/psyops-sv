@@ -73,6 +73,9 @@ export function useImageUpload(initialPreviewUrl: string | null = null) {
 		get dragActive() {
 			return dragActive;
 		},
+		set dragActive(value: boolean) {
+			dragActive = value;
+		},
 		get fileInput() {
 			return fileInput;
 		},

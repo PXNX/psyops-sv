@@ -31,3 +31,6 @@ packages/rest-mock/dist/.vscode/
 
 # Rust services
 services/*/target/
+
+# test coverage
+coverage

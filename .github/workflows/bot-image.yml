@@ -4,10 +4,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'bot/Dockerfile'
-      - 'bot/res/**'
-      - 'bot/psyops-bot-rs/**'
-      - '.github/workflows/bot-image.yml'
+      - "bot/Dockerfile"
+      - "bot/res/**"
+      - "bot/psyops-bot-rs/**"
+      - ".github/workflows/bot-image.yml"
   workflow_dispatch:
 
 permissions:

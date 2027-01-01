@@ -162,7 +162,7 @@ so it also records what is unfinished and unverified.
   needed before `miniCanvas` exists. ResizeObserver and intersection observer
   callbacks can fire after teardown unless `mounted` is checked.
 - **Svelte 5 snippet typing.** `toolbarButton` takes `Icon: typeof
-  FluentGlobe20Regular`; other Fluent icon components are different generated
+FluentGlobe20Regular`; other Fluent icon components are different generated
   types, so svelte-check may reject it. This is one of the likely errors the
   interrupted `bun run check` would have reported.
 - **Unused imports/params.** A few imports were left in drafts (e.g. `Badge`,
@@ -220,12 +220,12 @@ At the time of writing:
     3. `buildTerrainGrid` built a partial neighbour object for
        `neighborPoint`, which required the full `NeighborRegion`; the helper
        was narrowed to `Pick<NeighborRegion, "lat" | "lon">`.
-    After the fixes targeted `tsc` exits 0.
+       After the fixes targeted `tsc` exits 0.
 - **Not yet done / not verified:**
   - `bun run check` never completed (interrupted), so Svelte/TS errors are
     unknown and likely exist in the new components.
   - `bun lint`, `bun run fmt:check`, full `bun test`, production `bun run
-    build`, and smoke routes have not been run after the UI work.
+build`, and smoke routes have not been run after the UI work.
   - No visual check in a browser at desktop or 390 px width: layout overflow,
     canvas sizing, layer toggles, dialogs, focus order, keyboard shortcuts and
     console errors are all unverified.
@@ -318,7 +318,7 @@ painpoints above were worked through:
   - `BattleMap.svelte`: `bg`/`fg` tag pill variables were inferred as literal
     unions; annotated as `string`.
   - `BattleTactical.svelte`: removed a dead `if (sym !== "artillery")` wrapper
-                                            that made the inner
+    that made the inner
     `sym === "artillery"` checks impossible comparisons, and the artillery
     barrel now draws correctly.
 - **Performance fixes.**
@@ -375,7 +375,7 @@ painpoints above were worked through:
     running (SIGTERM; no errors printed).
   - `bun --smol run build` was retried twice with 240 s and 400 s timeouts.
     The second run transformed all 4,574 modules and reached `rendering
-    chunks…` after 400 s, then hit the timeout; it did not report a code
+chunks…` after 400 s, then hit the timeout; it did not report a code
     error. The generated `.svelte-kit/output/{client,server}` exists from that
     partial run.
   - The narrowed scoped svelte-check (0 errors, 13 warnings), `check:battle`,

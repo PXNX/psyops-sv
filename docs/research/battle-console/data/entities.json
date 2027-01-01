@@ -1,226 +1,169 @@
 {
-  "entities": [
-    {
-      "id": "osm",
-      "name": "OpenStreetMap",
-      "aliases": [
-        "OSM",
-        "Overpass API",
-        "Geofabrik"
-      ]
-    },
-    {
-      "id": "natural-earth",
-      "name": "Natural Earth",
-      "aliases": []
-    },
-    {
-      "id": "hydrorivers",
-      "name": "HydroRIVERS",
-      "aliases": [
-        "HydroRIVERS database"
-      ]
-    },
-    {
-      "id": "copernicus-dem",
-      "name": "Copernicus DEM GLO-30",
-      "aliases": [
-        "Copernicus DEM",
-        "COP30"
-      ]
-    },
-    {
-      "id": "srtm",
-      "name": "SRTM",
-      "aliases": [
-        "Shuttle Radar Topography Mission"
-      ]
-    },
-    {
-      "id": "protomaps",
-      "name": "Protomaps",
-      "aliases": [
-        "Protomaps basemaps"
-      ]
-    },
-    {
-      "id": "overture",
-      "name": "Overture Maps",
-      "aliases": [
-        "Overture Maps Foundation"
-      ]
-    },
-    {
-      "id": "opentopomap",
-      "name": "OpenTopoMap",
-      "aliases": []
-    },
-    {
-      "id": "osmium",
-      "name": "osmium-tool",
-      "aliases": [
-        "osmium"
-      ]
-    },
-    {
-      "id": "tippecanoe",
-      "name": "Tippecanoe",
-      "aliases": []
-    },
-    {
-      "id": "pmtiles",
-      "name": "PMTiles",
-      "aliases": [
-        "PMTiles specification"
-      ]
-    },
-    {
-      "id": "mapshaper",
-      "name": "Mapshaper",
-      "aliases": []
-    },
-    {
-      "id": "gdal",
-      "name": "GDAL/OGR",
-      "aliases": [
-        "GDAL",
-        "OGR"
-      ]
-    },
-    {
-      "id": "geojson-vt",
-      "name": "Geojson-VT",
-      "aliases": [
-        "geojson-vt"
-      ]
-    },
-    {
-      "id": "flatgeobuf",
-      "name": "FlatGeobuf",
-      "aliases": []
-    },
-    {
-      "id": "turf",
-      "name": "Turf.js",
-      "aliases": [
-        "TurfJS"
-      ]
-    },
-    {
-      "id": "maplibre",
-      "name": "MapLibre GL JS",
-      "aliases": [
-        "MapLibre"
-      ]
-    },
-    {
-      "id": "deckgl",
-      "name": "deck.gl",
-      "aliases": [
-        "deckgl"
-      ]
-    },
-    {
-      "id": "pixijs",
-      "name": "PixiJS",
-      "aliases": [
-        "Pixi"
-      ]
-    },
-    {
-      "id": "threejs",
-      "name": "Three.js",
-      "aliases": [
-        "three.js"
-      ]
-    },
-    {
-      "id": "d3geo",
-      "name": "D3-Geo",
-      "aliases": [
-        "d3-geo"
-      ]
-    },
-    {
-      "id": "openlayers",
-      "name": "OpenLayers",
-      "aliases": []
-    },
-    {
-      "id": "leaflet",
-      "name": "Leaflet",
-      "aliases": []
-    },
-    {
-      "id": "canvas2d",
-      "name": "Canvas 2D API",
-      "aliases": [
-        "HTML Canvas 2D"
-      ]
-    },
-    {
-      "id": "nato-app6",
-      "name": "NATO APP-6",
-      "aliases": [
-        "APP-6",
-        "NATO Joint Military Symbology"
-      ]
-    },
-    {
-      "id": "milstd2525",
-      "name": "MIL-STD-2525",
-      "aliases": [
-        "MIL-STD-2525D"
-      ]
-    },
-    {
-      "id": "fm3-0",
-      "name": "FM 3-0 Operations (US Army)",
-      "aliases": [
-        "FM 3-0"
-      ]
-    },
-    {
-      "id": "jp3-0",
-      "name": "JP 3-0 Joint Operations",
-      "aliases": [
-        "JP 3-0"
-      ]
-    },
-    {
-      "id": "atp4-16",
-      "name": "ATP 4-16 Movement Control",
-      "aliases": [
-        "ATP 4-16"
-      ]
-    },
-    {
-      "id": "fm3-34",
-      "name": "FM 3-34 Engineer Operations",
-      "aliases": [
-        "FM 3-34"
-      ]
-    },
-    {
-      "id": "flashpoint",
-      "name": "Flashpoint Campaigns",
-      "aliases": []
-    },
-    {
-      "id": "command-modern-ops",
-      "name": "Command: Modern Operations",
-      "aliases": [
-        "Command Modern Operations",
-        "CMO"
-      ]
-    },
-    {
-      "id": "atp3-90-4",
-      "name": "ATP 3-90.4",
-      "aliases": [
-        "ATP 3-90.4/MCTP 3-34A",
-        "Combined Arms Mobility"
-      ]
-    }
-  ]
+	"entities": [
+		{
+			"id": "osm",
+			"name": "OpenStreetMap",
+			"aliases": ["OSM", "Overpass API", "Geofabrik"]
+		},
+		{
+			"id": "natural-earth",
+			"name": "Natural Earth",
+			"aliases": []
+		},
+		{
+			"id": "hydrorivers",
+			"name": "HydroRIVERS",
+			"aliases": ["HydroRIVERS database"]
+		},
+		{
+			"id": "copernicus-dem",
+			"name": "Copernicus DEM GLO-30",
+			"aliases": ["Copernicus DEM", "COP30"]
+		},
+		{
+			"id": "srtm",
+			"name": "SRTM",
+			"aliases": ["Shuttle Radar Topography Mission"]
+		},
+		{
+			"id": "protomaps",
+			"name": "Protomaps",
+			"aliases": ["Protomaps basemaps"]
+		},
+		{
+			"id": "overture",
+			"name": "Overture Maps",
+			"aliases": ["Overture Maps Foundation"]
+		},
+		{
+			"id": "opentopomap",
+			"name": "OpenTopoMap",
+			"aliases": []
+		},
+		{
+			"id": "osmium",
+			"name": "osmium-tool",
+			"aliases": ["osmium"]
+		},
+		{
+			"id": "tippecanoe",
+			"name": "Tippecanoe",
+			"aliases": []
+		},
+		{
+			"id": "pmtiles",
+			"name": "PMTiles",
+			"aliases": ["PMTiles specification"]
+		},
+		{
+			"id": "mapshaper",
+			"name": "Mapshaper",
+			"aliases": []
+		},
+		{
+			"id": "gdal",
+			"name": "GDAL/OGR",
+			"aliases": ["GDAL", "OGR"]
+		},
+		{
+			"id": "geojson-vt",
+			"name": "Geojson-VT",
+			"aliases": ["geojson-vt"]
+		},
+		{
+			"id": "flatgeobuf",
+			"name": "FlatGeobuf",
+			"aliases": []
+		},
+		{
+			"id": "turf",
+			"name": "Turf.js",
+			"aliases": ["TurfJS"]
+		},
+		{
+			"id": "maplibre",
+			"name": "MapLibre GL JS",
+			"aliases": ["MapLibre"]
+		},
+		{
+			"id": "deckgl",
+			"name": "deck.gl",
+			"aliases": ["deckgl"]
+		},
+		{
+			"id": "pixijs",
+			"name": "PixiJS",
+			"aliases": ["Pixi"]
+		},
+		{
+			"id": "threejs",
+			"name": "Three.js",
+			"aliases": ["three.js"]
+		},
+		{
+			"id": "d3geo",
+			"name": "D3-Geo",
+			"aliases": ["d3-geo"]
+		},
+		{
+			"id": "openlayers",
+			"name": "OpenLayers",
+			"aliases": []
+		},
+		{
+			"id": "leaflet",
+			"name": "Leaflet",
+			"aliases": []
+		},
+		{
+			"id": "canvas2d",
+			"name": "Canvas 2D API",
+			"aliases": ["HTML Canvas 2D"]
+		},
+		{
+			"id": "nato-app6",
+			"name": "NATO APP-6",
+			"aliases": ["APP-6", "NATO Joint Military Symbology"]
+		},
+		{
+			"id": "milstd2525",
+			"name": "MIL-STD-2525",
+			"aliases": ["MIL-STD-2525D"]
+		},
+		{
+			"id": "fm3-0",
+			"name": "FM 3-0 Operations (US Army)",
+			"aliases": ["FM 3-0"]
+		},
+		{
+			"id": "jp3-0",
+			"name": "JP 3-0 Joint Operations",
+			"aliases": ["JP 3-0"]
+		},
+		{
+			"id": "atp4-16",
+			"name": "ATP 4-16 Movement Control",
+			"aliases": ["ATP 4-16"]
+		},
+		{
+			"id": "fm3-34",
+			"name": "FM 3-34 Engineer Operations",
+			"aliases": ["FM 3-34"]
+		},
+		{
+			"id": "flashpoint",
+			"name": "Flashpoint Campaigns",
+			"aliases": []
+		},
+		{
+			"id": "command-modern-ops",
+			"name": "Command: Modern Operations",
+			"aliases": ["Command Modern Operations", "CMO"]
+		},
+		{
+			"id": "atp3-90-4",
+			"name": "ATP 3-90.4",
+			"aliases": ["ATP 3-90.4/MCTP 3-34A", "Combined Arms Mobility"]
+		}
+	]
 }

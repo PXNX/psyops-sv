@@ -32,12 +32,12 @@
 All records use the same five criteria keys with bare values `yes`, `partial`,
 `no`, `unknown`:
 
-| Key | Question |
-|---|---|
-| `open_access` | Openly readable/usable under a clear open licence or public domain/doctrine? |
-| `offline_friendly` | Can it be baked/self-hosted/shipped offline with no mandatory paid live service at runtime? |
-| `web_integration` | Practical to integrate into the SvelteKit browser app and build pipeline? |
+| Key                   | Question                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open_access`         | Openly readable/usable under a clear open licence or public domain/doctrine?                                                                 |
+| `offline_friendly`    | Can it be baked/self-hosted/shipped offline with no mandatory paid live service at runtime?                                                  |
+| `web_integration`     | Practical to integrate into the SvelteKit browser app and build pipeline?                                                                    |
 | `battle_console_need` | Directly addresses a gap for the battle console (real roads/rivers/terrain/urban, animation/performance, footprint/WEGO/scenario mechanics)? |
-| `stable_primary` | Authoritative/primary/mature source, confirmed on 2026-12-30? |
+| `stable_primary`      | Authoritative/primary/mature source, confirmed on 2026-12-30?                                                                                |
 
 Verdicts: `adopt`, `trial`, `reference`, `skip`.

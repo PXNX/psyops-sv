@@ -5,15 +5,15 @@ All checks below were made on 2026-12-30 with websearch first, then curl with br
 
 ## Summary of resolved items
 
-| # | Item | Result | Primary evidence |
-|---|---|---|---|
-| 1 | Copernicus GLO-30 withheld tiles | **Verified:** 25 unique 1° GeoCell IDs (Armenia/Azerbaijan), absent from AWS `tileList.txt`; CDSE 2023_1 release later opened Armenia/Azerbaijan/Moldova | AWS `tileList.txt` (26,450 tiles), Wayback copy of official XLSX (update 21/12/2020), S3 HEAD 404s, CDSE release table |
-| 2 | HydroRIVERS attribute schema | **Verified:** 14 columns extracted from TechDoc v1.0 §3.2 with units | `HydroRIVERS_TechDoc_v10.pdf` (7 pp., 534,461 B) |
-| 3 | SRTM anonymous bulk access | **Verified negative for official data:** Earthdata Login required (LP DAAC cloud + Data Pool + OpenTopography key); keyless AWS Terrain Tiles is a mixed-source derivative | LP DAAC 303→302→EDL login, OpenTopography 401, AWS `elevation-tiles-prod` keyless list/HEAD, Mapzen `attribution.md` |
-| 4 | Protomaps build verification | **Verified:** `20261226.pmtiles` HEAD 200, 140,586,520,943 B (130.93 GiB), Range 206, PMTiles v3/MVT z0–15, metadata v4.15.2; latest on 2026-12-30 is `20261230.pmtiles` (131.01 GiB); retention is rolling week (`20261223` 404, `20261224`–`20261230` 200) | curl HEAD/Range, decoded PMTiles header + metadata JSON, `docs.protomaps.com/pmtiles/cli` |
-| 5 | Overture cloud access | **Verified:** S3/Azure paths, anonymous list/HEAD/Range, 60-day retention, STAC `latest`, `overturemaps` CLI flags, DuckDB SQL, PMTiles extras paths (warning: do not use Overture PMTiles in production) | `docs.overturemaps.org` quickstart/cloud-sources/duckdb/overturemaps-py, S3/Azure probes, STAC catalog |
-| 6 | Pipeline details | **Verified:** Tippecanoe README documents direct `.pmtiles` output; FlatGeobuf npm 4.8.0 ESM with TS/HTTP reader; GDAL PMTiles **vector** driver (GDAL 3.8+, read/write) at `/drivers/vector/pmtiles.html`; raster PMTiles doc still 404 | GitHub README, npm registry, GDAL docs |
-| 7 | Natural Earth GitHub GeoJSON | **Verified exact paths/sizes:** 10m roads 50,474,096 B; urban areas 27,943,663 B; rivers+centerlines 7,307,743 B; lakes 5,043,554 B; populated places 19,359,003 B (simple 4,932,147 B); no 50m roads GeoJSON | GitHub contents API + raw HEAD checks; 206 GeoJSON entries |
+| #   | Item                             | Result                                                                                                                                                                                                                                                       | Primary evidence                                                                                                       |
+| --- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | Copernicus GLO-30 withheld tiles | **Verified:** 25 unique 1° GeoCell IDs (Armenia/Azerbaijan), absent from AWS `tileList.txt`; CDSE 2023_1 release later opened Armenia/Azerbaijan/Moldova                                                                                                     | AWS `tileList.txt` (26,450 tiles), Wayback copy of official XLSX (update 21/12/2020), S3 HEAD 404s, CDSE release table |
+| 2   | HydroRIVERS attribute schema     | **Verified:** 14 columns extracted from TechDoc v1.0 §3.2 with units                                                                                                                                                                                         | `HydroRIVERS_TechDoc_v10.pdf` (7 pp., 534,461 B)                                                                       |
+| 3   | SRTM anonymous bulk access       | **Verified negative for official data:** Earthdata Login required (LP DAAC cloud + Data Pool + OpenTopography key); keyless AWS Terrain Tiles is a mixed-source derivative                                                                                   | LP DAAC 303→302→EDL login, OpenTopography 401, AWS `elevation-tiles-prod` keyless list/HEAD, Mapzen `attribution.md`   |
+| 4   | Protomaps build verification     | **Verified:** `20261226.pmtiles` HEAD 200, 140,586,520,943 B (130.93 GiB), Range 206, PMTiles v3/MVT z0–15, metadata v4.15.2; latest on 2026-12-30 is `20261230.pmtiles` (131.01 GiB); retention is rolling week (`20261223` 404, `20261224`–`20261230` 200) | curl HEAD/Range, decoded PMTiles header + metadata JSON, `docs.protomaps.com/pmtiles/cli`                              |
+| 5   | Overture cloud access            | **Verified:** S3/Azure paths, anonymous list/HEAD/Range, 60-day retention, STAC `latest`, `overturemaps` CLI flags, DuckDB SQL, PMTiles extras paths (warning: do not use Overture PMTiles in production)                                                    | `docs.overturemaps.org` quickstart/cloud-sources/duckdb/overturemaps-py, S3/Azure probes, STAC catalog                 |
+| 6   | Pipeline details                 | **Verified:** Tippecanoe README documents direct `.pmtiles` output; FlatGeobuf npm 4.8.0 ESM with TS/HTTP reader; GDAL PMTiles **vector** driver (GDAL 3.8+, read/write) at `/drivers/vector/pmtiles.html`; raster PMTiles doc still 404                     | GitHub README, npm registry, GDAL docs                                                                                 |
+| 7   | Natural Earth GitHub GeoJSON     | **Verified exact paths/sizes:** 10m roads 50,474,096 B; urban areas 27,943,663 B; rivers+centerlines 7,307,743 B; lakes 5,043,554 B; populated places 19,359,003 B (simple 4,932,147 B); no 50m roads GeoJSON                                                | GitHub contents API + raw HEAD checks; 206 GeoJSON entries                                                             |
 
 ---
 
@@ -42,22 +42,22 @@ All checks below were made on 2026-12-30 with websearch first, then curl with br
 
 Source PDF: `https://data.hydrosheds.org/file/technical-documentation/HydroRIVERS_TechDoc_v10.pdf` HTTP 200, 534,461 B, 7 pages; text extracted on 2026-12-30. Section 3.2 "Attribute table" lists exactly **14 columns**:
 
-| Column | Meaning / unit |
-|---|---|
-| `HYRIV_ID` | Unique identifier per river reach; 8 digits, first digit = region (1 Africa, 2 Europe, 3 Siberia, 4 Asia, 5 Australia, 6 South America, 7 North America, 8 Arctic, 9 Greenland), remaining 7 = unique ID within network |
-| `NEXT_DOWN` | `HYRIV_ID` of next downstream segment (navigation); `0` = no downstream connection (ocean or inland sink) |
-| `MAIN_RIV` | `HYRIV_ID` of the most downstream reach of the connected river basin |
-| `LENGTH_KM` | Reach length, **km** |
-| `DIST_DN_KM` | Distance from reach outlet to final downstream location (ocean pour point or endorheic sink), **km** |
-| `DIST_UP_KM` | Distance from reach outlet to most upstream location on the watershed divide, **km** |
-| `CATCH_SKM` | Direct catchment area contributing to this reach only, **km²** |
-| `UPLAND_SKM` | Total upstream area from headwaters to reach pour point, **km²** (excludes nested endorheic regions) |
-| `ENDORHEIC` | Indicator for endorheic basin: `0` = no, `1` = yes |
-| `DIS_AV_CMS` | Average long-term discharge estimate, **m³/s** |
-| `ORD_STRA` | Strahler stream order (1 = headwater streams; 2 when two 1st-order streams meet, etc.) |
-| `ORD_CLAS` | Classical river order (1 = main stem from sink to source; 2+ = tributaries) |
-| `ORD_FLOW` | Log discharge classes: 1 ≥ 100,000 m³/s; 2 ≥ 10,000 and < 100,000 m³/s; … 9 ≥ 0.001 and < 0.01 m³/s; 10 < 0.001 m³/s (stored as 0 due to 3-digit rounding) |
-| `HYBAS_L12` | `HYBAS_ID` of the HydroBASINS Pfafstetter level 12 (without lakes) sub-basin containing the reach |
+| Column       | Meaning / unit                                                                                                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HYRIV_ID`   | Unique identifier per river reach; 8 digits, first digit = region (1 Africa, 2 Europe, 3 Siberia, 4 Asia, 5 Australia, 6 South America, 7 North America, 8 Arctic, 9 Greenland), remaining 7 = unique ID within network |
+| `NEXT_DOWN`  | `HYRIV_ID` of next downstream segment (navigation); `0` = no downstream connection (ocean or inland sink)                                                                                                               |
+| `MAIN_RIV`   | `HYRIV_ID` of the most downstream reach of the connected river basin                                                                                                                                                    |
+| `LENGTH_KM`  | Reach length, **km**                                                                                                                                                                                                    |
+| `DIST_DN_KM` | Distance from reach outlet to final downstream location (ocean pour point or endorheic sink), **km**                                                                                                                    |
+| `DIST_UP_KM` | Distance from reach outlet to most upstream location on the watershed divide, **km**                                                                                                                                    |
+| `CATCH_SKM`  | Direct catchment area contributing to this reach only, **km²**                                                                                                                                                          |
+| `UPLAND_SKM` | Total upstream area from headwaters to reach pour point, **km²** (excludes nested endorheic regions)                                                                                                                    |
+| `ENDORHEIC`  | Indicator for endorheic basin: `0` = no, `1` = yes                                                                                                                                                                      |
+| `DIS_AV_CMS` | Average long-term discharge estimate, **m³/s**                                                                                                                                                                          |
+| `ORD_STRA`   | Strahler stream order (1 = headwater streams; 2 when two 1st-order streams meet, etc.)                                                                                                                                  |
+| `ORD_CLAS`   | Classical river order (1 = main stem from sink to source; 2+ = tributaries)                                                                                                                                             |
+| `ORD_FLOW`   | Log discharge classes: 1 ≥ 100,000 m³/s; 2 ≥ 10,000 and < 100,000 m³/s; … 9 ≥ 0.001 and < 0.01 m³/s; 10 < 0.001 m³/s (stored as 0 due to 3-digit rounding)                                                              |
+| `HYBAS_L12`  | `HYBAS_ID` of the HydroBASINS Pfafstetter level 12 (without lakes) sub-basin containing the reach                                                                                                                       |
 
 Section 3.3: distributed as ESRI geodatabase and shapefile (.dbf/.sbn/.sbx/.shp/.shx + .prj), geographic WGS84 (GCS_WGS_1984 / D_WGS_1984).
 
@@ -111,6 +111,7 @@ Section 3.3: distributed as ESRI geodatabase and shapefile (.dbf/.sbn/.sbx/.shp/
 ## 6. Pipeline details
 
 ### Tippecanoe direct `.pmtiles` output — verified
+
 - README `https://raw.githubusercontent.com/felt/tippecanoe/main/README.md` HTTP 200 (71,383 B):
   - `-o file.mbtiles`, `file.pmtiles` or `--output=file.mbtiles`: "Name the output file." (output tileset section)
   - Inputs: GeoJSON, FlatGeobuf (`.fgb`), CSV; FlatGeobuf inputs also enable automatic parallel processing.
@@ -118,19 +119,21 @@ Section 3.3: distributed as ESRI geodatabase and shapefile (.dbf/.sbn/.sbx/.shp/
   - README: "Version 2.0.0 is equivalent to 1.36.0 in the original repository." GitHub releases: latest `2.79.0` published 2025-07-24 (plus `2.78.0`, test tags); repo active. So direct `.pmtiles` output asserted by README; pin a release and verify in CI since latest release is 2.79.0.
 
 ### FlatGeobuf TypeScript/browser reader — verified
+
 - Repo `src/ts/` (GitHub API 200): `http-reader.ts` (21,243 B), `geojson.ts`, `ol.ts`, `array-reader.ts`, `packedrtree.ts`, `seekable-zstd.ts`, `header.ts`, `generic.ts`, plus specs.
 - npm `flatgeobuf@4.8.0` (registry 200): `type: module`, `main`/`module`: `dist/esm/flatgeobuf.js`, types `lib/mjs/flatgeobuf.d.ts`; exports `.`, `./geojson`, `./ol`, `./generic`, `./lib/*`, `./dist/*`; deps `flatbuffers 25.9.23`, `slice-source 0.4.1`, `@bokuweb/zstd-wasm 0.0.27`, `@repeaterjs/repeater 3.1.0`.
 - `src/ts/README.md` usage:
   ```ts
-  import { geojson } from 'flatgeobuf';
-  const features = geojson.deserialize('https://example.com/data.fgb', {
-    rect: { minX, minY, maxX, maxY }
+  import { geojson } from "flatgeobuf";
+  const features = geojson.deserialize("https://example.com/data.fgb", {
+  	rect: { minX, minY, maxX, maxY }
   });
   ```
   Supports `seekableZstd: true` for `.fgb.zst`; optional experimental `.fgx` attribute-index sidecar (`where`, `limit` default 100, `truncatedFn`); indexed reads require HTTP byte ranges and `Content-Range` exposed cross-origin; prebuilt browser bundle must serve `zstd.wasm` next to the bundle. Still a trial: bundle size/SvelteKit ergonomics not benchmarked.
 - **Licence nuance:** repo `LICENSE` and README say **BSD-2-Clause** (2 clauses, no endorsement clause), while the npm package metadata `license` field reports `BSD-3-Clause`. Cite BSD-2-Clause per repo LICENSE; note npm field discrepancy when generating notices.
 
 ### GDAL PMTiles docs URL — corrected
+
 - `https://gdal.org/en/stable/drivers/raster/pmtiles.html` → **HTTP 404** (still dead).
 - **Vector** PMTiles driver exists: `https://gdal.org/en/stable/drivers/vector/pmtiles.html` → HTTP 200, "PMTiles — Added in version 3.8", built-in by default, supports **reading and writing** PMTiles datasets containing vector tiles encoded as MVT; SRS always EPSG:3857; requires JSON metadata following MBTiles spec with at least `vector_layers`; open options `CLIP`, `ZOOM_LEVEL`, `ZOOM_LEVEL_AUTO`, `JSON_FIELD`; creation options include `MINZOOM` (default 0), `MAXZOOM` (default 5, max 22); direct translation mode `ogr2ogr out.pmtiles in.mbtiles`; `/vsipmtiles/` VFS. Raster driver index (`/drivers/raster/index.html`, 200) lists no PMTiles raster driver. So correct the pipeline wording: GDAL can read/write vector PMTiles (since 3.8), not raster PMTiles; the raster doc URL remains 404.
 
@@ -138,19 +141,19 @@ Section 3.3: distributed as ESRI geodatabase and shapefile (.dbf/.sbn/.sbx/.shp/
 
 GitHub API `contents/geojson` of `nvkelso/natural-earth-vector` (master): 206 entries. Base URL `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/`.
 
-| Layer (1:10m) | Exact path | Bytes | MiB |
-|---|---|---|---|
-| Roads (all) | `ne_10m_roads.geojson` | 50,474,096 | 48.14 |
-| Urban areas | `ne_10m_urban_areas.geojson` | 27,943,663 | 26.65 |
-| Urban areas (LandScan) | `ne_10m_urban_areas_landscan.geojson` | 57,682,292 | 55.01 |
-| Rivers + lake centerlines | `ne_10m_rivers_lake_centerlines.geojson` | 7,307,743 | 6.97 |
-| Rivers + lake centerlines (scale rank) | `ne_10m_rivers_lake_centerlines_scale_rank.geojson` | 9,993,096 | 9.53 |
+| Layer (1:10m)                          | Exact path                                                                                                 | Bytes                           | MiB                |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------ |
+| Roads (all)                            | `ne_10m_roads.geojson`                                                                                     | 50,474,096                      | 48.14              |
+| Urban areas                            | `ne_10m_urban_areas.geojson`                                                                               | 27,943,663                      | 26.65              |
+| Urban areas (LandScan)                 | `ne_10m_urban_areas_landscan.geojson`                                                                      | 57,682,292                      | 55.01              |
+| Rivers + lake centerlines              | `ne_10m_rivers_lake_centerlines.geojson`                                                                   | 7,307,743                       | 6.97               |
+| Rivers + lake centerlines (scale rank) | `ne_10m_rivers_lake_centerlines_scale_rank.geojson`                                                        | 9,993,096                       | 9.53               |
 | Rivers Europe / N. America / Australia | `ne_10m_rivers_europe.geojson` / `ne_10m_rivers_north_america.geojson` / `ne_10m_rivers_australia.geojson` | 2,534,505 / 8,734,704 / 910,565 | 2.42 / 8.33 / 0.87 |
-| Lakes | `ne_10m_lakes.geojson` | 5,043,554 | 4.81 |
-| Lakes Europe / N. America / Australia | `ne_10m_lakes_europe.geojson` / `ne_10m_lakes_north_america.geojson` / `ne_10m_lakes_australia.geojson` | 1,008,063 / 1,810,283 / 204,675 | 0.96 / 1.73 / 0.20 |
-| Populated places | `ne_10m_populated_places.geojson` | 19,359,003 | 18.46 |
-| Populated places (simple) | `ne_10m_populated_places_simple.geojson` | 4,932,147 | 4.70 |
-| Railroads | `ne_10m_railroads.geojson` | 39,598,080 | 37.76 |
+| Lakes                                  | `ne_10m_lakes.geojson`                                                                                     | 5,043,554                       | 4.81               |
+| Lakes Europe / N. America / Australia  | `ne_10m_lakes_europe.geojson` / `ne_10m_lakes_north_america.geojson` / `ne_10m_lakes_australia.geojson`    | 1,008,063 / 1,810,283 / 204,675 | 0.96 / 1.73 / 0.20 |
+| Populated places                       | `ne_10m_populated_places.geojson`                                                                          | 19,359,003                      | 18.46              |
+| Populated places (simple)              | `ne_10m_populated_places_simple.geojson`                                                                   | 4,932,147                       | 4.70               |
+| Railroads                              | `ne_10m_railroads.geojson`                                                                                 | 39,598,080                      | 37.76              |
 
 - Raw HEAD checks returned HTTP 200 with matching `Content-Length` for `ne_10m_roads`, `ne_10m_urban_areas`, `ne_10m_rivers_lake_centerlines`, `ne_10m_lakes`, `ne_10m_populated_places`, `ne_10m_populated_places_simple`.
 - Coarser scales in same folder: 50m — `ne_50m_urban_areas.geojson` 1,232,325 B, `ne_50m_rivers_lake_centerlines.geojson` 827,318 B, `ne_50m_rivers_lake_centerlines_scale_rank.geojson` 2,211,195 B, `ne_50m_lakes.geojson` 876,018 B, `ne_50m_populated_places.geojson` 3,350,885 B, `ne_50m_populated_places_simple.geojson` 850,767 B. **There is no `ne_50m_roads.geojson`** (HTTP 404). 110m — `ne_110m_lakes.geojson` 36,648 B, `ne_110m_rivers_lake_centerlines.geojson` 38,087 B, `ne_110m_populated_places.geojson` 654,324 B, `ne_110m_populated_places_simple.geojson` 166,071 B.

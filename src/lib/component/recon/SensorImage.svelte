@@ -3,6 +3,10 @@
      (terrain, structures, units, damage, weather) under the sensor's look
      (EO photo, IR white-hot/black-hot/ironbow, SAR speckle, radar scope),
      with a reconnaissance HUD on top. "mini" drops the text for thumbnails. -->
+<script module lang="ts">
+	export type IrPalette = "white" | "black" | "iron";
+</script>
+
 <script lang="ts">
 	import { prefersReducedMotion } from "svelte/motion";
 	import { SENSORS, type SensorId } from "#lib/config/index.js";
@@ -42,8 +46,6 @@
 	import IconMine from "~icons/mdi/mine";
 	import IconCrater from "~icons/mdi/circle-double";
 	import IconSam from "~icons/mdi/rocket-launch";
-
-	export type IrPalette = "white" | "black" | "iron";
 
 	interface Props {
 		input: ImageryInput;

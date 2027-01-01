@@ -28,21 +28,21 @@ From the main docs Installation → ESM → Vite tab:
 - “MapLibre GL JS v6 ships as ES modules only (`maplibre-gl.mjs`). The `"module"` field in `package.json` points at the ESM bundle, so bundlers pick it up automatically.”
 - “Use Vite's `?worker&url` query to get a bundled, self-contained worker URL:”
   ```js
-  import {Map, setWorkerUrl} from 'maplibre-gl';
-  import 'maplibre-gl/dist/maplibre-gl.css';
-  import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+  import { Map, setWorkerUrl } from "maplibre-gl";
+  import "maplibre-gl/dist/maplibre-gl.css";
+  import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
   setWorkerUrl(workerUrl);
   ```
 - “If your build uses SSR (TanStack Start, Astro, etc.) and Vite resolves the CommonJS entry on the server, also add:”
   ```ts
   export default defineConfig({
-    ssr: {noExternal: ['maplibre-gl']}
+  	ssr: { noExternal: ["maplibre-gl"] }
   });
   ```
 - “Nuxt, SvelteKit, Astro and other Vite-based frameworks can use the same snippet; just create the map on the client only (in the browser).”
 - SSR/framework alternative worker setup shown in the docs:
   ```js
-  setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
+  setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
   ```
 - CSS is required for DOM controls/markers/popups: “Without the CSS, elements like Popups and Markers won't work.” Docs show `import 'maplibre-gl/dist/maplibre-gl.css'` with a bundler.
 - CSP directives in docs:
@@ -142,6 +142,7 @@ From the main docs Installation → ESM → Vite tab:
 ## 5. D3-Geo + Canvas integration (official docs)
 
 Verified pages (HTTP 200):
+
 - **https://d3js.org/d3-geo** (module overview; geodesic interpolation; projections/streams/shapes).
 - **https://d3js.org/d3-geo/azimuthal** — `geoOrthographic()` is documented here (“The orthographic projection”), along with azimuthal equal-area/equidistant, gnomonic, stereographic. (Note: old `/d3-geo/projection` page does not list geoOrthographic.)
 - **https://d3js.org/d3-geo/path** — “The geographic path generator, `geoPath`, takes a given GeoJSON geometry or feature object and generates SVG path data string or renders to a Canvas.” Code examples: `geoPath(projection)` for SVG; `geoPath(projection, context)` for canvas. Context must implement `beginPath`, `moveTo`, `lineTo`, `arc`, `closePath`; Canvas rendering is “typically faster than SVG”. `path.area`/`path.bounds` observe projection clipping.
@@ -198,63 +199,63 @@ Can D3-Geo replace hand-rolled globe/range-ring math? **Partially.** It replaces
 
 ## Exact URLs and access log
 
-| URL | HTTP | Note |
-|---|---|---|
-| https://maplibre.org/maplibre-gl-js/docs/ | 200 | Main docs; ESM/Vite/SvelteKit/worker/CSP/CSS |
-| https://maplibre.org/maplibre-gl-js/docs/guides/v5-to-v6-migration-guide/ | 200 | ESM-only, WebGL2 required, CSP, breaking changes |
-| https://maplibre.org/maplibre-gl-js/docs/examples/display-a-globe-with-a-vector-map/ | 200 | `setProjection({type:'globe'})` |
-| https://maplibre.org/maplibre-gl-js/docs/examples/add-a-simple-custom-layer-on-a-globe/ | 200 | Custom WebGL layer on globe |
-| https://maplibre.org/maplibre-gl-js/docs/examples/add-a-custom-layer-with-tiles-to-a-globe/ | 200 | Custom tiled WebGL layer on globe |
-| https://maplibre.org/maplibre-gl-js/docs/examples/pmtiles-source-and-protocol/ | 200 | `addProtocol('pmtiles', protocol.tile)`, pmtiles 3.2.0 |
-| https://maplibre.org/maplibre-gl-js/docs/examples/check-if-webgl-is-supported/ | 200 | `GPUInitializationError` check |
-| https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/ | 200 | `setProjection(projection: ProjectionSpecification)` |
-| https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ProjectionData/ | 200 | Globe/mercator matrix fields, `projectionTransition` |
-| https://maplibre.org/maplibre-gl-js/docs/API/functions/addProtocol/ | 200 | `addProtocol` docs |
-| https://maplibre.org/maplibre-style-spec/layers/ | 200 | Layer types/properties |
-| https://maplibre.org/maplibre-style-spec/sources/ | 200 | GeoJSON and other sources |
-| https://maplibre.org/maplibre-style-spec/projection/ | 200 | Projection style spec (example lists vertical-perspective/mercator) |
-| https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/CHANGELOG.md | 200 | Releases through 6.23.1 |
-| https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/src/geo/projection/projection_factory.ts | 200 | Globe default zoom transition 11→12; projection names |
-| https://api.github.com/repos/maplibre/maplibre-gl-js/releases?per_page=15 | 200 | v6.23.1 published 2026-12-21 |
-| https://registry.npmjs.org/maplibre-gl/latest | 200 | 6.23.1 metadata |
-| https://registry.npmjs.org/maplibre-gl | 200 | Dist-tags/times: 6.0.0 2026-07-22, 6.23.1 2026-12-21 |
-| https://docs.protomaps.com/pmtiles/ | 200 | HTTP Range Requests requirement; local server |
-| https://docs.protomaps.com/pmtiles/maplibre | 200 | pmtiles npm + addProtocol/removeProtocol |
-| https://docs.protomaps.com/pmtiles/cloud-storage | 200 | HTTP Range + CORS, range/if-match headers |
-| https://registry.npmjs.org/deck.gl/latest, /@deck.gl/core/latest, /@deck.gl/layers/latest | 200 | 10.0.0 metadata, deps/peers/exports |
-| https://registry.npmjs.org/pixi.js/latest | 200 | 8.24.0 metadata, 28 subpaths, sideEffects |
-| https://registry.npmjs.org/d3-geo/latest | 200 | 3.1.2 metadata, sideEffects false, d3-array |
-| https://registry.npmjs.org/leaflet/latest and /leaflet | 200 | latest 1.9.4; beta 2.0.0-beta.6 2026-12-03 |
-| https://registry.npmjs.org/leaflet/2.0.0-beta.6 | 200 | ESM type module, exports, dist |
-| https://data.jsdelivr.com/v1/packages/npm/<pkg>@<ver> | 200 | File lists/raw sizes for all queried packages |
-| https://cdn.jsdelivr.net/npm/<pkg>@<ver>/<distfile> | 200 | Raw/gzip-9 measured dist files |
-| https://d3js.org/d3-geo | 200 | Module overview |
-| https://d3js.org/d3-geo/azimuthal | 200 | `geoOrthographic()` docs |
-| https://d3js.org/d3-geo/path | 200 | `geoPath`, Canvas context subset |
-| https://d3js.org/d3-geo/shape | 200 | `geoGraticule`, `geoCircle`, `geoGraticule10` |
-| https://d3js.org/d3-geo/projection | 200 | `clipAngle`, `clipExtent`, preclip/postclip, geoClip* |
-| https://d3js.org/d3-geo/clipping | 404 | No such docs page; use projection page |
-| https://raw.githubusercontent.com/d3/d3-geo/main/src/index.js | 200 | Exports: geoClipExtent deprecated, no geoClipAngle |
-| https://leafletjs.com/ | 200 | Beta 6 banner; ESM homepage example |
-| https://leafletjs.com/examples/quick-start/ | 200 | Imports 2.0.0-beta.6 ESM/CSS |
-| https://leafletjs.com/reference.html | 200 | No globe/vector-tile/PMTiles/WebGL; Canvas/SVG renderers |
-| https://raw.githubusercontent.com/Leaflet/Leaflet/main/CHANGELOG.md | 200 | 2.0.0-beta.1/.5/.6 changes |
-| https://pixijs.com/blog/pixi-v8-launches | 200 | Single import root + tree-shaking claim |
-| https://pixijs.com/8.x/guides/migrations/v8 | 200 | Custom builds / `manageImports: false` |
-| https://bundlephobia.com/api/size?package=maplibre-gl | 200 | maplibre-gl 6.23.0 1,038,054 raw / 271,905 gzip; one-shot |
-| https://bundlephobia.com/api/size?package=maplibre-gl@6.23.1 | 200 | JSON QueueTimeoutError (not usable) |
-| https://packagephobia.com/v2/api.json?p=maplibre-gl | 429 | Vercel challenge; blocked |
-| https://bundlejs.com/api?q=maplibre-gl | 404 | Not available |
-| https://pkg-size.dev/api/package/maplibre-gl | 200 | HTML app shell, no JSON |
-| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.mjs | 200 | 1,040,808 raw / 270,279 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl-worker.mjs | 200 | 506,836 raw / 143,954 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css | 200 | 71,325 raw / 10,135 Python gzip |
-| https://cdn.jsdelivr.net/npm/deck.gl@10.0.0/dist.min.js | 200 | 4,656,111 raw / 1,280,803 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/@deck.gl/core@10.0.0/dist/index.js | 200 | 6,087 raw / 1,527 Python gzip (barrel) |
-| https://cdn.jsdelivr.net/npm/@deck.gl/layers@10.0.0/dist/index.js | 200 | 1,370 raw / 433 Python gzip (barrel) |
-| https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs | 200 | 920,524 raw / 257,360 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.mjs | 200 | 88,957 raw / 21,106 Python gzip |
-| https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.min.js | 200 | 36,381 raw / 13,114 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js | 200 | 147,552 raw / 42,345 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js | 200 | 148,620 raw / 42,737 gzip-9 stream |
-| https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css | 200 | 10,175 raw / 2,650 Python gzip |
+| URL                                                                                                     | HTTP | Note                                                                |
+| ------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------- |
+| https://maplibre.org/maplibre-gl-js/docs/                                                               | 200  | Main docs; ESM/Vite/SvelteKit/worker/CSP/CSS                        |
+| https://maplibre.org/maplibre-gl-js/docs/guides/v5-to-v6-migration-guide/                               | 200  | ESM-only, WebGL2 required, CSP, breaking changes                    |
+| https://maplibre.org/maplibre-gl-js/docs/examples/display-a-globe-with-a-vector-map/                    | 200  | `setProjection({type:'globe'})`                                     |
+| https://maplibre.org/maplibre-gl-js/docs/examples/add-a-simple-custom-layer-on-a-globe/                 | 200  | Custom WebGL layer on globe                                         |
+| https://maplibre.org/maplibre-gl-js/docs/examples/add-a-custom-layer-with-tiles-to-a-globe/             | 200  | Custom tiled WebGL layer on globe                                   |
+| https://maplibre.org/maplibre-gl-js/docs/examples/pmtiles-source-and-protocol/                          | 200  | `addProtocol('pmtiles', protocol.tile)`, pmtiles 3.2.0              |
+| https://maplibre.org/maplibre-gl-js/docs/examples/check-if-webgl-is-supported/                          | 200  | `GPUInitializationError` check                                      |
+| https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/                                               | 200  | `setProjection(projection: ProjectionSpecification)`                |
+| https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ProjectionData/                               | 200  | Globe/mercator matrix fields, `projectionTransition`                |
+| https://maplibre.org/maplibre-gl-js/docs/API/functions/addProtocol/                                     | 200  | `addProtocol` docs                                                  |
+| https://maplibre.org/maplibre-style-spec/layers/                                                        | 200  | Layer types/properties                                              |
+| https://maplibre.org/maplibre-style-spec/sources/                                                       | 200  | GeoJSON and other sources                                           |
+| https://maplibre.org/maplibre-style-spec/projection/                                                    | 200  | Projection style spec (example lists vertical-perspective/mercator) |
+| https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/CHANGELOG.md                             | 200  | Releases through 6.23.1                                             |
+| https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/src/geo/projection/projection_factory.ts | 200  | Globe default zoom transition 11→12; projection names               |
+| https://api.github.com/repos/maplibre/maplibre-gl-js/releases?per_page=15                               | 200  | v6.23.1 published 2026-12-21                                        |
+| https://registry.npmjs.org/maplibre-gl/latest                                                           | 200  | 6.23.1 metadata                                                     |
+| https://registry.npmjs.org/maplibre-gl                                                                  | 200  | Dist-tags/times: 6.0.0 2026-07-22, 6.23.1 2026-12-21                |
+| https://docs.protomaps.com/pmtiles/                                                                     | 200  | HTTP Range Requests requirement; local server                       |
+| https://docs.protomaps.com/pmtiles/maplibre                                                             | 200  | pmtiles npm + addProtocol/removeProtocol                            |
+| https://docs.protomaps.com/pmtiles/cloud-storage                                                        | 200  | HTTP Range + CORS, range/if-match headers                           |
+| https://registry.npmjs.org/deck.gl/latest, /@deck.gl/core/latest, /@deck.gl/layers/latest               | 200  | 10.0.0 metadata, deps/peers/exports                                 |
+| https://registry.npmjs.org/pixi.js/latest                                                               | 200  | 8.24.0 metadata, 28 subpaths, sideEffects                           |
+| https://registry.npmjs.org/d3-geo/latest                                                                | 200  | 3.1.2 metadata, sideEffects false, d3-array                         |
+| https://registry.npmjs.org/leaflet/latest and /leaflet                                                  | 200  | latest 1.9.4; beta 2.0.0-beta.6 2026-12-03                          |
+| https://registry.npmjs.org/leaflet/2.0.0-beta.6                                                         | 200  | ESM type module, exports, dist                                      |
+| https://data.jsdelivr.com/v1/packages/npm/<pkg>@<ver>                                                   | 200  | File lists/raw sizes for all queried packages                       |
+| https://cdn.jsdelivr.net/npm/<pkg>@<ver>/<distfile>                                                     | 200  | Raw/gzip-9 measured dist files                                      |
+| https://d3js.org/d3-geo                                                                                 | 200  | Module overview                                                     |
+| https://d3js.org/d3-geo/azimuthal                                                                       | 200  | `geoOrthographic()` docs                                            |
+| https://d3js.org/d3-geo/path                                                                            | 200  | `geoPath`, Canvas context subset                                    |
+| https://d3js.org/d3-geo/shape                                                                           | 200  | `geoGraticule`, `geoCircle`, `geoGraticule10`                       |
+| https://d3js.org/d3-geo/projection                                                                      | 200  | `clipAngle`, `clipExtent`, preclip/postclip, geoClip*               |
+| https://d3js.org/d3-geo/clipping                                                                        | 404  | No such docs page; use projection page                              |
+| https://raw.githubusercontent.com/d3/d3-geo/main/src/index.js                                           | 200  | Exports: geoClipExtent deprecated, no geoClipAngle                  |
+| https://leafletjs.com/                                                                                  | 200  | Beta 6 banner; ESM homepage example                                 |
+| https://leafletjs.com/examples/quick-start/                                                             | 200  | Imports 2.0.0-beta.6 ESM/CSS                                        |
+| https://leafletjs.com/reference.html                                                                    | 200  | No globe/vector-tile/PMTiles/WebGL; Canvas/SVG renderers            |
+| https://raw.githubusercontent.com/Leaflet/Leaflet/main/CHANGELOG.md                                     | 200  | 2.0.0-beta.1/.5/.6 changes                                          |
+| https://pixijs.com/blog/pixi-v8-launches                                                                | 200  | Single import root + tree-shaking claim                             |
+| https://pixijs.com/8.x/guides/migrations/v8                                                             | 200  | Custom builds / `manageImports: false`                              |
+| https://bundlephobia.com/api/size?package=maplibre-gl                                                   | 200  | maplibre-gl 6.23.0 1,038,054 raw / 271,905 gzip; one-shot           |
+| https://bundlephobia.com/api/size?package=maplibre-gl@6.23.1                                            | 200  | JSON QueueTimeoutError (not usable)                                 |
+| https://packagephobia.com/v2/api.json?p=maplibre-gl                                                     | 429  | Vercel challenge; blocked                                           |
+| https://bundlejs.com/api?q=maplibre-gl                                                                  | 404  | Not available                                                       |
+| https://pkg-size.dev/api/package/maplibre-gl                                                            | 200  | HTML app shell, no JSON                                             |
+| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.mjs                                    | 200  | 1,040,808 raw / 270,279 gzip-9 stream                               |
+| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl-worker.mjs                             | 200  | 506,836 raw / 143,954 gzip-9 stream                                 |
+| https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css                                    | 200  | 71,325 raw / 10,135 Python gzip                                     |
+| https://cdn.jsdelivr.net/npm/deck.gl@10.0.0/dist.min.js                                                 | 200  | 4,656,111 raw / 1,280,803 gzip-9 stream                             |
+| https://cdn.jsdelivr.net/npm/@deck.gl/core@10.0.0/dist/index.js                                         | 200  | 6,087 raw / 1,527 Python gzip (barrel)                              |
+| https://cdn.jsdelivr.net/npm/@deck.gl/layers@10.0.0/dist/index.js                                       | 200  | 1,370 raw / 433 Python gzip (barrel)                                |
+| https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs                                           | 200  | 920,524 raw / 257,360 gzip-9 stream                                 |
+| https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.mjs                                               | 200  | 88,957 raw / 21,106 Python gzip                                     |
+| https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.min.js                                            | 200  | 36,381 raw / 13,114 gzip-9 stream                                   |
+| https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js                                              | 200  | 147,552 raw / 42,345 gzip-9 stream                                  |
+| https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js                                       | 200  | 148,620 raw / 42,737 gzip-9 stream                                  |
+| https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css                                      | 200  | 10,175 raw / 2,650 Python gzip                                      |

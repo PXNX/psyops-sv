@@ -4,16 +4,16 @@ Research date: 2026-12-30. Scope: deterministic, offline-friendly bake pipeline 
 
 ## Ranking
 
-| Rank | Tool | Verdict | Licence | Role in pipeline |
-|---|---|---|---|---|
-| 1 | **osmium-tool** | adopt | GPL-3.0 (CLI) | Extract/filter OSM PBF per sector; fastest path from Geofabrik extract to reference-complete roads/rivers/urban data |
-| 2 | **Mapshaper** | adopt | MPL-2.0 | Clip/simplify/dissolve vectors to the 55 × 38 km sector in Node CI, output small GeoJSON |
-| 3 | **GDAL/OGR** | adopt | MIT-style | DEM/GeoTIFF crop/resample/hillshade/contours; vector format conversion (OSM PBF, GeoJSON, FlatGeobuf) |
-| 4 | **Tippecanoe** | adopt | BSD-2-Clause | Build-time vector tiles (GeoJSON/FlatGeobuf/CSV → MBTiles or `.pmtiles` in v2) |
-| 5 | **PMTiles** | adopt | spec CC0/PD, impl BSD-3-Clause | Single-file static tile archive + JS reader; zero backend on Vercel/offline |
-| 6 | **Turf.js** | adopt | MIT | Runtime geometry for March orders and footprint rules (point-in-polygon, line-slice-along, intersect, buffer) |
-| 7 | **Geojson-VT** | trial | ISC | Zero-build on-the-fly tiling of sector GeoJSON; benchmark memory vs prebaked tiles |
-| 8 | **FlatGeobuf** | trial | BSD-2-Clause | Compact indexed vector container; trial TS browser reader before adopting |
+| Rank | Tool            | Verdict | Licence                        | Role in pipeline                                                                                                     |
+| ---- | --------------- | ------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| 1    | **osmium-tool** | adopt   | GPL-3.0 (CLI)                  | Extract/filter OSM PBF per sector; fastest path from Geofabrik extract to reference-complete roads/rivers/urban data |
+| 2    | **Mapshaper**   | adopt   | MPL-2.0                        | Clip/simplify/dissolve vectors to the 55 × 38 km sector in Node CI, output small GeoJSON                             |
+| 3    | **GDAL/OGR**    | adopt   | MIT-style                      | DEM/GeoTIFF crop/resample/hillshade/contours; vector format conversion (OSM PBF, GeoJSON, FlatGeobuf)                |
+| 4    | **Tippecanoe**  | adopt   | BSD-2-Clause                   | Build-time vector tiles (GeoJSON/FlatGeobuf/CSV → MBTiles or `.pmtiles` in v2)                                       |
+| 5    | **PMTiles**     | adopt   | spec CC0/PD, impl BSD-3-Clause | Single-file static tile archive + JS reader; zero backend on Vercel/offline                                          |
+| 6    | **Turf.js**     | adopt   | MIT                            | Runtime geometry for March orders and footprint rules (point-in-polygon, line-slice-along, intersect, buffer)        |
+| 7    | **Geojson-VT**  | trial   | ISC                            | Zero-build on-the-fly tiling of sector GeoJSON; benchmark memory vs prebaked tiles                                   |
+| 8    | **FlatGeobuf**  | trial   | BSD-2-Clause                   | Compact indexed vector container; trial TS browser reader before adopting                                            |
 
 ## Recommended bake pipeline
 

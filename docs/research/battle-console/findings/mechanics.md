@@ -10,20 +10,21 @@ Canonical records: `findings/mechanics.json` (8 records, passes
 
 ## Summary table
 
-| Source | Edition verified | Access (primary) | Verdict | Main use |
-|---|---|---|---|---|
-| NATO APP-6 | APP-06 Ed. E (2023) / E Ver. 2 (2025); STANAG 2019 Ed. 8 | blocked-waf (archived 2017 D copy open) | adopt | Counter/symbol field model, echelon, status, control measures |
-| MIL-STD-2525 | 2525E w/Change 1, 2 Mar 2025 | blocked-waf official portal; mirror PDF open | adopt | SIDC schema, frames, icons, echelon/status modifiers |
-| FM 3-0 Operations (US Army) | 21 Mar 2025 (supersedes 1 Oct 2022) | open | reference | MDO frame, frontage/depth template, mutual support, AAR |
-| JP 3-0 Joint Operations | Joint Campaigns and Operations, 18 Jun 2022 (Rev 1 10 Sep 2024) + App. D (Sep 2024) | blocked-waf / login (JEL+) | reference | JADO multi-domain framing, joint functions |
-| ATP 4-16 Movement Control | 25 Apr 2022 (supersedes 5 Apr 2013) | open | adopt | March routes, movement credits, road space/pass time, route status |
-| FM 3-34 Engineer Operations | 16 Dec 2025 (supersedes 18 Dec 2020) | open | reference | Gap crossing, bridging, bridgehead, traffic management |
-| Flashpoint Campaigns | Cold War, 20 Nov 2025 (FM01 5 Nov 2025) | open | trial | Asynchronous WEGO loop, orders/SOP, SITREP, VP |
-| Command: Modern Operations | v1.x, manual 425 pp. (released 14 Nov 2019) | open | reference | Scenario/unit DB, mission editor, AAR exports, globe layers |
+| Source                      | Edition verified                                                                    | Access (primary)                             | Verdict   | Main use                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| NATO APP-6                  | APP-06 Ed. E (2023) / E Ver. 2 (2025); STANAG 2019 Ed. 8                            | blocked-waf (archived 2017 D copy open)      | adopt     | Counter/symbol field model, echelon, status, control measures      |
+| MIL-STD-2525                | 2525E w/Change 1, 2 Mar 2025                                                        | blocked-waf official portal; mirror PDF open | adopt     | SIDC schema, frames, icons, echelon/status modifiers               |
+| FM 3-0 Operations (US Army) | 21 Mar 2025 (supersedes 1 Oct 2022)                                                 | open                                         | reference | MDO frame, frontage/depth template, mutual support, AAR            |
+| JP 3-0 Joint Operations     | Joint Campaigns and Operations, 18 Jun 2022 (Rev 1 10 Sep 2024) + App. D (Sep 2024) | blocked-waf / login (JEL+)                   | reference | JADO multi-domain framing, joint functions                         |
+| ATP 4-16 Movement Control   | 25 Apr 2022 (supersedes 5 Apr 2013)                                                 | open                                         | adopt     | March routes, movement credits, road space/pass time, route status |
+| FM 3-34 Engineer Operations | 16 Dec 2025 (supersedes 18 Dec 2020)                                                | open                                         | reference | Gap crossing, bridging, bridgehead, traffic management             |
+| Flashpoint Campaigns        | Cold War, 20 Nov 2025 (FM01 5 Nov 2025)                                             | open                                         | trial     | Asynchronous WEGO loop, orders/SOP, SITREP, VP                     |
+| Command: Modern Operations  | v1.x, manual 425 pp. (released 14 Nov 2019)                                         | open                                         | reference | Scenario/unit DB, mission editor, AAR exports, globe layers        |
 
 ## Source notes
 
 ### NATO APP-6 — adopt (symbol semantics)
+
 - Current NATO standard is **APP-06 Edition E**, promulgated by NSO on
   11 Oct 2023 (Version 1) under **STANAG 2019 Edition 8**; DLA ASSIST records
   Version 2 / Rev E Amendment 2 dated 16 Oct 2025 as **Distribution C
@@ -39,6 +40,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   the field model and draw original counters.
 
 ### MIL-STD-2525 — adopt (machine-readable schema)
+
 - Current edition verified in the PDF: **MIL-STD-2525E w/Change 1,
   2 March 2025**, 749 pp., superseding 2525E (31 Dec 2022), Distribution A
   (public release unlimited). DLA ASSIST QuickSearch page rejects automated
@@ -50,6 +52,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   (Apache-2.0, supports 2525D ch1, 2525E ch1, APP-6D, partial APP-6E icons).
 
 ### FM 3-0 Operations (US Army) — reference
+
 - Official PDF fetched: **21 March 2025**, 296 pp., Distribution A; supersedes
   1 October 2022. Foreword: 2022 established multidomain operations as the
   Army's operational concept; 2025 keeps LSCO focus and "all operations are
@@ -63,6 +66,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   learning method.
 
 ### JP 3-0 Joint Operations — reference (partly blocked)
+
 - Canonical name is the 2017 title. Current: **JP 3-0, Joint Campaigns and
   Operations, 18 June 2022 (Rev 1, 10 September 2024)**, superseding JP 3-0,
   Joint Operations (17 Jan 2017 w/ Change 1, 22 Oct 2018). Added **Appendix D,
@@ -77,6 +81,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   fires, movement and manoeuvre, protection, sustainment) as layer taxonomy.
 
 ### ATP 4-16 Movement Control — adopt (March/route mechanics)
+
 - Official PDF fetched: **25 April 2022**, 110 pp., Distribution A; supersedes
   5 April 2013. Functions (para 1-11): planning, allocating, routing,
   coordinating, in-transit visibility.
@@ -97,6 +102,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
     synchronization plans (Appendix D).
 
 ### FM 3-34 Engineer Operations — reference (river/gap crossing)
+
 - Official PDF fetched: **16 December 2025**, 160 pp., Distribution A;
   supersedes 18 December 2020 (APD detail page says 15 Dec 2025, PDF cover
   16 Dec 2025).
@@ -113,6 +119,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   engineer TTPs, not in this capstone manual.
 
 ### Flashpoint Campaigns — trial (WEGO UX and order model)
+
 - Current entry: **Flashpoint Campaigns: Cold War** (release 20 Nov 2025;
   product page lists Turn-Based WEGO, Game Editor Yes, Unit Scale Platoon,
   Players 1–2, PBEM++). Predecessor Southern Storm was **retired from sale
@@ -140,6 +147,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
     in a hex but explicit ZOC rules are not documented in this manual.
 
 ### Command: Modern Operations — reference (scenario/AAR UX)
+
 - Official Matrix Games product page (Play Style: Real-Time Pausable, Game
   Editor: Yes, Unit Scale Individual, release 14 Nov 2019) and 425-page game
   manual fetched (11.6 MB). Manual: "COMMAND is a pause-able, real-time joint
@@ -157,6 +165,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
 ## Concrete rule recommendations for the battle console
 
 ### 1. Counter and NATO symbol model
+
 - Store each formation's symbol as a **2525E/APP-06 field record** (affiliation,
   dimension/symbol set, function/entity, echelon, status, HQ/leader,
   modifiers) and compose a renderer that draws our own vector counters on
@@ -170,8 +179,9 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   mil-sym-java as a reference oracle, not necessarily as the runtime path.
 
 ### 2. Posture footprints and crowding
+
 - Keep footprint geometry as a **visual/planning layer** (per painpoints.md it
-  does not feed combat resolution yet). Source the *proportions* from FM 3-0
+  does not feed combat resolution yet). Source the _proportions_ from FM 3-0
   Figure 6-1's echelon depth/frontage template (doctrinal baseline, qualified
   by terrain/mission) and use explicit constants in one rules module:
   - Defend: compact circle/oval whose area scales with echelon frontage/depth;
@@ -192,6 +202,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   footprint itself as the influence area and document it as an original rule.
 
 ### 3. March orders along the road network
+
 - Model a March order as a **movement request** with: unit, route (MSR/ASR or
   auto-routed shortest path), start/clear times, priority, road space, pass
   time, and movement credit (ATP 4-16 paras 2-29, App. C).
@@ -212,6 +223,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   than separate postures.
 
 ### 4. River clipping and water obstacles
+
 - Keep the fast half-plane clip for visual display (painpoints §3), but treat
   the river as an **operational obstacle**: a footprint intersecting a river
   gets clipped to the near bank and tagged `river-blocked`; crossing requires
@@ -228,9 +240,10 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   this is our geometric approximation, not doctrine.
 
 ### 5. WEGO pulse and orders
+
 - Adopt the Flashpoint loop in a web-friendly form: **Planning phase** (orders
-  + SOP) → **Commit** → **Resolve pulse** (animated variable-duration slice
-  with pause, shown as a timeline/command-cycle bar) → **SITREP/AAR panel**.
+  - SOP) → **Commit** → **Resolve pulse** (animated variable-duration slice
+    with pause, shown as a timeline/command-cycle bar) → **SITREP/AAR panel**.
 - Variable pulse length: make the next orders cycle depend on a per-side
   readiness/command metric (as in Flashpoint's command cycle graph) instead of
   fixed 24 equal turns; display "next orders cycle in N min" and an estimated
@@ -252,6 +265,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   view should replace the duplicate after-action views noted in painpoints.
 
 ### 6. Scenario editor and unit database
+
 - Borrow CMO's split: **unit/platform database** (searchable entries with
   import/export, side briefings, doctrine/ROE/EMCON-style defaults) and
   **scenario editor** with trigger→action events, reference points, exclusion/
@@ -269,6 +283,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   not among the eight canonical candidates and remains an open item.
 
 ## Open items / unverified
+
 - **JP 3-0 full text** (current Rev 1 and Appendix D) not retrieved: jcs.mil
   WAF 403 and JEL+ CAC/login. Obtain via official library/DoD account or an
   authenticated browser session to verify page-level citations.
@@ -288,6 +303,7 @@ Canonical records: `findings/mechanics.json` (8 records, passes
   the live series reference.
 
 ## Citation list (fetched and/or officially indexed on 2026-12-30)
+
 1. NATO Standardization Office, STANAG 2019 Ed. 8 / APP-06 Ed. E record —
    https://nso.nato.int/nso/nsdd/main/standards/stanag-details/9441/EN
    (blocked-waf)
