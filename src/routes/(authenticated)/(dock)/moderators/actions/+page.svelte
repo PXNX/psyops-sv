@@ -171,12 +171,12 @@
 	});
 </script>
 
-<svelte:head><title>Moderation Activity - PsyOps</title></svelte:head>
+<svelte:head><title>Moderation activity · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		documentTitle={false}
-		title="Moderation Activity"
+		title="Moderation activity"
 		subtitle="A public, searchable record of every moderation action — who acted, who was affected and why."
 		icon={FluentShield20Filled}
 	>
@@ -338,13 +338,13 @@
 									{#if action.reason || action.note}
 										<div class="panel-muted rounded-sm p-3 mt-2 space-y-1.5">
 											{#if action.reason}
-												<p class="text-sm text-fg-soft">
+												<p class="text-sm text-fg-soft break-words">
 													<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Reason</span>
 													{action.reason}
 												</p>
 											{/if}
 											{#if action.note}
-												<p class="text-sm text-fg-soft whitespace-pre-wrap">
+												<p class="text-sm text-fg-soft whitespace-pre-wrap break-words">
 													<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Details</span>
 													{action.note}
 												</p>

@@ -118,9 +118,7 @@ new table is added, apply it with `bun x drizzle-kit push` in the same change.
 - Tutorial-style explanations belong in `/docs` and interactive tours, not in
   tooltips on transactional screens. A screen may label a value or show a
   compact legend; it must not explain the game's rules inline.
-- Mobile first: the rail becomes a bottom bar under 768 px, sheets become full
-  width, and every target stays tappable. Test the narrow layout before calling
-  a page done.
+- Mobile first: under 768 px the rail gives way to a top menu button and a five-destination bottom bar with a More navigation sheet, sheets become full width, and every target stays tappable. Test the narrow layout before calling a page done.
 - Honour `prefers-reduced-motion` for every ambient animation, and keep labels
   on icon-only controls (`aria-label`).
 

@@ -11,7 +11,7 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { Badge, Button } from "#lib/component/ui/index.js";
+	import { Badge, Button, SearchSelect } from "#lib/component/ui/index.js";
 	import Sparkline from "#lib/component/charts/Sparkline.svelte";
 
 	let { data } = $props();
@@ -24,7 +24,7 @@
 	});
 	const formatCurrency = (n: number) => money.format(n);
 
-	let selectedRegionId = $state<number>(untrack(() => data.regions[0]?.id ?? 0));
+	let selectedRegionId = $state<string>(untrack(() => String(data.regions[0]?.id ?? "")));
 	let selectedType = $state<string>("solar");
 	let plantName = $state("");
 
@@ -33,7 +33,14 @@
 	let exportShare = $state(untrack(() => data.energy.exportShare));
 	const shareTotal = $derived(civilian + military + exportShare);
 
-	const selectedRegion = $derived(data.regions.find((r) => r.id === selectedRegionId) ?? data.regions[0]);
+	const regionItems = $derived(
+		data.regions.map((region) => ({
+			id: region.id,
+			name: region.name,
+			hint: `grid ${region.grid} · ${region.terrain}`
+		}))
+	);
+	const selectedRegion = $derived(data.regions.find((r) => String(r.id) === selectedRegionId) ?? data.regions[0]);
 	const preview = $derived(selectedRegion?.previews.find((p) => p.type === selectedType));
 	const utilization = $derived(
 		data.energy.totalProduction > 0 ? Math.round((data.energy.usedProduction / data.energy.totalProduction) * 100) : 0
@@ -47,6 +54,7 @@
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
+		documentTitle={false}
 		title="Energy Desk"
 		subtitle={data.state.name}
 		icon={FluentFlash20Filled}
@@ -62,7 +70,7 @@
 
 	<!-- Grid at a glance -->
 	<section class="panel rounded-sm p-5 space-y-3">
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 class="section-title"><FluentFlash20Filled class="size-5 text-primary-fg" /> National grid</h2>
 			<p class="font-mono text-sm text-fg-muted">
 				{data.energy.usedProduction} / {data.energy.totalProduction} MW · {utilization}% load
@@ -194,7 +202,7 @@
 	<div class="grid items-start gap-4 lg:grid-cols-2">
 		<!-- Per-region balance and battery parks -->
 		<section class="panel rounded-sm overflow-hidden">
-			<div class="flex items-center justify-between gap-3 border-b border-line/15 px-5 py-3">
+			<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 px-5 py-3">
 				<h2 class="section-title"><FluentBattery20Filled class="size-5 text-positive-fg" /> Regions &amp; batteries</h2>
 				<span class="text-xs text-fg-muted">{data.batteryPark.capacityMW} MW per park</span>
 			</div>
@@ -368,19 +376,19 @@
 			class="panel rounded-sm p-5 space-y-4"
 		>
 			<h2 class="section-title"><FluentFlash20Filled class="size-5 text-primary-fg" /> Site a power plant</h2>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="min-w-0">
 					<label for="regionId" class="field-label">Region</label>
-					<select
+					<SearchSelect
 						id="regionId"
 						name="regionId"
+						items={regionItems}
 						bind:value={selectedRegionId}
-						class="field-control rounded-sm px-3 py-2 w-full"
-					>
-						{#each data.regions as region (region.id)}
-							<option value={region.id}>{region.name} · grid {region.grid} · {region.terrain}</option>
-						{/each}
-					</select>
+						showId
+						placeholder="Choose a region…"
+						searchPlaceholder="Search regions…"
+						empty="No region by that name."
+					/>
 				</div>
 				<div class="min-w-0">
 					<label for="plantName" class="field-label">Plant name</label>
@@ -390,7 +398,7 @@
 						bind:value={plantName}
 						minlength="3"
 						placeholder="e.g. Sahara Solar I"
-						class="field-control rounded-sm px-3 py-2 w-full"
+						class="field-control rounded-sm px-3 py-2.5 w-full"
 					/>
 				</div>
 			</div>

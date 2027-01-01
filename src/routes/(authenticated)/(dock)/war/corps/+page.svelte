@@ -469,6 +469,7 @@
 												name="citation"
 												rows="2"
 												required
+												aria-label="Commendation citation"
 												minlength={COMMANDER_MEDAL_RULES.commendationCitationMin}
 												maxlength={COMMANDER_MEDAL_RULES.commendationCitationMax}
 												placeholder="Citation: what did they do?"

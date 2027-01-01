@@ -58,6 +58,9 @@ export interface AppNavItem {
 	dock?: boolean;
 }
 
+/** Phone bottom-bar order; the labels come from the matching APP_SECTIONS entries. */
+export const DOCK_HREFS = ["/", "/map", "/posts", "/training", "/production"] as const;
+
 export interface AppNavGroup {
 	id: AppNavGroupId;
 	label: string;
@@ -415,10 +418,16 @@ export function findNavItem(pathname: string, items: AppNavItem[]): AppNavItem |
 	return match;
 }
 
+const FALLBACK_LABELS: Record<string, string> = {
+	user: "Profile",
+	moderators: "Moderation record"
+};
+
 /** A human label for the top bar breadcrumb: Forces rather than /training. */
 export function sectionLabelFor(pathname: string, items: AppNavItem[]): string {
 	const item = findNavItem(pathname, items);
 	if (item) return item.label;
 	const segment = pathname.split("/")[1];
-	return segment ? segment.replace(/-/g, " ") : "Overview";
+	if (!segment) return "Overview";
+	return FALLBACK_LABELS[segment] ?? segment.replace(/-/g, " ");
 }

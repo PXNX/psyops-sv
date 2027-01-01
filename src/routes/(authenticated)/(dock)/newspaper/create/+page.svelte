@@ -356,7 +356,7 @@
 	<ImageCropper
 		imageUrl={cropImageUrl}
 		aspectRatio={1}
-		title="Crop Image"
+		title="Crop logo"
 		cropButtonText="Use this crop"
 		onCrop={handleCropComplete}
 		onCancel={handleCropCancel}

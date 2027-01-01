@@ -7,6 +7,7 @@
      instead of carrying the forms. -->
 <script lang="ts">
 	import { enhance, type SubmitFunction } from "$app/forms";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { slide } from "svelte/transition";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import ConstructionProgress from "#lib/component/ConstructionProgress.svelte";
@@ -198,7 +199,7 @@
 					method="POST"
 					action="?/dedicate"
 					class="space-y-2 rounded-sm bg-surface-2 p-2"
-					transition:slide={{ duration: 150 }}
+					transition:slide={{ duration: prefersReducedMotion.current ? 0 : 150 }}
 					use:enhance={submit("dedicate")}
 				>
 					<input type="hidden" name="projectId" value={project.id} />

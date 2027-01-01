@@ -364,7 +364,8 @@
 							type="button"
 							onclick={() => (stance = filter.id)}
 							aria-pressed={stance === filter.id}
-							class="tap-target rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {stance === filter.id
+							class="tap-target inline-flex min-h-10 items-center rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {stance ===
+							filter.id
 								? 'border-primary/60 bg-primary/15 text-primary-fg'
 								: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
 						>

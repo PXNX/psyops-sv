@@ -51,7 +51,7 @@
 			{#if owned.length > 0}
 				<Button variant="secondary" href="/newspaper/{owned[0].id}" icon={FluentNews20Filled}>Open your paper</Button>
 			{/if}
-			{#if !data.ownsNewspaper}
+			{#if data.newspapers.length > 0 && !data.ownsNewspaper}
 				<Button variant="primary" href="/newspaper/create" icon={FluentAdd20Filled}>Found a paper</Button>
 			{/if}
 		{/snippet}
@@ -79,7 +79,7 @@
 				class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4.5 text-fg-muted pointer-events-none"
 			/>
 			<input
-				class="field-control w-full rounded-sm pl-10 pr-10 py-2 text-sm"
+				class="field-control w-full rounded-sm pl-10 pr-12 py-2 text-sm"
 				placeholder="Search papers, editors, headlines"
 				type="search"
 				aria-label="Search newspapers"
@@ -90,7 +90,7 @@
 					type="button"
 					aria-label="Clear search"
 					onclick={() => (searchQuery = "")}
-					class="tap-target absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-fg-muted transition-colors hover:bg-surface-7 hover:text-fg"
+					class="tap-target absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-sm text-fg-muted transition-colors hover:bg-surface-7 hover:text-fg"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>

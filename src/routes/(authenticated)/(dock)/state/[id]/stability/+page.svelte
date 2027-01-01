@@ -123,7 +123,9 @@
 				<ul class="mt-3 space-y-2">
 					{#each breakdown as item (item.key)}
 						{const width = $derived((Math.abs(item.value) / maxAbs) * 50)}
-						<li class="grid grid-cols-[minmax(0,9.5rem)_1fr_3.5rem] items-center gap-3 text-sm">
+						<li
+							class="grid grid-cols-[minmax(0,7rem)_1fr_3rem] items-center gap-2 text-sm sm:grid-cols-[minmax(0,9.5rem)_1fr_3.5rem] sm:gap-3"
+						>
 							<span class="truncate text-fg-body" title={item.label}>{item.label}</span>
 							<div class="relative h-2.5 rounded-full bg-surface-7/70" aria-hidden="true">
 								<span class="absolute inset-y-0 left-1/2 w-px bg-line/30"></span>

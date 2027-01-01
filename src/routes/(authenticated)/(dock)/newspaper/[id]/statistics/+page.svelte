@@ -61,7 +61,7 @@
 		title="Statistics"
 		documentTitle="Statistics · {data.newspaper.name}"
 		backHref="/newspaper/{data.newspaper.id}"
-		backLabel={data.newspaper.name}
+		backLabel="Newspaper"
 		icon={FluentChartMultiple20Regular}
 	/>
 

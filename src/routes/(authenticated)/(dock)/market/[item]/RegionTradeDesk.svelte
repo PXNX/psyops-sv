@@ -131,7 +131,7 @@
 							max={desk.bestOffer.quantity}
 							bind:value={buyQty}
 							aria-label="Units to buy for the region"
-							class="field-control h-9 w-20 rounded-sm px-2 text-center font-mono text-sm"
+							class="field-control h-10 w-20 rounded-sm px-2 text-center font-mono text-sm"
 						/>
 						<span class="flex-1 text-right font-mono text-sm tabular-nums">${buyTotal.toLocaleString()}</span>
 						<Button type="submit" size="sm" variant="primary" disabled={buyTotal > desk.balance}>Buy</Button>
@@ -197,7 +197,7 @@
 									min="1"
 									max={desk.stock}
 									bind:value={sellQty}
-									class="field-control mt-1 h-9 w-full rounded-sm px-2 font-mono text-sm"
+									class="field-control mt-1 h-10 w-full rounded-sm px-2 font-mono text-sm"
 								/>
 							</label>
 							<label class="min-w-0 flex-1 text-[10px] uppercase tracking-wide text-fg-muted">
@@ -207,7 +207,7 @@
 									name="pricePerUnit"
 									min="1"
 									bind:value={sellPrice}
-									class="field-control mt-1 h-9 w-full rounded-sm px-2 font-mono text-sm"
+									class="field-control mt-1 h-10 w-full rounded-sm px-2 font-mono text-sm"
 								/>
 							</label>
 						</div>

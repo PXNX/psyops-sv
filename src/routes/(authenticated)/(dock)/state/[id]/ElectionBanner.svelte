@@ -68,7 +68,7 @@
 					</div>
 				</div>
 
-				<div class="flex gap-2 pt-2">
+				<div class="flex flex-wrap gap-2 pt-2">
 					<Button href="/state/{stateId}/election/{election.id}" variant="primary" size="sm" icon={FluentVote20Filled}>
 						View Election Details
 					</Button>
@@ -79,9 +79,9 @@
 	</div>
 {:else if election?.isInaugural && election.status === "active"}
 	<div class="bg-positive-bg/18 border border-positive/30 rounded-sm p-4">
-		<div class="flex items-center justify-between gap-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div class="flex items-center gap-3">
-				<FluentVote20Filled class="size-6 text-positive animate-pulse" />
+				<FluentVote20Filled class="size-6 text-positive motion-safe:animate-pulse" />
 				<div>
 					<p class="font-semibold text-fg">Inaugural Election Now Active!</p>
 					<p class="text-sm text-positive-fg">Help establish the founding parliament - vote now!</p>
@@ -92,7 +92,7 @@
 				variant="primary"
 				size="sm"
 				icon={FluentVote20Filled}
-				class="animate-pulse"
+				class="motion-safe:animate-pulse"
 			>
 				Vote Now
 			</Button>

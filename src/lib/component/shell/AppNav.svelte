@@ -29,7 +29,8 @@
 				label: "Profile",
 				description: "Personnel file, career and decorations",
 				icon: "profile",
-				keywords: ["account", "me", "career"]
+				keywords: ["account", "me", "career"],
+				aliases: ["/user"]
 			};
 			result.push({ ...group, items: [profile, ...group.items] });
 		}

@@ -40,7 +40,7 @@ numeric inputs.
 
 ## Prerendered pages
 
-Everything under `about/` is prerendered (`prerender = true` in its layout).
+Everything under `(legal)/` is prerendered (`prerender = true` in its layout).
 Any relative or non-http(s) `href` there turns into a build-time 404 and fails
 the build, so normalize external URLs to absolute ones before rendering them.
 

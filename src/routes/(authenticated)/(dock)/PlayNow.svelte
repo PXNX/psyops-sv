@@ -61,7 +61,7 @@
 				</div>
 				<span class="data shrink-0 text-xs text-fg-muted">{play.drills.played.length}/{DRILLS.length} today</span>
 			</div>
-			<ul class="mt-2 grid grid-cols-7 gap-1">
+			<ul class="mt-2 grid grid-cols-7 gap-0.5 md:grid-cols-4 min-[840px]:grid-cols-7">
 				{#each DRILLS as drill (drill.id)}
 					{const Icon = $derived(DRILL_ICONS[drill.id])}
 					{const done = $derived(play.drills.played.includes(drill.id))}

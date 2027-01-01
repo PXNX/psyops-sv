@@ -121,7 +121,7 @@
 	]);
 </script>
 
-<svelte:head><title>Moderators - PsyOps</title></svelte:head>
+<svelte:head><title>Moderators · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
@@ -148,8 +148,11 @@
 
 			<div class="space-y-3">
 				{#each statusSummary as row}
-					<a href={row.href} class="block group">
-						<div class="flex items-center gap-2 mb-1.5">
+					<a
+						href={row.href}
+						class="group flex min-h-10 flex-col justify-center gap-1.5 rounded-sm px-1 -mx-1 transition-colors hover:bg-surface-5 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+					>
+						<div class="flex items-center gap-2">
 							<row.icon class="size-4 {row.tone}" />
 							<span class="text-sm text-fg-soft flex-1 group-hover:text-fg transition-colors">{row.label}</span>
 							<span class="text-sm font-semibold text-fg">{row.count}</span>
@@ -334,7 +337,7 @@
 					</div>
 					<a
 						href="/moderators/actions?userId={moderator.id}"
-						class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline mt-3"
+						class="tap-target mt-2 inline-flex min-h-10 items-center gap-1 text-xs text-primary-fg hover:underline"
 					>
 						<FluentFlag20Filled class="size-3" /> View their actions
 					</a>
@@ -345,7 +348,7 @@
 		{#if data.moderators.length === 0}
 			<EmptyState
 				icon={FluentShield20Filled}
-				title="No Moderators Yet"
+				title="No moderators yet"
 				subtitle="There are currently no moderators assigned to the platform."
 			/>
 		{/if}

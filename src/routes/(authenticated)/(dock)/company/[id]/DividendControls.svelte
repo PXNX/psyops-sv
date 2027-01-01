@@ -148,7 +148,7 @@
 				min={config.minPerShare}
 				step="1"
 				bind:value={$declareData.perShare}
-				class="field-control rounded-sm px-3 py-2 w-full font-mono"
+				class="field-control min-h-10 w-full rounded-sm px-3 py-2.5 font-mono"
 				aria-invalid={$declareErrors.perShare ? "true" : undefined}
 				required
 			/>
@@ -214,7 +214,7 @@
 				max="100"
 				step="5"
 				bind:value={$policyData.ratioPercent}
-				class="w-full accent-primary"
+				class="min-h-10 w-full accent-primary"
 			/>
 			{#if $policyErrors.ratioPercent}<p class="field-error">{$policyErrors.ratioPercent}</p>{/if}
 		</div>
@@ -227,7 +227,7 @@
 				min="0"
 				step="1"
 				bind:value={$policyData.reserve}
-				class="field-control rounded-sm px-3 py-2 w-full font-mono"
+				class="field-control min-h-10 w-full rounded-sm px-3 py-2.5 font-mono"
 				required
 			/>
 			{#if $policyErrors.reserve}<p class="field-error">{$policyErrors.reserve}</p>{/if}

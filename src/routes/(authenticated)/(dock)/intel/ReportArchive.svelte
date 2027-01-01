@@ -55,7 +55,8 @@
 	{#each SORTS as s (s.key)}
 		<button
 			type="button"
-			class="tap-target rounded-sm px-2 py-1 transition-colors {sort === s.key
+			class="tap-target inline-flex min-h-10 items-center rounded-sm px-2 py-1 transition-colors sm:min-h-0 {sort ===
+			s.key
 				? 'bg-primary/15 text-primary-fg'
 				: 'text-fg-muted hover:bg-surface-7 hover:text-fg'}"
 			aria-pressed={sort === s.key}

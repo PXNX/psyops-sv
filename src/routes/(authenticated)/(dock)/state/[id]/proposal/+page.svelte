@@ -70,11 +70,11 @@
 	// Ink for the rubber stamp on each sheet. Passed is green ink, rejected the
 	// pad's red, a bill that carried but could not be executed a dry ochre.
 	const stamps: Record<Outcome, { label: string; ink: string; tilt: string }> = {
-		passed: { label: "Passed", ink: "#2f6b46", tilt: "-8deg" },
+		passed: { label: "Passed", ink: "var(--color-positive-deep)", tilt: "-8deg" },
 		rejected: { label: "Rejected", ink: "var(--color-stamp)", tilt: "6deg" },
-		failed: { label: "Failed", ink: "#8a5a00", tilt: "-4deg" }
+		failed: { label: "Failed", ink: "var(--color-warning)", tilt: "-4deg" }
 	};
-	const votingStamp = { label: "On the floor", ink: "#1f4f8f", tilt: "-3deg" };
+	const votingStamp = { label: "On the floor", ink: "var(--color-ink-link)", tilt: "-3deg" };
 
 	const TYPE_LABELS: Record<string, string> = {
 		tax: "Taxation",
@@ -209,7 +209,8 @@
 									<span class="text-fg-muted">Bill No. {proposal.id}</span>
 									<span class="truncate text-fg-faint">{typeLabel(proposal.proposalType)}</span>
 								</span>
-								<span class="mt-0.5 block truncate font-serif text-sm font-bold text-fg">{proposal.changeTitle}</span>
+								<span class="mt-0.5 block break-words font-serif text-sm font-bold text-fg">{proposal.changeTitle}</span
+								>
 								<span class="mt-1 flex items-center gap-2">
 									<span class="flex h-1 flex-1 overflow-hidden bg-surface-0" aria-hidden="true">
 										<span class="h-full bg-positive" style="width: {shares.for}%"></span>

@@ -314,7 +314,7 @@
 	}
 </script>
 
-<section class="mt-4 rounded-lg border border-line/20 bg-surface-1 p-3">
+<section class="panel mt-4 rounded-sm p-3">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<div>
 			<h2 class="text-sm font-semibold text-heading">Action replay</h2>

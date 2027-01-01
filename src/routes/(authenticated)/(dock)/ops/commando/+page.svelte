@@ -212,7 +212,7 @@
 			subtitle="Settle in a state to command its Kommandoeinheiten and paratrooper teams."
 		>
 			{#snippet actions()}
-				<Button href="/state" variant="secondary" icon={IconBack}>Browse states</Button>
+				<Button href="/state" variant="secondary" icon={IconRegion}>Browse states</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}

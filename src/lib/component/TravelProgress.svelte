@@ -71,7 +71,9 @@
 <div class="bg-friendly-bg/18 border border-friendly/30 rounded-sm p-4">
 	<div class="flex items-start gap-3">
 		<!-- Airplane Icon -->
-		<div class="size-10 bg-friendly-bg/30 rounded-sm flex items-center justify-center shrink-0 animate-pulse">
+		<div
+			class="size-10 bg-friendly-bg/30 rounded-sm flex items-center justify-center shrink-0 motion-safe:animate-pulse"
+		>
 			<FluentVehicleAirplaneTakeOff20Filled class="size-5 text-friendly-fg" />
 		</div>
 

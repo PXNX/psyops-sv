@@ -91,7 +91,7 @@
 		<div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
 			<div>
 				<div
-					class="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-primary-fg"
+					class="inline-flex items-center gap-2 rounded-sm border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-primary-fg"
 				>
 					<FluentBookOpen20Filled class="size-4" /> PsyOps Knowledge Base
 				</div>

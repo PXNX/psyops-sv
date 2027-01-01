@@ -22,6 +22,7 @@
 		id?: string;
 		placeholder?: string;
 		searchPlaceholder?: string;
+		searchLabel?: string;
 		empty?: string;
 		disabled?: boolean;
 		/** Append `(#id)` to every option and to the selected value. Use for
@@ -36,6 +37,7 @@
 		id,
 		placeholder = "Choose…",
 		searchPlaceholder = "Search…",
+		searchLabel,
 		empty = "Nothing matches.",
 		disabled = false,
 		showId = false
@@ -170,6 +172,7 @@
 					bind:value={query}
 					type="text"
 					role="combobox"
+					aria-label={searchLabel ?? searchPlaceholder}
 					aria-controls={listId}
 					aria-expanded="true"
 					aria-autocomplete="list"

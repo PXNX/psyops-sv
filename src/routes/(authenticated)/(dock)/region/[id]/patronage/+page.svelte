@@ -128,7 +128,9 @@
 				</OddsRing>
 				<div class="min-w-0 flex-1">
 					<p class="section-title">Patronage</p>
-					<h1 class="mt-1 font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">{data.region.name}</h1>
+					<h1 class="mt-1 break-words font-serif text-2xl leading-tight font-bold text-fg sm:text-3xl">
+						{data.region.name}
+					</h1>
 					<p class="mt-1 text-sm text-fg-muted">
 						{#if data.region.stateId}
 							<a href="/state/{data.region.stateId}" class="hover:text-primary-fg">{data.region.stateName}</a>
@@ -154,7 +156,7 @@
 	<!-- Stat tiles -->
 	<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
+			<span class="grid size-10 shrink-0 place-items-center rounded-sm bg-positive/15 text-positive-fg">
 				<IconSparkle class="size-5" />
 			</span>
 			<div class="min-w-0">
@@ -164,7 +166,7 @@
 			</div>
 		</div>
 		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
+			<span class="grid size-10 shrink-0 place-items-center rounded-sm bg-warning/15 text-warning">
 				<IconBuilding class="size-5" />
 			</span>
 			<div class="min-w-0">
@@ -176,7 +178,7 @@
 			</div>
 		</div>
 		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
+			<span class="grid size-10 shrink-0 place-items-center rounded-sm bg-primary/15 text-primary-fg">
 				<IconRibbon class="size-5" />
 			</span>
 			<div class="min-w-0">
@@ -186,7 +188,7 @@
 			</div>
 		</div>
 		<div class="panel flex items-center gap-3 p-3">
-			<span class="grid size-10 shrink-0 place-items-center rounded-full bg-politics-bg/25 text-fg">
+			<span class="grid size-10 shrink-0 place-items-center rounded-sm bg-politics-bg/25 text-fg">
 				<IconPeople class="size-5" />
 			</span>
 			<div class="min-w-0">
@@ -207,7 +209,11 @@
 					{affordable}/{data.buildings.length} affordable
 				</span>
 			</h2>
-			<ul class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Building">
+			<ul
+				class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 2xl:grid-cols-3"
+				role="radiogroup"
+				aria-label="Building"
+			>
 				{#each data.buildings as item (item.type)}
 					{const tooDear = $derived(item.cost > data.walletBalance)}
 					<li class="min-w-0">
@@ -222,7 +228,7 @@
 								<span class="grid size-14 shrink-0 place-items-center rounded-sm bg-surface-1/60">
 									<CivicArt kind="building" variant={item.type} class="size-12" label={item.name} />
 								</span>
-								<span class="data rounded-full bg-positive/15 px-2 py-0.5 text-[11px] text-positive-fg">
+								<span class="data rounded-sm bg-positive/15 px-2 py-0.5 text-[11px] text-positive-fg">
 									+{fmt(civicNewBuildingEffect(item.type, data.existing).effective)}
 								</span>
 							</span>
@@ -271,7 +277,7 @@
 			}}
 		>
 			<input type="hidden" name="type" value={type} />
-			<div class="flex items-start gap-3 border-b border-line/15 bg-linear-to-br from-positive/15 to-transparent p-4">
+			<div class="flex items-start gap-3 border-b border-line/15 bg-positive/10 p-4">
 				<span class="grid size-14 shrink-0 place-items-center rounded-sm bg-surface-2">
 					<CivicArt kind="building" variant={type} class="size-12" label={building.name} />
 				</span>

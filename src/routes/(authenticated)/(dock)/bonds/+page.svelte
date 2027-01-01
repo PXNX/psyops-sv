@@ -85,11 +85,17 @@
 </script>
 
 <svelte:head>
-	<title>State Bonds · PsyOps</title>
+	<title>State bonds · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="State bonds" subtitle="Lend to a treasury. Earn a coupon every two weeks." documentTitle={false}>
+	<PageHeader
+		title="State bonds"
+		kicker="Commerce · Treasury"
+		subtitle="Lend to a treasury and earn a coupon every two weeks."
+		documentTitle={false}
+		icon={FluentReceiptMoney20Filled}
+	>
 		{#snippet actions()}
 			<div class="panel-muted rounded-sm px-3 py-2 text-right">
 				<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Treasury desk</p>
@@ -183,7 +189,7 @@
 									<!-- Prospectus head -->
 									<div class="flex items-start justify-between gap-2">
 										<div class="min-w-0">
-											<p class="truncate font-serif text-base font-semibold text-fg">{offering.stateName}</p>
+											<p class="font-serif text-base font-semibold break-words text-fg">{offering.stateName}</p>
 											<p class="text-[9px] uppercase tracking-wide text-fg-muted">
 												{offering.issuerName ? `Issuer · ${offering.issuerName}` : "Official offering"}
 											</p>
@@ -247,7 +253,7 @@
 								<input
 									type="number"
 									name="principal"
-									class="field-control rounded-sm px-3 py-2 w-full"
+									class="field-control w-full min-h-10 rounded-sm px-3 py-2.5"
 									min={data.config.BOND_MIN_PRINCIPAL}
 									step="100"
 									value={data.config.BOND_MIN_PRINCIPAL}
@@ -323,7 +329,7 @@
 											Certificate no. {certNo(bond.id)}
 										</p>
 										<p class="mt-1.5 text-sm font-semibold">
-											<a href="/state/{bond.stateId}" class="truncate hover:underline">
+											<a href="/state/{bond.stateId}" class="tap-target break-words hover:underline">
 												{stateName ?? "Loan to the state"}
 											</a>
 										</p>

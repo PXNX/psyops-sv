@@ -1223,7 +1223,7 @@
 	<div class="absolute top-2 left-2 flex flex-col gap-1">
 		<button
 			type="button"
-			class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
+			class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
 			aria-label="Zoom in"
 			onclick={() => zoomBy(1.25)}
 		>
@@ -1231,7 +1231,7 @@
 		</button>
 		<button
 			type="button"
-			class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
+			class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
 			aria-label="Zoom out"
 			onclick={() => zoomBy(0.8)}
 		>
@@ -1239,7 +1239,7 @@
 		</button>
 		<button
 			type="button"
-			class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
+			class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95"
 			aria-label="Reset view"
 			onclick={resetView}
 		>

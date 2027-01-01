@@ -149,9 +149,9 @@
 	--color-heading: var(--color-base-content);
 	--color-fg-body: color-mix(in oklab, var(--color-base-content) 90%, var(--color-base-100));
 	--color-fg-soft: color-mix(in oklab, var(--color-base-content) 78%, var(--color-base-100));
-	--color-fg-dim: color-mix(in oklab, var(--color-base-content) 68%, var(--color-base-100));
-	--color-fg-muted: color-mix(in oklab, var(--color-base-content) 60%, var(--color-base-100));
-	--color-fg-faint: color-mix(in oklab, var(--color-base-content) 52%, var(--color-base-100));
+	--color-fg-dim: color-mix(in oklab, var(--color-base-content) 70%, var(--color-base-100));
+	--color-fg-muted: color-mix(in oklab, var(--color-base-content) 64%, var(--color-base-100));
+	--color-fg-faint: color-mix(in oklab, var(--color-base-content) 58%, var(--color-base-100));
 
 	--color-line: color-mix(in oklab, var(--color-base-content) 70%, var(--color-base-100));
 
@@ -268,7 +268,7 @@
 
 /* Surfaces: flat console panels with a 1px steel line. */
 @utility panel {
-	@apply rounded-md border border-line/15 bg-surface-4;
+	@apply rounded-sm border border-line/15 bg-surface-4;
 }
 
 /* Interactive panel (list rows, clickable cards): the line lights up on hover. */
@@ -467,6 +467,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	.animate-float,
+	.animate-slide-up,
 	.progress-shine::after {
 		animation: none;
 	}

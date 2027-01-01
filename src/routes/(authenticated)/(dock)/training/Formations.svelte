@@ -237,7 +237,7 @@
 									<select
 										name="commanderId"
 										aria-label="Commander of {group.name}"
-										class="field-control tap-target max-w-36 rounded-sm px-1.5 py-1 text-[11px]"
+										class="field-control min-h-10 max-w-36 rounded-sm px-1.5 py-1 text-[11px] sm:min-h-0"
 										onchange={(e) => e.currentTarget.form?.requestSubmit()}
 									>
 										<option value="">No commander</option>
@@ -285,7 +285,7 @@
 								<select
 									id="support-{group.id}"
 									name="divisionId"
-									class="field-control tap-target max-w-44 rounded-sm px-1.5 py-1 text-[11px]"
+									class="field-control min-h-10 max-w-44 rounded-sm px-1.5 py-1 text-[11px] sm:min-h-0"
 									onchange={(e) => e.currentTarget.form?.requestSubmit()}
 									disabled={!divisions.length}
 								>

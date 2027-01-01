@@ -2054,6 +2054,7 @@
      Panzoom listens on the pan target's parent and calls preventDefault on
      touchstart, which would swallow every tap on a control inside it. -->
 <div class="relative flex-1 w-full overflow-hidden">
+	<h1 class="sr-only">Situation map</h1>
 	<!-- Chart neatline: the printed frame around the plotting area -->
 	<div class="chart-neatline pointer-events-none absolute inset-1.5 z-[6]" aria-hidden="true"></div>
 	<div
@@ -3812,7 +3813,7 @@
 		class="map-status absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-2 border-t border-line/15 bg-surface-2/90 px-3 font-mono text-[11px] text-fg-soft"
 		style:display={strategicOpen ? "none" : undefined}
 	>
-		<h1 class="shrink-0 font-semibold tracking-[0.16em] text-fg uppercase">Situation map</h1>
+		<span class="shrink-0 font-semibold tracking-[0.16em] text-fg uppercase" aria-hidden="true">Situation map</span>
 		<span class="map-status-rule" aria-hidden="true"></span>
 		<span class="shrink-0 text-fg-muted uppercase max-sm:hidden">
 			Mode <span class="text-fg-soft">{mode}</span>
@@ -3870,7 +3871,7 @@
 </div>
 
 {#if !isDesktop}
-	<BottomSheet bind:open={sheetOpen}>
+	<BottomSheet bind:open={sheetOpen} ariaLabel="Region details">
 		<div bind:this={panelEl}>
 			{#if sel && selectedId != null}{@render regionPanel()}
 			{:else if selSector}{@render sectorPanel(selSector)}{/if}
@@ -4320,7 +4321,7 @@
 							href="/battle/{selBattle.id}"
 							class="flex items-center gap-2 rounded-sm border border-error/30 bg-error/10 px-3 py-2 text-sm hover:border-error/60"
 						>
-							<span class="size-2 animate-pulse rounded-full bg-error"></span>
+							<span class="size-2 motion-safe:animate-pulse rounded-full bg-error"></span>
 							<span class="min-w-0 flex-1 truncate text-hostile-fg">
 								Battle · {stateById.get(selBattle.attackerStateId)?.name} → {stateById.get(selBattle.defenderStateId)
 									?.name}

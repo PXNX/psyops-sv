@@ -82,12 +82,11 @@
 </script>
 
 <svelte:head>
-	<title>Political Blocs</title>
+	<title>Political Blocs · PsyOps</title>
 	<meta name="description" content="Browse every political-military alliance in PsyOps." />
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
-	<FormError message={form?.error} />
 	<!-- Header -->
 	<PageHeader
 		documentTitle={false}
@@ -101,6 +100,7 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
+	<FormError message={form?.error} class="" />
 
 	<!-- What the register adds up to -->
 	<div class="paper rounded-sm px-4 py-3 sm:px-5">
@@ -239,11 +239,14 @@
 								<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-faint">
 									No. {String(i + 1).padStart(2, "0")}
 								</span>
-								<h2 class="font-serif text-xl leading-tight font-bold tracking-wide text-fg uppercase">
+								<h2 class="break-words font-serif text-xl leading-tight font-bold tracking-wide text-fg uppercase">
 									<a href="/bloc/{bloc.id}" class="hover:underline">{bloc.name}</a>
 								</h2>
 								{#if bloc.isUserMember}
-									<span class="stamp px-1.5! py-0! text-[9px]" style="--stamp-tilt: 4deg; --color-stamp: #2f6b46">
+									<span
+										class="stamp px-1.5! py-0! text-[9px]"
+										style="--stamp-tilt: 4deg; --color-stamp: var(--color-positive-deep)"
+									>
 										Yours
 									</span>
 								{:else if bloc.isPendingApplication}

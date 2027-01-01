@@ -57,13 +57,15 @@
 								<span class="text-2xl inline-block {season.featured ? 'animate-float' : ''}" aria-hidden="true">
 									{season.icon}
 								</span>
-								<h2 class="mt-2 font-serif text-xl font-black uppercase leading-tight text-fg">{season.name}</h2>
+								<h2 class="mt-2 break-words font-serif text-xl font-black uppercase leading-tight text-fg">
+									{season.name}
+								</h2>
 								<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">{season.tagline}</p>
 							</div>
 							{#if season.joined}
 								<span
 									class="stamp animate-stamp shrink-0"
-									style="--stamp-tilt: 7deg; --color-stamp: #2f6b46; --rise-delay: {i * 60}ms"
+									style="--stamp-tilt: 7deg; --color-stamp: var(--color-positive-deep); --rise-delay: {i * 60}ms"
 								>
 									Joined
 								</span>

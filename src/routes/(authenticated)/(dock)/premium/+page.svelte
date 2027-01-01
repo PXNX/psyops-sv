@@ -23,7 +23,7 @@
 <PageContainer maxWidth="3xl">
 	<!-- Header -->
 	<PageHeader
-		title="Premium Membership"
+		title="Premium membership"
 		subtitle="Automate production, military training and factory work"
 		icon={FluentStar20Filled}
 	/>

@@ -21,7 +21,7 @@
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
-	<PageHeader title="Regional budget" subtitle={data.region.name}>
+	<PageHeader documentTitle={false} title="Regional budget" subtitle={data.region.name}>
 		{#snippet actions()}
 			<Button href="/region/{data.region.id}" variant="secondary" size="sm" icon={FluentChevronLeft20Filled}>
 				Region

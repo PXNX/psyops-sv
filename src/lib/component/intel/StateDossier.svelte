@@ -1,6 +1,7 @@
 <!-- The dossier on a foreign state: documents the viewer's network copied
      there, each narrowing the figures of its own field. -->
 <script lang="ts">
+	import { prefersReducedMotion } from "svelte/motion";
 	import { slide } from "svelte/transition";
 	import Badge from "#lib/component/ui/Badge.svelte";
 	import { INTEL_GROUP_LABEL, fileGroups } from "#lib/utils/intel-estimate.js";
@@ -79,7 +80,10 @@
 						</Badge>
 					</button>
 					{#if open}
-						<div class="border-t border-line/10 px-3 py-3" transition:slide={{ duration: 140 }}>
+						<div
+							class="border-t border-line/10 px-3 py-3"
+							transition:slide={{ duration: prefersReducedMotion.current ? 0 : 140 }}
+						>
 							<p class="mb-2 font-mono text-[10px] tracking-[0.18em] text-hostile-fg uppercase">
 								{file.classification} // copied via network asset
 							</p>

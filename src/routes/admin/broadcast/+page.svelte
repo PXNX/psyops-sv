@@ -34,6 +34,7 @@
 		title="Global broadcast"
 		subtitle="Publish a broadcast visible on every user's dashboard."
 		icon={FluentMegaphone20Filled}
+		documentTitle="Global broadcast · Admin"
 	/>
 
 	{#if data.activeBroadcast}

@@ -86,7 +86,10 @@
 <PageContainer maxWidth="3xl">
 	<article bind:this={ballotEl} class="paper relative overflow-hidden rounded-sm">
 		{#if data.userVote}
-			<span class="stamp animate-stamp absolute top-4 right-4 z-10" style="--stamp-tilt: 9deg; --color-stamp: #2f6b46">
+			<span
+				class="stamp animate-stamp absolute top-4 right-4 z-10"
+				style="--stamp-tilt: 9deg; --color-stamp: var(--color-positive-deep)"
+			>
 				Voted
 			</span>
 		{/if}
@@ -102,7 +105,7 @@
 				/>
 			</a>
 			<p class="mt-2 font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted">Official Ballot</p>
-			<h1 class="mt-1 font-serif text-2xl sm:text-3xl font-black leading-tight text-fg">
+			<h1 class="mt-1 break-words font-serif text-2xl sm:text-3xl font-black leading-tight text-fg">
 				{data.election.isInaugural ? "Founding" : "General"} Election
 			</h1>
 			<p class="mt-1 text-sm text-fg-soft">
@@ -159,7 +162,10 @@
 				</p>
 			{/if}
 
-			<div role="radiogroup" aria-label="Ballot">
+			<div
+				role={data.resultsVisible ? undefined : "radiogroup"}
+				aria-label={data.resultsVisible ? undefined : "Ballot"}
+			>
 				{#each sortedParties as party, index (party.id)}
 					{const isUserVote = $derived(data.userVote === party.id)}
 					{const isSelected = $derived(selectedPartyId === party.id)}
@@ -167,104 +173,114 @@
 					{const selectable = $derived(canVote && hasEnoughMembers && !data.userVote)}
 					{const marked = $derived(isUserVote || isSelected)}
 					<div
-						class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 border-b border-dashed border-line/20 last:border-0 transition-colors {marked
+						class="relative border-b border-dashed border-line/20 px-4 py-4 transition-colors last:border-0 sm:px-6 {marked
 							? 'bg-surface-2/70'
 							: selectable
-								? 'hover:bg-surface-2/50 cursor-pointer'
-								: ''} {!hasEnoughMembers ? 'opacity-60' : ''}"
-						role="radio"
-						aria-checked={marked}
-						aria-disabled={!selectable}
-						tabindex={selectable ? 0 : -1}
-						onclick={selectable ? () => (selectedPartyId = party.id) : undefined}
-						onkeydown={selectable
-							? (e: KeyboardEvent) => {
-									if (e.key === "Enter" || e.key === " ") {
-										e.preventDefault();
-										selectedPartyId = party.id;
-									}
-								}
-							: undefined}
+								? 'cursor-pointer hover:bg-surface-2/50'
+								: ''} {!hasEnoughMembers
+							? 'opacity-60'
+							: ''} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60 has-[:focus-visible]:ring-inset"
 					>
-						<span class="w-5 shrink-0 text-center font-serif text-sm font-bold text-fg-muted">{index + 1}</span>
-
-						<div class="shrink-0">
-							{#if party.logo}
-								<Logo
-									src={party.logo}
-									alt=""
-									class="size-11 sm:size-12 rounded-sm"
-									placeholderIcon={FluentFlag20Filled}
+						{#if !data.resultsVisible}
+							<!-- The whole row is the hit area for the native radio; links sit above it. -->
+							<label class="absolute inset-0 z-0 {selectable ? 'cursor-pointer' : 'cursor-default'}">
+								<input
+									type="radio"
+									name="ballot-party"
+									value={party.id}
+									checked={marked}
+									disabled={!selectable}
+									onchange={() => {
+										if (selectable) selectedPartyId = party.id;
+									}}
+									class="sr-only"
 								/>
-							{:else}
-								<span
-									class="size-11 sm:size-12 rounded-sm flex items-center justify-center text-sm font-bold text-fg"
-									style="background-color: {party.color}"
-								>
-									{party.abbreviation || party.name.substring(0, 2)}
+								<span class="sr-only">
+									Vote for {party.name}{#if !hasEnoughMembers}
+										— needs at least 3 members{/if}
 								</span>
-							{/if}
-						</div>
+							</label>
+						{/if}
 
-						<div class="flex-1 min-w-0 space-y-1">
-							<a
-								href="/party/{party.id}"
-								class="block font-serif text-base sm:text-lg font-black text-fg hover:text-primary-fg hover:underline transition-colors truncate"
-								onclick={(e) => e.stopPropagation()}
-							>
-								{party.name}
-							</a>
-							{#if data.resultsVisible}
-								<a
-									href="/party/{party.id}/history"
-									class="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted hover:text-primary-fg hover:underline"
-									onclick={(e) => e.stopPropagation()}
-								>
-									Party timeline →
-								</a>
-							{/if}
-							<div class="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-fg-muted">
-								{#if party.leader?.accountId}
-									<span class="min-w-0" onclick={(e) => e.stopPropagation()} role="presentation">
-										<UserLink
-											id={party.leader.accountId}
-											name={party.leader.name}
-											avatar={party.leader.logo}
-											size="xs"
-										/>
+						<div class="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+							<span class="w-5 shrink-0 text-center font-serif text-sm font-bold text-fg-muted">{index + 1}</span>
+
+							<div class="shrink-0">
+								{#if party.logo}
+									<Logo
+										src={party.logo}
+										alt=""
+										class="size-11 sm:size-12 rounded-sm"
+										placeholderIcon={FluentFlag20Filled}
+									/>
+								{:else}
+									<span
+										class="size-11 sm:size-12 rounded-sm flex items-center justify-center text-sm font-bold text-fg"
+										style="background-color: {party.color}"
+									>
+										{party.abbreviation || party.name.substring(0, 2)}
 									</span>
-								{/if}
-								<span class="inline-flex items-center gap-1 {hasEnoughMembers ? '' : 'text-[var(--color-stamp)]'}">
-									<FluentPeople20Filled class="size-3.5" />
-									{party.memberCount}{#if !hasEnoughMembers}&nbsp;· needs 3{/if}
-								</span>
-								{#if party.ideology}
-									<span class="truncate" style="color: {party.color}">{party.ideology}</span>
 								{/if}
 							</div>
-						</div>
 
-						<!-- The box to mark -->
-						{#if !data.resultsVisible || isUserVote}
-							<span
-								class="shrink-0 size-9 rounded-[2px] border-2 flex items-center justify-center {marked
-									? 'border-line/70'
-									: 'border-line/40'}"
-								aria-hidden="true"
-							>
-								{#if marked}
-									<span
-										class="animate-stamp font-serif text-2xl font-black leading-none text-[var(--color-stamp)] {isSelected &&
-										!isUserVote
-											? 'opacity-70'
-											: ''}"
-										style="--stamp-tilt: -6deg; --rise-delay: 0ms"
+							<div class="flex-1 min-w-0 space-y-1">
+								<a
+									href="/party/{party.id}"
+									class="pointer-events-auto block break-words font-serif text-base sm:text-lg font-black text-fg hover:text-primary-fg hover:underline transition-colors"
+								>
+									{party.name}
+								</a>
+								{#if data.resultsVisible}
+									<a
+										href="/party/{party.id}/history"
+										class="pointer-events-auto font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted hover:text-primary-fg hover:underline"
 									>
-										✕
-									</span>
+										Party timeline →
+									</a>
 								{/if}
-							</span>
-						{/if}
+								<div class="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-fg-muted">
+									{#if party.leader?.accountId}
+										<span class="pointer-events-auto inline-flex min-w-0">
+											<UserLink
+												id={party.leader.accountId}
+												name={party.leader.name}
+												avatar={party.leader.logo}
+												size="xs"
+											/>
+										</span>
+									{/if}
+									<span class="inline-flex items-center gap-1 {hasEnoughMembers ? '' : 'text-[var(--color-stamp)]'}">
+										<FluentPeople20Filled class="size-3.5" />
+										{party.memberCount}{#if !hasEnoughMembers}&nbsp;· needs 3{/if}
+									</span>
+									{#if party.ideology}
+										<span class="truncate" style="color: {party.color}">{party.ideology}</span>
+									{/if}
+								</div>
+							</div>
+
+							<!-- The box to mark -->
+							{#if !data.resultsVisible || isUserVote}
+								<span
+									class="shrink-0 size-9 rounded-[2px] border-2 flex items-center justify-center {marked
+										? 'border-line/70'
+										: 'border-line/40'}"
+									aria-hidden="true"
+								>
+									{#if marked}
+										<span
+											class="animate-stamp font-serif text-2xl font-black leading-none text-[var(--color-stamp)] {isSelected &&
+											!isUserVote
+												? 'opacity-70'
+												: ''}"
+											style="--stamp-tilt: -6deg; --rise-delay: 0ms"
+										>
+											✕
+										</span>
+									{/if}
+								</span>
+							{/if}
+						</div>
 					</div>
 				{/each}
 			</div>
@@ -274,7 +290,7 @@
 				<section class="relative border-t-2 border-double border-line/50 px-4 py-4 sm:px-6">
 					<span
 						class="stamp animate-stamp absolute top-3 right-3"
-						style="--stamp-tilt: -6deg; --color-stamp: #2f6b46; --rise-delay: 200ms"
+						style="--stamp-tilt: -6deg; --color-stamp: var(--color-positive-deep); --rise-delay: 200ms"
 					>
 						Counted
 					</span>

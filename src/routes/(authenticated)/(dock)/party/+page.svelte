@@ -82,7 +82,7 @@
 		<div class="join w-full sm:w-auto">
 			<Button
 				type="button"
-				variant={data.scope === "state" ? "primary" : "secondary"}
+				variant={data.scope === "state" ? "soft-amber" : "secondary"}
 				class="join-item flex-1 sm:flex-none"
 				icon={FluentLocation20Filled}
 				onclick={() => updateParams({ scope: null })}
@@ -91,7 +91,7 @@
 			</Button>
 			<Button
 				type="button"
-				variant={data.scope === "global" ? "primary" : "secondary"}
+				variant={data.scope === "global" ? "soft-amber" : "secondary"}
 				class="join-item flex-1 sm:flex-none"
 				icon={FluentGlobe20Filled}
 				onclick={() => updateParams({ scope: "global" })}

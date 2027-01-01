@@ -115,7 +115,7 @@
 			<!-- Masthead -->
 			<div class="flex min-w-0 items-center gap-2 pb-2">
 				{#if data.article.newspaperId && data.article.newspaperName}
-					<a href="/newspaper/{data.article.newspaperId}" class="group flex min-w-0 items-center gap-2">
+					<a href="/newspaper/{data.article.newspaperId}" class="tap-target group flex min-w-0 items-center gap-2">
 						<Logo
 							src={data.article.newspaperLogo}
 							alt=""

@@ -693,6 +693,10 @@
 										{const msg = $derived(row.msg)}
 										{const command = $derived(readCommandMessage(msg.content))}
 										{const emoji = $derived(!command && isEmojiOnly(msg.content))}
+										{const parts = $derived(linkify(msg.content))}
+										{const previews = $derived(
+											parts.filter((part) => part.link && /^\/(posts|user|region|state|bloc|party)\//.test(part.text))
+										)}
 										<div
 											class={log
 												? `log-row ${row.mine ? "log-mine" : ""}`
@@ -736,17 +740,11 @@
 													{/if}
 												</div>
 											{/if}
+											<!-- Pointer shortcut only; the Message actions button is the keyboard-accessible control. -->
+											<!-- svelte-ignore a11y_click_events_have_key_events -->
+											<!-- svelte-ignore a11y_no_static_element_interactions -->
 											<div
-												role="button"
-												tabindex="0"
-												aria-label="Message from {row.mine ? 'you' : msg.senderName}, {clockTime(msg.sentAt)}"
 												onclick={(e) => !row.optimistic && openSheet(msg, e)}
-												onkeydown={(e) => {
-													if ((e.key === "Enter" || e.key === " ") && !row.optimistic && e.target === e.currentTarget) {
-														e.preventDefault();
-														openSheet(msg);
-													}
-												}}
 												class={log
 													? "log-body"
 													: `bubble ${emoji ? "emoji" : row.mine ? "mine" : "theirs"} ${row.first ? "first" : ""} ${row.last ? "last" : ""} ${row.optimistic ? "sending" : ""}`}
@@ -757,7 +755,7 @@
 													<span class="text-3xl leading-tight">{msg.content}</span>
 												{:else}
 													<span class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-														{#each linkify(msg.content) as part, i (i)}{#if part.link}{#if isImageUrl(part.text) && settings.loadImages}<a
+														{#each parts as part, i (i)}{#if part.link}{#if isImageUrl(part.text) && settings.loadImages}<a
 																		href={part.text}
 																		onclick={(e) => onLinkClick(e, part.text)}
 																		class="my-1 block"
@@ -780,12 +778,25 @@
 																	</a>{/if}{:else}{part.text}{/if}{/each}
 													</span>
 												{/if}
-												{#each linkify(msg.content).filter((part) => part.link && /^\/(posts|user|region|state|bloc|party)\//.test(part.text)) as part, i (i)}
+												{#each previews as part, i (i)}
 													<LinkPreview href={part.text} />
 												{/each}
 												{#if !log}
 													<span class="stamp" title={fullTime(msg.sentAt)}>{stamp(msg.sentAt)}</span>
 												{/if}
+												<button
+													type="button"
+													class="message-actions"
+													aria-label="Message actions for message from {row.mine ? 'you' : msg.senderName}, {clockTime(
+														msg.sentAt
+													)}"
+													onclick={(e) => {
+														e.stopPropagation();
+														if (!row.optimistic) openSheet(msg);
+													}}
+												>
+													Message actions
+												</button>
 											</div>
 										</div>
 										{#if !row.optimistic}
@@ -1085,13 +1096,23 @@
 		@apply mt-3 flex items-center gap-3 font-mono text-[8px] uppercase tracking-[0.24em] text-fg-faint;
 	}
 	.log-body {
-		@apply min-w-0 cursor-pointer text-[13px] leading-relaxed text-fg-body outline-none;
+		@apply relative min-w-0 cursor-pointer text-[13px] leading-relaxed text-fg-body outline-none;
 	}
 	.log-body:focus-visible {
 		@apply ring-1 ring-[var(--color-primary-hi)];
 	}
 	.log-body .link-in-bubble {
 		@apply text-primary-fg;
+	}
+	.message-actions {
+		@apply absolute top-1 right-1 size-px overflow-hidden border-0 p-0 whitespace-nowrap;
+		clip-path: inset(50%);
+	}
+	.message-actions:focus-visible {
+		@apply z-10 h-auto w-auto rounded-sm border border-line/30 bg-surface-2 px-2 py-1 font-mono text-[9px] tracking-[0.12em] text-fg uppercase;
+		clip-path: none;
+		outline: 1px solid var(--color-primary-hi);
+		outline-offset: 1px;
 	}
 	.log-mine {
 		@apply bg-primary/5;

@@ -117,7 +117,7 @@
 
 <svelte:head>
 	{#if data.userNotFound}
-		<title>User Not Found · PsyOps</title>
+		<title>User not found · PsyOps</title>
 	{:else}
 		<title>{data.user.name || "User Profile"} · PsyOps</title>
 		<meta
@@ -155,7 +155,7 @@
 	<button
 		type="button"
 		onclick={toggle}
-		class="tap-target flex w-full items-center justify-center gap-1.5 border-t border-line/15 py-2 text-xs text-fg-muted hover:text-fg hover:bg-surface-5 transition-colors"
+		class="tap-target flex min-h-10 w-full items-center justify-center gap-1.5 border-t border-line/15 py-2 text-xs text-fg-muted hover:text-fg hover:bg-surface-5 transition-colors"
 	>
 		{expanded ? "Show fewer" : `Show all ${total}`}
 		<FluentChevronDown20Filled class="size-4 transition-transform {expanded ? 'rotate-180' : ''}" />
@@ -173,14 +173,9 @@
 	<li class="flex min-w-0 items-center gap-2 text-[15px] sm:gap-2.5">
 		<span class="w-16 shrink-0 font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted sm:w-24">{label}</span>
 		{#if href}
-			<a {href} class="group flex min-w-0 items-center gap-2">
+			<a {href} class="tap-target group flex min-w-0 items-center gap-2">
 				{#if logo !== undefined}
-					<Logo
-						src={logo}
-						alt=""
-						class="size-7! rounded-[3px]! shrink-0 transition-transform group-hover:scale-110 group-hover:-rotate-3"
-						placeholderIcon={placeholder}
-					/>
+					<Logo src={logo} alt="" class="size-7! rounded-[3px]! shrink-0" placeholderIcon={placeholder} />
 				{/if}
 				<span class="truncate font-medium text-fg-body group-hover:text-fg group-hover:underline">{name}</span>
 			</a>
@@ -284,7 +279,7 @@
 							{#if data.isOwnProfile}
 								<IconButton
 									icon={FluentEdit20Filled}
-									label="Edit Profile"
+									label="Edit profile"
 									variant="secondary"
 									size="xs"
 									class="shrink-0"
@@ -338,7 +333,7 @@
 									<span class="w-16 shrink-0 font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted sm:w-24">
 										Party
 									</span>
-									<a href="/party/{data.party.id}" class="group flex min-w-0 items-center gap-1.5">
+									<a href="/party/{data.party.id}" class="tap-target group flex min-w-0 items-center gap-1.5">
 										<span
 											class="shrink-0 rounded-[3px] p-0.5"
 											style="background: {data.party.color}"
@@ -386,7 +381,7 @@
 						{#each data.ministries as ministry (ministry.id)}
 							<li class="flex items-center gap-3 px-4 py-1.5" out:vanish>
 								<FluentShieldTask20Filled class="size-5 shrink-0 text-fg-muted" />
-								<a href="/state/{ministry.stateId}" class="group min-w-0 flex-1 text-[15px]">
+								<a href="/state/{ministry.stateId}" class="tap-target group min-w-0 flex-1 text-[15px]">
 									<span class="font-medium text-fg-body group-hover:text-fg group-hover:underline">
 										Minister of {ministryNames[ministry.ministry] ?? ministry.ministry}
 									</span>
@@ -426,7 +421,7 @@
 									class="size-7! rounded-[3px]! shrink-0"
 									placeholderIcon={FluentGlobeShield20Filled}
 								/>
-								<a href="/bloc/{diplomacy.blocId}" class="group min-w-0 flex-1 text-[15px]">
+								<a href="/bloc/{diplomacy.blocId}" class="tap-target group min-w-0 flex-1 text-[15px]">
 									<span class="font-medium text-fg-body group-hover:text-fg group-hover:underline">Diplomat</span>
 									<span class="text-fg-muted">· {diplomacy.blocName}</span>
 								</a>
@@ -462,7 +457,10 @@
 						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Citizenship</dt>
 						<dd class="min-w-0 border-b border-dotted border-line/40 pb-0.5 font-mono">
 							{#if data.citizenship}
-								<a href="/state/{data.citizenship.id}" class="group inline-flex max-w-full items-center gap-1.5">
+								<a
+									href="/state/{data.citizenship.id}"
+									class="tap-target group inline-flex max-w-full items-center gap-1.5"
+								>
 									<Logo
 										src={data.citizenship.logo}
 										alt=""
@@ -584,7 +582,7 @@
 					<div class="col-span-2 min-w-0">
 						<dt class="font-mono text-[11px] uppercase tracking-[0.15em] text-fg-muted">Medals</dt>
 						<dd class="border-b border-dotted border-line/40 pb-0.5 font-mono">
-							<a href="/user/{data.user.id}/career" class="group inline-flex items-center gap-2">
+							<a href="/user/{data.user.id}/career" class="tap-target group inline-flex items-center gap-2">
 								<span class="font-mono text-fg-body group-hover:text-fg group-hover:underline">
 									{data.medals.length}
 								</span>

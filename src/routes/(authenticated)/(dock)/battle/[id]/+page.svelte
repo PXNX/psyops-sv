@@ -199,12 +199,12 @@
 {#snippet sideHeader(side: Side, s: typeof data.attacker)}
 	<a
 		href="/state/{s.id}"
-		class="group flex min-w-0 items-center gap-3 {side === 'defender' ? 'flex-row-reverse text-right' : ''}"
+		class="group flex min-w-0 items-center gap-2 sm:gap-3 {side === 'defender' ? 'flex-row-reverse text-right' : ''}"
 	>
 		<Logo
 			src={s.logo}
 			alt={s.name}
-			class="size-11 shrink-0 rounded-sm"
+			class="size-9 shrink-0 rounded-sm sm:size-11"
 			placeholderIcon={FluentBuildingGovernment20Filled}
 			placeholderGradient={side === "attacker" ? "from-red-700 to-red-900" : "from-friendly-bg to-friendly-deep"}
 		/>
@@ -482,7 +482,7 @@
 	<!-- Battle line -->
 	<section class="panel rounded-sm p-5 space-y-5">
 		<h2 class="section-title">Part I · Situation</h2>
-		<div class="flex items-center justify-between gap-4">
+		<div class="flex items-center justify-between gap-2 sm:gap-4">
 			{@render sideHeader("attacker", data.attacker)}
 			<span class="shrink-0 text-xs font-bold text-fg-muted">VS</span>
 			{@render sideHeader("defender", data.defender)}

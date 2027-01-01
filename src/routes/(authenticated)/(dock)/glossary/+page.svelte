@@ -107,7 +107,7 @@
 				class="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-fg-muted"
 			/>
 			<input
-				class="field-control w-full rounded-sm py-2 pr-10 pl-10 text-sm"
+				class="field-control w-full rounded-sm py-2 pr-12 pl-10 text-sm"
 				placeholder="Search terms and definitions"
 				type="search"
 				aria-label="Search the glossary"
@@ -118,7 +118,7 @@
 					type="button"
 					aria-label="Clear search"
 					onclick={() => (query = "")}
-					class="tap-target absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-fg-muted transition-colors hover:bg-surface-7 hover:text-fg"
+					class="tap-target absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-sm text-fg-muted transition-colors hover:bg-surface-7 hover:text-fg"
 				>
 					<FluentDismiss20Filled class="size-4" />
 				</button>
@@ -189,10 +189,10 @@
 								<Badge tone={tones[entry.area]} size="xs">{labels[entry.area]}</Badge>
 								<a
 									href="#{entry.id}"
-									class="tap-target ml-auto rounded-sm p-1 text-fg-faint transition-colors hover:bg-surface-7 hover:text-fg"
+									class="tap-target ml-auto grid size-10 shrink-0 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-surface-7 hover:text-fg"
 									aria-label="Link to {entry.term}"
 								>
-									<FluentLink20Filled class="size-3.5" />
+									<FluentLink20Filled class="size-4" />
 								</a>
 							</div>
 							<p class="mt-1 max-w-3xl pl-2.5 -indent-2.5 text-sm leading-relaxed text-fg-soft">
@@ -212,7 +212,7 @@
 									{/if}
 									{#if entry.href}
 										<a
-											class="inline-flex items-center gap-0.5 text-fg-muted transition-colors hover:text-fg"
+											class="tap-target inline-flex min-h-10 items-center gap-0.5 text-fg-muted transition-colors hover:text-fg"
 											href={entry.href}
 										>
 											Where it matters

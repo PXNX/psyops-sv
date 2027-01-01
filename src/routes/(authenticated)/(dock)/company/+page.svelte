@@ -94,6 +94,7 @@
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Commercial Register"
+		kicker="Commerce · Register"
 		subtitle="{data.companies.length} {data.companies.length === 1 ? 'entry' : 'entries'} · filed in the order received"
 		icon={FluentBuilding20Filled}
 	>
@@ -168,7 +169,7 @@
 						type="search"
 						bind:value={searchQuery}
 						placeholder="Company, owner or sector…"
-						class="field-control w-full rounded-sm py-2 pl-9 pr-3"
+						class="field-control w-full rounded-sm py-2.5 pr-3 pl-9"
 					/>
 				</label>
 				<div class="min-w-0">
@@ -269,11 +270,11 @@
 							Your firm · <span class="font-mono">{entryNo(data.userCompany.id)}</span>
 						</p>
 						<h3
-							class="mt-0.5 truncate font-serif text-lg font-bold text-fg transition-colors group-hover:text-primary-hover"
+							class="mt-0.5 font-serif text-lg font-bold break-words text-fg transition-colors group-hover:text-primary-hover"
 						>
 							{data.userCompany.name}
 						</h3>
-						<p class="truncate font-serif text-sm italic text-fg-muted">
+						<p class="font-serif text-sm text-fg-muted italic break-words">
 							{data.userCompany.sector ?? "Objects not yet filed"} · Est. {formatDate(data.userCompany.foundedAt)}
 						</p>
 						<div class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-fg-soft">
@@ -290,7 +291,7 @@
 							{#if data.userCompany.states.length}
 								<span class="flex min-w-0 items-center gap-1">
 									<FluentLocation20Filled class="size-3.5 shrink-0 text-fg-muted" />
-									<span class="truncate">{data.userCompany.states.map((s) => s.name).join(", ")}</span>
+									<span class="min-w-0 break-words">{data.userCompany.states.map((s) => s.name).join(", ")}</span>
 								</span>
 							{/if}
 						</div>
@@ -336,15 +337,15 @@
 
 						<!-- Entry body -->
 						<div class="min-w-0">
-							<h3 class="font-serif text-base font-bold leading-tight text-fg">
+							<h3 class="font-serif text-base leading-tight font-bold text-fg">
 								<a
 									href="/company/{company.id}"
-									class="block truncate transition-colors after:absolute after:inset-0 group-hover:text-primary-hover"
+									class="block break-words transition-colors after:absolute after:inset-0 group-hover:text-primary-hover"
 								>
 									{company.name}
 								</a>
 							</h3>
-							<p class="mt-0.5 truncate font-serif text-sm italic text-fg-muted">
+							<p class="mt-0.5 font-serif text-sm text-fg-muted italic break-words">
 								{company.sector ?? "Objects not yet filed"}
 							</p>
 							<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-fg-faint">
@@ -359,7 +360,7 @@
 								{#if company.states.length}
 									<span class="inline-flex min-w-0 items-center gap-1">
 										<FluentLocation20Filled class="size-3 shrink-0" />
-										<span class="truncate">{company.states.map((s) => s.name).join(", ")}</span>
+										<span class="min-w-0 break-words">{company.states.map((s) => s.name).join(", ")}</span>
 									</span>
 								{/if}
 							</div>

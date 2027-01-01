@@ -693,7 +693,7 @@
 	<div class="absolute bottom-4 left-3 flex flex-col gap-1">
 		<button
 			type="button"
-			class="grid size-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
+			class="tap-target grid size-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
 			aria-label="Zoom in on globe"
 			onclick={() => zoomBy(1.25)}
 		>
@@ -701,7 +701,7 @@
 		</button>
 		<button
 			type="button"
-			class="grid size-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
+			class="tap-target grid size-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
 			aria-label="Zoom out on globe"
 			onclick={() => zoomBy(0.8)}
 		>
@@ -709,7 +709,7 @@
 		</button>
 		<button
 			type="button"
-			class="grid h-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 px-2 font-mono text-[10px] text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
+			class="tap-target grid h-8 place-items-center rounded-sm border border-sky-200/20 bg-slate-900/80 px-2 font-mono text-[10px] text-sky-100 backdrop-blur transition hover:bg-slate-800 active:scale-95"
 			onclick={resetGlobe}
 		>
 			RESET
@@ -725,7 +725,7 @@
 		</span>
 		<button
 			type="button"
-			class="press-spring flex items-center gap-2 rounded-sm border border-sky-300/40 bg-sky-500/90 px-4 py-2 text-sm font-bold text-slate-950 shadow-lg shadow-sky-950/40 transition hover:bg-sky-400 active:scale-95"
+			class="tap-target press-spring flex items-center gap-2 rounded-sm border border-sky-300/40 bg-sky-500/90 px-4 py-2 text-sm font-bold text-slate-950 shadow-lg shadow-sky-950/40 transition hover:bg-sky-400 active:scale-95"
 			onclick={onenter}
 		>
 			Enter theatre

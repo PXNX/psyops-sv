@@ -294,7 +294,7 @@
 	</div>
 
 	{#if view === "navy"}
-		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
 			<section class="panel min-w-0 p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
 				<h2 class="section-title mb-3">
 					<FluentVehicleShip20Regular class="size-4" /> Naval units <Badge tone="neutral" size="xs">
@@ -336,7 +336,7 @@
 		<!-- The fleet console used to be /navy; it lives here as the Navy tab. -->
 		<NavyConsole data={data.navy} embedded />
 	{:else}
-		<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
 			<div class="min-w-0 space-y-6">
 				{#if view === "aviation"}
 					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
@@ -466,7 +466,7 @@
 				{/if}
 			</div>
 
-			<aside class="panel space-y-4 self-start p-4 lg:sticky lg:top-4">
+			<aside class="panel space-y-4 self-start p-4 xl:sticky xl:top-4">
 				<SideRail
 					{now}
 					{training}

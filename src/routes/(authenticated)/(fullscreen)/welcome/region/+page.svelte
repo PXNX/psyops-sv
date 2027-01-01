@@ -1,4 +1,4 @@
-<!-- src/routes/(authenticated)/welcome/region/+page.svelte -->
+<!-- Choose a starting region: the last step of founding the player's residence. -->
 <script lang="ts">
 	import { fade, fly } from "svelte/transition";
 	import { enhance } from "$app/forms";

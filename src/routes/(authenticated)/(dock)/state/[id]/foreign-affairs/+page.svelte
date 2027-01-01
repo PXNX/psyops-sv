@@ -270,6 +270,7 @@
 							id="targetState"
 							name="targetStateId"
 							items={data.otherStates}
+							showId
 							bind:value={selectedStateToSanction}
 							placeholder="Choose a state…"
 							searchPlaceholder="Search states…"

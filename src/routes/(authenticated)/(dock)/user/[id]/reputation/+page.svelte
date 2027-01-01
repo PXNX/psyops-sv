@@ -5,10 +5,10 @@
 	import type { PageData } from "./$types";
 	import FluentHeart20Filled from "~icons/fluent/heart-20-filled";
 	import FluentHome20Filled from "~icons/fluent/home-20-filled";
-	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentPeopleCommunity20Filled from "~icons/fluent/people-community-20-filled";
 	import FluentArrowTrending20Filled from "~icons/fluent/arrow-trending-20-filled";
+	import UserLink from "#lib/component/UserLink.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -52,17 +52,20 @@
 <PageContainer maxWidth="5xl">
 	<PageHeader
 		title="Reputation"
-		kicker={data.user.name || "Player"}
+		kicker="Personnel file"
 		subtitle="How civilians in this player's region feel about them, and what moves the number."
 		backHref="/user/{data.user.id}"
-		backLabel={data.user.name || "Profile"}
+		backLabel="Personnel file"
 		icon={FluentPeopleCommunity20Filled}
 		documentTitle={false}
 	>
 		{#snippet actions()}
-			<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2 text-right">
-				<p class="font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase">Score</p>
-				<p class="font-mono text-xl leading-none font-bold {tone.text}">{data.reputation ?? "—"}</p>
+			<div class="flex flex-wrap items-center gap-2">
+				<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="sm" class="min-w-0" />
+				<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2 text-right">
+					<p class="font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase">Score</p>
+					<p class="font-mono text-xl leading-none font-bold {tone.text}">{data.reputation ?? "—"}</p>
+				</div>
 			</div>
 		{/snippet}
 	</PageHeader>
@@ -219,31 +222,6 @@
 						class="p-6"
 					/>
 				{/if}
-			</section>
-
-			<!-- Compact legend, not a tutorial: what moves the number up and down. -->
-			<section class="panel-muted rounded-sm p-4">
-				<h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
-					<FluentInfo20Filled class="size-4 text-primary-fg" /> How reputation works
-				</h2>
-				<p class="mt-1.5 text-sm text-fg-body">
-					It is not a personal score: it is how the civilians of the player's current region feel, on a 0–100 scale.
-					Moving to another region changes the locals it reflects.
-				</p>
-				<dl class="mt-3 grid grid-cols-3 gap-2 text-center text-[10px] uppercase tracking-wide text-fg-muted">
-					<div class="rounded-sm border border-line/10 bg-surface-2/50 p-2">
-						<dt>Services</dt>
-						<dd class="mt-0.5 font-mono text-positive-fg">raise</dd>
-					</div>
-					<div class="rounded-sm border border-line/10 bg-surface-2/50 p-2">
-						<dt>Patronage</dt>
-						<dd class="mt-0.5 font-mono text-positive-fg">raise</dd>
-					</div>
-					<div class="rounded-sm border border-line/10 bg-surface-2/50 p-2">
-						<dt>Hardship</dt>
-						<dd class="mt-0.5 font-mono text-hostile-fg">lower</dd>
-					</div>
-				</dl>
 			</section>
 		</aside>
 	</div>

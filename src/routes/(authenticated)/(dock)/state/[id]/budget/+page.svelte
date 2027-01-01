@@ -59,7 +59,6 @@
 <svelte:head><title>{data.state.name} Treasury · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="5xl">
-	<FormError message={form?.error} class="" />
 	<PageHeader
 		documentTitle={false}
 		title="Treasury"
@@ -73,6 +72,7 @@
 			<Button href="/market" size="sm" variant="ghost">World market</Button>
 		{/snippet}
 	</PageHeader>
+	<FormError message={form?.error} class="" />
 
 	<!-- Statement head -->
 	<section class="panel rounded-sm overflow-hidden">

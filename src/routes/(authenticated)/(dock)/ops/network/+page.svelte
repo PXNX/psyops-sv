@@ -8,6 +8,7 @@
 	import { enhance } from "$app/forms";
 	import { goto } from "$app/navigation";
 	import { fade, slide } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -314,7 +315,7 @@
 			? 'border-positive bg-positive/5'
 			: 'border-hostile bg-hostile/5'}"
 		bind:this={resultEl}
-		in:fade={{ duration: 150 }}
+		in:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}
 	>
 		<Badge size="xs" tone={a.success ? "green" : "red"}>{a.success ? "Success" : "Failed"}</Badge>
 		<div class="min-w-0">
@@ -630,7 +631,7 @@
 													<form
 														method="POST"
 														action="?/act"
-														class="mt-auto flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5"
+														class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5"
 														use:enhance={actForm("cover", "")}
 													>
 														<input type="hidden" name="assetId" value={asset.id} />
@@ -672,7 +673,8 @@
 							subtitle="Plant a first foothold and the board fills with cells, their covers and their exposure."
 						>
 							{#snippet actions()}
-								<Button size="sm" icon={IconAdd} href="#plant-form">Recruit your first asset</Button>
+								<Button size="sm" variant="secondary" icon={IconAdd} href="#plant-form">Recruit your first asset</Button
+								>
 							{/snippet}
 						</EmptyState>
 					{/if}
@@ -896,7 +898,7 @@
 												? 'border-positive bg-positive/5'
 												: 'border-hostile bg-hostile/5'}"
 											bind:this={resultEl}
-											in:fade={{ duration: 150 }}
+											in:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}
 										>
 											<Badge size="xs" tone={lastPayload.succeeded ? "green" : "red"}>
 												{lastPayload.succeeded ? "Deployed" : "Blocked"}

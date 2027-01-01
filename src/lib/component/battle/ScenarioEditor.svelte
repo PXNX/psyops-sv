@@ -46,7 +46,7 @@
 		</div>
 		<button
 			type="button"
-			class="grid size-7 shrink-0 place-items-center rounded-sm border border-line/20 text-fg-muted transition hover:border-line/40 hover:text-fg"
+			class="tap-target grid size-7 shrink-0 place-items-center rounded-sm border border-line/20 text-fg-muted transition hover:border-line/40 hover:text-fg"
 			aria-label="Close scenario editor"
 			onclick={onclose}
 		>
@@ -69,12 +69,12 @@
 					<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-0/45 px-2 py-1">
 						<span
 							class="size-2 shrink-0 rounded-full {o.owner === 'attacker'
-								? 'bg-red-400'
+								? 'bg-hostile'
 								: o.owner === 'defender'
-									? 'bg-sky-400'
+									? 'bg-friendly'
 									: o.owner === 'contested'
-										? 'bg-amber-400'
-										: 'bg-slate-500'}"
+										? 'bg-warning'
+										: 'bg-fg-faint'}"
 						></span>
 						<span class="min-w-0 flex-1 truncate text-fg-body">{o.name}</span>
 						<span class="font-mono text-[9px] uppercase text-fg-muted">{o.owner}</span>
@@ -90,7 +90,7 @@
 			<h4 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Units in this scenario</h4>
 			<span class="font-mono text-[9px] text-fg-muted">{totalFormations} total</span>
 		</div>
-		{#each [{ side: "defender" as const, label: `Blue · ${defenderName}`, list: blue, tone: "text-sky-300", border: "border-sky-500/25" }, { side: "attacker" as const, label: `Red · ${attackerName}`, list: red, tone: "text-red-300", border: "border-red-500/25" }] as group (group.side)}
+		{#each [{ side: "defender" as const, label: `Blue · ${defenderName}`, list: blue, tone: "text-friendly-fg", border: "border-friendly/25" }, { side: "attacker" as const, label: `Red · ${attackerName}`, list: red, tone: "text-hostile-fg", border: "border-hostile/25" }] as group (group.side)}
 			<div class="rounded-sm border {group.border} bg-surface-0/40 p-2">
 				<p class="flex items-center justify-between text-[10px] font-semibold {group.tone}">
 					{group.label}
@@ -106,7 +106,7 @@
 								<span class="font-mono text-[9px] text-fg-muted">{unitTypeMeta(u.unitType).short}</span>
 								<button
 									type="button"
-									class="grid size-5 place-items-center rounded-sm text-fg-faint transition hover:text-error-fg"
+									class="tap-target grid size-7 shrink-0 place-items-center rounded-sm text-fg-faint transition hover:text-error-fg"
 									aria-label="Remove {u.name}"
 									onclick={() => onremove(u.key)}
 								>
@@ -125,10 +125,7 @@
 		<div class="grid grid-cols-2 gap-2">
 			<label class="space-y-1">
 				<span class="block text-[9px] font-semibold uppercase tracking-wide text-fg-muted">Nation</span>
-				<select
-					bind:value={nation}
-					class="w-full rounded-sm border border-line/20 bg-surface-0 px-2 py-1.5 text-[11px] text-fg outline-none focus:border-primary/60"
-				>
+				<select bind:value={nation} class="field-control w-full px-2 py-1.5 text-[11px]">
 					{#each NATIONS as n (n)}
 						<option value={n}>{n}</option>
 					{/each}
@@ -136,10 +133,7 @@
 			</label>
 			<label class="space-y-1">
 				<span class="block text-[9px] font-semibold uppercase tracking-wide text-fg-muted">Add to</span>
-				<select
-					bind:value={addSide}
-					class="w-full rounded-sm border border-line/20 bg-surface-0 px-2 py-1.5 text-[11px] text-fg outline-none focus:border-primary/60"
-				>
+				<select bind:value={addSide} class="field-control w-full px-2 py-1.5 text-[11px]">
 					<option value="defender">Blue · {defenderName}</option>
 					<option value="attacker">Red · {attackerName}</option>
 				</select>
@@ -167,7 +161,7 @@
 				</li>
 			{/each}
 		</ul>
-		<div class="flex items-center justify-between gap-2">
+		<div class="flex flex-wrap items-center justify-between gap-2">
 			<span class="font-mono text-[9px] text-fg-muted">{CATALOG.length} formations · {NATIONS.length} nations</span>
 			<Button
 				type="button"

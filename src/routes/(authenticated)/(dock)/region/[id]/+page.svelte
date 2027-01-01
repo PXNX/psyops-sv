@@ -258,10 +258,10 @@
 			<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10"></div>
 			<span class="pointer-events-none absolute inset-2 border border-white/10" aria-hidden="true"></span>
 			<span
-				class="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] tracking-wide text-positive-fg"
+				class="absolute top-3 right-3 flex items-center gap-1.5 rounded-sm bg-black/60 px-2 py-0.5 font-mono text-[10px] tracking-wide text-positive-fg"
 				title="A live view of the ground: terrain, coast, settlements, today's weather and daylight. Units only show up through recon."
 			>
-				<span class="size-1.5 animate-pulse rounded-full bg-positive"></span>
+				<span class="size-1.5 motion-safe:animate-pulse rounded-full bg-positive"></span>
 				LIVE · {heroInput.sensor === "sat_eo" ? "SAT" : "UAV"} · {clock} LOCAL
 			</span>
 			<div class="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:gap-4 sm:p-5">
@@ -293,7 +293,7 @@
 							</span>
 						{/if}
 						<span
-							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
+							class="inline-flex items-center gap-1 rounded-sm border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
 						>
 							{#if scenery.terrain === "shore" || scenery.terrain === "lake"}<FluentWater24Regular
 									class="size-3.5"
@@ -301,7 +301,7 @@
 							{TERRAIN_LABEL[scenery.terrain] ?? scenery.terrain}
 						</span>
 						<span
-							class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
+							class="inline-flex items-center gap-1 rounded-sm border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px]"
 							title="Weather and daylight now"
 						>
 							<WeatherIcon class="size-3.5" />
@@ -309,7 +309,7 @@
 						</span>
 						{#if data.hasResidence}
 							<span
-								class="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-fg animate-pop-in"
+								class="inline-flex items-center gap-1 rounded-sm border border-white/20 bg-black/45 px-2 py-0.5 text-fg-body/85 backdrop-blur-[4px] !border-friendly/60 !bg-friendly/30 !text-fg animate-pop-in"
 							>
 								<FluentLocation20Filled class="size-3.5" /> You are here
 							</span>
@@ -456,7 +456,7 @@
 			{#if data.supply.reasons.length}
 				<div class="mt-3 flex flex-wrap gap-1.5">
 					{#each data.supply.reasons as reason}
-						<span class="rounded-full border border-line/60 bg-surface-2 px-2 py-0.5 text-[11px] text-fg-muted">
+						<span class="rounded-sm border border-line/60 bg-surface-2 px-2 py-0.5 text-[11px] text-fg-muted">
 							{reason}
 						</span>
 					{/each}

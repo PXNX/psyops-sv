@@ -5,6 +5,8 @@
 	import SearchIcon from "~icons/fluent/search-24-regular";
 	import ArrowIcon from "~icons/fluent/arrow-enter-20-regular";
 	import CloseIcon from "~icons/fluent/dismiss-20-regular";
+	import { IconButton } from "#lib/component/ui/index.js";
+	import { lockPageScroll, trapFocus } from "#lib/utils/overlay.js";
 	import type { NavIcon } from "#lib/config/sections.js";
 	import { navIcon } from "./shell/nav-icons.js";
 
@@ -23,6 +25,7 @@
 	let active = $state(0);
 	let inputEl = $state<HTMLInputElement | undefined>();
 	let listEl = $state<HTMLUListElement | undefined>();
+	let dialogEl = $state<HTMLElement | undefined>();
 
 	const filtered = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -72,12 +75,13 @@
 		if (!open) return;
 		query = "";
 		active = 0;
-		const { overflow } = document.body.style;
-		document.body.style.overflow = "hidden";
+		const opener = document.activeElement as HTMLElement | null;
+		const unlock = lockPageScroll();
 		const focus = requestAnimationFrame(() => inputEl?.focus());
 		return () => {
 			cancelAnimationFrame(focus);
-			document.body.style.overflow = overflow;
+			unlock();
+			opener?.focus?.({ preventScroll: true });
 		};
 	});
 
@@ -97,6 +101,8 @@
 		if (event.key === "Escape") {
 			event.preventDefault();
 			open = false;
+		} else if (event.key === "Tab") {
+			trapFocus(event, dialogEl ?? null);
 		} else if (event.key === "ArrowDown") {
 			event.preventDefault();
 			active = Math.min(active + 1, filtered.length - 1);
@@ -118,7 +124,9 @@
 		<!-- Same backdrop convention as Modal.svelte. -->
 		<div class="modal-backdrop" onclick={() => (open = false)} role="presentation"></div>
 		<div
-			class="panel relative z-10 mx-auto w-[calc(100vw-1.5rem)] max-w-2xl overflow-hidden rounded-sm border-line/20 p-0 shadow-2xl"
+			bind:this={dialogEl}
+			tabindex="-1"
+			class="panel relative z-10 mx-auto w-[calc(100vw-1.5rem)] max-w-2xl overflow-hidden rounded-sm border-line/20 p-0 shadow-2xl outline-none"
 		>
 			<div class="h-0.5 w-full bg-gradient-to-r from-primary/80 via-primary/25 to-transparent" aria-hidden="true"></div>
 			<div class="flex items-center gap-2.5 border-b border-line/15 px-4">
@@ -137,14 +145,15 @@
 					spellcheck="false"
 				/>
 				<kbd class="kbd kbd-sm hidden shrink-0 sm:inline-flex">esc</kbd>
-				<button
-					type="button"
-					class="btn btn-ghost btn-square btn-sm shrink-0 sm:hidden"
-					aria-label="Close search"
+				<IconButton
+					icon={CloseIcon}
+					label="Close search"
+					variant="ghost"
+					size="sm"
+					shape="square"
+					class="sm:hidden"
 					onclick={() => (open = false)}
-				>
-					<CloseIcon class="size-4" aria-hidden="true" />
-				</button>
+				/>
 			</div>
 			<ul
 				bind:this={listEl}

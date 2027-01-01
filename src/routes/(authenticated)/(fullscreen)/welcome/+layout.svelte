@@ -27,7 +27,7 @@
 		<span class="ink ink-d"></span>
 	</div>
 
-	<div class="relative z-10 flex w-full max-w-5xl flex-1 flex-col items-center">
+	<main id="main-content" class="relative z-10 flex w-full max-w-5xl flex-1 flex-col items-center">
 		<header class="w-full max-w-2xl space-y-3">
 			<div class="flex items-center justify-between gap-3">
 				<div class="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">
@@ -36,7 +36,7 @@
 					>
 						P
 					</span>
-					<span class="truncate">Founding ledger</span>
+					<span class="break-words">Founding ledger</span>
 				</div>
 				<span class="shrink-0 font-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
 					Step {stepIndex + 1} of {steps.length}
@@ -69,7 +69,7 @@
 		<div class="flex w-full flex-1 flex-col items-center justify-center py-6 sm:py-8">
 			{@render children()}
 		</div>
-	</div>
+	</main>
 </div>
 
 <style>

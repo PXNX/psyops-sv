@@ -187,13 +187,13 @@
 		<div class="flex flex-wrap items-center gap-1.5 text-xs">
 			{#each [{ icon: conditions.night ? IconMoon : IconSun, text: `${localTime(now)} local · ${conditions.night ? "night" : "day"}` }, { icon: WEATHER_ICON[conditions.weather], text: WEATHER_LABEL[conditions.weather] }, { icon: COVER_ICON[conditions.cover], text: COVER_LABEL[conditions.cover] }] as chip (chip.text)}
 				<span
-					class="inline-flex items-center gap-1 rounded-full border border-line/20 bg-surface-4 px-2 py-0.5 text-fg-soft"
+					class="inline-flex items-center gap-1 rounded-sm border border-line/20 bg-surface-4 px-2 py-0.5 text-fg-soft"
 				>
 					<chip.icon class="size-3.5 text-primary-fg" />{chip.text}
 				</span>
 			{/each}
 			<span
-				class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 {airDefence
+				class="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 {airDefence
 					? 'border-hostile/40 bg-hostile/10 text-hostile-fg'
 					: 'border-line/20 bg-surface-4 text-fg-soft'}"
 				title="Air defence the latest pass reported. Drones can be shot down; satellites can't."
@@ -263,9 +263,7 @@
 								</p>
 							</div>
 							{#if best?.id === s.id}
-								<span
-									class="shrink-0 rounded-full bg-positive/15 px-1.5 py-px text-[10px] font-medium text-positive-fg"
-								>
+								<span class="shrink-0 rounded-sm bg-positive/15 px-1.5 py-px text-[10px] font-medium text-positive-fg">
 									Best now
 								</span>
 							{/if}
@@ -296,7 +294,7 @@
 							<div class="flex flex-wrap gap-1">
 								{#each s.effects as e (e.label)}
 									<span
-										class="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] {factorTone(e)}"
+										class="inline-flex items-center gap-1 rounded-sm border px-1.5 py-px text-[10px] {factorTone(e)}"
 										title={e.risk
 											? `Chance the drone survives: ${pct(e.factor)}`
 											: `${e.label}: odds ${factorText(e.factor)}`}
@@ -335,7 +333,7 @@
 						{#if s.blocked}<p class="text-[11px] text-hostile-fg">{s.blocked}</p>{/if}
 						{#each s.flying as m (m.id)}
 							<p class="flex items-center gap-1.5 text-[11px] text-primary-fg">
-								<span class="size-1.5 animate-pulse rounded-full bg-primary"></span>
+								<span class="size-1.5 motion-safe:animate-pulse rounded-full bg-primary"></span>
 								En route · {countdown(m.completesAt, now) ?? "landing"}
 							</p>
 						{/each}

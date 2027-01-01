@@ -60,7 +60,7 @@
 <div class="relative isolate flex min-h-dvh w-full flex-col overflow-hidden">
 	<AuthShowcase />
 
-	<div class="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-8 sm:py-12">
+	<main class="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-8 sm:py-12">
 		<div class="w-full max-w-md space-y-5">
 			<div
 				class="flex items-center justify-center gap-2 font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase"
@@ -70,9 +70,9 @@
 				<span class="h-px w-5 bg-primary/70" aria-hidden="true"></span>
 			</div>
 
-			<div class="panel space-y-6 rounded-sm p-6 shadow-2xl sm:p-8">
+			<div class="panel space-y-6 rounded-sm p-6 sm:p-8">
 				<div class="flex flex-col items-center text-center">
-					<div class="panel grid size-20 place-items-center rounded-sm">
+					<div class="panel-muted grid size-20 place-items-center rounded-sm">
 						<img loading="lazy" decoding="async" alt="PsyOps logo" class="size-16" src="/logo.svg" />
 					</div>
 					<h1 class="mt-4 font-serif text-3xl leading-tight font-bold text-heading">Welcome</h1>
@@ -94,7 +94,7 @@
 						target="_blank"
 						rel="noopener noreferrer"
 						onclick={startWaiting}
-						class="tap-target inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm border border-[#24A1DE]/60 bg-[#24A1DE] px-4 py-3 font-semibold text-primary-content shadow-lg transition-colors hover:bg-[#2094cc] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1 focus-visible:outline-none"
+						class="tap-target inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm border border-[#24A1DE]/60 bg-[#24A1DE] px-4 py-3 font-semibold text-primary-content transition-colors hover:bg-[#2094cc] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1 focus-visible:outline-none"
 					>
 						<svg class="size-6 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 							<path
@@ -132,7 +132,7 @@
 				</p>
 			</div>
 		</div>
-	</div>
+	</main>
 
 	<footer class="relative z-10 flex justify-center px-4 pt-2 pb-6 sm:pb-8">
 		<Button

@@ -217,9 +217,7 @@
 				<div class="flex items-start gap-4">
 					<!-- Flag with the bloc seal pinned to its corner -->
 					<div class="relative shrink-0">
-						<div
-							class="size-20 sm:size-24 rounded-sm overflow-hidden bg-surface-4 border border-line/25 shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
-						>
+						<div class="size-20 sm:size-24 rounded-sm overflow-hidden bg-surface-4 border border-line/25">
 							{#if data.state.logo}
 								<img
 									loading="lazy"
@@ -749,7 +747,10 @@
 										? 'text-red-300/80'
 										: 'text-friendly-fg/80'}"
 								>
-									<span class="size-1.5 rounded-full animate-pulse {war.isAttacker ? 'bg-red-500' : 'bg-friendly'}"
+									<span
+										class="size-1.5 rounded-full motion-safe:animate-pulse {war.isAttacker
+											? 'bg-red-500'
+											: 'bg-friendly'}"
 									></span>
 									{war.isAttacker ? "Attacking" : "Defending against"}
 								</p>
@@ -795,14 +796,14 @@
 					{#if !data.visa.isResident}
 						{const visaStamp = $derived(
 							data.visa.blocVisaFree
-								? { label: "Visa free", sub: "Bloc member", ink: "#2f6b46" }
+								? { label: "Visa free", sub: "Bloc member", ink: "var(--color-positive-deep)" }
 								: !data.visa.visaRequired
-									? { label: "Open border", sub: "No visa needed", ink: "#2f6b46" }
+									? { label: "Open border", sub: "No visa needed", ink: "var(--color-positive-deep)" }
 									: data.visa.hasActiveVisa && data.visa.activeVisa
 										? {
 												label: "Visa valid",
 												sub: `until ${formatDate(data.visa.activeVisa.expiresAt)}`,
-												ink: "#1f4f8f"
+												ink: "var(--color-ink-link)"
 											}
 										: data.visa.blockedReason
 											? { label: "Denied", sub: data.visa.blockedReason, ink: "var(--color-stamp)" }
@@ -850,7 +851,9 @@
 								{/if}
 							</span>
 							{#if data.residencePermit.hasPendingApp}
-								<span class="stamp animate-stamp" style="--stamp-tilt: 4deg; --color-stamp: #1f4f8f"> Pending </span>
+								<span class="stamp animate-stamp" style="--stamp-tilt: 4deg; --color-stamp: var(--color-ink-link)">
+									Pending
+								</span>
 							{:else}
 								<form
 									method="POST"

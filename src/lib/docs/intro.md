@@ -1,5 +1,5 @@
 ---
-title: An Inheritance — Psyops
+title: An Inheritance — PsyOps
 description: Who you are, and how force is applied in this world.
 order: 1
 category: "Getting started"
@@ -11,7 +11,7 @@ category: "Getting started"
   import Mermaid from "../component/Mermaid.svelte";
 </script>
 
-<DocPhoto src="/images/docs/psyops.webp" alt="Psyops key art" label="An inherited fortune — and the world that wants a piece of it." />
+<DocPhoto src="/images/docs/psyops.webp" alt="PsyOps key art" label="An inherited fortune — and the world that wants a piece of it." />
 
 Your uncle is dead. The lawyers have read the will, and the account is yours: a great deal of money, a handful of contracts nobody else has seen, and a network of people who used to take his calls. They are waiting to see whether you have his instinct.
 

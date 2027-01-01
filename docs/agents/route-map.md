@@ -9,6 +9,7 @@ runtime value such as `/state/{id}` is matched to the route it resolves to.
 - Solid arrows are links between pages; dashed arrows come from a layout (the app
   shell: rail, top bar, dock), so they are available on every page under it.
 - Phones show five primary destinations plus the More navigation sheet; desktops show the grouped sidebar (icon rail on tablets) defined in `src/lib/config/sections.ts`.
+- This map is a generated snapshot and may lag behind later route additions/moves; the source of truth is `src/routes/`.
 
 ```mermaid
 flowchart TD

@@ -49,7 +49,6 @@
 	let { data }: { data: PageData } = $props();
 
 	const regionName = $derived(data.userLocation ? getRegionName(data.userLocation.regionId) : null);
-	const hasBirthday = $derived(data.birthdayInfo.uncollectedYears.length > 0);
 
 	const directoryGroups = $derived.by(() => {
 		const profile = {
@@ -182,10 +181,10 @@
 			<div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
 				<div class="flex min-w-0 items-start gap-3">
 					<span
-						class="mt-1.5 size-2.5 shrink-0 animate-pulse rounded-full {hasUrgentSituation
-							? 'bg-hostile shadow-[0_0_8px_var(--color-hostile)]'
+						class="mt-1.5 size-2.5 shrink-0 motion-safe:animate-pulse rounded-full {hasUrgentSituation
+							? 'bg-hostile'
 							: situation.length > 0
-								? 'bg-primary shadow-[0_0_8px_var(--color-primary)]'
+								? 'bg-primary'
 								: 'bg-positive'}"
 						aria-hidden="true"
 					></span>
@@ -231,7 +230,7 @@
 					{#each situation as item (item.label)}
 						<a
 							href={item.href}
-							class="press-spring group inline-flex min-h-10 items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs transition-colors
+							class="press-spring group inline-flex max-w-full min-h-10 items-center gap-2 rounded-sm border px-2.5 py-1.5 text-left text-xs transition-colors
 								{item.tone === 'hostile'
 								? 'border-hostile/30 bg-hostile/10 text-hostile-fg hover:bg-hostile/15'
 								: item.tone === 'amber'
@@ -240,9 +239,9 @@
 						>
 							<span
 								class="size-1.5 shrink-0 rounded-full {item.tone === 'hostile'
-									? 'animate-pulse bg-hostile'
+									? 'motion-safe:animate-pulse bg-hostile'
 									: item.tone === 'amber'
-										? 'animate-pulse bg-primary'
+										? 'motion-safe:animate-pulse bg-primary'
 										: 'bg-friendly'}"
 								aria-hidden="true"
 							></span>
@@ -265,7 +264,7 @@
 	{/if}
 
 	<!-- ======================= PRIMARY DECK ======================= -->
-	<div class={["grid items-start gap-4 md:grid-cols-2", hasBirthday && "xl:grid-cols-3"]}>
+	<div class="grid items-start gap-4 md:grid-cols-2">
 		{#if data.play}<PlayNow play={data.play} />{/if}
 
 		{#if data.career}
@@ -279,77 +278,77 @@
 		{#if data.birthdayInfo.uncollectedYears.length > 0}
 			<section
 				id="birthday-claim"
-				class="panel scroll-mt-24 rounded-sm border-primary/35 bg-primary/8 p-3 sm:p-4"
+				class="panel scroll-mt-24 rounded-sm border-primary/35 bg-primary/8 p-3 sm:p-4 md:col-span-2"
 				aria-labelledby="birthday-heading"
 			>
-				<div class="flex items-start gap-3">
-					<div
-						class="flex size-10 shrink-0 items-center justify-center rounded-sm border border-primary/35 bg-primary/12"
-						aria-hidden="true"
-					>
-						{#if data.birthdayInfo.isBirthday}
-							<FluentEmojiBirthdayCake class="size-7" />
-						{:else}
-							<FluentEmojiWrappedGift class="size-6" />
-						{/if}
-					</div>
-					<div class="min-w-0 flex-1">
-						{#if data.birthdayInfo.isBirthday}
-							<h2
-								id="birthday-heading"
-								class="inline-flex flex-wrap items-center gap-1.5 text-sm leading-tight font-bold text-primary-fg"
-							>
-								<FluentEmojiPartyPopper class="size-4" />
-								Happy Birthday, {data.account.profile?.name || "friend"}!
-								<FluentEmojiPartyPopper class="size-4" />
-							</h2>
-							<p class="mt-1 text-xs text-fg-soft">
-								Your account turns {data.birthdayInfo.totalYears} today. Here's a gift to celebrate!
-							</p>
-						{:else}
-							<h2
-								id="birthday-heading"
-								class="inline-flex items-center gap-1.5 text-sm leading-tight font-bold text-primary-fg"
-							>
-								<FluentEmojiWrappedGift class="size-4" /> A birthday gift is waiting!
-							</h2>
-							<p class="mt-1 text-xs text-fg-soft">
-								{#if data.birthdayInfo.uncollectedYears.length === 1}
-									Your year {data.birthdayInfo.uncollectedYears[0]} anniversary reward is ready to collect.
-								{:else}
-									You have {data.birthdayInfo.uncollectedYears.length} uncollected anniversary rewards saved up.
-								{/if}
-							</p>
-						{/if}
-						<p class="data mt-2 text-[11px] text-fg-muted">
-							{data.birthdayInfo.rewardPerYear.toLocaleString()} currency × {data.birthdayInfo.uncollectedYears.length} year{data
-								.birthdayInfo.uncollectedYears.length !== 1
-								? "s"
-								: ""}
-						</p>
-						<form
-							method="POST"
-							action="?/collectBirthday"
-							use:enhance={() => {
-								return async ({ result, update }) => {
-									await update();
-									if (result.type === "success") feedback("win");
-									else toastResult(result);
-								};
-							}}
-							class="mt-2.5"
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+					<div class="flex min-w-0 flex-1 items-start gap-3">
+						<div
+							class="flex size-10 shrink-0 items-center justify-center rounded-sm border border-primary/35 bg-primary/12"
+							aria-hidden="true"
 						>
-							<Button
-								type="submit"
-								variant="soft-amber"
-								size="sm"
-								icon={FluentGiftCardArrowRight20Filled}
-								class="min-h-10"
-							>
-								Collect {data.birthdayInfo.rewardTotal.toLocaleString()} Currency
-							</Button>
-						</form>
+							{#if data.birthdayInfo.isBirthday}
+								<FluentEmojiBirthdayCake class="size-7" />
+							{:else}
+								<FluentEmojiWrappedGift class="size-6" />
+							{/if}
+						</div>
+						<div class="min-w-0 flex-1">
+							{#if data.birthdayInfo.isBirthday}
+								<h2
+									id="birthday-heading"
+									class="inline-flex flex-wrap items-center gap-1.5 text-sm leading-tight font-bold text-primary-fg"
+								>
+									<FluentEmojiPartyPopper class="size-4" aria-hidden="true" />
+									Happy Birthday, {data.account.profile?.name || "friend"}!
+									<FluentEmojiPartyPopper class="size-4" aria-hidden="true" />
+								</h2>
+								<p class="mt-1 text-xs text-fg-soft">
+									Your account turns {data.birthdayInfo.totalYears} today. Here's a gift to celebrate!
+								</p>
+							{:else}
+								<h2
+									id="birthday-heading"
+									class="inline-flex items-center gap-1.5 text-sm leading-tight font-bold text-primary-fg"
+								>
+									<FluentEmojiWrappedGift class="size-4" aria-hidden="true" /> A birthday gift is waiting!
+								</h2>
+								<p class="mt-1 text-xs text-fg-soft">
+									{#if data.birthdayInfo.uncollectedYears.length === 1}
+										Your year {data.birthdayInfo.uncollectedYears[0]} anniversary reward is ready to collect.
+									{:else}
+										You have {data.birthdayInfo.uncollectedYears.length} uncollected anniversary rewards saved up.
+									{/if}
+								</p>
+							{/if}
+							<p class="data mt-2 text-[11px] text-fg-muted">
+								{data.birthdayInfo.rewardPerYear.toLocaleString()} currency × {data.birthdayInfo.uncollectedYears
+									.length} year{data.birthdayInfo.uncollectedYears.length !== 1 ? "s" : ""}
+							</p>
+						</div>
 					</div>
+					<form
+						method="POST"
+						action="?/collectBirthday"
+						use:enhance={() => {
+							return async ({ result, update }) => {
+								await update();
+								if (result.type === "success") feedback("win");
+								else toastResult(result);
+							};
+						}}
+						class="shrink-0 sm:pl-2"
+					>
+						<Button
+							type="submit"
+							variant="soft-amber"
+							size="sm"
+							icon={FluentGiftCardArrowRight20Filled}
+							class="min-h-10 w-full sm:w-auto"
+						>
+							Collect {data.birthdayInfo.rewardTotal.toLocaleString()} Currency
+						</Button>
+					</form>
 				</div>
 			</section>
 		{/if}
@@ -433,12 +432,16 @@
 								<div
 									class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[9px] tracking-[0.16em] uppercase"
 								>
-									<span class="text-hostile-fg">General order</span>
+									<span class="break-words text-hostile-fg">General order</span>
 									<span class="text-fg-faint">{formatDate(data.systemBroadcast.createdAt)}</span>
 								</div>
-								<h3 class="text-sm font-bold tracking-wide text-fg uppercase">{data.systemBroadcast.title}</h3>
-								<p class="mt-0.5 text-xs whitespace-pre-wrap text-fg-soft">{data.systemBroadcast.content}</p>
-								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+								<h3 class="text-sm font-bold tracking-wide break-words text-fg uppercase">
+									{data.systemBroadcast.title}
+								</h3>
+								<p class="mt-0.5 text-xs break-words whitespace-pre-wrap text-fg-soft">
+									{data.systemBroadcast.content}
+								</p>
+								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] break-words text-fg-faint uppercase">
 									From {data.systemBroadcast.issuer?.profile?.name || "Admin"}
 								</p>
 							</article>
@@ -449,12 +452,16 @@
 								<div
 									class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[9px] tracking-[0.16em] uppercase"
 								>
-									<span class="text-politics-fg">State order · {data.stateBroadcast.state?.name || "State"}</span>
+									<span class="break-words text-politics-fg"
+										>State order · {data.stateBroadcast.state?.name || "State"}</span
+									>
 									<span class="text-fg-faint">{formatDate(data.stateBroadcast.createdAt)}</span>
 								</div>
-								<h3 class="text-sm font-bold tracking-wide text-fg uppercase">{data.stateBroadcast.title}</h3>
-								<p class="mt-0.5 text-xs whitespace-pre-wrap text-fg-soft">{data.stateBroadcast.content}</p>
-								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+								<h3 class="text-sm font-bold tracking-wide break-words text-fg uppercase">
+									{data.stateBroadcast.title}
+								</h3>
+								<p class="mt-0.5 text-xs break-words whitespace-pre-wrap text-fg-soft">{data.stateBroadcast.content}</p>
+								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] break-words text-fg-faint uppercase">
 									From {data.stateBroadcast.issuer?.profile?.name || "President"}
 								</p>
 							</article>
@@ -465,12 +472,16 @@
 								<div
 									class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[9px] tracking-[0.16em] uppercase"
 								>
-									<span class="text-positive-fg">Party order · {data.partyBroadcast.party?.name || "Party"}</span>
+									<span class="break-words text-positive-fg"
+										>Party order · {data.partyBroadcast.party?.name || "Party"}</span
+									>
 									<span class="text-fg-faint">{formatDate(data.partyBroadcast.createdAt)}</span>
 								</div>
-								<h3 class="text-sm font-bold tracking-wide text-fg uppercase">{data.partyBroadcast.title}</h3>
-								<p class="mt-0.5 text-xs whitespace-pre-wrap text-fg-soft">{data.partyBroadcast.content}</p>
-								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+								<h3 class="text-sm font-bold tracking-wide break-words text-fg uppercase">
+									{data.partyBroadcast.title}
+								</h3>
+								<p class="mt-0.5 text-xs break-words whitespace-pre-wrap text-fg-soft">{data.partyBroadcast.content}</p>
+								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] break-words text-fg-faint uppercase">
 									From {data.partyBroadcast.issuer?.profile?.name || "Party Leader"}
 								</p>
 							</article>
@@ -481,12 +492,16 @@
 								<div
 									class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[9px] tracking-[0.16em] uppercase"
 								>
-									<span class="text-friendly-fg">Bloc order · {data.blocBroadcast.bloc?.name || "Bloc"}</span>
+									<span class="break-words text-friendly-fg"
+										>Bloc order · {data.blocBroadcast.bloc?.name || "Bloc"}</span
+									>
 									<span class="text-fg-faint">{formatDate(data.blocBroadcast.createdAt)}</span>
 								</div>
-								<h3 class="text-sm font-bold tracking-wide text-fg uppercase">{data.blocBroadcast.title}</h3>
-								<p class="mt-0.5 text-xs whitespace-pre-wrap text-fg-soft">{data.blocBroadcast.content}</p>
-								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] text-fg-faint uppercase">
+								<h3 class="text-sm font-bold tracking-wide break-words text-fg uppercase">
+									{data.blocBroadcast.title}
+								</h3>
+								<p class="mt-0.5 text-xs break-words whitespace-pre-wrap text-fg-soft">{data.blocBroadcast.content}</p>
+								<p class="mt-1 font-mono text-[9px] tracking-[0.12em] break-words text-fg-faint uppercase">
 									From {data.blocBroadcast.issuer?.profile?.name || "Bloc Leader"}
 								</p>
 							</article>
@@ -517,7 +532,11 @@
 									{:else}
 										<span class="size-3.5 shrink-0 rounded-full border border-line/40" aria-hidden="true"></span>
 									{/if}
-									<span class={step.done ? "text-fg-muted" : "text-fg-soft group-hover:text-fg"}>{step.label}</span>
+									<span
+										class={step.done
+											? "min-w-0 break-words text-fg-muted"
+											: "min-w-0 break-words text-fg-soft group-hover:text-fg"}>{step.label}</span
+									>
 									<FluentArrowRight20Filled
 										class="ml-auto size-3 shrink-0 text-fg-faint opacity-0 transition-opacity group-hover:opacity-100"
 										aria-hidden="true"
@@ -600,7 +619,7 @@
 											<span
 												class="flex items-center gap-1 font-mono text-[9px] tracking-[0.12em] text-primary-fg uppercase"
 											>
-												<FluentEmojiCrossedSwords class="size-3" />
+												<FluentEmojiCrossedSwords class="size-3" aria-hidden="true" />
 												{war.ongoingBattles} live
 											</span>
 										{/if}
@@ -633,7 +652,8 @@
 							{/each}
 							{#each data.ongoingBattles as battle (battle.id)}
 								<a href="/battle/{battle.id}" class="group flex items-center gap-2.5 py-2.5">
-									<span class="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" aria-hidden="true"></span>
+									<span class="size-1.5 shrink-0 motion-safe:animate-pulse rounded-full bg-primary" aria-hidden="true"
+									></span>
 									<div class="min-w-0 flex-1">
 										<p class="truncate text-sm font-semibold text-fg transition-colors group-hover:text-primary-hover">
 											{getRegionName(battle.regionId)}
@@ -673,7 +693,7 @@
 								<div class="min-w-0 flex-1">
 									<a
 										href="/state/{data.stateSnapshot.id}"
-										class="inline-block min-h-10 py-1 font-serif text-xl leading-tight text-fg transition-colors hover:underline"
+										class="inline-block min-h-10 py-1 font-serif text-xl leading-tight break-words text-fg transition-colors hover:underline"
 									>
 										{data.stateSnapshot.name}
 									</a>
@@ -792,7 +812,9 @@
 									<p class="font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase">
 										Leaflet · {formatDate(leaflet.droppedAt)}
 									</p>
-									<p class="mt-1 font-serif text-sm leading-snug whitespace-pre-wrap text-fg">{leaflet.message}</p>
+									<p class="mt-1 font-serif text-sm leading-snug break-words whitespace-pre-wrap text-fg">
+										{leaflet.message}
+									</p>
 									<p class="mt-1 text-[10px] text-fg-muted">
 										{leaflet.from ? `Dropped by ${leaflet.from}.` : "Sender unknown."}
 									</p>
@@ -805,44 +827,42 @@
 
 			<!-- Personal ledger: wallet, party, station, wars -->
 			<section class="min-w-0" aria-labelledby="ledger-heading">
-				<SectionCard padding="sm" class="h-full">
-					<h2 id="ledger-heading" class="section-title border-b border-line/12 pb-2">
-						<FluentWallet20Filled class="size-3.5" aria-hidden="true" /> Personal ledger
-					</h2>
-					<div class="mt-3 grid gap-2 sm:grid-cols-2">
-						<StatTile
-							label="Wallet"
-							value={data.personal.balance.toLocaleString()}
-							hint="currency on hand"
-							href="/transactions"
-							icon={FluentWallet20Filled}
-						/>
-						<StatTile
-							label="Party"
-							value={data.personal.party?.name ?? "Unaligned"}
-							hint={data.personal.party ? "your party" : "find a party"}
-							href={data.personal.party ? `/party/${data.personal.party.id}` : "/party"}
-							icon={FluentPeople20Filled}
-							tone="positive"
-						/>
-						<StatTile
-							label="Station"
-							value={regionName ?? "No residence"}
-							hint={data.stateSnapshot?.name ?? "explore the map"}
-							href={data.userLocation ? `/region/${data.userLocation.regionId}` : "/map"}
-							icon={FluentGlobe20Filled}
-							tone="friendly"
-						/>
-						<StatTile
-							label="Wars"
-							value={String(data.activeWars.length)}
-							hint="in your region"
-							href={data.activeWars[0] ? `/war/${data.activeWars[0].id}` : "/war"}
-							icon={FluentShield20Filled}
-							tone="hostile"
-						/>
-					</div>
-				</SectionCard>
+				<h2 id="ledger-heading" class="section-title border-b border-line/12 pb-2">
+					<FluentWallet20Filled class="size-3.5" aria-hidden="true" /> Personal ledger
+				</h2>
+				<div class="mt-3 grid gap-2 sm:grid-cols-2">
+					<StatTile
+						label="Wallet"
+						value={data.personal.balance.toLocaleString()}
+						hint="currency on hand"
+						href="/transactions"
+						icon={FluentWallet20Filled}
+					/>
+					<StatTile
+						label="Party"
+						value={data.personal.party?.name ?? "Unaligned"}
+						hint={data.personal.party ? "your party" : "find a party"}
+						href={data.personal.party ? `/party/${data.personal.party.id}` : "/party"}
+						icon={FluentPeople20Filled}
+						tone="positive"
+					/>
+					<StatTile
+						label="Station"
+						value={regionName ?? "No residence"}
+						hint={data.stateSnapshot?.name ?? "explore the map"}
+						href={data.userLocation ? `/region/${data.userLocation.regionId}` : "/map"}
+						icon={FluentGlobe20Filled}
+						tone="friendly"
+					/>
+					<StatTile
+						label="Wars"
+						value={String(data.activeWars.length)}
+						hint="in your region"
+						href={data.activeWars[0] ? `/war/${data.activeWars[0].id}` : "/war"}
+						icon={FluentShield20Filled}
+						tone="hostile"
+					/>
+				</div>
 			</section>
 		</div>
 	</div>

@@ -93,7 +93,13 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Exchange" subtitle="Commodities, goods and listed company shares." documentTitle="Market">
+	<PageHeader
+		title="Exchange"
+		kicker="Commerce · Exchange"
+		subtitle="Commodities, goods and listed company shares."
+		documentTitle="Market"
+		icon={FluentArrowTrending20Filled}
+	>
 		{#snippet actions()}
 			<div class="panel-muted flex items-stretch divide-x divide-line/10 rounded-sm">
 				<div class="px-3 py-1.5 text-right">
@@ -165,7 +171,7 @@
 							<span class="min-w-0">
 								<span class="block text-[9px] uppercase tracking-[0.2em] text-fg-faint">Featured instrument</span>
 								<span
-									class="block truncate font-sans text-lg font-semibold capitalize text-fg transition-colors group-hover:text-primary-fg"
+									class="block font-sans text-lg font-semibold text-fg capitalize break-words transition-colors group-hover:text-primary-fg"
 								>
 									{goodLabel(hero.label ?? hero.name)}
 								</span>
@@ -279,10 +285,10 @@
 										/>{/if}
 								</span>
 								<span class="min-w-0">
-									<span class="block truncate text-xs font-medium capitalize text-fg group-hover:text-primary-fg">
+									<span class="block text-xs font-medium text-fg capitalize break-words group-hover:text-primary-fg">
 										{goodLabel(q.label ?? q.name)}
 									</span>
-									<span class="block truncate font-mono text-[9px] text-fg-faint">
+									<span class="block font-mono text-[9px] break-words text-fg-faint">
 										{#if q.held}{q.held.toLocaleString()} held{/if}
 										{#if q.held && q.unitsOnOffer}·{/if}
 										{#if q.unitsOnOffer}{q.unitsOnOffer.toLocaleString()} offered{/if}
@@ -353,7 +359,7 @@
 												name={m.name}
 												class="size-3.5 shrink-0"
 											/>{/if}
-										<span class="truncate text-xs text-fg">{goodLabel(m.label ?? m.name)}</span>
+										<span class="min-w-0 break-words text-xs text-fg">{goodLabel(m.label ?? m.name)}</span>
 									</span>
 									<span class="data shrink-0 text-[11px] tabular-nums {pctTone(pct)}">
 										{pct === null ? "—" : `${pctArrow(pct)}${Math.abs(pct).toFixed(1)}%`}
@@ -381,7 +387,7 @@
 								<div class="flex items-baseline justify-between gap-2">
 									<a
 										href="/company/{report.companyId}"
-										class="min-w-0 truncate text-xs font-semibold text-fg transition-colors hover:text-primary-fg"
+										class="min-w-0 flex-1 text-xs font-semibold text-fg break-words transition-colors hover:text-primary-fg"
 									>
 										{report.companyName}
 									</a>
@@ -457,7 +463,7 @@
 						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 							<a
 								href="/company/{stock.companyId}"
-								class="min-w-0 truncate text-sm font-semibold text-fg transition-colors hover:text-primary-fg"
+								class="min-w-0 text-sm font-semibold text-fg break-words transition-colors hover:text-primary-fg"
 							>
 								{stock.name}
 							</a>
@@ -513,12 +519,12 @@
 										max={stock.unitsOnOffer}
 										value="1"
 										aria-label="Shares to buy"
-										class="field-control h-9 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
+										class="field-control h-10 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
 										disabled={!!stock.embargoReason}
 									/>
 									<Button
 										type="submit"
-										size="xs"
+										size="sm"
 										variant="primary"
 										loading={buyingStock === stock.companyId}
 										disabled={!!stock.embargoReason}
@@ -544,7 +550,7 @@
 										max={stock.held}
 										value="1"
 										aria-label="Shares to sell"
-										class="field-control h-9 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
+										class="field-control h-10 w-16 rounded-sm px-1.5 py-1 text-xs font-mono"
 									/>
 									<input
 										type="number"
@@ -552,9 +558,9 @@
 										min="1"
 										value={stock.ask ?? stock.price}
 										aria-label="Price per share"
-										class="field-control h-9 w-20 rounded-sm px-1.5 py-1 text-xs font-mono"
+										class="field-control h-10 w-20 rounded-sm px-1.5 py-1 text-xs font-mono"
 									/>
-									<Button type="submit" size="xs" variant="secondary" loading={listingStock === stock.companyId}>
+									<Button type="submit" size="sm" variant="secondary" loading={listingStock === stock.companyId}>
 										List
 									</Button>
 								</form>

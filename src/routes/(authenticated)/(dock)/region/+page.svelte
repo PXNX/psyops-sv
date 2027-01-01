@@ -113,7 +113,7 @@
 			>
 				<span class="w-7 text-right">No.</span>
 				<span class="flex-1">Region</span>
-				<span class="w-20 text-right">{sortLabel}</span>
+				<span class="w-24 shrink-0 text-right text-[9px] tracking-[0.12em]">{sortLabel}</span>
 			</div>
 			<ol class="divide-y divide-line/10 rise-stagger">
 				{#each filtered as region, i (region.id)}
@@ -132,17 +132,19 @@
 								class="size-10 shrink-0 object-contain transition-transform group-hover:-translate-y-0.5"
 							/>
 							<div class="min-w-0 flex-1">
-								<p class="flex items-center gap-2">
-									<span class="truncate font-serif font-bold text-fg group-hover:text-primary-hover transition-colors">
+								<p class="flex flex-wrap items-center gap-2">
+									<span
+										class="break-words font-serif font-bold text-fg group-hover:text-primary-hover transition-colors"
+									>
 										{region.name}
 									</span>
 									{#if data.userRegionIds.includes(region.id)}
-										<Badge tone="green" size="xs">Home</Badge>
+										<Badge tone="green" size="xs" class="shrink-0">Home</Badge>
 									{/if}
 								</p>
 								<p class="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
 									{#if region.stateName}
-										<span class="truncate">{region.stateName}</span>
+										<span class="break-words">{region.stateName}</span>
 									{:else}
 										<span class="text-primary-fg">Independent</span>
 									{/if}
@@ -158,7 +160,7 @@
 									{/each}
 								</p>
 							</div>
-							<span class="w-20 shrink-0 text-right font-mono text-sm font-bold text-fg data">
+							<span class="w-24 shrink-0 text-right font-mono text-sm font-bold text-fg data">
 								<span use:countUp={{ value: sortValue(region), format: (n) => Math.round(n).toLocaleString() }}>
 									{sortValue(region).toLocaleString()}
 								</span>

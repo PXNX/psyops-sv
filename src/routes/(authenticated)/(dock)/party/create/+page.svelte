@@ -289,7 +289,7 @@
 				>
 					{#if !$form.logo}
 						<div class="flex min-h-[120px] flex-col items-center justify-center gap-3 p-6">
-							<div class="rounded-full bg-primary/12 p-3">
+							<div class="rounded-sm bg-primary/12 p-3">
 								<FluentImage20Filled class="size-8 text-primary-fg" />
 							</div>
 							<div class="text-center">

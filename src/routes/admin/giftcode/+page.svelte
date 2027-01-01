@@ -1,4 +1,4 @@
-<!-- src/routes/(authenticated)/admin/giftcode/+page.svelte -->
+<!-- Gift codes: create, toggle and delete promotional codes and their rewards. -->
 <script lang="ts">
 	import { goodLabel } from "#lib/config/index.js";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
@@ -9,7 +9,6 @@
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentEye20Filled from "~icons/fluent/eye-20-filled";
 	import FluentEyeOff20Filled from "~icons/fluent/eye-off-20-filled";
-	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -136,7 +135,12 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<PageHeader title="Gift codes" subtitle="Create and manage promotional gift codes." icon={FluentGift20Filled}>
+	<PageHeader
+		title="Gift codes"
+		subtitle="Create and manage promotional gift codes."
+		icon={FluentGift20Filled}
+		documentTitle="Gift codes · Admin"
+	>
 		{#snippet actions()}
 			<Button type="button" variant="primary" icon={FluentAdd20Filled} onclick={() => (showCreateModal = true)}>
 				Create code

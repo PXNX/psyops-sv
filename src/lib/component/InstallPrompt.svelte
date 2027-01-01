@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import FluentArrowDownload from "~icons/fluent/arrow-download-24-regular";
+	import IconButton from "#lib/component/ui/IconButton.svelte";
 
 	interface BeforeInstallPromptEvent extends Event {
 		prompt(): Promise<void>;
@@ -41,13 +42,13 @@
 </script>
 
 {#if deferred && !installed}
-	<button
-		type="button"
-		class="btn btn-ghost btn-square btn-sm"
+	<IconButton
+		icon={FluentArrowDownload}
+		label="Install the app"
+		variant="ghost"
+		size="sm"
+		shape="square"
+		class="tap-target"
 		onclick={install}
-		aria-label="Install the app"
-		title="Install the app"
-	>
-		<FluentArrowDownload class="size-5" aria-hidden="true" />
-	</button>
+	/>
 {/if}

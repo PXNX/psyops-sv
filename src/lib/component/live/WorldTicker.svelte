@@ -78,7 +78,7 @@
 			{#if lines.length > 1}
 				<button
 					type="button"
-					class="press-spring grid size-6 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-fg/10 hover:text-fg"
+					class="press-spring tap-target grid size-6 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-fg/10 hover:text-fg"
 					aria-label={settings.ambient ? "Pause the wire" : "Resume the wire"}
 					onclick={() => settings.setAmbient(!settings.ambient)}
 				>

@@ -47,15 +47,15 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 
 	// Soft/tinted — a coloured hint without competing with the primary action.
 	"soft-purple":
-		"bg-politics-bg/15 hover:bg-politics-bg/25 border border-politics/30 text-politics-fg hover:text-[#f4eaff] focus-visible:ring-politics",
+		"bg-politics-bg/15 hover:bg-politics-bg/25 border border-politics/30 text-politics-fg hover:text-politics-fg focus-visible:ring-politics",
 	"soft-blue":
-		"bg-friendly-bg/18 hover:bg-friendly-bg/28 border border-friendly/30 text-friendly-fg hover:text-friendly-hi focus-visible:ring-friendly",
+		"bg-friendly-bg/18 hover:bg-friendly-bg/28 border border-friendly/30 text-friendly-fg hover:text-friendly-fg focus-visible:ring-friendly",
 	"soft-emerald":
-		"bg-positive-bg/18 hover:bg-positive-bg/28 border border-positive/30 text-positive-fg hover:text-positive-hi focus-visible:ring-positive",
+		"bg-positive-bg/18 hover:bg-positive-bg/28 border border-positive/30 text-positive-fg hover:text-positive-fg focus-visible:ring-positive",
 	"soft-amber":
-		"bg-primary/12 hover:bg-primary/20 border border-primary/35 text-primary-fg hover:text-primary-soft focus-visible:ring-primary",
+		"bg-primary/12 hover:bg-primary/20 border border-primary/35 text-primary-fg hover:text-primary-fg focus-visible:ring-primary",
 	"soft-red":
-		"bg-red-600/10 hover:bg-red-600/20 border border-red-500/20 text-red-300 hover:text-red-200 focus-visible:ring-red-400"
+		"bg-red-600/10 hover:bg-red-600/20 border border-red-500/20 text-red-300 hover:text-red-300 focus-visible:ring-red-400"
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {

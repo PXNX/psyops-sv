@@ -56,6 +56,7 @@
 		title="Telemetry"
 		subtitle="Player activity per game area, plus live request, latency and error health of this server instance."
 		icon={FluentDataUsage24Regular}
+		documentTitle="Telemetry · Admin"
 	>
 		{#snippet actions()}
 			<Badge tone="neutral">Admin only</Badge>
@@ -184,7 +185,7 @@
 								<td class="py-2 pr-3">
 									<button
 										type="button"
-										class="flex min-w-0 items-center gap-2 text-left"
+										class="tap-target flex min-w-0 items-center gap-2 text-left"
 										aria-expanded={openUser === u.userId}
 										onclick={() => (openUser = openUser === u.userId ? null : u.userId)}
 									>

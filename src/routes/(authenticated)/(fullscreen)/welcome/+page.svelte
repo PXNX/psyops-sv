@@ -2,6 +2,7 @@
 <!-- An opening scene, not a tutorial. The player has just inherited a fortune
      and a reputation from a relative the world is still talking about. -->
 <script lang="ts">
+	import { prefersReducedMotion } from "svelte/motion";
 	import { fade, fly } from "svelte/transition";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentNewspaper20Filled from "~icons/fluent/news-20-filled";
@@ -12,6 +13,7 @@
 	import { Button } from "#lib/component/ui/index.js";
 
 	let { data } = $props();
+	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
 
 	const levers = [
 		{
@@ -49,8 +51,8 @@
 	<title>{"An Inheritance · PsyOps"}</title>
 </svelte:head>
 
-<div class="w-full max-w-4xl space-y-8" in:fade={{ duration: 300 }}>
-	<div class="space-y-5 text-center" in:fly={{ y: -20, duration: 600, delay: 80 }}>
+<div class="w-full max-w-4xl space-y-8" in:fade={{ duration: 300 * motion }}>
+	<div class="space-y-5 text-center" in:fly={{ y: -20 * motion, duration: 600 * motion, delay: 80 * motion }}>
 		<div class="flex justify-center">
 			<div class="panel flex size-24 animate-float items-center justify-center rounded-sm">
 				<img src="/logo.svg" alt="PsyOps" class="size-14" />
@@ -73,7 +75,7 @@
 		</div>
 	</div>
 
-	<section aria-labelledby="levers-heading" in:fly={{ y: 20, duration: 500, delay: 240 }}>
+	<section aria-labelledby="levers-heading" in:fly={{ y: 20 * motion, duration: 500 * motion, delay: 240 * motion }}>
 		<h2 id="levers-heading" class="section-title mb-3">The four levers of power</h2>
 		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 			{#each levers as lever, i}
@@ -90,7 +92,7 @@
 
 	<div
 		class="panel-muted flex items-start gap-3 rounded-sm p-4 text-sm text-fg-soft"
-		in:fly={{ y: 20, duration: 500, delay: 420 }}
+		in:fly={{ y: 20 * motion, duration: 500 * motion, delay: 420 * motion }}
 	>
 		<FluentMoney20Filled class="mt-0.5 size-5 shrink-0 text-positive" />
 		<p class="min-w-0 break-words">
@@ -100,7 +102,7 @@
 		</p>
 	</div>
 
-	<div class="space-y-3 text-center" in:fly={{ y: 20, duration: 500, delay: 560 }}>
+	<div class="space-y-3 text-center" in:fly={{ y: 20 * motion, duration: 500 * motion, delay: 560 * motion }}>
 		<Button href="/welcome/create" size="lg" iconRight={FluentArrowRight20Filled} class="w-full sm:w-auto">
 			Take the inheritance
 		</Button>

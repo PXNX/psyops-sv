@@ -208,7 +208,7 @@
 </script>
 
 <svelte:head>
-	<title>Case #{action.id} - Moderation Activity</title>
+	<title>Case #{action.id} · Moderation activity · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
@@ -290,7 +290,7 @@
 						<div>
 							<p class="text-sm text-fg-muted mb-2">Evidence · message content</p>
 							<blockquote class="panel-muted rounded-sm p-4 border-l-2 border-l-hostile/50">
-								<p class="text-fg-soft whitespace-pre-wrap">{action.messageContent}</p>
+								<p class="text-fg-soft whitespace-pre-wrap break-words">{action.messageContent}</p>
 							</blockquote>
 							{#if action.messageType}
 								<p class="text-xs text-fg-muted mt-2 inline-flex items-center gap-1">
@@ -310,7 +310,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Moderator note</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.deletionNote}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.deletionNote}</p>
 								</div>
 							</div>
 						{/if}
@@ -332,7 +332,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Description</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.description}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.description}</p>
 								</div>
 							</div>
 						{/if}
@@ -361,7 +361,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Reason</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.reason}</p>
 								</div>
 							</div>
 						{/if}
@@ -393,7 +393,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Report reason</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.reportReason}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.reportReason}</p>
 								</div>
 							</div>
 						{/if}
@@ -409,7 +409,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Review note</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.reviewNote}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.reviewNote}</p>
 								</div>
 							</div>
 						{/if}
@@ -445,7 +445,7 @@
 							<div>
 								<p class="text-sm text-fg-muted mb-2">Reason</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{action.reason}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{action.reason}</p>
 								</div>
 							</div>
 						{/if}
@@ -529,7 +529,7 @@
 					{#if action.target.kind === "party"}
 						<a
 							href="/party/{action.target.id}"
-							class="inline-flex items-center gap-2 text-sm font-semibold text-fg hover:text-primary-hover transition-colors"
+							class="tap-target inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg hover:text-primary-hover transition-colors"
 						>
 							<FluentFlag20Filled class="size-4 text-politics" />
 							{action.target.name}

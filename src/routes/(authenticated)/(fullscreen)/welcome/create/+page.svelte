@@ -151,7 +151,7 @@
 <div class="w-full max-w-2xl space-y-6">
 	<div class="flex flex-col items-center gap-3 text-center">
 		<div class="flex size-16 items-center justify-center rounded-sm border border-politics/30 bg-politics-bg/15">
-			<img src="/logo.svg" alt="Psyops" class="size-10" />
+			<img src="/logo.svg" alt="PsyOps" class="size-10" />
 		</div>
 		<p class="font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">Step 2 · Your name</p>
 		<h1 class="font-serif text-3xl leading-tight font-bold text-heading sm:text-4xl">Complete your profile</h1>
@@ -196,7 +196,7 @@
 				<button type="button" onclick={() => fileInput?.click()} disabled={$submitting} class={uploadBoxClass}>
 					{#if !$form.logo}
 						<div class="flex min-h-[120px] flex-col items-center justify-center gap-3 p-6">
-							<div class="rounded-full bg-primary/12 border border-primary/35 p-3">
+							<div class="rounded-sm border border-primary/35 bg-primary/12 p-3">
 								<FluentPerson20Filled class="size-8 text-primary-fg" />
 							</div>
 							<div class="text-center">
@@ -232,7 +232,7 @@
 							</div>
 						</div>
 						<div class="border-t border-line/15 p-3 bg-surface-4/70">
-							<p class="truncate text-sm font-medium text-fg" title={$form.logo.name}>
+							<p class="text-sm font-medium text-fg break-all" title={$form.logo.name}>
 								{$form.logo.name}
 							</p>
 							<p class="text-xs text-fg-muted">

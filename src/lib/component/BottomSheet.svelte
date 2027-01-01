@@ -5,14 +5,18 @@
 	import { fade, fly } from "svelte/transition";
 	import { cubicIn } from "svelte/easing";
 	import { prefersReducedMotion } from "svelte/motion";
+	import { lockPageScroll, trapFocus } from "#lib/utils/overlay.js";
 
 	let {
 		open = $bindable(false),
 		title = "",
+		ariaLabel = "",
 		children
 	}: {
 		open: boolean;
 		title?: string;
+		/** Accessible dialog name when the sheet has no visible title. */
+		ariaLabel?: string;
 		children: any;
 	} = $props();
 
@@ -36,7 +40,9 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (open && e.key === "Escape") handleClose();
+		if (!open) return;
+		if (e.key === "Escape") handleClose();
+		else trapFocus(e, panel);
 	}
 
 	let panel = $state<HTMLElement | null>(null);
@@ -47,11 +53,10 @@
 	$effect(() => {
 		if (!open) return;
 		const opener = document.activeElement as HTMLElement | null;
-		const { overflow } = document.body.style;
-		document.body.style.overflow = "hidden";
+		const unlock = lockPageScroll();
 		queueMicrotask(() => panel?.focus({ preventScroll: true }));
 		return () => {
-			document.body.style.overflow = overflow;
+			unlock();
 			opener?.focus?.({ preventScroll: true });
 		};
 	});
@@ -60,7 +65,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if open}
-	<div class="fixed inset-0 z-[5100]" role="dialog" aria-modal="true" aria-label={title || undefined}>
+	<div class="fixed inset-0 z-[5100]" role="dialog" aria-modal="true" aria-label={title || ariaLabel || undefined}>
 		<div
 			class="absolute inset-0 bg-black/60 backdrop-blur-sm"
 			onclick={handleBackdropClick}

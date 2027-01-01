@@ -200,13 +200,13 @@
 		};
 </script>
 
-<svelte:head><title>Armaments exchange · PsyOps</title></svelte:head>
+<svelte:head><title>Armaments Market · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Armaments Market"
 		kicker="Commerce · Arms"
-		subtitle="Buy, sell and ship hardware under state licence. Prices move with supply, demand and route."
+		subtitle="Trade hardware under state licence across domestic, bloc and foreign routes."
 		icon={IconShield}
 		documentTitle={false}
 	/>
@@ -326,7 +326,7 @@
 					<ul class="divide-y divide-line/10">
 						{#each bookDepth as o (o.id)}
 							<li
-								class="relative flex min-w-0 items-center gap-3 overflow-hidden py-2 sm:grid sm:grid-cols-[4.5rem_4rem_1fr_4rem_auto] sm:gap-2"
+								class="relative flex min-w-0 flex-wrap items-center gap-3 overflow-hidden py-2 sm:grid sm:grid-cols-[4.5rem_4rem_1fr_4rem_auto] sm:gap-2"
 							>
 								<!-- Depth bar: share of the book stacked at or below this ask -->
 								<span
@@ -339,15 +339,15 @@
 								</span>
 								<span class="data hidden text-right text-[11px] text-fg-muted sm:block">{units(o.quantity)}</span>
 								<span class="min-w-0 flex-1 sm:flex-none">
-									<span class="block truncate text-xs text-fg">{o.sellerName}</span>
-									<span class="block truncate text-[10px] text-fg-faint">
+									<span class="block text-xs text-fg break-words">{o.sellerName}</span>
+									<span class="block text-[10px] text-fg-faint break-words">
 										{units(o.quantity)} × · {o.sellerStateName}{o.targetName ? ` → ${o.targetName}` : ""} · {GRADE_LABEL[
 											conditionGrade(o.condition)
 										]}
 									</span>
 								</span>
 								<span class="data hidden text-right text-[11px] text-fg-soft sm:block">{units(o.cumulative)}</span>
-								<span class="col-span-full flex items-center justify-end gap-2 sm:col-span-1">
+								<span class="col-span-full flex w-full items-center justify-end gap-2 sm:col-span-1 sm:w-auto">
 									<ConditionRing condition={o.condition} />
 									<Badge tone={ROUTE[o.route].tone} size="xs">{ROUTE[o.route].label}</Badge>
 									<Button
@@ -421,18 +421,18 @@
 									<!-- Docket particulars -->
 									<dl class="mt-2 space-y-1 font-mono text-[10px]">
 										<div class="flex justify-between gap-2">
-											<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Applicant</dt>
-											<dd class="truncate text-fg">{o.sellerName}</dd>
+											<dt class="shrink-0 tracking-wide text-fg-faint uppercase">Applicant</dt>
+											<dd class="min-w-0 text-right break-words text-fg">{o.sellerName}</dd>
 										</div>
 										<div class="flex justify-between gap-2">
-											<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Consignee</dt>
-											<dd class="truncate text-fg">{o.targetName}</dd>
+											<dt class="shrink-0 tracking-wide text-fg-faint uppercase">Consignee</dt>
+											<dd class="min-w-0 text-right break-words text-fg">{o.targetName}</dd>
 										</div>
 										<div class="flex justify-between gap-2">
 											<dt class="shrink-0 uppercase tracking-wide text-fg-faint">Goods</dt>
-											<dd class="flex min-w-0 items-center gap-1 text-fg">
+											<dd class="flex min-w-0 items-center justify-end gap-1 text-fg">
 												<Icon class="size-3 shrink-0" />
-												<span class="truncate">{units(o.quantity)} × {profile(o.good).label.toLowerCase()}</span>
+												<span class="break-words">{units(o.quantity)} × {profile(o.good).label.toLowerCase()}</span>
 											</dd>
 										</div>
 										<div class="flex justify-between gap-2">
@@ -448,7 +448,7 @@
 									<!-- Signature line and the decision stamps -->
 									<div class="mt-2 flex items-end justify-between gap-3 border-t border-dashed border-line/25 pt-2">
 										<div class="min-w-0 flex-1">
-											<p class="truncate font-serif text-[11px] italic text-fg-muted">
+											<p class="min-w-0 font-serif text-[11px] text-fg-muted italic break-words">
 												{data.authority === "president" ? "President" : "Defence minister"}
 											</p>
 											<p class="border-t border-line/40 pt-0.5 text-[8px] uppercase tracking-[0.18em] text-fg-faint">
@@ -460,7 +460,7 @@
 												<input type="hidden" name="listingId" value={o.id} />
 												<button
 													type="submit"
-													class="stamp cursor-pointer transition-opacity hover:opacity-100"
+													class="stamp tap-target min-h-10 cursor-pointer transition-opacity hover:opacity-100"
 													style="--stamp-tilt: -4deg; --color-stamp: var(--color-positive-fg); mix-blend-mode: normal"
 												>
 													Grant
@@ -470,7 +470,7 @@
 												<input type="hidden" name="listingId" value={o.id} />
 												<button
 													type="submit"
-													class="stamp cursor-pointer transition-opacity hover:opacity-100"
+													class="stamp tap-target min-h-10 cursor-pointer transition-opacity hover:opacity-100"
 													style="--stamp-tilt: 4deg; --color-stamp: var(--color-hostile-fg); mix-blend-mode: normal"
 												>
 													Refuse
@@ -522,7 +522,7 @@
 										<span class="text-fg-muted">{dtgTime(t.createdAt)}</span>
 										<span class="flex min-w-0 items-center gap-1">
 											<Icon class="size-3.5 shrink-0 text-fg-faint" />
-											<span class="truncate text-fg">{profile(t.good).label}</span>
+											<span class="truncate text-fg" title={profile(t.good).label}>{profile(t.good).label}</span>
 										</span>
 										<span class="text-right text-fg-muted">{units(t.quantity)}</span>
 										<span
@@ -568,11 +568,11 @@
 						{#each data.myOffers as o (o.id)}
 							<li class="panel-muted flex min-w-0 flex-wrap items-center gap-3 rounded-sm px-3 py-2">
 								<div class="min-w-0 flex-1">
-									<p class="truncate text-sm text-fg">
+									<p class="text-sm text-fg break-words">
 										{units(o.quantity)}
 										{profile(o.good).label.toLowerCase()} · <span class="data">{money(o.pricePerUnit)}</span>
 									</p>
-									<p class="truncate text-[11px] text-fg-faint">
+									<p class="text-[11px] text-fg-faint break-words">
 										{o.targetName ? `for ${o.targetName}` : "own state & bloc"} · {GRADE_LABEL[
 											conditionGrade(o.condition)
 										]}
@@ -678,7 +678,7 @@
 				</div>
 				<button
 					type="button"
-					class="tap-target rounded-sm p-1 text-fg-muted hover:bg-surface-5 hover:text-fg"
+					class="tap-target grid size-10 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-surface-5 hover:text-fg"
 					onclick={closeDrawer}
 					aria-label="Close"
 				>
@@ -714,7 +714,7 @@
 						<h3 class="section-title flex items-center gap-1.5"><IconScales class="size-4" /> Compare</h3>
 						<select
 							bind:value={compareGood}
-							class="field-control rounded-sm px-2 py-1 text-xs"
+							class="field-control min-h-10 rounded-sm px-2 py-1 text-xs"
 							aria-label="Compare with"
 						>
 							<option value="">Pick hardware…</option>
@@ -746,7 +746,7 @@
 							<button
 								type="button"
 								aria-pressed={tab === t.id}
-								class="tap-target flex items-center justify-center gap-1.5 py-2 text-sm font-semibold transition-colors {tab ===
+								class="tap-target flex min-h-10 items-center justify-center gap-1.5 py-2 text-sm font-semibold transition-colors {tab ===
 								t.id
 									? 'bg-surface-4 text-fg'
 									: 'text-fg-muted hover:text-fg'}"
@@ -772,10 +772,10 @@
 											<input type="radio" name="offer-pick" value={o.id} bind:group={pickedId} class="sr-only" />
 											<ConditionRing condition={o.condition} size={30} />
 											<span class="min-w-0 flex-1">
-												<span class="block truncate text-xs text-fg">
+												<span class="block text-xs text-fg break-words">
 													<span class="data">{money(o.pricePerUnit)}</span> · {units(o.quantity)} · {o.sellerName}
 												</span>
-												<span class="block truncate text-[10px] {o.blocker ? 'text-hostile-fg' : 'text-fg-faint'}">
+												<span class="block text-[10px] break-words {o.blocker ? 'text-hostile-fg' : 'text-fg-faint'}">
 													{o.blocker ?? `${o.sellerStateName} · ~${deliveryHours(o.route, buyQty)} h`}
 												</span>
 											</span>
@@ -791,7 +791,7 @@
 											<div class="flex items-center gap-2">
 												<button
 													type="button"
-													class="tap-target grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													class="tap-target grid size-10 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
 													onclick={() => (buyQty = Math.max(1, (Number(buyQty) || 1) - 1))}
 													disabled={buyQty <= 1}
 													aria-label="Decrease quantity"
@@ -805,12 +805,12 @@
 													min="1"
 													max={picked.quantity}
 													bind:value={buyQty}
-													class="field-control min-w-0 flex-1 rounded-sm px-2 py-1.5 text-sm"
+													class="field-control min-h-10 min-w-0 flex-1 rounded-sm px-2 py-1.5 text-sm"
 													required
 												/>
 												<button
 													type="button"
-													class="tap-target grid size-9 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
+													class="tap-target grid size-10 shrink-0 place-items-center rounded-sm border border-line/20 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-40"
 													onclick={() => (buyQty = Math.min(picked.quantity, (Number(buyQty) || 0) + 1))}
 													disabled={buyQty >= picked.quantity}
 													aria-label="Increase quantity"
@@ -855,7 +855,7 @@
 									{#each [{ id: "new", label: "New", n: drawer.fresh, c: 100 }, { id: "used", label: "Second-hand", n: drawer.used, c: drawer.usedCondition }] as s (s.id)}
 										<button
 											type="button"
-											class="flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left transition-colors {grade ===
+											class="tap-target flex min-h-10 items-center gap-2 rounded-sm border px-2.5 py-2 text-left transition-colors {grade ===
 											s.id
 												? 'border-primary/50 bg-primary/10'
 												: 'border-line/15 hover:bg-surface-3'}"
@@ -883,7 +883,7 @@
 										min="1"
 										max={Math.max(1, sellAvail)}
 										bind:value={sellQty}
-										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
+										class="field-control min-h-10 w-full rounded-sm px-2 py-1.5 text-sm"
 										required
 									/>
 								</label>
@@ -904,7 +904,7 @@
 										min={sellBand.min}
 										max={sellBand.max}
 										bind:value={price}
-										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
+										class="field-control min-h-10 w-full rounded-sm px-2 py-1.5 text-sm"
 										required
 									/>
 								</label>
@@ -914,7 +914,7 @@
 								<div class="grid grid-cols-2 gap-2">
 									<button
 										type="button"
-										class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
+										class="tap-target flex min-h-10 items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
 										'open'
 											? 'border-primary/50 bg-primary/10 text-fg'
 											: 'border-line/15 text-fg-muted'}"
@@ -925,7 +925,7 @@
 									</button>
 									<button
 										type="button"
-										class="flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
+										class="tap-target flex min-h-10 items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors {buyerMode ===
 										'state'
 											? 'border-primary/50 bg-primary/10 text-fg'
 											: 'border-line/15 text-fg-muted'}"

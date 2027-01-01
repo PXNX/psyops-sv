@@ -15,6 +15,7 @@
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
+	import UserLink from "#lib/component/UserLink.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -69,14 +70,15 @@
 	<PageHeader
 		title="Articles"
 		kicker="Press portfolio"
-		subtitle="Everything {data.user.name || 'this player'} has published, newest or most liked first."
+		subtitle="Everything this player has published, newest or most liked first."
 		backHref="/user/{data.user.id}"
-		backLabel={data.user.name || "Profile"}
+		backLabel="Personnel file"
 		icon={FluentDocument20Filled}
 		documentTitle={false}
 	>
 		{#snippet actions()}
-			{#if data.isOwnProfile}
+			<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="sm" class="min-w-0" />
+			{#if data.isOwnProfile && hasArticles}
 				<Button href="/posts/new" variant="primary" size="sm" icon={FluentDocument20Filled}>Write an article</Button>
 			{/if}
 		{/snippet}

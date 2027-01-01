@@ -75,10 +75,6 @@
 		stats.longest === 0 ? 0 : Math.max(4, Math.round((days(start, end) / stats.longest) * 100));
 </script>
 
-<svelte:head>
-	<title>Fallen States & Blocs · PsyOps</title>
-</svelte:head>
-
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		title="Fallen States & Blocs"
@@ -179,7 +175,7 @@
 							{#if group.color}
 								<span class="size-2 rounded-full" style="background-color: {group.color};"></span>
 							{/if}
-							<span class="truncate">{group.name}</span>
+							<span class="break-words">{group.name}</span>
 							<span class="text-fg-faint">· {group.states.length}</span>
 						</div>
 						<div class="grid gap-2 md:grid-cols-2">
@@ -199,7 +195,7 @@
 											<div class="min-w-0 flex-1">
 												<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
 												<div class="flex flex-wrap items-center gap-2">
-													<span class="truncate font-serif text-lg leading-tight text-fg group-hover:underline">
+													<span class="break-words font-serif text-lg leading-tight text-fg group-hover:underline">
 														{state.name}
 													</span>
 													{#if state.bloc}
@@ -274,7 +270,7 @@
 						/>
 						<div class="min-w-0 flex-1">
 							<p class="font-mono text-[9px] tracking-[0.3em] text-fg-muted uppercase">In memoriam</p>
-							<span class="truncate font-serif text-lg leading-tight text-fg">{bloc.name}</span>
+							<span class="break-words font-serif text-lg leading-tight text-fg">{bloc.name}</span>
 							<p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-fg-muted uppercase">
 								Est. {formatDate(bloc.createdAt)}{#if bloc.capitulatedAt}
 									– Dissolved {formatDate(bloc.capitulatedAt)}{/if}

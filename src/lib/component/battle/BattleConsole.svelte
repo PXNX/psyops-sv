@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { fly } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { Button } from "#lib/component/ui/index.js";
 	import FluentGlobe20Regular from "~icons/fluent/globe-20-regular";
 	import FluentMap20Regular from "~icons/fluent/map-20-regular";
@@ -470,8 +471,8 @@
 )}
 	<button
 		type="button"
-		class="flex items-center gap-1.5 rounded-sm border px-2 py-1.5 text-[11px] font-semibold transition active:scale-[0.97] {active
-			? 'border-primary/70 bg-primary/20 text-fg shadow-[inset_0_0_0_1px_rgba(56,189,248,0.15)]'
+		class="tap-target flex items-center gap-1.5 rounded-sm border px-2 py-1.5 text-[11px] font-semibold transition active:scale-[0.97] {active
+			? 'border-primary/70 bg-primary/20 text-fg'
 			: 'border-line/20 bg-surface-0/55 text-fg-soft hover:border-line/40 hover:text-fg'}"
 		aria-pressed={active}
 		{title}
@@ -516,7 +517,7 @@
 						? 'border-hostile/40 bg-hostile/10 text-hostile-fg'
 						: battle.phase === 'ended'
 							? 'border-line/20 bg-surface-0/60 text-fg-muted'
-							: 'border-amber-400/35 bg-amber-400/10 text-amber-300'}"
+							: 'border-warning/35 bg-warning/10 text-warning'}"
 				>
 					{turn.phaseLabel}
 				</span>
@@ -546,7 +547,7 @@
 			<div class="ml-auto flex flex-wrap items-center gap-1.5">
 				<button
 					type="button"
-					class="flex items-center gap-1 rounded-sm border border-primary/50 bg-primary/18 px-2.5 py-1.5 text-[11px] font-bold text-fg transition active:scale-95 hover:bg-primary/28"
+					class="tap-target flex items-center gap-1 rounded-sm border border-primary/50 bg-primary/18 px-2.5 py-1.5 text-[11px] font-bold text-fg transition active:scale-95 hover:bg-primary/28"
 					title="Play or pause the turn replay (Space)"
 					onclick={togglePlay}
 				>
@@ -558,7 +559,7 @@
 				</button>
 				<button
 					type="button"
-					class="grid size-7 place-items-center rounded-sm border border-line/20 bg-surface-0/60 text-fg-soft transition hover:text-fg active:scale-95 disabled:opacity-40"
+					class="tap-target grid size-7 place-items-center rounded-sm border border-line/20 bg-surface-0/60 text-fg-soft transition hover:text-fg active:scale-95 disabled:opacity-40"
 					title="Step to the next round"
 					aria-label="Step to the next round"
 					disabled={!sortedRounds.length}
@@ -568,7 +569,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 font-mono text-[10px] font-bold text-fg-soft transition hover:text-fg active:scale-95"
+					class="tap-target rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 font-mono text-[10px] font-bold text-fg-soft transition hover:text-fg active:scale-95"
 					title="Playback speed"
 					onclick={cycleSpeed}
 				>
@@ -591,7 +592,7 @@
 				{/if}
 				<button
 					type="button"
-					class="rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 text-[10px] font-semibold text-fg-soft transition hover:text-fg active:scale-95"
+					class="tap-target rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 text-[10px] font-semibold text-fg-soft transition hover:text-fg active:scale-95"
 					title="Skip to the latest turn"
 					onclick={skipToEnd}
 				>
@@ -600,7 +601,7 @@
 				{#if viewerSide}
 					<a
 						href="#war-room"
-						class="rounded-sm border px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide transition active:scale-95 {viewerSide ===
+						class="tap-target rounded-sm border px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide transition active:scale-95 {viewerSide ===
 						'attacker'
 							? 'border-red-500/50 bg-red-500/20 text-red-200 hover:bg-red-500/30'
 							: 'border-sky-500/50 bg-sky-500/20 text-sky-200 hover:bg-sky-500/30'}"
@@ -610,7 +611,7 @@
 				{/if}
 				<button
 					type="button"
-					class="grid size-7 place-items-center rounded-sm border border-line/20 bg-surface-0/60 text-fg-soft transition hover:text-fg active:scale-95"
+					class="tap-target grid size-7 place-items-center rounded-sm border border-line/20 bg-surface-0/60 text-fg-soft transition hover:text-fg active:scale-95"
 					title={fullscreen ? "Exit full screen (Esc)" : "Full screen (F)"}
 					aria-label={fullscreen ? "Exit full screen" : "Full screen"}
 					onclick={() => (fullscreen = !fullscreen)}
@@ -729,7 +730,7 @@
 			<span class="ml-auto flex items-center gap-1.5">
 				<button
 					type="button"
-					class="flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97] disabled:opacity-40"
+					class="tap-target flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97] disabled:opacity-40"
 					disabled={!history.length}
 					title="Undo the last change"
 					onclick={undo}
@@ -738,7 +739,7 @@
 				</button>
 				<button
 					type="button"
-					class="flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97]"
+					class="tap-target flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97]"
 					title="Reset theatre: postures, March targets, orders and scenario units"
 					onclick={resetScenario}
 				>
@@ -816,28 +817,31 @@
 			{#if mode === "map" && result && showResult && !aarOpen && !helpOpen && !marchKey}
 				{#key result.round}
 					<div
-						class="absolute top-2 left-1/2 z-20 max-h-[calc(100%-1rem)] w-[min(430px,72%)] -translate-x-1/2 overflow-y-auto rounded-sm border border-sky-300/25 bg-slate-950/92 p-3 text-slate-100 shadow-xl backdrop-blur"
-						transition:fly={{ y: -8, duration: 220 }}
+						class="absolute top-2 left-1/2 z-20 max-h-[calc(100%-1rem)] w-[min(430px,calc(100%-1rem))] -translate-x-1/2 overflow-y-auto rounded-sm border border-friendly/30 bg-surface-4/95 p-3 text-fg shadow-xl backdrop-blur sm:w-[min(430px,72%)]"
+						transition:fly={{
+							y: prefersReducedMotion.current ? 0 : -8,
+							duration: prefersReducedMotion.current ? 0 : 220
+						}}
 					>
 						<div class="flex items-start justify-between gap-2">
 							<div>
-								<p class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
+								<p class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-friendly-fg">
 									{result.title}
 								</p>
-								<p class="text-[9px] uppercase tracking-[0.12em] text-slate-500">
+								<p class="text-[9px] uppercase tracking-[0.12em] text-fg-muted">
 									Turn {result.round} as {viewerSide ?? "observer"} saw it
 								</p>
 							</div>
 							<button
 								type="button"
-								class="grid size-6 shrink-0 place-items-center rounded-sm text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+								class="tap-target grid size-6 shrink-0 place-items-center rounded-sm text-fg-muted transition hover:bg-surface-6 hover:text-fg"
 								aria-label="Dismiss combat result"
 								onclick={() => (showResult = false)}
 							>
 								<FluentDismiss20Regular class="size-4" />
 							</button>
 						</div>
-						<ul class="mt-2 space-y-1 text-[11px] leading-snug text-slate-200">
+						<ul class="mt-2 space-y-1 text-[11px] leading-snug text-fg-soft">
 							{#each result.lines as line, i (i)}
 								<li>{line}</li>
 							{/each}
@@ -850,7 +854,10 @@
 			{#if aarOpen}
 				<div
 					class="absolute inset-0 z-40 overflow-y-auto bg-surface-0/96 p-4 backdrop-blur sm:p-6"
-					transition:fly={{ y: 10, duration: 200 }}
+					transition:fly={{
+						y: prefersReducedMotion.current ? 0 : 10,
+						duration: prefersReducedMotion.current ? 0 : 200
+					}}
 				>
 					<div class="mx-auto max-w-3xl space-y-4">
 						<div class="flex flex-wrap items-start justify-between gap-3">
@@ -934,8 +941,8 @@
 												class="rounded-sm border px-1 py-0.5 font-mono text-[9px] uppercase {obs.severity === 'critical'
 													? 'border-red-500/40 bg-red-500/10 text-red-300'
 													: obs.severity === 'warn'
-														? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-														: 'border-sky-400/30 bg-sky-400/10 text-sky-300'}"
+														? 'border-warning/40 bg-warning/10 text-warning'
+														: 'border-friendly/30 bg-friendly/10 text-friendly-fg'}"
 											>
 												{obs.severity}
 											</span>
@@ -994,7 +1001,10 @@
 			{#if helpOpen}
 				<div
 					class="absolute inset-0 z-40 overflow-y-auto bg-surface-0/96 p-4 backdrop-blur sm:p-6"
-					transition:fly={{ y: 10, duration: 200 }}
+					transition:fly={{
+						y: prefersReducedMotion.current ? 0 : 10,
+						duration: prefersReducedMotion.current ? 0 : 200
+					}}
 				>
 					<div class="mx-auto max-w-2xl space-y-4 text-xs text-fg-soft">
 						<div class="flex items-start justify-between gap-3">
@@ -1052,7 +1062,7 @@
 				<div
 					class="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-sm border border-line/25 bg-surface-1/95 px-3 py-1.5 text-xs text-fg shadow-lg"
 					role="status"
-					transition:fly={{ y: 6, duration: 180 }}
+					transition:fly={{ y: prefersReducedMotion.current ? 0 : 6, duration: prefersReducedMotion.current ? 0 : 180 }}
 				>
 					{toast}
 				</div>

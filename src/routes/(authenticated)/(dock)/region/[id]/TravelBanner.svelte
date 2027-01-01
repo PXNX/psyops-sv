@@ -25,7 +25,7 @@
 
 <div
 	id="boarding-pass"
-	class="animate-rise-in relative flex rounded-sm overflow-hidden border border-primary/40 bg-primary/10 shadow-[0_8px_22px_rgba(0,0,0,0.4)]"
+	class="animate-rise-in relative flex rounded-sm overflow-hidden border border-primary/40 bg-primary/10"
 >
 	<!-- Main part -->
 	<div class="flex-1 min-w-0 p-4 sm:p-5">
@@ -36,7 +36,7 @@
 		<p class="mt-2 text-[9px] uppercase tracking-[0.2em] text-fg-muted">To</p>
 		<a
 			href="/region/{activeTravel.toRegionId}"
-			class="block font-serif text-2xl font-bold text-fg hover:text-primary-hover transition-colors truncate"
+			class="block break-words font-serif text-2xl font-bold text-fg hover:text-primary-hover transition-colors"
 		>
 			{destination}
 		</a>

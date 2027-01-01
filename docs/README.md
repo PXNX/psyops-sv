@@ -86,8 +86,8 @@ psyops-sv/
 │       ├── +layout.server.ts      # Root server layout (session)
 │       ├── +error.svelte          # Error page
 │       ├── (authenticated)/       # Requires login
-│       │   ├── (dock)/            # Bottom nav dock layout
-│       │   │   ├── +layout.svelte # Dock nav bar
+│       │   ├── (dock)/            # Grouped app shell (sidebar, phone bar, More sheet)
+│       │   │   ├── +layout.svelte # Shell: grouped navigation, top bar, status wire
 │       │   │   ├── +page.svelte   # Dashboard (home)
 │       │   │   ├── battle/[id]/   # Battle detail
 │       │   │   ├── war/[id]/      # War detail
@@ -137,7 +137,7 @@ psyops-sv/
 SvelteKit file-based routing with route groups:
 
 - `(authenticated)` — Requires `locals.account`. Checked in `+layout.server.ts`.
-- `(dock)` — Shows bottom navigation dock. Most game pages live here.
+- `(dock)` — Grouped shell (desktop sidebar, tablet icon rail, phone bottom bar with More navigation sheet). Most game pages live here.
 - `(fullscreen)` — No dock. Used for editors and onboarding.
 - `(unauthenticated)` — Public pages (login, etc.).
 

@@ -2,7 +2,9 @@
 	import { page } from "$app/state";
 	import { refreshAll } from "$app/navigation";
 	import { fly, fade } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { getRegionName } from "#lib/utils/formatting.js";
+	import { lockPageScroll, trapFocus } from "#lib/utils/overlay.js";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentGlobe20Filled from "~icons/fluent/globe-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
@@ -35,6 +37,7 @@
 	}
 
 	let { onboardingStep, profile, residence }: Props = $props();
+	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
 
 	const TOTAL_STEPS = 7;
 	const PLACEHOLDER_NAME = "New user";
@@ -70,6 +73,8 @@
 	let submitting = $state(false);
 	let progress = $state<Progress | null>(null);
 	let actionError = $state("");
+	let sheetEl = $state<HTMLElement | null>(null);
+	let focusedSheet = false;
 
 	const currentPath = $derived(page.url.pathname);
 	const isOnProduction = $derived(currentPath === "/production");
@@ -233,6 +238,20 @@
 		].join(" ")
 	);
 
+	function handleOverlayKeydown(event: KeyboardEvent) {
+		if (!isCompactMode) trapFocus(event, sheetEl);
+	}
+
+	$effect(() => {
+		if (isCompactMode) return;
+		const unlock = lockPageScroll();
+		if (!focusedSheet && sheetEl) {
+			focusedSheet = true;
+			requestAnimationFrame(() => sheetEl?.focus({ preventScroll: true }));
+		}
+		return unlock;
+	});
+
 	function formatPopulation(count: number): string {
 		if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
 		if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
@@ -240,9 +259,11 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleOverlayKeydown} />
+
 <!-- ─── Compact floating prompt (navigate-to-page steps) ─── -->
 {#if isCompactMode}
-	<div class="fixed bottom-16 md:bottom-20 left-3 right-3 z-50" in:fly={{ y: 20, duration: 300 }}>
+	<div class="fixed bottom-16 md:bottom-20 left-3 right-3 z-50" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 		<div class="panel rounded-sm p-4">
 			<div class="flex items-center gap-3">
 				<div
@@ -266,11 +287,13 @@
 					{#if actionError}<p class="text-[11px] text-hostile-fg mt-0.5">{actionError}</p>{/if}
 				</div>
 				{#if step === 4 && !progress?.hasJob}
-					<a href="/production" class="text-xs text-primary-fg shrink-0">Find work →</a>
+					<a href="/production" class="tap-target inline-flex min-h-10 shrink-0 items-center text-xs text-primary-fg"
+						>Find work →</a
+					>
 				{:else}
 					<button
 						type="button"
-						class="text-xs text-primary-fg shrink-0 disabled:opacity-50"
+						class="tap-target min-h-10 text-xs text-primary-fg shrink-0 disabled:opacity-50"
 						disabled={submitting}
 						onclick={() =>
 							step === 4 ? doAction("/production?/startWork") : doAction("/training?/train", { unitType: "infantry" })}
@@ -280,9 +303,10 @@
 				{/if}
 				{#if canSkip}
 					<button
+						type="button"
 						onclick={() => setStep(step + 1)}
 						disabled={submitting}
-						class="text-xs text-fg-muted hover:text-fg-soft transition-colors shrink-0"
+						class="tap-target min-h-10 text-xs text-fg-muted hover:text-fg-soft transition-colors shrink-0"
 					>
 						Later
 					</button>
@@ -293,22 +317,33 @@
 
 	<!-- ─── Full bottom sheet ─── -->
 {:else}
-	<div class="fixed inset-0 z-50" role="dialog" aria-modal="true" in:fade={{ duration: 200 }}>
+	<div
+		class="fixed inset-0 z-50"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Getting started"
+		in:fade={{ duration: 200 * motion }}
+	>
 		<!-- Backdrop -->
 		<div class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
 
 		<!-- Sheet -->
 		<div class="absolute inset-x-0 bottom-0 animate-slide-up">
-			<div class="bg-surface-3/95 border-t border-line/20 rounded-t-md max-h-[80vh] flex flex-col">
+			<div
+				bind:this={sheetEl}
+				tabindex="-1"
+				class="bg-surface-3/95 border-t border-line/20 rounded-t-md max-h-[80vh] flex flex-col outline-none"
+			>
 				<!-- Drag handle + skip -->
 				<div class="flex items-center justify-between px-5 pt-3 pb-1 shrink-0">
 					<div class="w-16"></div>
 					<div class="w-10 h-1 rounded-full bg-line/25"></div>
 					{#if canSkip}
 						<button
+							type="button"
 							onclick={() => setStep(null)}
 							disabled={submitting}
-							class="w-16 flex items-center justify-end gap-1 text-xs text-fg-muted hover:text-fg-soft transition-colors"
+							class="tap-target flex min-h-10 w-16 items-center justify-end gap-1 text-xs text-fg-muted hover:text-fg-soft transition-colors"
 						>
 							Skip
 							<FluentDismiss20Filled class="size-3.5" />
@@ -335,7 +370,7 @@
 				<div class="px-5 pb-6 overflow-y-auto">
 					{#if step === 0}
 						<!-- ── Greeting ── -->
-						<div class="text-center space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="text-center space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="flex justify-center">
 								<div
 									class="size-16 rounded-sm bg-primary/12 border border-primary/35 flex items-center justify-center animate-float"
@@ -363,7 +398,7 @@
 						</div>
 					{:else if step === 1}
 						<!-- ── Set Name ── -->
-						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="flex items-center gap-3">
 								<div
 									class="size-10 rounded-sm bg-politics-bg/15 border border-politics/30 flex items-center justify-center shrink-0"
@@ -382,6 +417,7 @@
 									bind:value={name}
 									onkeydown={handleNameKeydown}
 									placeholder="Enter your commander name"
+									aria-label="Commander name"
 									maxlength={50}
 									disabled={submitting}
 									class={nameInputClass}
@@ -413,7 +449,7 @@
 						</div>
 					{:else if step === 2}
 						<!-- ── Choose Region ── -->
-						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="flex items-center gap-3">
 								<div
 									class="size-10 rounded-sm bg-friendly-bg/18 border border-friendly/30 flex items-center justify-center shrink-0"
@@ -479,7 +515,7 @@
 						</div>
 					{:else if step === 3}
 						<!-- ── Dashboard tour ── -->
-						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="text-center space-y-3">
 								<EmojiHouse class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Your Command Center</h2>
@@ -521,7 +557,7 @@
 						</div>
 					{:else if step === 4 && isOnProduction}
 						<!-- ── Production explanation ── -->
-						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="text-center space-y-3">
 								<EmojiWrench class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Production</h2>
@@ -606,7 +642,7 @@
 						</div>
 					{:else if step === 5 && isOnTraining}
 						<!-- ── Training explanation ── -->
-						<div class="space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="text-center space-y-3">
 								<EmojiHelmet class="size-8 mx-auto" />
 								<h2 class="text-lg font-bold text-fg">Military Training</h2>
@@ -680,7 +716,7 @@
 						</div>
 					{:else if step === 6}
 						<!-- ── Completion ── -->
-						<div class="text-center space-y-4 py-2" in:fly={{ y: 20, duration: 300 }}>
+						<div class="text-center space-y-4 py-2" in:fly={{ y: 20 * motion, duration: 300 * motion }}>
 							<div class="flex justify-center">
 								<div
 									class="size-16 rounded-sm bg-positive-bg/18 border border-positive/30 flex items-center justify-center"

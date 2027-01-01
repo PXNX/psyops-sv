@@ -137,7 +137,7 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<div class="panel relative mb-4 overflow-hidden rounded-sm">
+	<div class="panel relative overflow-hidden rounded-sm">
 		<ParliamentArt class="pointer-events-none absolute inset-x-0 top-0 h-full w-full opacity-85" />
 		<div class="relative">
 			<PageHeader
@@ -256,7 +256,7 @@
 										: 'hover:bg-surface-4/60'}"
 								>
 									<span class="size-3 shrink-0 rounded-sm" style="background-color: {colorOf(key)}"></span>
-									<span class="min-w-0 flex-1 truncate text-sm text-fg">
+									<span class="min-w-0 flex-1 break-words text-sm text-fg">
 										{party?.name ?? "Independent"}
 										{#if party?.abbreviation}<span class="text-xs text-fg-muted">{party.abbreviation}</span>{/if}
 									</span>
@@ -275,7 +275,7 @@
 						<p class="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
 							Members{selectedParty ? " · filtered" : ""}
 						</p>
-						<ul class="grid grid-cols-1 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+						<ul class="grid grid-cols-1 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
 							{#each members as member (member.userId)}
 								{const key = $derived(partyKeyOf(member))}
 								{const party = $derived(partyOf(key))}
@@ -317,7 +317,7 @@
 								placeholderGradient="from-surface-13 to-surface-6"
 							/>
 							<div class="flex-1 min-w-0">
-								<p class="font-bold text-fg truncate group-hover:text-primary-hover transition-colors">
+								<p class="break-words font-bold text-fg group-hover:text-primary-hover transition-colors">
 									{party.name}
 								</p>
 								{#if party.ideology}
@@ -436,7 +436,7 @@
 							<!-- Division: Ayes against Noes, with the majority threshold on the bar -->
 							<div class="mt-3">
 								<div
-									class="flex items-baseline justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em]"
+									class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 font-mono text-[10px] uppercase tracking-[0.16em]"
 								>
 									<span class="text-fg">Ayes <strong class="ml-1 text-sm">{proposal.voteCounts.for}</strong></span>
 									<span class="text-fg-muted">{proposal.totalVotes} of {data.totalSeats} voted</span>
@@ -479,7 +479,7 @@
 											method="POST"
 											action="?/vote"
 											use:enhance={onBill(proposal.id)}
-											class="flex items-center gap-2"
+											class="flex flex-wrap items-center gap-2"
 										>
 											<input type="hidden" name="proposalId" value={proposal.id} />
 											<Button
@@ -511,7 +511,7 @@
 														style="--stamp-tilt: {proposal.userVote === 'for'
 															? '-8deg'
 															: '7deg'}; --color-stamp: {proposal.userVote === 'for'
-															? '#2f6b46'
+															? 'var(--color-positive-deep)'
 															: 'var(--color-stamp)'}; --rise-delay: 0ms"
 													>
 														{proposal.userVote === "for" ? "Aye" : "No"}
@@ -522,7 +522,7 @@
 									{/if}
 
 									{#if data.canAutoAccept}
-										<div class="flex items-center gap-2">
+										<div class="flex flex-wrap items-center gap-2">
 											<form
 												method="POST"
 												action="?/acceptProposal"
@@ -592,7 +592,7 @@
 								<tr class="border-b border-line/20 last:border-0">
 									<td class="min-w-0 py-1.5 pr-2">
 										<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">No. {proposal.id}</span>
-										<span class="block truncate">{proposal.changeTitle}</span>
+										<span class="block break-words">{proposal.changeTitle}</span>
 									</td>
 									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
 									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
@@ -601,7 +601,7 @@
 									<td class="py-1.5 pl-2 text-right">
 										<span
 											class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
-												? 'text-[#2f6b46]'
+												? 'text-positive-fg'
 												: 'text-[var(--color-stamp)]'}"
 										>
 											{carried ? "Carried" : "Negatived"}

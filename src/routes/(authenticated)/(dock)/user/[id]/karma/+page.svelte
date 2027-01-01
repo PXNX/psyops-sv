@@ -9,6 +9,7 @@
 	import FluentMedal20Filled from "~icons/fluent/medal-20-filled";
 	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
+	import UserLink from "#lib/component/UserLink.svelte";
 	import ProfileComposition from "../ProfileComposition.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -83,13 +84,17 @@
 <PageContainer maxWidth="5xl">
 	<PageHeader
 		title="Karma"
-		kicker={data.user.name || "Player"}
-		subtitle="How community points were earned: article upvotes, comment votes and medals."
+		kicker="Personnel file"
+		subtitle="How this player's community points were earned: article upvotes, comment votes and medals."
 		backHref="/user/{data.user.id}"
-		backLabel={data.user.name || "Profile"}
+		backLabel="Personnel file"
 		icon={FluentStar20Filled}
 		documentTitle={false}
-	/>
+	>
+		{#snippet actions()}
+			<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="sm" class="min-w-0" />
+		{/snippet}
+	</PageHeader>
 
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<div class="min-w-0 space-y-4">
@@ -123,7 +128,7 @@
 				<ol class="flex flex-wrap gap-1.5">
 					{#each MILESTONES as milestone, i (milestone.label)}
 						<li
-							class="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide {i <= tierIndex
+							class="rounded-sm border px-2 py-0.5 text-[10px] uppercase tracking-wide {i <= tierIndex
 								? 'border-primary/35 bg-primary/10 text-primary-fg'
 								: 'border-line/15 text-fg-muted'}"
 						>
@@ -195,7 +200,7 @@
 						{#each events as event (event.key)}
 							<li class="flex items-start gap-3 py-2">
 								<span
-									class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-line/15 bg-surface-2"
+									class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-sm border border-line/15 bg-surface-2"
 								>
 									{#if event.kind === "article"}
 										<FluentDocument20Filled class="size-4 text-primary-fg" />
@@ -204,7 +209,7 @@
 									{/if}
 								</span>
 								<span class="min-w-0 flex-1">
-									<a href={event.href} class="block truncate text-sm text-fg hover:text-primary-hover">
+									<a href={event.href} class="tap-target block truncate text-sm text-fg hover:text-primary-hover">
 										{event.title}
 									</a>
 									{#if event.excerpt}
@@ -244,7 +249,7 @@
 				<ul class="divide-y divide-line/10">
 					{#each visibleArticles as article (article.id)}
 						<li class="flex items-center justify-between gap-3 py-2 text-sm">
-							<a href="/posts/{article.id}" class="min-w-0 truncate text-fg hover:text-primary-hover">
+							<a href="/posts/{article.id}" class="tap-target min-w-0 truncate text-fg hover:text-primary-hover">
 								{article.title}
 							</a>
 							<span class="shrink-0 font-mono text-fg-soft">+{article.votes} · {formatDate(article.createdAt)}</span>
@@ -271,7 +276,10 @@
 					{#each visibleComments as comment (comment.id)}
 						<li class="py-2 text-sm">
 							<div class="flex items-center justify-between gap-3">
-								<a href="/posts/{comment.articleId}" class="min-w-0 truncate text-fg hover:text-primary-hover">
+								<a
+									href="/posts/{comment.articleId}"
+									class="tap-target min-w-0 truncate text-fg hover:text-primary-hover"
+								>
 									{comment.articleTitle}
 								</a>
 								<span class="shrink-0 font-mono text-fg-soft">

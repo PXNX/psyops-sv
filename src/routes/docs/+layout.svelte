@@ -58,9 +58,13 @@
 	});
 
 	function onSearchKey(event: KeyboardEvent) {
-		if (event.key === "Escape" && query) {
+		if (event.key !== "Escape") return;
+		if (query) {
 			event.preventDefault();
 			query = "";
+		} else if (mobileNavOpen) {
+			event.preventDefault();
+			mobileNavOpen = false;
 		}
 	}
 
@@ -98,7 +102,7 @@
 				aria-controls="docs-nav"
 				aria-expanded={mobileNavOpen}
 			/>
-			<a href="/docs" class="flex min-w-0 items-center gap-2.5">
+			<a href="/docs" class="tap-target flex min-w-0 items-center gap-2.5">
 				<span
 					class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/25 bg-surface-4 font-serif text-sm font-bold tracking-wide text-heading"
 				>
@@ -198,8 +202,9 @@
 				<nav class="mt-3 flex max-h-[calc(100vh-10rem)] flex-col gap-3 overflow-auto pr-1" aria-label="Documentation">
 					<a
 						href="/docs"
+						onclick={() => (mobileNavOpen = false)}
 						aria-current={page.url.pathname === "/docs" ? "page" : undefined}
-						class="flex items-center justify-between gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {page
+						class="tap-target flex min-h-10 items-center justify-between gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {page
 							.url.pathname === '/docs'
 							? 'border-primary bg-primary/12 text-primary-fg'
 							: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
@@ -220,17 +225,18 @@
 									{const hit = $derived(matchBySlug.get(doc.slug))}
 									<a
 										href={`/docs/${doc.slug}`}
-										class="flex items-baseline gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active
+										onclick={() => (mobileNavOpen = false)}
+										class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active
 											? 'border-primary bg-primary/12 text-primary-fg'
 											: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
 										aria-current={active ? "page" : undefined}
 									>
 										<span class="min-w-0 flex-1">
-											<span class="line-clamp-2 block">{doc.title}</span>
+											<span class="block break-words">{doc.title}</span>
 											{#if q && hit?.heading}
-												<span class="mt-0.5 line-clamp-1 block text-[11px] text-fg-muted">§ {hit.heading}</span>
+												<span class="mt-0.5 block text-[11px] text-fg-muted break-words">§ {hit.heading}</span>
 											{:else if q && doc.description}
-												<span class="mt-0.5 line-clamp-1 block text-[11px] text-fg-muted">{doc.description}</span>
+												<span class="mt-0.5 block text-[11px] text-fg-muted break-words">{doc.description}</span>
 											{/if}
 										</span>
 										<span class="shrink-0 font-mono text-[10px] tabular-nums text-fg-faint">
@@ -254,7 +260,8 @@
 					<div class="mt-2 border-t border-double border-line/30 pt-2">
 						<a
 							href="/glossary"
-							class="flex items-baseline gap-2 rounded-sm border-l-2 border-transparent px-3 py-2 text-sm text-fg-dim transition-colors hover:bg-surface-9 hover:text-fg"
+							onclick={() => (mobileNavOpen = false)}
+							class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 border-transparent px-3 py-2 text-sm text-fg-dim transition-colors hover:bg-surface-9 hover:text-fg"
 						>
 							<FluentBookQuestion class="size-4 shrink-0 self-center" />
 							<span class="min-w-0 flex-1">Glossary</span>
@@ -325,7 +332,7 @@
 								<span class="block font-mono text-[10px] uppercase tracking-wide text-fg-muted">
 									Previous · {String(folioOf.get(previous.slug) ?? 0).padStart(2, "0")}
 								</span>
-								<span class="block truncate text-sm font-medium text-fg">{previous.title}</span>
+								<span class="block text-sm font-medium text-fg break-words">{previous.title}</span>
 							</span>
 						</a>
 					{:else}
@@ -342,7 +349,7 @@
 								<span class="block font-mono text-[10px] uppercase tracking-wide text-fg-muted">
 									Next · {String(folioOf.get(next.slug) ?? 0).padStart(2, "0")}
 								</span>
-								<span class="block truncate text-sm font-medium text-fg">{next.title}</span>
+								<span class="block text-sm font-medium text-fg break-words">{next.title}</span>
 							</span>
 							<FluentChevronRight20Filled class="size-5 shrink-0 text-fg-muted" />
 						</a>
@@ -358,7 +365,7 @@
 							<a href={`/docs/${doc.slug}`} class="panel-interactive soft-lift group rounded-sm p-3 no-underline">
 								<span class="block text-sm font-medium text-fg group-hover:text-primary-hover">{doc.title}</span>
 								{#if doc.description}
-									<span class="mt-1 line-clamp-2 block text-xs text-fg-muted">{doc.description}</span>
+									<span class="mt-1 block text-xs text-fg-muted break-words">{doc.description}</span>
 								{/if}
 							</a>
 						{/each}
@@ -428,12 +435,15 @@
 	   expresses; the inline code inside it drops its own chip styling. */
 	article :global(pre) {
 		background: color-mix(in oklab, var(--color-surface-0) 80%, black);
+		max-width: 100%;
+		overflow-x: auto;
 	}
 
 	/* Inline code is an ink chip on the sheet, not a dark console pill. */
 	article :global(:not(pre) > code) {
 		background: color-mix(in oklab, var(--color-ink) 8%, transparent);
 		color: var(--color-ink);
+		overflow-wrap: anywhere;
 	}
 
 	article :global(pre code) {
@@ -465,11 +475,6 @@
 		height: auto;
 	}
 
-	article :global(pre) {
-		max-width: 100%;
-		overflow-x: auto;
-	}
-
 	article :global(table) {
 		display: block;
 		width: max-content;
@@ -477,8 +482,7 @@
 		overflow-x: auto;
 	}
 
-	article :global(a),
-	article :global(:not(pre) > code) {
+	article :global(a) {
 		overflow-wrap: anywhere;
 	}
 

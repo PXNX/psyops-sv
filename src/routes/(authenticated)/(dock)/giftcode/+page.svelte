@@ -30,7 +30,7 @@
 
 <PageContainer maxWidth="4xl">
 	<!-- Header -->
-	<PageHeader title="Gift Codes" subtitle="Redeem codes for exclusive rewards" icon={FluentGift20Filled} />
+	<PageHeader title="Gift codes" subtitle="Redeem codes for exclusive rewards" icon={FluentGift20Filled} />
 
 	<!-- The voucher: a redeemable certificate with a punched counterfoil -->
 	<div class="relative overflow-hidden rounded-sm border border-politics/30 bg-surface-4">

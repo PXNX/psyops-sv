@@ -12,6 +12,7 @@
 	import FluentWarning20Regular from "~icons/fluent/warning-20-regular";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
+	import FormError from "#lib/component/FormError.svelte";
 	import LogisticsPanel from "./LogisticsPanel.svelte";
 	import TradePanel from "./TradePanel.svelte";
 	import SeaPanel from "./SeaPanel.svelte";
@@ -23,7 +24,6 @@
 	import FluentIncognito20Regular from "~icons/fluent/incognito-20-regular";
 
 	const { data, form } = $props();
-	import FormError from "#lib/component/FormError.svelte";
 	const p = $derived(data.planner);
 	const targets = $derived(p?.targets ?? []);
 
@@ -116,13 +116,13 @@
 </script>
 
 <PageContainer maxWidth="6xl">
-	<FormError message={lastError} />
 	<PageHeader
 		kicker="J3 · Joint command"
 		title="Domains"
 		icon={FluentPlanet20Regular}
 		subtitle="Supply, trade, sea, space and cyber{data.state ? ` for ${data.state.name}` : ''} at a glance."
 	/>
+	<FormError message={lastError} class="" />
 
 	{#if lastMessage}
 		<p class="animate-rise-in flex items-start gap-2 text-sm text-positive-fg" role="status">

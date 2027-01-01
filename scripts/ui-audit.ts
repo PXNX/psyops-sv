@@ -80,6 +80,8 @@ function auditPage(html: string): string[] {
 	const title = elements.find((el) => el.name === "title");
 	if (!title) issues.push("no <title>");
 	const titleText = title ? textOf(title).trim() : "";
+	if (title && !titleText) issues.push("empty <title>");
+	if (titleText === "PsyOps") issues.push("generic <title>PsyOps");
 
 	const headings: Record<string, string[]> = {};
 	for (const el of elements) {
@@ -123,6 +125,7 @@ function auditPage(html: string): string[] {
 	if (anchors.length === 0) issues.push("no links at all");
 
 	const mains = elements.filter((el) => el.name === "main").length;
+	if (mains === 0) issues.push("no <main> landmark");
 	if (mains > 1) issues.push(`${mains} <main> landmarks`);
 
 	return [...new Set(issues)];

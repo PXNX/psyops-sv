@@ -201,7 +201,7 @@
 								class="h-2 flex-1 rounded-full transition-colors {i < b.level
 									? 'bg-positive'
 									: i === b.level && b.underway
-										? 'bg-warning animate-pulse'
+										? 'bg-warning motion-safe:animate-pulse'
 										: 'bg-surface-2'}"
 							></div>
 						{/each}

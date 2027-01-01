@@ -81,8 +81,14 @@
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
-	<PageHeader title="Net worth" subtitle={data.userName} icon={FluentMoney20Filled} documentTitle={false}>
+	<PageHeader
+		title="Net worth"
+		subtitle="Cash, shares, stockpiles and bonds, priced at today's market"
+		icon={FluentMoney20Filled}
+		documentTitle={false}
+	>
 		{#snippet actions()}
+			<UserLink id={data.userId} name={data.userName} size="sm" class="min-w-0" />
 			<Button href="/user/{data.userId}" variant="secondary" size="sm" icon={FluentChevronLeft20Filled}>Profile</Button>
 			<Button href="/user/richest" variant="ghost" size="sm" icon={FluentTrophy20Filled}>Richest board</Button>
 		{/snippet}
@@ -255,13 +261,13 @@
 				<ul class="divide-y divide-line/15 text-sm">
 					{#each data.worth.shareHoldings as holding (holding.label)}
 						<li class="flex items-center justify-between gap-3 py-2">
-							<span class="min-w-0 truncate">
+							<span class="min-w-0 flex-1">
 								{#if holding.href}
-									<a href={holding.href} class="text-fg hover:text-primary-fg">{holding.label}</a>
+									<a href={holding.href} class="block truncate text-fg hover:text-primary-fg">{holding.label}</a>
 								{:else}
-									<span class="text-fg">{holding.label}</span>
+									<span class="block truncate text-fg">{holding.label}</span>
 								{/if}
-								<span class="text-xs text-fg-muted">· {qty(holding.quantity)} × {money(holding.unitPrice)}</span>
+								<span class="block text-xs text-fg-muted">· {qty(holding.quantity)} × {money(holding.unitPrice)}</span>
 							</span>
 							<span class="shrink-0 font-mono text-fg">{money(holding.value)}</span>
 						</li>
@@ -286,13 +292,15 @@
 				<ul class="divide-y divide-line/15 text-sm">
 					{#each data.worth.inventory as holding (holding.label)}
 						<li class="flex items-center justify-between gap-3 py-2">
-							<span class="min-w-0 truncate">
+							<span class="min-w-0 flex-1">
 								{#if holding.href}
-									<a href={holding.href} class="text-fg hover:text-primary-fg">{goodLabel(holding.label)}</a>
+									<a href={holding.href} class="block truncate text-fg hover:text-primary-fg"
+										>{goodLabel(holding.label)}</a
+									>
 								{:else}
-									<span class="text-fg">{goodLabel(holding.label)}</span>
+									<span class="block truncate text-fg">{goodLabel(holding.label)}</span>
 								{/if}
-								<span class="text-xs text-fg-muted">· {qty(holding.quantity)} × {money(holding.unitPrice)}</span>
+								<span class="block text-xs text-fg-muted">· {qty(holding.quantity)} × {money(holding.unitPrice)}</span>
 							</span>
 							<span class="shrink-0 font-mono text-fg">{money(holding.value)}</span>
 						</li>

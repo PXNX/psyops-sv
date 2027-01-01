@@ -157,7 +157,7 @@
 						<button
 							type="button"
 							onclick={() => (showAll = !showAll)}
-							class="w-full px-4 py-2 text-xs text-fg-muted hover:text-fg-soft hover:bg-surface-9 transition-colors"
+							class="tap-target w-full px-4 py-2.5 text-xs text-fg-muted hover:text-fg-soft hover:bg-surface-9 transition-colors"
 						>
 							{showAll ? "Show held only" : `Show all ${allResources.length} items`}
 						</button>

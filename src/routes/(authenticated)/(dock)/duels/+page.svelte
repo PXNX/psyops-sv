@@ -201,7 +201,7 @@
 							{#if invitedId}
 								<button
 									type="button"
-									class="tap-target mt-1 min-h-8 text-xs text-primary-fg hover:underline"
+									class="tap-target mt-1 min-h-10 text-xs text-primary-fg hover:underline"
 									onclick={() => (invitedId = "")}
 								>
 									Open it to anyone

@@ -6,6 +6,7 @@
 	import { fade, scale } from "svelte/transition";
 	import { backOut, cubicIn } from "svelte/easing";
 	import { prefersReducedMotion } from "svelte/motion";
+	import { lockPageScroll, trapFocus } from "#lib/utils/overlay.js";
 
 	let {
 		open = $bindable(false),
@@ -37,7 +38,9 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (open && e.key === "Escape") handleClose();
+		if (!open) return;
+		if (e.key === "Escape") handleClose();
+		else trapFocus(e, box);
 	}
 
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
@@ -48,11 +51,10 @@
 	$effect(() => {
 		if (!open) return;
 		const opener = document.activeElement as HTMLElement | null;
-		const { overflow } = document.body.style;
-		document.body.style.overflow = "hidden";
+		const unlock = lockPageScroll();
 		queueMicrotask(() => box?.focus({ preventScroll: true }));
 		return () => {
-			document.body.style.overflow = overflow;
+			unlock();
 			opener?.focus?.({ preventScroll: true });
 		};
 	});

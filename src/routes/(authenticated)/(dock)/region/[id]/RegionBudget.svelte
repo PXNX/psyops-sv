@@ -206,7 +206,7 @@
 			<ul class="divide-y divide-line text-sm">
 				{#each budget.ledger as l (l.id)}
 					<li class="flex items-baseline justify-between gap-3 py-1.5 min-w-0">
-						<span class="min-w-0 truncate">
+						<span class="min-w-0 break-words">
 							<span class="text-xs text-fg-muted font-mono mr-1">{when(l.at)}</span>
 							{l.description}
 						</span>

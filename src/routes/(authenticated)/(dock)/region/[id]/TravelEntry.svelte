@@ -162,29 +162,29 @@
 							<div class="flex-1 min-w-0">
 								{#if visa.blocVisaFree}
 									<p class="font-serif text-lg font-bold">Visa-free</p>
-									<p class="text-sm text-[#7a5427]">Bloc members travel freely.</p>
+									<p class="text-sm text-ink/70">Bloc members travel freely.</p>
 								{:else if visa.blockedReason}
-									<p class="font-serif text-lg font-bold text-[#a3241b]">Entry refused</p>
-									<p class="text-sm text-[#7a5427] break-words">{visa.blockedReason}</p>
+									<p class="font-serif text-lg font-bold text-stamp">Entry refused</p>
+									<p class="text-sm text-ink/70 break-words">{visa.blockedReason}</p>
 								{:else if visa.hasActiveVisa && visa.activeVisa}
 									{const daysLeft = $derived(getDaysRemaining(visa.activeVisa.expiresAt))}
 									<dl class="grid grid-cols-2 gap-x-4 gap-y-2 max-w-xs">
 										<div>
-											<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-[#7a5427]/55">Valid until</dt>
+											<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Valid until</dt>
 											<dd class="text-sm font-semibold font-mono">{formatDate(visa.activeVisa.expiresAt)}</dd>
 										</div>
 										<div>
-											<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-[#7a5427]/55">Remaining</dt>
-											<dd class="text-sm font-semibold {daysLeft > 3 ? '' : 'text-[#a3241b]'}">
+											<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Remaining</dt>
+											<dd class="text-sm font-semibold {daysLeft > 3 ? '' : 'text-stamp'}">
 												{daysLeft} day{daysLeft === 1 ? "" : "s"}
 											</dd>
 										</div>
 										{#if visa.activeVisa.cost > 0}
 											<div class="col-span-2">
-												<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-[#7a5427]/55">Fee paid</dt>
+												<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Fee paid</dt>
 												<dd class="text-sm font-mono">
 													${Number(visa.activeVisa.cost).toLocaleString()}
-													<span class="text-[#7a5427]/70">
+													<span class="text-ink/70">
 														incl. ${Number(visa.activeVisa.taxPaid).toLocaleString()} tax
 													</span>
 												</dd>
@@ -193,11 +193,11 @@
 									</dl>
 								{:else if visa.hasPendingApplication}
 									<p class="font-serif text-lg font-bold">Application lodged</p>
-									<p class="text-sm text-[#7a5427]">Awaiting the Foreign Minister.</p>
+									<p class="text-sm text-ink/70">Awaiting the Foreign Minister.</p>
 								{:else}
 									<p class="font-serif text-lg font-bold">Visa required</p>
 									{#if visa.settings}
-										<p class="text-sm text-[#7a5427]">
+										<p class="text-sm text-ink/70">
 											{visa.settings.visaRequired ? `$${visaFee.toLocaleString()} · 14 days` : "Free · 14 days"}
 										</p>
 										<Button
@@ -231,7 +231,7 @@
 									<VisaStamp label="Received" title="Pending" tone="gold" shape="rect" tilt={6} />
 								{:else}
 									<div
-										class="size-24 rounded-full border-2 border-dashed border-[#7a5427]/25 flex items-center justify-center text-[9px] uppercase tracking-[0.2em] text-[#7a5427]/40"
+										class="size-24 rounded-full border-2 border-dashed border-ink/25 flex items-center justify-center text-[9px] uppercase tracking-[0.2em] text-ink/40"
 									>
 										Stamp
 									</div>
@@ -240,15 +240,15 @@
 						</div>
 
 						{#if visa.priorVisas?.length}
-							<div class="mt-3 border-t border-dashed border-[#5b3d1a]/25 pt-2">
-								<p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#7a5427]/55">Previous visas</p>
+							<div class="mt-3 border-t border-dashed border-ink/25 pt-2">
+								<p class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/55">Previous visas</p>
 								<ul class="mt-1 space-y-1">
 									{#each visa.priorVisas as prior (prior.id)}
-										<li class="flex flex-wrap items-baseline gap-x-2 text-[11px] font-mono text-[#7a5427]/80">
+										<li class="flex flex-wrap items-baseline gap-x-2 text-[11px] font-mono text-ink/80">
 											<span
 												class="text-[9px] font-bold uppercase tracking-wide {prior.status === 'revoked'
-													? 'text-[#a3241b]'
-													: 'text-[#7a5427]/70'}"
+													? 'text-stamp'
+													: 'text-ink/70'}"
 											>
 												{prior.status === "revoked" ? "Void" : "Expired"}
 											</span>
@@ -323,7 +323,7 @@
 						<p class="text-[9px] tracking-[0.25em] text-fg-muted uppercase">Boarding pass · To</p>
 						<p class="font-mono text-[9px] text-fg-faint">No. {String(regionId).padStart(5, "0")}</p>
 					</div>
-					<p class="truncate font-serif text-xl font-bold text-fg">{regionName}</p>
+					<p class="break-words font-serif text-xl font-bold text-fg">{regionName}</p>
 					<p class="font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase">
 						{stateName ?? "Unclaimed territory"}
 					</p>
@@ -403,21 +403,21 @@
 				{#if visa.settings.visaRequired}
 					<dl class="space-y-1.5 font-mono text-sm">
 						<div class="flex justify-between gap-3">
-							<dt class="text-[#7a5427]">Visa fee</dt>
+							<dt class="text-ink/70">Visa fee</dt>
 							<dd class="font-bold">${visaFee.toLocaleString()}</dd>
 						</div>
 						<div class="flex justify-between gap-3">
-							<dt class="text-[#7a5427]">of which tax ({visa.settings.visaTaxRate}%)</dt>
+							<dt class="text-ink/70">of which tax ({visa.settings.visaTaxRate}%)</dt>
 							<dd>${visaTax.toLocaleString()}</dd>
 						</div>
-						<div class="flex justify-between gap-3 border-t border-dashed border-[#5b3d1a]/25 pt-1.5">
-							<dt class="text-[#7a5427]">Valid for</dt>
+						<div class="flex justify-between gap-3 border-t border-dashed border-ink/25 pt-1.5">
+							<dt class="text-ink/70">Valid for</dt>
 							<dd>14 days</dd>
 						</div>
 					</dl>
 				{:else}
 					<p class="font-serif font-bold">Open borders</p>
-					<p class="text-sm text-[#7a5427]">Free entry · valid for 14 days</p>
+					<p class="text-sm text-ink/70">Free entry · valid for 14 days</p>
 				{/if}
 			</PassportPage>
 

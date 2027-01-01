@@ -231,7 +231,7 @@
 							class="size-5 shrink-0 rounded-sm"
 							placeholderIcon={FluentBuildingGovernment20Filled}
 						/>
-						<span class="min-w-0 flex-1 truncate font-serif text-sm">{state.name}</span>
+						<span class="min-w-0 flex-1 break-words font-serif text-sm">{state.name}</span>
 						<span class="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">
 							{formatDate(state.joinedAt)}
 						</span>
@@ -267,10 +267,10 @@
 	</article>
 
 	<!-- Today's roll call -->
-	<Muster kind="bloc" id={data.bloc.id} class="mt-4" />
+	<Muster kind="bloc" id={data.bloc.id} />
 
 	<!-- Your state's standing in this alliance -->
-	<section class="panel mt-4 rounded-sm p-4 sm:p-5">
+	<section class="panel rounded-sm p-4 sm:p-5">
 		{#if data.userState}
 			<div class="flex items-center gap-3">
 				<Logo
@@ -348,7 +348,7 @@
 	</section>
 
 	<!-- Combined weight of the signatories, in the same power units as the state pages. -->
-	<section class="panel rounded-sm p-4 sm:p-5 mt-4 space-y-4">
+	<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h2 class="section-title">Bloc strength</h2>
 			<p class="font-mono text-sm text-fg-muted">
@@ -647,7 +647,7 @@
 					/>
 					<div class="min-w-0 flex-1 text-center">
 						<p class="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-widest text-red-300">
-							<span class="size-1.5 rounded-full bg-red-500 animate-pulse"></span>At war
+							<span class="size-1.5 rounded-full bg-red-500 motion-safe:animate-pulse"></span>At war
 						</p>
 						<p class="truncate text-sm">
 							<span class="font-bold text-red-300">{war.attacker.name}</span>
@@ -715,7 +715,7 @@
 											class="size-6 shrink-0 rounded-sm"
 											placeholderIcon={FluentBuildingGovernment20Filled}
 										/>
-										<span class="truncate">{state.name}</span>
+										<span class="min-w-0 break-words">{state.name}</span>
 										{#if state.rating}
 											<span class="shrink-0 font-mono text-[9px] font-normal text-fg-muted">#{state.rating}</span>
 										{/if}
@@ -848,7 +848,7 @@
 		</section>
 	{/if}
 
-	<div class="mt-4 flex flex-wrap gap-2">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/bloc/{data.bloc.id}/history" size="sm" variant="secondary" icon={FluentHistory20Filled}>
 			Full history
 		</Button>

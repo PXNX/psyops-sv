@@ -237,7 +237,7 @@
 
 												<span class="min-w-0 flex-1">
 													<span
-														class="block font-serif text-[15px] leading-snug {message.isRead
+														class="block font-serif text-[15px] leading-snug break-words {message.isRead
 															? 'text-fg-soft'
 															: 'font-semibold text-fg'}"
 													>
@@ -270,7 +270,7 @@
 											<div class="px-2 pb-3 sm:pl-8">
 												<div class="paper rounded-[2px] px-4 py-3 shadow-[0_10px_22px_-16px_rgba(0,0,0,0.65)]">
 													<div
-														class="flex items-center gap-2 border-b border-ink/25 pb-1 font-mono text-[8px] uppercase tracking-[0.18em] text-fg-muted"
+														class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-ink/25 pb-1 font-mono text-[8px] uppercase tracking-[0.18em] text-fg-muted"
 													>
 														<span>{typeLabel[message.messageType] ?? "Notice"}</span>
 														<span aria-hidden="true">·</span>
@@ -320,7 +320,7 @@
 			<div class="board mt-2">
 				{#await data.orders}
 					<div class="space-y-3" aria-label="Loading orders">
-						{#each [0, 1] as i (i)}<div class="h-20 bg-surface-3 animate-pulse"></div>{/each}
+						{#each [0, 1] as i (i)}<div class="h-20 bg-surface-3 motion-safe:animate-pulse"></div>{/each}
 					</div>
 				{:then orders}
 					{#if orders.length === 0}
@@ -388,7 +388,7 @@
 					class="telegram relative rounded-sm text-[#2b2114] shadow-[0_3px_14px_rgba(0,0,0,0.45)] overflow-hidden animate-rise-in"
 				>
 					<header
-						class="flex items-center gap-2 px-4 py-2 border-b-2 border-[#2b2114]/70 font-mono text-[10px] font-bold uppercase tracking-[0.3em]"
+						class="flex flex-wrap items-center gap-2 px-4 py-2 border-b-2 border-[#2b2114]/70 font-mono text-[10px] font-bold uppercase tracking-[0.3em]"
 					>
 						<Icon class="size-4" />
 						<span>Telegram</span>
@@ -396,10 +396,10 @@
 					</header>
 					<div class="px-4 py-3 font-mono uppercase">
 						<p class="text-[10px] tracking-[0.2em] text-[#2b2114]/60">To: {recipients[t.kind]}</p>
-						<h2 class="mt-1 text-base font-bold break-words">{t.b.title}</h2>
+						<h3 class="mt-1 text-base font-bold break-words">{t.b.title}</h3>
 						<p class="mt-2 text-sm leading-relaxed whitespace-pre-wrap break-words">{t.b.content} STOP</p>
 					</div>
-					<footer class="flex items-center gap-3 px-4 py-2 border-t border-dashed border-[#2b2114]/30">
+					<footer class="flex flex-wrap items-center gap-3 px-4 py-2 border-t border-dashed border-[#2b2114]/30">
 						{#if t.b.issuer}
 							<span class="text-[10px] font-mono uppercase tracking-[0.2em] text-[#2b2114]/60">Sender</span>
 							<span class="telegram-sender min-w-0">
@@ -846,10 +846,11 @@
 	}
 	.telegram-check {
 		display: inline-flex;
+		min-height: 2.5rem;
 		align-items: center;
 		gap: 0.3rem;
 		border: 1px solid color-mix(in oklab, var(--color-ink) 40%, transparent);
-		padding: 0.1rem 0.45rem;
+		padding: 0.35rem 0.6rem;
 		font-family: var(--font-mono);
 		font-size: 9px;
 		letter-spacing: 0.14em;

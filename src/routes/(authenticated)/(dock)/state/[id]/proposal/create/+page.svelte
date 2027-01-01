@@ -416,7 +416,7 @@
 									</h3>
 									<span class="text-[10px] text-fg-faint">{group.hint}</span>
 								</div>
-								<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+								<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 									{#each group.types as def (def.type)}
 										{const on = $derived($formData.proposalType === def.type)}
 										{const TypeIcon = $derived(def.icon)}
@@ -527,6 +527,7 @@
 								id="targetStateId"
 								name="targetStateId"
 								items={data.warTargets}
+								showId
 								bind:value={$formData.targetStateId}
 								placeholder="Choose a state…"
 								searchPlaceholder="Search states…"
@@ -715,7 +716,7 @@
 											class="size-8 rounded-sm shrink-0"
 										/>
 										<span class="min-w-0">
-											<span class="block text-sm font-semibold text-fg truncate">{getRegionName(region.id)}</span>
+											<span class="block break-words text-sm font-semibold text-fg">{getRegionName(region.id)}</span>
 											<span class="block text-xs text-fg-muted truncate">
 												Infra {region.infrastructure ?? 0}{#if p && $formData.proposalType !== "infrastructure"}
 													· level {p.level}/{p.max}{/if}
@@ -747,7 +748,7 @@
 											class="h-2 flex-1 rounded-full {i < progress.level
 												? 'bg-positive'
 												: i === progress.level && !blocked
-													? 'bg-primary animate-pulse'
+													? 'bg-primary motion-safe:animate-pulse'
 													: 'bg-surface-4'}"
 										></div>
 									{/each}
@@ -814,11 +815,11 @@
 					<p class="section-title">
 						<FluentCheckmark20Filled class="size-4" /> Requirements
 						{#if unmet.length}
-							<span class="ml-auto rounded-full bg-primary/15 px-1.5 text-[10px] text-primary-fg">
+							<span class="ml-auto rounded-sm bg-primary/15 px-1.5 text-[10px] text-primary-fg">
 								{unmet.length} open
 							</span>
 						{:else}
-							<span class="ml-auto rounded-full bg-positive/15 px-1.5 text-[10px] text-positive-fg">ready</span>
+							<span class="ml-auto rounded-sm bg-positive/15 px-1.5 text-[10px] text-positive-fg">ready</span>
 						{/if}
 					</p>
 					<ul class="mt-2 space-y-1.5 text-xs">

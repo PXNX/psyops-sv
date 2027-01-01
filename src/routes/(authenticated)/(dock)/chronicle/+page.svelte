@@ -32,6 +32,8 @@
 	import DismissIcon from "~icons/fluent/dismiss-24-regular";
 	import FactoryIcon from "~icons/fluent/building-factory-24-regular";
 	import { toast } from "#lib/ui/toast.svelte.js";
+	import { Button, IconButton, buttonClass } from "#lib/component/ui/index.js";
+	import { lockPageScroll, trapFocus } from "#lib/utils/overlay.js";
 	import {
 		brokerPeace,
 		companiesOwnedBy,
@@ -478,6 +480,8 @@
 			if (event.key === "Escape") {
 				event.preventDefault();
 				shortcutsOpen = false;
+			} else if (event.key === "Tab") {
+				trapFocus(event, shortcutBox);
 			}
 			return;
 		}
@@ -503,8 +507,14 @@
 		} else if (/^[1-7]$/.test(event.key)) {
 			// Digits jump between the six sections, matching their order.
 			const target = TABS[Number(event.key) - 1];
-			if (target) void goto(`${page.url.pathname}?tab=${target.id}`);
+			if (target) void goto(tabHref(target.id));
 		}
+	}
+
+	function tabHref(tabId: string): string {
+		const params = new URLSearchParams(page.url.searchParams);
+		params.set("tab", tabId);
+		return `${page.url.pathname}?${params.toString()}`;
 	}
 
 	function stepSpeed(direction: 1 | -1) {
@@ -868,11 +878,10 @@
 		// modal; closing hands focus back to whatever opened it.
 		if (!shortcutsOpen) return;
 		const opener = document.activeElement as HTMLElement | null;
-		const { overflow } = document.body.style;
-		document.body.style.overflow = "hidden";
+		const unlock = lockPageScroll();
 		queueMicrotask(() => shortcutBox?.focus({ preventScroll: true }));
 		return () => {
-			document.body.style.overflow = overflow;
+			unlock();
 			opener?.focus?.({ preventScroll: true });
 		};
 	});
@@ -1198,7 +1207,7 @@
 	</div>
 {/snippet}
 
-<svelte:head><title>Chronicle — a deterministic civilization</title></svelte:head>
+<svelte:head><title>Chronicle · PsyOps</title></svelte:head>
 
 <!-- A div, not <main>: this page now renders inside the psyops dock shell's
      own <main> (see (dock)/+layout.svelte), so nested landmarks would stack. -->
@@ -1273,19 +1282,19 @@
 			</p>
 		{/if}
 
-		<div class="-mx-4 mt-4 flex flex-wrap items-end gap-3 border-t border-line/15 px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
-			<div class="flex flex-wrap items-center gap-2">
-				<button
+		<div class="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-line/15 pt-3">
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Simulation controls">
+				<Button
 					type="button"
-					class="btn btn-primary btn-sm min-h-10"
+					variant="primary"
+					size="sm"
+					class="min-h-10"
+					icon={isRunning ? PauseIcon : PlayIcon}
 					aria-label={isRunning ? "Pause the simulation" : "Play the simulation"}
 					onclick={togglePlaying}
 				>
-					{#if isRunning}<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause{:else}<PlayIcon
-							class="h-4 w-4"
-							aria-hidden="true"
-						/> Run{/if}
-				</button>
+					{isRunning ? "Pause" : "Run"}
+				</Button>
 				<label class="field-label !mb-0" for="speed"
 					>Speed
 					<select id="speed" class="field-control ml-1 inline-block min-h-10 w-28 px-2 py-1 text-sm" bind:value={speed}>
@@ -1295,56 +1304,60 @@
 						<option value={90}>1 season / step</option>
 					</select>
 				</label>
-				<button
+				<Button
 					type="button"
-					class="btn btn-ghost btn-sm min-h-10 px-2"
+					variant="ghost"
+					size="sm"
+					class="min-h-10 px-2"
 					aria-label="Keyboard shortcuts"
 					title="Keyboard shortcuts (?)"
 					onclick={() => (shortcutsOpen = true)}
 				>
 					<kbd class="kbd kbd-sm" aria-hidden="true">?</kbd>
-				</button>
-				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(1, true)}>+1 day</button>
-				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(30, true)}>+1 month</button
-				>
-				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(360, true)}>+1 year</button
-				>
-				<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => advance(3600, true)}
-					>+10 years</button
-				>
+				</Button>
+				<span class="hidden h-5 w-px bg-line/15 sm:block" aria-hidden="true"></span>
+				<Button type="button" variant="secondary" size="sm" class="min-h-10" onclick={() => advance(1, true)}>
+					+1 day
+				</Button>
+				<Button type="button" variant="secondary" size="sm" class="min-h-10" onclick={() => advance(30, true)}>
+					+1 month
+				</Button>
+				<Button type="button" variant="secondary" size="sm" class="min-h-10" onclick={() => advance(360, true)}>
+					+1 year
+				</Button>
+				<Button type="button" variant="secondary" size="sm" class="min-h-10" onclick={() => advance(3600, true)}>
+					+10 years
+				</Button>
 			</div>
 			<form
-				class="flex flex-wrap items-end gap-2"
+				class="flex min-w-0 flex-wrap items-end gap-2"
 				onsubmit={(e) => {
 					e.preventDefault();
 					void loadOrCreate(seedInput);
 				}}
 			>
-				<label class="field-label !mb-0" for="seed"
+				<label class="field-label !mb-0 min-w-0" for="seed"
 					>New world seed
 					<input
 						id="seed"
-						class="field-control ml-1 min-h-10 w-40 px-2 py-1 font-mono text-sm"
+						class="field-control ml-1 min-h-10 w-36 px-2 py-1 font-mono text-sm sm:w-40"
 						bind:value={seedInput}
 						autocomplete="off"
 					/>
 				</label>
-				<button type="submit" class="btn btn-secondary btn-sm min-h-10">
-					<ResetIcon class="h-4 w-4" aria-hidden="true" /> Found
-				</button>
-				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={copySeedLink}>
-					<LinkIcon class="h-4 w-4" aria-hidden="true" />
+				<Button type="submit" variant="secondary" size="sm" class="min-h-10" icon={ResetIcon}>Found</Button>
+				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={LinkIcon} onclick={copySeedLink}>
 					{copied ? "Copied!" : "Copy link"}
-				</button>
+				</Button>
 			</form>
-			<div class="ml-auto flex flex-wrap gap-2">
-				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportWorld}>
-					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Export save
-				</button>
-				<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportLedgerCsv}>
-					<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Ledger CSV
-				</button>
-				<label class="btn btn-ghost btn-sm min-h-10 cursor-pointer">
+			<div class="flex flex-wrap gap-2 sm:ml-auto" role="group" aria-label="Save and export">
+				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={DownloadIcon} onclick={exportWorld}>
+					Export save
+				</Button>
+				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={DownloadIcon} onclick={exportLedgerCsv}>
+					Ledger CSV
+				</Button>
+				<label class={buttonClass({ variant: "ghost", size: "sm", class: "min-h-10 cursor-pointer" })}>
 					<UploadIcon class="h-4 w-4" aria-hidden="true" /> Import save
 					<input
 						type="file"
@@ -1361,15 +1374,12 @@
 			re-importing it resumes the exact same history.
 		</p>
 	</header>
-	<nav
-		class="mt-4 flex self-start overflow-x-auto border-b border-line/20 [scrollbar-width:none] sm:flex-wrap"
-		aria-label="Chronicle sections"
-	>
+	<nav class="mt-4 flex flex-wrap self-start border-b border-line/20" aria-label="Chronicle sections">
 		{#each TABS as t, i (t.id)}
 			<a
-				href="?tab={t.id}"
+				href={tabHref(t.id)}
 				aria-current={tab === t.id ? "page" : undefined}
-				class="tap-target -mb-px shrink-0 border-b-2 px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap uppercase transition-colors sm:px-4 {tab ===
+				class="tap-target -mb-px inline-flex min-h-10 shrink-0 items-center border-b-2 px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap uppercase transition-colors sm:px-4 {tab ===
 				t.id
 					? 'border-primary bg-surface-4 text-fg'
 					: 'border-transparent text-fg-muted hover:border-line/40 hover:text-fg'}"
@@ -1435,14 +1445,16 @@
 							{/each}
 						</select>
 					</label>
-					<button
+					<Button
 						type="button"
-						class="btn btn-outline btn-sm min-h-10"
+						variant="secondary"
+						size="sm"
+						class="min-h-10"
 						disabled={world.influence <= 0 || interventionPolity?.edict === interventionEdict}
 						onclick={decreeNow}
 					>
 						Decree
-					</button>
+					</Button>
 				</div>
 				<div class="mt-2 flex flex-wrap items-end gap-2">
 					<label class="field-label !mb-0" for="intervene-tech">
@@ -1459,42 +1471,50 @@
 							{/each}
 						</select>
 					</label>
-					<button
+					<Button
 						type="button"
-						class="btn btn-outline btn-sm min-h-10"
+						variant="secondary"
+						size="sm"
+						class="min-h-10"
 						disabled={world.influence <= 0 || techLevel(interventionPolity, interventionTech) >= 1}
 						onclick={endowNow}
 					>
 						Endow a chair
-					</button>
+					</Button>
 				</div>
 			</div>
 			<div class="panel-muted p-3">
 				<h3 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> Relief &amp; peace</h3>
-				<button
+				<Button
 					type="button"
-					class="btn btn-outline btn-sm mt-2 min-h-10"
+					variant="secondary"
+					size="sm"
+					class="mt-2 min-h-10"
 					disabled={world.influence <= 0}
 					onclick={reliefNow}
 				>
 					Send relief to {selectedSettlement.name}
-				</button>
-				<button
+				</Button>
+				<Button
 					type="button"
-					class="btn btn-outline btn-sm mt-2 min-h-10"
+					variant="secondary"
+					size="sm"
+					class="mt-2 min-h-10"
 					disabled={world.influence <= 0}
 					onclick={festivalNow}
 				>
 					Hold a festival in {selectedSettlement.name}
-				</button>
-				<button
+				</Button>
+				<Button
 					type="button"
-					class="btn btn-outline btn-sm mt-2 min-h-10"
+					variant="secondary"
+					size="sm"
+					class="mt-2 min-h-10"
 					disabled={world.influence <= 0}
 					onclick={monumentNow}
 				>
 					Commission a monument in {selectedSettlement.name}
-				</button>
+				</Button>
 				<h4 class="section-title mt-3"><ShieldIcon class="h-4 w-4" aria-hidden="true" /> Wars</h4>
 				{#if activeWars.length === 0}
 					<p class="text-sm text-fg-muted">No war burns to broker.</p>
@@ -1508,14 +1528,16 @@
 									<span style="color: {atk?.color}">{atk?.name}</span> vs
 									<span style="color: {def?.color}">{def?.name}</span>
 								</span>
-								<button
+								<Button
 									type="button"
-									class="btn btn-outline btn-sm min-h-10"
+									variant="secondary"
+									size="sm"
+									class="min-h-10"
 									disabled={world.influence <= 0}
 									onclick={() => peaceNow(war.id)}
 								>
 									Broker peace
-								</button>
+								</Button>
 							</li>
 						{/each}
 					</ul>
@@ -2492,37 +2514,39 @@
 					<div class="mt-5 grid gap-4 lg:grid-cols-2">
 						<div>
 							<h4 class="section-title"><GlobeIcon class="h-4 w-4" aria-hidden="true" /> What they believe</h4>
-							<table class="mt-2 w-full text-sm">
-								<thead
-									><tr class="text-left text-xs text-fg-faint"
-										><th class="py-1 pr-2 font-medium">Place</th><th class="py-1 pr-2 font-medium">Believed price</th
-										><th class="py-1 pr-2 font-medium">Actual</th><th class="py-1 pr-2 font-medium">Safety</th><th
-											class="py-1 font-medium">Confidence</th
-										></tr
-									></thead
-								>
-								<tbody>
-									{#each personOptions as option}
-										{const target = $derived(settlementById(world, option.settlementId))}
-										{#if target}
-											<tr
-												class="border-t border-line/10 {option.settlementId === person.settlementId
-													? 'text-fg'
-													: 'text-fg-muted'}"
-											>
-												<td class="py-1 pr-2 font-medium"
-													>{target.name}{#if option.settlementId === person.settlementId}
-														(home){/if}</td
+							<div class="mt-2 overflow-x-auto">
+								<table class="w-full text-sm">
+									<thead
+										><tr class="text-left text-xs text-fg-faint"
+											><th class="py-1 pr-2 font-medium">Place</th><th class="py-1 pr-2 font-medium">Believed price</th
+											><th class="py-1 pr-2 font-medium">Actual</th><th class="py-1 pr-2 font-medium">Safety</th><th
+												class="py-1 font-medium">Confidence</th
+											></tr
+										></thead
+									>
+									<tbody>
+										{#each personOptions as option}
+											{const target = $derived(settlementById(world, option.settlementId))}
+											{#if target}
+												<tr
+													class="border-t border-line/10 {option.settlementId === person.settlementId
+														? 'text-fg'
+														: 'text-fg-muted'}"
 												>
-												<td class="data2 py-1 pr-2">{option.beliefPrice.toFixed(1)}</td>
-												<td class="data2 py-1 pr-2">{target.priceFood.toFixed(1)}</td>
-												<td class="data2 py-1 pr-2">{Math.round(option.safety * 100)}%</td>
-												<td class="data2 py-1">{Math.round(option.confidence * 100)}%</td>
-											</tr>
-										{/if}
-									{/each}
-								</tbody>
-							</table>
+													<td class="py-1 pr-2 font-medium"
+														>{target.name}{#if option.settlementId === person.settlementId}
+															(home){/if}</td
+													>
+													<td class="data2 py-1 pr-2">{option.beliefPrice.toFixed(1)}</td>
+													<td class="data2 py-1 pr-2">{target.priceFood.toFixed(1)}</td>
+													<td class="data2 py-1 pr-2">{Math.round(option.safety * 100)}%</td>
+													<td class="data2 py-1">{Math.round(option.confidence * 100)}%</td>
+												</tr>
+											{/if}
+										{/each}
+									</tbody>
+								</table>
+							</div>
 							<p class="mt-1 text-xs text-fg-faint">
 								Decisions act on the believed column. Rumour travels with grain caravans — and lags behind hunger.
 							</p>
@@ -2579,9 +2603,15 @@
 					</p>
 					<div class="mt-3 flex flex-wrap gap-2">
 						{#each oligarchs.slice(0, 3) as person}
-							<button type="button" class="btn btn-outline btn-sm min-h-10" onclick={() => selectPerson(person.id)}
-								>{person.name}</button
+							<Button
+								type="button"
+								variant="secondary"
+								size="sm"
+								class="min-h-10"
+								onclick={() => selectPerson(person.id)}
 							>
+								{person.name}
+							</Button>
 						{/each}
 					</div>
 				{/if}
@@ -2601,18 +2631,17 @@
 			</div>
 
 			<div class="mt-3 flex flex-wrap items-center gap-2">
-				<button
+				<Button
 					type="button"
-					class="field-control flex min-h-10 items-center gap-1 px-3 py-1 text-sm"
-					onclick={toggleReplay}
+					variant="secondary"
+					size="sm"
+					class="min-h-10"
+					icon={replaying ? PauseIcon : PlayIcon}
 					aria-pressed={replaying}
+					onclick={toggleReplay}
 				>
-					{#if replaying}
-						<PauseIcon class="h-4 w-4" aria-hidden="true" /> Pause replay
-					{:else}
-						<PlayIcon class="h-4 w-4" aria-hidden="true" /> Replay history
-					{/if}
-				</button>
+					{replaying ? "Pause replay" : "Replay history"}
+				</Button>
 				<input
 					id="history-scrub"
 					class="min-w-40 flex-1 accent-primary"
@@ -2629,24 +2658,32 @@
 						scrubTick = v >= world.tick ? null : v;
 					}}
 				/>
-				<button
+				<Button
 					type="button"
-					class="field-control min-h-10 px-3 py-1 text-sm"
+					variant="secondary"
+					size="sm"
+					class="min-h-10"
 					disabled={world.tick < 30}
 					onclick={() => {
 						stopReplay();
 						scrubTick = 0;
-					}}>Founding</button
+					}}
 				>
-				<button
+					Founding
+				</Button>
+				<Button
 					type="button"
-					class="field-control min-h-10 px-3 py-1 text-sm"
+					variant="secondary"
+					size="sm"
+					class="min-h-10"
 					disabled={scrubTick === null}
 					onclick={() => {
 						stopReplay();
 						scrubTick = null;
-					}}>Live</button
+					}}
 				>
+					Live
+				</Button>
 			</div>
 			<p class="mt-1 text-xs text-fg-faint">
 				Drag through the months: charts stop at the chosen date, and the map below shows who held each town, how big it
@@ -2842,15 +2879,22 @@
 						bind:value={historySearch}
 						aria-label="Search recorded history by text"
 					/>
-					<button type="button" class="btn btn-ghost btn-sm min-h-10" onclick={exportHistoryCsv}>
-						<DownloadIcon class="h-4 w-4" aria-hidden="true" /> Events CSV
-					</button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						class="min-h-10"
+						icon={DownloadIcon}
+						onclick={exportHistoryCsv}
+					>
+						Events CSV
+					</Button>
 				</div>
 			</div>
 			<div class="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter events by category">
 				<button
 					type="button"
-					class="rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter === 'all'
+					class="min-h-10 rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter === 'all'
 						? 'border-primary/60 bg-primary/15 text-fg'
 						: 'border-line/20 bg-surface-3 text-fg-muted hover:border-primary/40 hover:text-fg'}"
 					aria-pressed={historyFilter === "all"}
@@ -2861,7 +2905,7 @@
 				{#each categoriesPresent as category}
 					<button
 						type="button"
-						class="flex items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter ===
+						class="flex min-h-10 items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-semibold transition-colors {historyFilter ===
 						category.id
 							? 'border-primary/60 bg-primary/15 text-fg'
 							: 'border-line/20 bg-surface-3 text-fg-muted hover:border-primary/40 hover:text-fg'}"
@@ -2879,8 +2923,8 @@
 			</div>
 			<ol class="paper mt-3 px-4 py-4 sm:px-6">
 				{#each historyFiltered as event, i}
-					{@const year = eventYear(event.tick)}
-					{@const startsYear = i === 0 || eventYear(historyFiltered[i - 1]?.tick ?? event.tick) !== year}
+					{const year = $derived(eventYear(event.tick))}
+					{const startsYear = $derived(i === 0 || eventYear(historyFiltered[i - 1]?.tick ?? event.tick) !== year)}
 					{#if startsYear}
 						<li class="flex items-baseline justify-between gap-3 border-b border-line/40 pt-5 pb-1.5 first:pt-0">
 							<h3 class="font-serif text-xl leading-none">Anno {toRoman(year)}</h3>
@@ -2948,14 +2992,16 @@
 					<h2 id="shortcut-help-title" class="section-title">
 						<BookIcon class="h-4 w-4" aria-hidden="true" /> Keyboard shortcuts
 					</h2>
-					<button
+					<IconButton
 						type="button"
-						class="btn btn-ghost btn-sm min-h-10 px-2"
-						aria-label="Close shortcut help"
+						icon={DismissIcon}
+						label="Close shortcut help"
+						variant="ghost"
+						size="sm"
+						shape="square"
+						class="size-10"
 						onclick={() => (shortcutsOpen = false)}
-					>
-						<DismissIcon class="h-4 w-4" aria-hidden="true" />
-					</button>
+					/>
 				</div>
 				<dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
 					{#each SHORTCUTS as row}

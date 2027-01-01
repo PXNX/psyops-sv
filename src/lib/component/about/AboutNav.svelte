@@ -4,6 +4,7 @@
 	import { page } from "$app/state";
 
 	const items = [
+		{ href: "/", label: "Back to game" },
 		{ href: "/settings", label: "Settings" },
 		{ href: "/changelog", label: "Changelog" },
 		{ href: "/licenses", label: "Licenses" },

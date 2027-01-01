@@ -19,6 +19,7 @@
 	import AppNav from "#lib/component/shell/AppNav.svelte";
 	import NavSheet from "#lib/component/shell/NavSheet.svelte";
 	import { navIcon } from "#lib/component/shell/nav-icons.js";
+	import { buttonClass } from "#lib/component/ui/index.js";
 	import { liveTopic, pageTopic } from "#lib/config/game/live.config.js";
 	import { live, onLive, refreshPageGently, refreshSoon } from "#lib/live.svelte.js";
 	import { settings } from "#lib/settings.svelte.js";
@@ -27,6 +28,7 @@
 		APP_NAV_GROUPS,
 		APP_SECTIONS,
 		APP_STAFF_NAV,
+		DOCK_HREFS,
 		findNavItem,
 		sectionLabelFor,
 		type AppNavGroup,
@@ -49,7 +51,8 @@
 		label: "Profile",
 		description: "Personnel file, career and decorations",
 		icon: "profile",
-		keywords: ["account", "me", "career"]
+		keywords: ["account", "me", "career"],
+		aliases: ["/user"]
 	});
 
 	const role = $derived(data.account?.role ?? "user");
@@ -104,9 +107,8 @@
 		return items;
 	});
 
-	const DOCK_ORDER = ["/", "/map", "/posts", "/training", "/production"];
 	const dockItems = $derived(
-		DOCK_ORDER.map((href) => APP_SECTIONS.find((item) => item.href === href)).filter(
+		DOCK_HREFS.map((href) => APP_SECTIONS.find((item) => item.href === href)).filter(
 			(item): item is AppSection => !!item
 		)
 	);
@@ -272,7 +274,7 @@
 	>
 		<button
 			type="button"
-			class="btn btn-ghost btn-square btn-sm tap-target md:hidden"
+			class={buttonClass({ variant: "ghost", size: "sm", shape: "square", class: "tap-target md:hidden" })}
 			aria-label="Open navigation menu"
 			aria-haspopup="dialog"
 			aria-expanded={navSheetOpen}
@@ -281,7 +283,7 @@
 			<FluentMenu class="size-5" aria-hidden="true" />
 		</button>
 		<a href="/" class="tap-target flex min-w-0 items-center gap-2">
-			<span class="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]" aria-hidden="true"></span>
+			<span class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
 			<span class="text-sm font-semibold tracking-[0.3em] text-fg">PSYOPS</span>
 			<span class="hidden text-fg-faint sm:inline" aria-hidden="true">/</span>
 			<span class="hidden truncate text-xs uppercase tracking-[0.2em] text-fg-muted sm:inline">{section}</span>
@@ -291,7 +293,11 @@
 			     reach it through the navigation sheet. -->
 			<button
 				type="button"
-				class="btn btn-ghost btn-sm mr-1 hidden items-center gap-2 md:inline-flex"
+				class={buttonClass({
+					variant: "ghost",
+					size: "sm",
+					class: "mr-1 hidden items-center gap-2 md:inline-flex"
+				})}
 				onclick={() => (paletteOpen = true)}
 				aria-label="Search sections (Command K)"
 			>
@@ -315,7 +321,7 @@
 			<AideDeCamp />
 			<a
 				href="/inbox"
-				class="btn btn-ghost btn-square btn-sm relative"
+				class={buttonClass({ variant: "ghost", size: "sm", shape: "square", class: "relative" })}
 				title={data.unreadInbox > 0 ? `Inbox (${data.unreadInbox} unread)` : "Inbox"}
 				aria-label={data.unreadInbox > 0 ? `Inbox, ${data.unreadInbox} unread` : "Inbox"}
 			>

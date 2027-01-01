@@ -290,7 +290,10 @@
 										<span class="relative size-2 rounded-full bg-primary"></span>
 									</span>
 									<span class="min-w-0 flex-1">
-										<a href="/region/{m.region.id}" class="block truncate font-medium text-fg hover:text-primary-fg">
+										<a
+											href="/region/{m.region.id}"
+											class="tap-target block truncate font-medium text-fg hover:text-primary-fg"
+										>
 											{m.region.name}
 										</a>
 										<span class="data text-[11px] text-fg-faint">{sensorShort(m.sensor)}</span>

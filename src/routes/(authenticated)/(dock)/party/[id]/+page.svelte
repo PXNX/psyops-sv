@@ -206,25 +206,23 @@
 	</article>
 
 	<!-- Today's roll call -->
-	<Muster kind="party" id={data.party.id} class="mt-4" />
+	<Muster kind="party" id={data.party.id} />
 
 	<!-- Feedback -->
 	{#if form?.error}
-		<div
-			class="mt-4 bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3 text-sm"
-		>
+		<div class="bg-red-600/10 border border-red-500/30 text-red-300 rounded-sm p-4 flex items-center gap-3 text-sm">
 			{form.error}
 		</div>
 	{/if}
 	{#if form?.success}
 		<div
-			class="mt-4 bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 flex items-center gap-3 text-sm animate-rise-in"
+			class="bg-positive-bg/18 border border-positive/30 text-positive-fg rounded-sm p-4 flex items-center gap-3 text-sm animate-rise-in"
 		>
 			{form.success}
 		</div>
 	{/if}
 
-	<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<div class="min-w-0 space-y-4">
 			<!-- Manifesto leaflet -->
 			<section class="paper relative overflow-hidden rounded-sm px-5 py-5 sm:px-8">

@@ -8,7 +8,7 @@
 	import { ESCORT_PACKAGES, convoyCost, convoyBoost } from "#lib/config/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import { Badge, Button, buttonClass } from "#lib/component/ui/index.js";
+	import { Badge, Button, SearchSelect, buttonClass } from "#lib/component/ui/index.js";
 	import FluentBox from "~icons/fluent/box-24-regular";
 	import IconReceipt from "~icons/fluent/receipt-20-regular";
 	import IconTruck from "~icons/fluent/vehicle-truck-profile-20-regular";
@@ -23,8 +23,8 @@
 	import IconCalendar from "~icons/fluent/calendar-20-regular";
 
 	const { data, form } = $props();
-	let originRegionId = $state(untrack(() => data.regions[0]?.id ?? 0));
-	let targetRegionId = $state(untrack(() => data.regions[1]?.id ?? data.regions[0]?.id ?? 0));
+	let originRegionId = $state(untrack(() => String(data.regions[0]?.id ?? "")));
+	let targetRegionId = $state(untrack(() => String(data.regions[1]?.id ?? data.regions[0]?.id ?? "")));
 	let cargo = $state(100);
 	let escort = $state<"none" | "armed" | "heavy">("none");
 	let nowMs = $state(Date.now());
@@ -42,6 +42,13 @@
 
 	const origin = $derived(data.regions.find((r: any) => r.id === Number(originRegionId)));
 	const target = $derived(data.regions.find((r: any) => r.id === Number(targetRegionId)));
+	const regionItems = $derived(
+		data.regions.map((r: any) => ({
+			id: r.id,
+			name: r.name,
+			hint: `${Math.round(r.factor * 100)}% supply`
+		}))
+	);
 	const estCost = $derived(convoyCost(Math.max(0, Math.floor(Number(cargo) || 0)), escort));
 	const escortPkg = $derived(ESCORT_PACKAGES[escort]);
 	const canSeaLift = $derived((origin?.routes?.seaCapacity ?? 0) > 0 && (target?.routes?.seaCapacity ?? 0) > 0);
@@ -122,7 +129,7 @@
 	}
 	function pickWorstTarget() {
 		const worst = data.regions.toSorted((a: any, b: any) => a.factor - b.factor)[0];
-		if (worst) targetRegionId = worst.id;
+		if (worst) targetRegionId = String(worst.id);
 	}
 
 	// The depot ledger: works and routes as short manifest chips instead of a cell grid.
@@ -148,13 +155,14 @@
 </script>
 
 <svelte:head>
-	<title>Supply & Logistics</title>
+	<title>Supply & Logistics · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="7xl">
 	<PageHeader
 		title="Supply, routes and depots"
-		subtitle="Bridges, railways and streets move supply over land. Ports, ferries and RORO transports move it shore-to-shore. Supply hubs and depots keep armies and factories running — and they can be damaged by strikes on routes, hubs and depots."
+		kicker="Logistics · Network"
+		subtitle="Bridges, railways and streets move supply over land, ports, ferries and RORO shore-to-shore, and hubs and depots keep armies and factories running — all can be damaged by strikes."
 		icon={FluentBox}
 		documentTitle={false}
 	>
@@ -324,7 +332,7 @@
 							>
 								<span class="data text-[10px] text-fg-faint">{String(index + 1).padStart(2, "0")}</span>
 								<img src={r.coat} alt="" class="size-5 shrink-0 rounded-sm object-cover" />
-								<span class="truncate text-sm font-semibold text-fg">{r.name}</span>
+								<span class="min-w-0 text-sm font-semibold text-fg break-words">{r.name}</span>
 								<span class="text-[10px] uppercase tracking-wide text-fg-faint">
 									{r.terrain} · INF {r.infrastructure}
 								</span>
@@ -484,8 +492,8 @@
 								<!-- Origin → mode → target strip -->
 								<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2.5 py-3">
 									<div class="min-w-0">
-										<p class="text-[9px] uppercase tracking-[0.18em] text-fg-muted">Consignor</p>
-										<p class="truncate text-sm font-semibold text-fg">{origin?.name ?? "—"}</p>
+										<p class="text-[9px] tracking-[0.18em] text-fg-muted uppercase">Consignor</p>
+										<p class="text-sm font-semibold text-fg break-words">{origin?.name ?? "—"}</p>
 										<p class="data text-[10px] text-fg-muted">
 											REG {pad(origin?.id ?? 0)} · {origin ? Math.round(origin.factor * 100) : 0}%
 										</p>
@@ -500,8 +508,8 @@
 										<span class="text-[8px] uppercase tracking-[0.16em]">{canSeaLift ? "Sea" : "Land"}</span>
 									</div>
 									<div class="min-w-0 text-right">
-										<p class="text-[9px] uppercase tracking-[0.18em] text-fg-muted">Consignee</p>
-										<p class="truncate text-sm font-semibold text-fg">{target?.name ?? "—"}</p>
+										<p class="text-[9px] tracking-[0.18em] text-fg-muted uppercase">Consignee</p>
+										<p class="text-sm font-semibold text-fg break-words">{target?.name ?? "—"}</p>
 										<p class="data text-[10px] text-fg-muted">
 											REG {pad(target?.id ?? 0)} · {target ? Math.round(target.factor * 100) : 0}%
 										</p>
@@ -510,38 +518,48 @@
 							</div>
 
 							<div class="grid gap-2 sm:grid-cols-2">
-								<label class="block">
-									<span class="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-fg-muted">
+								<div class="min-w-0">
+									<label
+										for="convoy-origin"
+										class="mb-1 flex items-center gap-2 text-[10px] tracking-wide text-fg-muted uppercase"
+									>
 										Origin {#if data.recommendation && Number(originRegionId) === data.recommendation.originRegionId}
 											<Badge tone="green" size="xs">Rec</Badge>
 										{/if}
-									</span>
-									<select
+									</label>
+									<SearchSelect
+										id="convoy-origin"
 										name="originRegionId"
+										items={regionItems}
 										bind:value={originRegionId}
-										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
+										showId
+										placeholder="Choose origin region…"
+										searchPlaceholder="Search regions…"
+										searchLabel="Search origin regions"
+										empty="No region by that name."
+									/>
+								</div>
+								<div class="min-w-0">
+									<label
+										for="convoy-target"
+										class="mb-1 flex items-center gap-2 text-[10px] tracking-wide text-fg-muted uppercase"
 									>
-										{#each data.regions as r (r.id)}
-											<option value={r.id}>{r.name} ({Math.round(r.factor * 100)}%)</option>
-										{/each}
-									</select>
-								</label>
-								<label class="block">
-									<span class="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-fg-muted">
 										Target {#if data.recommendation && Number(targetRegionId) === data.recommendation.targetRegionId}
 											<Badge tone="green" size="xs">Rec</Badge>
 										{/if}
-									</span>
-									<select
+									</label>
+									<SearchSelect
+										id="convoy-target"
 										name="targetRegionId"
+										items={regionItems}
 										bind:value={targetRegionId}
-										class="field-control w-full rounded-sm px-2 py-1.5 text-sm"
-									>
-										{#each data.regions as r (r.id)}
-											<option value={r.id}>{r.name} ({Math.round(r.factor * 100)}%)</option>
-										{/each}
-									</select>
-								</label>
+										showId
+										placeholder="Choose target region…"
+										searchPlaceholder="Search regions…"
+										searchLabel="Search target regions"
+										empty="No region by that name."
+									/>
+								</div>
 							</div>
 
 							<label class="block">
@@ -553,7 +571,7 @@
 										min="1"
 										max="500"
 										bind:value={cargo}
-										class="field-control w-full rounded-sm px-2 py-1.5 font-mono text-sm"
+										class="field-control min-h-10 w-full rounded-sm px-2 py-1.5 font-mono text-sm"
 									/>
 									<span class="shrink-0 text-[10px] uppercase tracking-wide text-fg-muted">units</span>
 								</div>
@@ -716,7 +734,7 @@
 						<li class="panel-muted animate-rise-in min-w-0 rounded-sm p-3 text-xs">
 							<div class="flex items-center justify-between gap-2">
 								<span class="data text-fg-soft">#{String(c.id).padStart(4, "0")}</span>
-								<span class="min-w-0 flex-1 truncate text-fg">{c.originName} → {c.targetName}</span>
+								<span class="min-w-0 flex-1 text-fg break-words">{c.originName} → {c.targetName}</span>
 								<Badge tone={tone.badge} size="xs">{c.outcome}</Badge>
 							</div>
 
@@ -742,10 +760,10 @@
 									<IconTruck class="size-4" />
 								</span>
 							</div>
-							<div class="flex items-center justify-between gap-2 text-[9px] uppercase tracking-wide text-fg-faint">
-								<span class="truncate">{c.originName}</span>
+							<div class="flex items-center justify-between gap-2 text-[9px] tracking-wide text-fg-faint uppercase">
+								<span class="min-w-0 truncate" title={c.originName}>{c.originName}</span>
 								<span class="data shrink-0">ETA {convoyEta(c.createdAt, c.travelHours)}</span>
-								<span class="truncate text-right">{c.targetName}</span>
+								<span class="min-w-0 truncate text-right" title={c.targetName}>{c.targetName}</span>
 							</div>
 
 							<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-fg-muted">

@@ -65,7 +65,7 @@
 	/>
 
 	<!-- Holder's data page -->
-	<PassportPage heading="Passport · Reisepass" page="Data page" {mrz} class="mb-4">
+	<PassportPage heading="Passport · Reisepass" page="Data page" {mrz}>
 		<div class="grid gap-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
 			<div class="hidden sm:block">
 				<div class="flex aspect-[3/4] items-center justify-center border border-ink/25 bg-ink/5">
@@ -77,25 +77,25 @@
 				<p class="font-mono text-[9px] font-bold uppercase tracking-[0.28em] text-ink/50">
 					Type P · Issuing authority PsyOps
 				</p>
-				<h2 class="mt-1 truncate font-serif text-xl font-bold leading-tight sm:text-2xl">
+				<h2 class="mt-1 break-words font-serif text-xl font-bold leading-tight sm:text-2xl">
 					{surname}, {givenNames}
 				</h2>
 				<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
 					<div>
 						<dt class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/50">Surname</dt>
-						<dd class="truncate font-mono">{surname}</dd>
+						<dd class="break-words font-mono">{surname}</dd>
 					</div>
 					<div>
 						<dt class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/50">Given names</dt>
-						<dd class="truncate font-mono">{givenNames}</dd>
+						<dd class="break-words font-mono">{givenNames}</dd>
 					</div>
 					<div>
 						<dt class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/50">Nationality</dt>
-						<dd class="truncate font-mono">{nationality.toUpperCase()}</dd>
+						<dd class="break-words font-mono">{nationality.toUpperCase()}</dd>
 					</div>
 					<div>
 						<dt class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/50">Passport No.</dt>
-						<dd class="truncate font-mono">{passportNo}</dd>
+						<dd class="break-words font-mono">{passportNo}</dd>
 					</div>
 					<div>
 						<dt class="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/50">Issued</dt>
@@ -176,7 +176,7 @@
 									tone={visa.isExpiringSoon ? "gold" : "green"}
 									tilt={tiltFor(visa.id)}
 									delay={160 + i * 90}
-									class="absolute right-0 top-1/2 -translate-y-1/2 transition-transform duration-300 group-hover:scale-105"
+									class="absolute right-0 top-1/2 -translate-y-1/2"
 								/>
 							</div>
 						</PassportPage>
@@ -200,7 +200,7 @@
 				{#each data.expiredVisas as visa (visa.id)}
 					<PassportPage heading="Visa" page={String(visa.id).padStart(8, "0")} class="opacity-80">
 						<div class="relative min-h-24 pr-24">
-							<h3 class="font-serif font-bold leading-tight truncate">{visa.stateName}</h3>
+							<h3 class="break-words font-serif font-bold leading-tight">{visa.stateName}</h3>
 							<p class="text-xs font-mono text-ink/70 mt-1">
 								{formatDate(visa.issuedAt)} – {formatDate(visa.expiresAt)}
 							</p>

@@ -94,7 +94,9 @@
 			<div class="flex flex-wrap items-start justify-between gap-4">
 				<div class="min-w-0 flex-1">
 					<p class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted">The patron's ledger</p>
-					<h1 class="mt-1 font-serif text-3xl leading-tight font-black text-fg sm:text-4xl">{data.rank.label}</h1>
+					<h1 class="mt-1 break-words font-serif text-3xl leading-tight font-black text-fg sm:text-4xl">
+						{data.rank.label}
+					</h1>
 					<p class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
 						Patronage · {data.homeRegionName ?? "no home region"}
 					</p>
@@ -160,7 +162,9 @@
 					and follow its patronage card.
 				</p>
 				{#if homeHref}
-					<Button href={homeHref} variant="primary" icon={IconRibbon}>Fund in {data.homeRegionName}</Button>
+					<Button href={homeHref} variant="primary" icon={IconRibbon} class="max-w-full whitespace-normal text-left"
+						>Fund in {data.homeRegionName}</Button
+					>
 				{/if}
 			</div>
 		</div>

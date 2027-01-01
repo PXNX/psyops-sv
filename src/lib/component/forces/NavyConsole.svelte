@@ -17,7 +17,9 @@
 	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
 	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
 
-	import { Button, Badge } from "#lib/component/ui/index.js";
+	import { untrack } from "svelte";
+	import { Button, Badge, SearchSelect } from "#lib/component/ui/index.js";
+	import { getRegionName } from "#lib/utils/formatting.js";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import FluentMap from "~icons/fluent/map-24-regular";
@@ -132,6 +134,20 @@
 	let cargoAmount = $state(100);
 	let cargoDirection = $state<"load" | "unload">("load");
 	let seaSensor = $state("sonar");
+	let portRegion = $state<string | undefined>(
+		untrack(() => (data.portCandidates[0] ? String(data.portCandidates[0].id) : undefined))
+	);
+	const portItems = $derived(
+		data.portCandidates.map((region) => ({
+			id: region.id,
+			name: getRegionName(region.id),
+			hint: region.label
+		}))
+	);
+	$effect(() => {
+		if (portItems.some((region) => String(region.id) === portRegion)) return;
+		portRegion = data.portCandidates[0] ? String(data.portCandidates[0].id) : undefined;
+	});
 	let now = $state(Date.now());
 
 	$effect(() => {
@@ -390,13 +406,21 @@
 								placeholder="Port name"
 								class="field-control w-full rounded-sm px-2 py-1 text-sm"
 							/>
-							<select name="regionId" required class="field-control w-full rounded-sm px-2 py-1 text-xs">
-								{#each data.portCandidates as region}
-									<option value={region.id}>{region.label}</option>
-								{/each}
-							</select>
+							<div>
+								<label for="port-region" class="field-label">Port region</label>
+								<SearchSelect
+									id="port-region"
+									name="regionId"
+									items={portItems}
+									bind:value={portRegion}
+									showId
+									placeholder="Choose a coastal region…"
+									searchPlaceholder="Search regions…"
+									empty="No coastal region matches."
+								/>
+							</div>
 							<ResourceRequirements title="Build port" compact costs={portBuildCost} available={{}} />
-							<Button type="submit" size="sm">Build port</Button>
+							<Button type="submit" size="sm" disabled={!portRegion}>Build port</Button>
 						</form>
 					{:else if selectedHex && data.canCommand}
 						<p class="mt-2 text-xs text-fg-muted">Every maritime region you own already has a port.</p>

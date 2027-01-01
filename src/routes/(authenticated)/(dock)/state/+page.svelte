@@ -202,11 +202,13 @@
 											<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-faint">
 												No. {String(state.id).padStart(3, "0")}
 											</span>
-											<h3 class="font-serif text-lg leading-tight font-bold text-fg group-hover:underline sm:text-xl">
+											<h3
+												class="break-words font-serif text-lg leading-tight font-bold text-fg group-hover:underline sm:text-xl"
+											>
 												{state.name}
 											</h3>
 											{#if home}
-												<span class="stamp px-1.5! py-0! text-[9px]!" style="--stamp-tilt: 4deg">Home</span>
+												<span class="stamp shrink-0 px-1.5! py-0! text-[9px]!" style="--stamp-tilt: 4deg">Home</span>
 											{/if}
 										</div>
 

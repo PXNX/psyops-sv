@@ -6,9 +6,13 @@
 
 	const STATES: Record<LinkStatus, { label: string; hint: string; lamp: string }> = {
 		idle: { label: "Link idle", hint: "Nothing to listen to", lamp: "bg-fg-faint" },
-		connecting: { label: "Dialling", hint: "Opening the live link", lamp: "bg-primary animate-pulse" },
+		connecting: { label: "Dialling", hint: "Opening the live link", lamp: "bg-primary motion-safe:animate-pulse" },
 		live: { label: "Link live", hint: "Other players' actions appear as they happen", lamp: "bg-positive" },
-		retrying: { label: "Reconnecting", hint: "The link dropped; dialling again", lamp: "bg-primary animate-pulse" },
+		retrying: {
+			label: "Reconnecting",
+			hint: "The link dropped; dialling again",
+			lamp: "bg-primary motion-safe:animate-pulse"
+		},
 		paused: { label: "Link paused", hint: "The tab was hidden for a while", lamp: "bg-fg-faint" },
 		polling: {
 			label: "Link slow",

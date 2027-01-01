@@ -297,7 +297,7 @@
 				{/if}
 				{#if active}
 					<span class="flex items-center gap-1 text-[10px] uppercase tracking-widest text-hostile-fg">
-						<span class="size-1.5 animate-pulse rounded-full bg-hostile"></span> Active
+						<span class="size-1.5 motion-safe:animate-pulse rounded-full bg-hostile"></span> Active
 					</span>
 				{/if}
 			</div>
@@ -404,7 +404,7 @@
 	>
 		<span>Index</span>
 		{#each index as s (s.href)}
-			<a href={s.href} class="tap-target transition-colors hover:text-fg">{s.label}</a>
+			<a href={s.href} class="inline-flex min-h-10 items-center transition-colors hover:text-fg">{s.label}</a>
 		{/each}
 		<span class="ml-auto hidden sm:inline">Parts of one file</span>
 	</nav>
@@ -500,7 +500,7 @@
 						type="button"
 						onclick={() => (battleFilter = filter.id)}
 						aria-pressed={battleFilter === filter.id}
-						class="tap-target rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {battleFilter ===
+						class="tap-target inline-flex min-h-10 items-center rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {battleFilter ===
 						filter.id
 							? 'border-primary/60 bg-primary/15 text-primary-fg'
 							: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"

@@ -3,6 +3,7 @@
 <script lang="ts">
 	import EmojiHelmet from "~icons/fluent-emoji/military-helmet";
 	import { fly, fade } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import FluentChatSparkle20Filled from "~icons/fluent/chat-sparkle-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
@@ -112,7 +113,7 @@
 <div class="aide">
 	<button
 		type="button"
-		class="aide-btn"
+		class="aide-btn tap-target"
 		onclick={toggle}
 		aria-expanded={open}
 		aria-label="Open aide-de-camp briefing"
@@ -125,7 +126,13 @@
 	</button>
 
 	{#if open}
-		<div class="aide-panel panel rounded-sm" transition:fly={{ y: 12, duration: 200 }}>
+		<div
+			class="aide-panel panel rounded-sm"
+			transition:fly={{
+				y: 12 * (prefersReducedMotion.current ? 0 : 1),
+				duration: prefersReducedMotion.current ? 0 : 200
+			}}
+		>
 			<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-line/15">
 				<div class="flex items-center gap-2">
 					<EmojiHelmet class="size-5" />
@@ -268,7 +275,6 @@
 	}
 	.aide-dot {
 		@apply absolute top-1 right-1 size-1.5 rounded-full bg-primary;
-		box-shadow: 0 0 6px var(--color-primary);
 	}
 	.aide-panel {
 		position: fixed;

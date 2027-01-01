@@ -135,7 +135,7 @@
 	<section class="panel animate-rise-in mt-3 flex flex-wrap items-center gap-4 rounded-sm p-4">
 		<div class="flex min-w-0 flex-1 items-center gap-3">
 			<div
-				class="flex size-11 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-mono text-sm font-bold text-primary-fg"
+				class="flex size-11 shrink-0 items-center justify-center rounded-sm border border-primary/35 bg-primary/10 font-mono text-sm font-bold text-primary-fg"
 			>
 				{#if data.viewerRank > 0}#{data.viewerRank}{:else}–{/if}
 			</div>

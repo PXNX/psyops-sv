@@ -230,8 +230,8 @@
 							>
 								<span class="data hidden text-[10px] opacity-55 sm:block">{formatTime(tx.createdAt)}</span>
 								<div class="min-w-0">
-									<p class="truncate text-sm">{typeLabels[tx.type] || tx.type}</p>
-									<div class="flex min-w-0 items-center gap-1.5 text-[11px] opacity-65">
+									<p class="text-sm break-words">{typeLabels[tx.type] || tx.type}</p>
+									<div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] opacity-65">
 										<span class="data shrink-0 sm:hidden">{formatTime(tx.createdAt)}</span>
 										{#if tx.relatedUser && tx.entity.href?.startsWith("/user/")}
 											<UserLink
@@ -242,11 +242,11 @@
 											/>
 										{:else if tx.entity.name}
 											{#if tx.entity.href}
-												<a href={tx.entity.href} class="truncate transition-colors hover:underline">
+												<a href={tx.entity.href} class="tap-target break-words transition-colors hover:underline">
 													{tx.entity.name}
 												</a>
 											{:else}
-												<span class="truncate">{tx.entity.name}</span>
+												<span class="break-words">{tx.entity.name}</span>
 											{/if}
 										{/if}
 									</div>

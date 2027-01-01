@@ -191,7 +191,7 @@
 			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
 				<!-- Composition: members + add from reserve -->
 				<div class="min-w-0 space-y-2">
-					<h3 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Composition</h3>
+					<h4 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Composition</h4>
 					{#if members.length}
 						<ul class="divide-y divide-line/12 rounded-sm border border-line/15">
 							{#each members as unit (unit.id)}
@@ -261,14 +261,14 @@
 				<!-- Commander / duplicate / templates -->
 				<aside class="space-y-4">
 					<div class="space-y-1.5">
-						<h3 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Commander</h3>
+						<h4 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Commander</h4>
 						<form method="POST" action="?/assignCommander" use:enhance={act({ busy: (v) => (busy = v) })}>
 							<input type="hidden" name="kind" value={kind} />
 							<input type="hidden" name="id" value={group.id} />
 							<select
 								name="commanderId"
 								aria-label="Commander of {group.name}"
-								class="field-control w-full rounded-sm px-2 py-1.5 text-xs"
+								class="field-control min-h-10 w-full rounded-sm px-2 py-1.5 text-xs sm:min-h-0"
 								onchange={(e) => e.currentTarget.form?.requestSubmit()}
 								disabled={busy}
 							>
@@ -299,7 +299,7 @@
 					</form>
 
 					<div class="space-y-2 border-t border-line/15 pt-3">
-						<h3 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Templates</h3>
+						<h4 class="text-xs font-semibold tracking-[0.1em] text-fg-soft uppercase">Templates</h4>
 						<form
 							method="POST"
 							action="?/saveFormationTemplate"
@@ -315,7 +315,7 @@
 								bind:value={templateName}
 								placeholder="Template name"
 								aria-label="Template name"
-								class="field-control min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
+								class="field-control min-h-10 min-w-32 flex-1 rounded-sm px-2 py-1.5 text-xs sm:min-h-0"
 							/>
 							<Button
 								type="submit"

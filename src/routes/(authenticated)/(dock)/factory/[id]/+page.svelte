@@ -162,6 +162,7 @@
 					label="Edit factory"
 					variant="secondary"
 					size="sm"
+					shape="square"
 					class="shrink-0"
 					onclick={() => (showEditFactorySheet = true)}
 				/>
@@ -174,7 +175,7 @@
 				<dd>
 					<a
 						href="/company/{data.factory.companyId}"
-						class="font-semibold text-politics-fg hover:text-primary-hover transition-colors truncate block"
+						class="tap-target block font-semibold text-politics-fg break-words transition-colors hover:text-primary-hover"
 					>
 						{data.factory.companyName}
 					</a>
@@ -187,15 +188,15 @@
 			<div class="min-w-0">
 				<dt class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Site</dt>
 				<dd>
-					<a href="/region/{data.factory.regionId}" class="group inline-flex items-center gap-2 min-w-0">
+					<a href="/region/{data.factory.regionId}" class="group tap-target inline-flex min-w-0 items-center gap-2">
 						<img
 							loading="lazy"
 							decoding="async"
 							src={regionCoatUrl(data.factory.regionId, 40)}
 							alt=""
-							class="size-5 object-contain shrink-0"
+							class="size-5 shrink-0 object-contain"
 						/>
-						<span class="truncate text-fg group-hover:text-primary-hover transition-colors">
+						<span class="min-w-0 text-fg break-words transition-colors group-hover:text-primary-hover">
 							{regionName}<span class="text-fg-muted">, {data.factory.stateName}</span>
 						</span>
 					</a>
@@ -375,7 +376,7 @@
 					<h2 class="section-title">Time card</h2>
 					{#if data.isCurrentlyWorking}
 						<Badge tone="amber">
-							<span class="size-1.5 animate-pulse rounded-full bg-primary"></span>
+							<span class="size-1.5 motion-safe:animate-pulse rounded-full bg-primary"></span>
 							On shift
 						</Badge>
 					{:else if data.isWorkingHere}

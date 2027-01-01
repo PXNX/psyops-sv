@@ -95,6 +95,7 @@
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
+		documentTitle={false}
 		title={data.season?.name ?? "Scenario"}
 		subtitle={run
 			? `Turn ${run.turn} · ${playerSide?.name ?? run.side}`
@@ -104,7 +105,7 @@
 		backLabel="Scenarios"
 	/>
 
-	<FormError message={form?.error} />
+	<FormError message={form?.error} class="" />
 
 	{#if !run}
 		<!-- ── Briefing and side picker: the operations order ────────────── -->
@@ -185,9 +186,13 @@
 			</footer>
 		</section>
 
-		<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
 			<div class="panel min-w-0 rounded-sm p-3">
-				<HexBoard {battle} board={preview} label="Opening position" />
+				<div class="overflow-x-auto">
+					<div class="min-w-[34rem]">
+						<HexBoard {battle} board={preview} label="Opening position" />
+					</div>
+				</div>
 			</div>
 
 			<aside class="min-w-0 space-y-4">
@@ -201,7 +206,7 @@
 								type="submit"
 								name="side"
 								value={side.id}
-								class="press-spring block w-full rounded-sm border border-line/25 bg-surface-1 p-3 text-left transition-colors hover:border-primary/50 hover:bg-surface-7"
+								class="press-spring tap-target block w-full rounded-sm border border-line/25 bg-surface-1 p-3 text-left transition-colors hover:border-primary/50 hover:bg-surface-7"
 							>
 								<span class="flex items-center gap-2 text-sm font-semibold text-fg">
 									<span class="size-2.5 rounded-full" style:background-color={side.color}></span>
@@ -309,7 +314,7 @@
 							<li>
 								<button
 									type="button"
-									class="w-full rounded-sm border p-2 text-left transition-colors {selectedId === unit.id
+									class="tap-target w-full rounded-sm border p-2 text-left transition-colors {selectedId === unit.id
 										? 'border-primary/60 bg-primary/10'
 										: 'border-line/20 bg-surface-1 hover:border-primary/40'} {unit.acted ? 'opacity-55' : ''}"
 									onclick={() => (selectedId = unit.id)}

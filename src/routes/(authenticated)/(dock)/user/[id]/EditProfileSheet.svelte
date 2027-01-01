@@ -364,7 +364,7 @@
 	<ImageCropper
 		imageUrl={cropImageUrl}
 		aspectRatio={1}
-		title="Crop Profile Picture"
+		title="Crop profile picture"
 		cropButtonText="Use this crop"
 		onCrop={handleCropComplete}
 		onCancel={handleCropCancel}

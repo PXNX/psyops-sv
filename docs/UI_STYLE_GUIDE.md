@@ -194,7 +194,7 @@ Hover lift is `soft-lift`; keep it subtle. No confetti.
 
 ## Reference implementations
 
-- **Shell / navigation**: `src/routes/(authenticated)/(dock)/+layout.svelte`, `src/lib/component/shell/AppNav.svelte`, `NavSheet.svelte`, `CommandPalette.svelte`, `src/lib/config/sections.ts`.
+- **Shell / navigation**: `src/routes/(authenticated)/(dock)/+layout.svelte`, `src/lib/component/shell/AppNav.svelte`, `NavSheet.svelte`, `src/lib/component/CommandPalette.svelte`, `src/lib/config/sections.ts`.
 - **Masthead / page frame**: `src/lib/component/PageHeader.svelte`, `PageContainer.svelte`.
 - **Console list / grid**: `src/routes/(authenticated)/(dock)/state/+page.svelte`, `bloc/+page.svelte`.
 - **Dossier paper hero**: `src/routes/(authenticated)/(dock)/state/[id]/+page.svelte`.

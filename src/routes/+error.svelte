@@ -129,7 +129,10 @@
 				class="flex items-center justify-between gap-3 border-b border-line/20 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted"
 			>
 				<span class="flex min-w-0 items-center gap-2">
-					<span class="inline-block size-1.5 shrink-0 rounded-full {tone.dot} animate-pulse" aria-hidden="true"></span>
+					<span
+						class="inline-block size-1.5 shrink-0 rounded-full {tone.dot} motion-safe:animate-pulse"
+						aria-hidden="true"
+					></span>
 					Incident report
 				</span>
 				<span class="truncate text-fg-faint">{caseNo}</span>

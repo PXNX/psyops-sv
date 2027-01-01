@@ -288,7 +288,7 @@
 					{#each ROLE_FILTERS as filter (filter.value)}
 						<button
 							type="button"
-							class="tap-target rounded-full border px-3 py-1.5 text-xs transition-colors {roleFilter === filter.value
+							class="tap-target rounded-sm border px-3 py-1.5 text-xs transition-colors {roleFilter === filter.value
 								? 'border-primary bg-primary/12 text-primary-fg'
 								: 'border-line/20 text-fg-muted hover:border-primary/40'}"
 							aria-pressed={roleFilter === filter.value}

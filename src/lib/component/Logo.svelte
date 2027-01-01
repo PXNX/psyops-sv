@@ -53,7 +53,7 @@
 		/>
 		{#if !loaded}
 			<div class="absolute inset-0 flex items-center justify-center bg-gradient-to-br {placeholderGradient}">
-				<PlaceholderIcon class="size-12 animate-pulse text-fg/70" />
+				<PlaceholderIcon class="size-12 motion-safe:animate-pulse text-fg/70" />
 			</div>
 		{/if}
 	{:else}

@@ -68,9 +68,9 @@
 	const marchPlan = $derived(selected?.marchPlan ?? null);
 	const gapCrossing = $derived(selected?.gapCrossing ?? null);
 	const ROUTE_TONE: Record<string, string> = {
-		green: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-		amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
-		red: "border-red-500/40 bg-red-500/10 text-red-300",
+		green: "border-positive/40 bg-positive/10 text-positive-fg",
+		amber: "border-warning/40 bg-warning/10 text-warning",
+		red: "border-hostile/40 bg-hostile/10 text-hostile-fg",
 		black: "border-fg/40 bg-fg/10 text-fg"
 	};
 	const pos = $derived(selected ? unprojectLocal(model.env.geo.center, selected.position) : null);
@@ -114,7 +114,7 @@
 	function logColor(tag: string) {
 		if (tag.includes("combat")) return "text-hostile-fg";
 		if (tag.includes("clock")) return "text-fg-muted";
-		if (tag.includes("setup")) return "text-amber-300";
+		if (tag.includes("setup")) return "text-warning";
 		return "text-primary-fg";
 	}
 </script>
@@ -125,7 +125,7 @@
 		<div class="flex items-center justify-between">
 			<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Unit inspector</h3>
 			{#if selected}
-				<button type="button" class="text-[10px] text-fg-muted hover:text-fg" onclick={() => onselect(null)}>
+				<button type="button" class="tap-target text-[10px] text-fg-muted hover:text-fg" onclick={() => onselect(null)}>
 					Clear
 				</button>
 			{/if}
@@ -150,7 +150,8 @@
 									: ''}"
 								onclick={() => onselect(u.key)}
 							>
-								<span class="size-2 shrink-0 rounded-full {u.side === 'attacker' ? 'bg-red-400' : 'bg-sky-400'}"></span>
+								<span class="size-2 shrink-0 rounded-full {u.side === 'attacker' ? 'bg-red-400' : 'bg-friendly'}"
+								></span>
 								<span class="min-w-0 flex-1 truncate text-fg-body">{u.name}</span>
 								<span class="font-mono text-[9px] text-fg-muted">{u.meta.short}</span>
 							</button>
@@ -174,14 +175,14 @@
 						class="shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {selected.side ===
 						'attacker'
 							? 'border-red-500/40 bg-red-500/12 text-red-300'
-							: 'border-sky-500/40 bg-sky-500/12 text-sky-300'}"
+							: 'border-friendly/40 bg-friendly-bg/12 text-friendly-fg'}"
 					>
 						{selected.meta.short}
 					</span>
 				</div>
 				{#if selected.scenario}
 					<span
-						class="mt-1 inline-block rounded-sm border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] text-amber-300"
+						class="mt-1 inline-block rounded-sm border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[9px] text-warning"
 					>
 						Scenario unit · local only
 					</span>
@@ -240,7 +241,7 @@
 						{#each POSTURE_IDS as p (p)}
 							<button
 								type="button"
-								class="rounded-sm border px-1.5 py-1 text-[10px] font-semibold transition active:scale-[0.97] {selected.posture ===
+								class="tap-target rounded-sm border px-1.5 py-1 text-[10px] font-semibold transition active:scale-[0.97] {selected.posture ===
 								p
 									? 'border-primary bg-primary/18 text-fg'
 									: 'border-line/15 bg-surface-1 text-fg-soft hover:border-primary/40'}"
@@ -300,7 +301,7 @@
 				</div>
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">River</span>
-					<span class="text-right {selected.footprint.clippedByRiver ? 'text-sky-300' : 'text-fg-muted'}">
+					<span class="text-right {selected.footprint.clippedByRiver ? 'text-friendly-fg' : 'text-fg-muted'}">
 						{selected.footprint.clippedByRiver ? `clipped along ${riverName}` : "not adjacent"}
 					</span>
 				</div>
@@ -310,7 +311,7 @@
 				</div>
 				<div class="flex justify-between gap-2">
 					<span class="text-fg-muted">Crowded</span>
-					<span class="text-right {selected.crowded ? 'text-amber-300' : 'text-fg-body'}">
+					<span class="text-right {selected.crowded ? 'text-warning' : 'text-fg-body'}">
 						{selected.crowded ? "Yes (−20% speed, +25% indirect fire)" : "No"}
 					</span>
 				</div>
@@ -403,7 +404,7 @@
 					{#each marchPlan.checkpoints as cp (cp.kind + cp.atKm)}
 						<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-0/40 px-2 py-0.5">
 							<span class="w-12 text-fg-muted">{cp.atKm.toFixed(1)} km</span>
-							<span class="w-16 uppercase {cp.kind === 'halt' ? 'text-amber-300' : 'text-fg-muted'}">{cp.kind}</span>
+							<span class="w-16 uppercase {cp.kind === 'halt' ? 'text-warning' : 'text-fg-muted'}">{cp.kind}</span>
 							<span class="min-w-0 flex-1 truncate text-fg-soft">{cp.label}</span>
 						</li>
 					{/each}
@@ -421,8 +422,8 @@
 					class="rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase {gapCrossing.risk === 'high'
 						? 'border-red-500/40 bg-red-500/10 text-red-300'
 						: gapCrossing.risk === 'medium'
-							? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-							: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'}"
+							? 'border-warning/40 bg-warning/10 text-warning'
+							: 'border-positive/40 bg-positive/10 text-positive-fg'}"
 				>
 					{gapCrossing.risk} risk
 				</span>
@@ -463,7 +464,7 @@
 			<ul class="max-h-24 space-y-0.5 overflow-y-auto font-mono text-[10px]">
 				{#each model.casualties.names as c, i (c.name + i)}
 					<li class="flex items-center gap-1.5">
-						<span class="size-1.5 rounded-full {c.side === 'attacker' ? 'bg-red-400' : 'bg-sky-400'}"></span>
+						<span class="size-1.5 rounded-full {c.side === 'attacker' ? 'bg-red-400' : 'bg-friendly'}"></span>
 						<span class="truncate text-fg-soft">{c.name}</span>
 					</li>
 				{/each}

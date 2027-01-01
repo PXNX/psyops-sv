@@ -178,7 +178,7 @@
 			<div class="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Contribution leaderboard</div>
 			<button
 				type="button"
-				class="tap-target text-[11px] text-primary-fg hover:text-primary-hover transition-colors"
+				class="tap-target inline-flex min-h-10 items-center text-[11px] text-primary-fg transition-colors hover:text-primary-hover"
 				onclick={() => (expanded = !expanded)}
 			>
 				{expanded ? "Show top 6" : "Show all"}

@@ -28,7 +28,7 @@
 			<li class="pl-4 relative">
 				<span
 					class="absolute -left-[5px] top-3 size-2.5 rounded-full {b.status === 'ongoing'
-						? 'bg-red-500 animate-pulse'
+						? 'bg-red-500 motion-safe:animate-pulse'
 						: b.status === 'attacker_won'
 							? 'bg-red-400'
 							: 'bg-friendly'}"

@@ -215,9 +215,9 @@
 					{max}
 					value={qty}
 					oninput={(e) => setQty(parseInt(e.currentTarget.value) || 0)}
-					class="field-control join-item h-9 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
+					class="field-control join-item h-10 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
 				/>
-				<Button type="button" variant="secondary" size="sm" class="join-item h-9" onclick={() => setQty(max)}>
+				<Button type="button" variant="secondary" size="sm" class="join-item h-10" onclick={() => setQty(max)}>
 					MAX
 				</Button>
 			</div>
@@ -226,7 +226,7 @@
 			<label for={priceId} class="field-label"><span class="font-mono opacity-60">2.</span> Price / unit</label>
 			<div class="join w-full">
 				<span
-					class="join-item flex h-9 items-center rounded-sm border border-line/20 bg-surface-2 px-2.5 font-mono text-sm text-fg-muted"
+					class="join-item flex h-10 items-center rounded-sm border border-line/20 bg-surface-2 px-2.5 font-mono text-sm text-fg-muted"
 				>
 					$
 				</span>
@@ -237,7 +237,7 @@
 					min="1"
 					value={price}
 					oninput={(e) => setPrice(parseInt(e.currentTarget.value) || 0)}
-					class="field-control join-item h-9 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
+					class="field-control join-item h-10 min-w-0 flex-1 rounded-sm px-2 font-mono text-sm"
 				/>
 			</div>
 		</div>
@@ -413,7 +413,7 @@
 									max={listing.quantity}
 									value={buyQty}
 									aria-label="Units to buy"
-									class="field-control h-9 w-16 rounded-sm px-2 text-center font-mono text-sm"
+									class="field-control h-10 w-16 rounded-sm px-2 text-center font-mono text-sm"
 									oninput={(e) => {
 										buyQuantities[listing.id] = parseInt(e.currentTarget.value) || 1;
 									}}

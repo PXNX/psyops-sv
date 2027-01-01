@@ -9,6 +9,7 @@
 	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { fade } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -325,7 +326,11 @@
 				<span>Console status · J3</span>
 				<span class="data">{data.state.name}</span>
 			</div>
-			<dl class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 [&>*]:bg-surface-4">
+			<dl
+				class="grid grid-cols-2 gap-px bg-line/12 {data.state.treasury !== null
+					? 'sm:grid-cols-3'
+					: 'sm:grid-cols-2'} [&>*]:bg-surface-4"
+			>
 				{#if data.state.treasury !== null}
 					<div class="flex items-center gap-3 px-3 py-2.5">
 						<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
@@ -394,7 +399,9 @@
 						<p class="mt-2 text-[11px] text-positive-fg">At the highest level.</p>
 					{/if}
 				</div>
-				<div class="flex items-center gap-3 px-3 py-2.5">
+				<div
+					class="flex items-center gap-3 px-3 py-2.5 {data.state.treasury !== null ? 'col-span-2 sm:col-span-1' : ''}"
+				>
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-full {footholds
 							? 'bg-positive/15 text-positive-fg'
@@ -496,7 +503,7 @@
 				<!-- Detail pane -->
 				<div class="space-y-4 self-start {outcome ? '' : 'lg:sticky lg:top-4'}">
 					{#if outcome}
-						<div bind:this={consoleEl} transition:fade={{ duration: 150 }}>
+						<div bind:this={consoleEl} transition:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}>
 							<OpsTerminal
 								{outcome}
 								onclose={() => (outcome = null)}

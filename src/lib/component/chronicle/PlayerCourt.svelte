@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import CommanderPortrait from "#lib/component/CommanderPortrait.svelte";
+	import { Button } from "#lib/component/ui/index.js";
 	import {
 		COUNCIL_ORDER_DEFS,
 		daysUntilCouncilOrder,
@@ -175,7 +176,7 @@
 </script>
 
 {#snippet chip(label: string, value: string)}
-	<div class="rounded-sm border border-line/10 bg-surface-2/60 px-2 py-1">
+	<div class="panel-muted px-2 py-1">
 		<div class="text-[10px] tracking-[0.1em] text-fg-faint uppercase">{label}</div>
 		<div class="data2 text-sm text-fg-body">{value}</div>
 	</div>
@@ -298,15 +299,17 @@
 										<option value={edict}>{edict.replace("_", " ")}</option>
 									{/each}
 								</select>
-								<button
+								<Button
 									type="button"
-									class="btn btn-outline btn-sm min-h-10"
+									variant="secondary"
+									size="sm"
+									class="min-h-10"
 									disabled={pending || councilWait > 0}
 									id="court-decree"
 									onclick={() => act({ kind: "council", order: { kind: "decree", edict: decreeEdict } })}
 								>
 									Decree
-								</button>
+								</Button>
 							</div>
 						</div>
 						<div class="panel-muted p-3">
@@ -323,15 +326,17 @@
 										</option>
 									{/each}
 								</select>
-								<button
+								<Button
 									type="button"
-									class="btn btn-outline btn-sm min-h-10"
+									variant="secondary"
+									size="sm"
+									class="min-h-10"
 									disabled={pending || councilWait > 0}
 									id="court-law-apply"
 									onclick={() => act({ kind: "council", order: { kind: "law", lawId } })}
 								>
 									Enact
-								</button>
+								</Button>
 							</div>
 						</div>
 						<div class="panel-muted p-3">
@@ -346,28 +351,32 @@
 									class="range range-xs flex-1"
 									bind:value={taxRate}
 								/>
-								<button
+								<Button
 									type="button"
-									class="btn btn-outline btn-sm min-h-10"
+									variant="secondary"
+									size="sm"
+									class="min-h-10"
 									disabled={pending || councilWait > 0}
 									id="court-tax-apply"
 									onclick={() => act({ kind: "council", order: { kind: "tax", rate: taxRate } })}
 								>
 									Set
-								</button>
+								</Button>
 							</div>
 						</div>
 						<div class="panel-muted p-3">
 							<span class="field-label">The granary</span>
-							<button
+							<Button
 								type="button"
-								class="btn btn-outline btn-sm mt-1 min-h-10 w-full"
+								variant="secondary"
+								size="sm"
+								class="mt-1 min-h-10 w-full"
 								disabled={pending || councilWait > 0}
 								id="court-levy"
 								onclick={() => act({ kind: "council", order: { kind: "levy" } })}
 							>
 								Requisition grain for the treasury
-							</button>
+							</Button>
 						</div>
 						<div class="panel-muted p-3">
 							<label class="field-label" for="court-war">Declare war</label>
@@ -381,15 +390,17 @@
 										<option value={target.id}>{target.name}</option>
 									{/each}
 								</select>
-								<button
+								<Button
 									type="button"
-									class="btn btn-outline btn-sm min-h-10"
+									variant="secondary"
+									size="sm"
+									class="min-h-10"
 									disabled={pending || councilWait > 0 || !warTarget}
 									id="court-war-apply"
 									onclick={() => act({ kind: "council", order: { kind: "declare_war", polityId: warTarget } })}
 								>
 									War
-								</button>
+								</Button>
 							</div>
 						</div>
 						<div class="panel-muted p-3">
@@ -409,15 +420,17 @@
 											</option>
 										{/each}
 									</select>
-									<button
+									<Button
 										type="button"
-										class="btn btn-outline btn-sm min-h-10"
+										variant="secondary"
+										size="sm"
+										class="min-h-10"
 										disabled={pending || councilWait > 0}
 										id="court-peace-apply"
 										onclick={() => act({ kind: "council", order: { kind: "peace", warId: peaceWar } })}
 									>
 										Peace
-									</button>
+									</Button>
 								</div>
 							{/if}
 						</div>
@@ -433,6 +446,7 @@
 						class="field-control mt-1 min-h-20 w-full px-2 py-1 text-sm"
 						maxlength="280"
 						placeholder="A speech, a threat, a toast, a promise…"
+						aria-label="Proclamation"
 						bind:value={proclaimText}></textarea>
 					<div class="mt-1 flex items-center justify-between gap-2">
 						<span class="text-xs text-fg-faint"
@@ -440,15 +454,17 @@
 								? `again in ${proclaimWait} days`
 								: `${280 - proclaimText.length} characters left`}</span
 						>
-						<button
+						<Button
 							type="button"
-							class="btn btn-outline btn-sm min-h-10"
+							variant="secondary"
+							size="sm"
+							class="min-h-10"
 							disabled={pending || proclaimWait > 0 || proclaimText.trim().length < 3}
 							id="court-proclaim"
 							onclick={() => act({ kind: "proclaim", text: proclaimText })}
 						>
 							Speak
-						</button>
+						</Button>
 					</div>
 				</div>
 				<div class="panel-muted p-3">
@@ -458,12 +474,14 @@
 							class="field-control min-h-10 px-2 py-1 text-sm"
 							maxlength="60"
 							placeholder="Honorific"
+							aria-label="Honorific"
 							bind:value={styleTitle}
 						/>
 						<textarea
 							class="field-control min-h-16 w-full px-2 py-1 text-sm"
 							maxlength="400"
 							placeholder="Biography"
+							aria-label="Biography"
 							bind:value={styleBio}></textarea>
 						<div class="flex items-center gap-2">
 							<input
@@ -472,24 +490,28 @@
 								bind:value={styleColor}
 								aria-label="Banner colour"
 							/>
-							<button
+							<Button
 								type="button"
-								class="btn btn-outline btn-sm min-h-10"
+								variant="secondary"
+								size="sm"
+								class="min-h-10"
 								disabled={pending}
 								id="court-style-save"
 								onclick={() => act({ kind: "style", title: styleTitle, bio: styleBio, color: styleColor })}
 							>
 								Save style
-							</button>
-							<button
+							</Button>
+							<Button
 								type="button"
-								class="btn btn-ghost btn-sm min-h-10"
+								variant="ghost"
+								size="sm"
+								class="min-h-10"
 								disabled={pending}
 								id="court-leave"
 								onclick={() => void onLeave()}
 							>
 								Leave seat
-							</button>
+							</Button>
 						</div>
 					</div>
 				</div>
@@ -506,23 +528,29 @@
 				</p>
 			{/if}
 			<div class="mt-3 flex flex-wrap gap-2">
-				<button
+				<Button
 					type="button"
-					class="btn btn-sm min-h-10 {joinMode === 'found' ? 'btn-primary' : 'btn-outline'}"
+					variant={joinMode === "found" ? "primary" : "secondary"}
+					size="sm"
+					class="min-h-10"
+					aria-pressed={joinMode === "found"}
 					id="court-mode-found"
 					onclick={() => (joinMode = "found")}
 				>
 					Found a new house
-				</button>
-				<button
+				</Button>
+				<Button
 					type="button"
-					class="btn btn-sm min-h-10 {joinMode === 'adopt' ? 'btn-primary' : 'btn-outline'}"
+					variant={joinMode === "adopt" ? "primary" : "secondary"}
+					size="sm"
+					class="min-h-10"
+					aria-pressed={joinMode === "adopt"}
 					id="court-mode-adopt"
 					onclick={() => (joinMode = "adopt")}
 					disabled={adoptable.length === 0}
 				>
 					Take up an existing magnate ({adoptable.length})
-				</button>
+				</Button>
 			</div>
 			<div class="mt-3 grid gap-3 md:grid-cols-2">
 				{#if joinMode === "found"}
@@ -616,15 +644,17 @@
 					</div>
 				{/if}
 			</div>
-			<button
+			<Button
 				type="button"
-				class="btn btn-primary btn-sm mt-3 min-h-10"
+				variant="primary"
+				size="sm"
+				class="mt-3 min-h-10"
 				disabled={pending}
 				id="court-join-submit"
 				onclick={submitJoin}
 			>
 				{pending ? "Taking the seat…" : "Take a seat"}
-			</button>
+			</Button>
 		{/if}
 	</div>
 

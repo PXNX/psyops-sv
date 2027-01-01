@@ -162,7 +162,10 @@
 				<div class="min-w-0">
 					<!-- Card head -->
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-dashed border-line/20 px-4 py-2">
-						<a href="/factory/{data.currentJob.factoryId}" class="group flex min-w-0 items-center gap-2.5">
+						<a
+							href="/factory/{data.currentJob.factoryId}"
+							class="group tap-target flex min-h-10 min-w-0 items-center gap-2.5"
+						>
 							<Logo
 								src={data.companyLogoUrl}
 								alt={data.currentJob.companyName || "Company logo"}
@@ -171,19 +174,21 @@
 							/>
 							<span class="min-w-0">
 								<span class="block font-mono text-[9px] uppercase tracking-[0.2em] text-fg-faint">Time card</span>
-								<span class="block truncate text-sm font-bold text-fg transition-colors group-hover:text-primary-hover">
+								<span
+									class="block text-sm font-bold text-fg break-words transition-colors group-hover:text-primary-hover"
+								>
 									{data.currentJob.factoryName}
 								</span>
 							</span>
 						</a>
-						<span class="truncate text-[11px] text-fg-muted">{data.currentJob.companyName}</span>
+						<span class="min-w-0 text-[11px] text-fg-muted break-words">{data.currentJob.companyName}</span>
 						<span class="ml-auto flex items-center gap-2">
 							<span class="data text-[10px] uppercase tracking-[0.16em] text-fg-muted">
 								Shift {String(shiftNo).padStart(2, "0")} · {shiftName}
 							</span>
 							{#if jobStatus.status === "working"}
 								<Badge tone="amber">
-									<span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+									<span class="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"></span>
 									On shift
 								</Badge>
 							{:else if jobStatus.status === "complete"}
@@ -323,7 +328,7 @@
 					{#if betterWageFactory}
 						<a
 							href="/region/{data.currentJob.regionId}"
-							class="group flex items-center gap-1.5 text-[10px] text-fg-muted transition-colors hover:text-primary-fg"
+							class="group tap-target flex min-h-10 items-center gap-1.5 py-1 text-[10px] text-fg-muted transition-colors hover:text-primary-fg"
 						>
 							<FluentFactory20Filled class="size-3.5 shrink-0 text-positive" />
 							<span class="min-w-0 flex-1 truncate">
@@ -376,7 +381,7 @@
 								<ResourceIcon name={activeProduction.productType} class="size-10 sm:size-12" />
 							</div>
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-lg font-bold text-fg sm:text-xl">
+								<p class="text-lg font-bold text-fg break-words sm:text-xl">
 									{goodLabel(activeProduction.productType)}
 								</p>
 								<p class="text-xs text-fg-muted">Batch of {activeProduction.quantity}</p>
@@ -477,7 +482,7 @@
 								min="1"
 								max="10"
 								bind:value={productionQuantity}
-								class="w-full cursor-pointer accent-primary"
+								class="min-h-10 w-full cursor-pointer accent-primary"
 							/>
 						</div>
 
@@ -506,7 +511,7 @@
 										{const have = $derived(availableResources[resource] ?? 0)}
 										<li class="flex items-center gap-2 py-1">
 											<ResourceIcon name={resource} class="size-4 shrink-0" />
-											<span class="min-w-0 flex-1 truncate">{goodLabel(resource)}</span>
+											<span class="min-w-0 flex-1 break-words">{goodLabel(resource)}</span>
 											<span
 												class="tabular-nums {have >= need ? 'font-semibold' : 'font-bold'}"
 												style={have >= need ? "" : "color: var(--color-stamp)"}

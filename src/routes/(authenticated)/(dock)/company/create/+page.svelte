@@ -192,6 +192,7 @@
 <PageContainer maxWidth="3xl">
 	<PageHeader
 		title="Register a Company"
+		kicker="Commerce · Register"
 		subtitle="One firm per player · filed in your region of residence"
 		icon={FluentBriefcase20Filled}
 		backHref="/company"

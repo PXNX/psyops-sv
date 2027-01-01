@@ -157,7 +157,7 @@
 	<PageHeader
 		title="New Factory"
 		kicker="Production · Works licence"
-		subtitle="Survey the site, pick the line and staff the floor. Filing starts construction."
+		subtitle="File a works licence for a site, production line and crew."
 		icon={FluentFactory20Filled}
 		backHref="/production"
 		backLabel="Production"
@@ -218,8 +218,10 @@
 							{#each regionResources as resource (resource.resourceType)}
 								<div class="panel-muted rounded-sm p-2.5">
 									<div class="flex items-center gap-1.5">
-										<ResourceIcon name={resource.resourceType} class="size-4" />
-										<span class="text-sm font-medium text-fg truncate">{goodLabel(resource.resourceType)}</span>
+										<ResourceIcon name={resource.resourceType} class="size-4 shrink-0" />
+										<span class="min-w-0 text-sm font-medium break-words text-fg"
+											>{goodLabel(resource.resourceType)}</span
+										>
 									</div>
 									<p class="mt-0.5 text-xs text-fg-muted">
 										<span class="font-mono text-politics-fg">{resource.remaining.toLocaleString()}</span> left · {resource.amount}%
@@ -298,8 +300,10 @@
 							disabled={isOnCooldown || !minable}
 							title={minable ? undefined : "No deposit in this region"}
 						>
-							<ResourceIcon name={output} class="size-6 mx-auto" />
-							<span class="block text-[11px] mt-1 truncate {selected ? 'text-primary-fg' : 'text-fg-soft'}">
+							<ResourceIcon name={output} class="mx-auto size-6" />
+							<span
+								class="mt-1 block text-[11px] leading-tight break-words {selected ? 'text-primary-fg' : 'text-fg-soft'}"
+							>
 								{goodLabel(output)}
 							</span>
 						</button>
@@ -325,7 +329,7 @@
 							max={maxWorkerPosts}
 							step="5"
 							bind:value={maxWorkers}
-							class="w-full accent-primary cursor-pointer"
+							class="min-h-10 w-full cursor-pointer accent-primary"
 							disabled={isOnCooldown}
 						/>
 					</div>
@@ -342,7 +346,7 @@
 							max="5000"
 							step="100"
 							bind:value={workerWage}
-							class="w-full accent-primary cursor-pointer"
+							class="min-h-10 w-full cursor-pointer accent-primary"
 							disabled={isOnCooldown}
 						/>
 					</div>

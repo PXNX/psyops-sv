@@ -65,7 +65,7 @@
 			<select
 				bind:value={licenseFilter}
 				aria-label="Filter by license"
-				class="field-control rounded-sm px-2.5 py-2 text-sm"
+				class="field-control w-full rounded-sm px-2.5 py-2 text-sm sm:w-auto"
 			>
 				<option value="all">All licenses</option>
 				{#each licenseCounts as [license, count] (license)}
@@ -89,7 +89,7 @@
 					{:else}
 						<span class="text-sm font-medium text-fg [overflow-wrap:anywhere]">{name}</span>
 					{/if}
-					<span class="ml-1.5 text-xs text-fg-muted break-words">{detail}</span>
+					<span class="text-xs text-fg-muted break-words sm:ml-1.5">{detail}</span>
 				</span>
 				<span class="shrink-0 font-mono text-[11px] text-fg-muted">{license}</span>
 			</li>

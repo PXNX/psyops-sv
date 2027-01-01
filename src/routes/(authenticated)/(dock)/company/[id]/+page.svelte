@@ -29,7 +29,7 @@
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import { Button, IconButton, Badge } from "#lib/component/ui/index.js";
+	import { Button, IconButton, Badge, BackLink } from "#lib/component/ui/index.js";
 	import EditCompanySheet from "./EditCompanySheet.svelte";
 	import DividendsPanel from "./DividendsPanel.svelte";
 	import PriceChart from "../../market/PriceChart.svelte";
@@ -154,6 +154,8 @@
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
+	<BackLink href="/company" label="Commercial register" class="-ml-3 self-start" />
+
 	{#if data.firstCompanyDetail}
 		<aside
 			class="panel flex items-start gap-3 rounded-sm border-l-4 border-positive/60 p-4"
@@ -250,7 +252,7 @@
 					{#if data.company.stateName}
 						<a
 							href="/state/{data.company.stateId}"
-							class="flex items-center gap-2 text-sm text-fg-body transition-colors hover:text-primary-hover"
+							class="tap-target flex min-w-0 items-center gap-2 text-sm text-fg-body transition-colors hover:text-primary-hover"
 						>
 							{#if data.company.regionId}
 								<img
@@ -263,7 +265,7 @@
 							{:else}
 								<FluentHome20Filled class="size-5 shrink-0 text-friendly" />
 							{/if}
-							<span class="truncate">
+							<span class="min-w-0 break-words">
 								<span class="font-semibold">{data.company.regionName ?? data.company.stateName}</span>
 								{#if data.company.regionName}<span class="text-fg-muted">, {data.company.stateName}</span>{/if}
 							</span>
@@ -301,7 +303,7 @@
 				<dt class="mb-1.5 text-[10px] tracking-wide text-fg-muted uppercase">Operating in</dt>
 				<dd class="flex flex-wrap gap-1.5">
 					{#each data.uniqueStates as state (state.id)}
-						<a href="/state/{state.id}">
+						<a href="/state/{state.id}" class="tap-target inline-flex">
 							<Badge tone="neutral" size="xs" class="hover:text-primary-hover">{state.name}</Badge>
 						</a>
 					{:else}
@@ -503,7 +505,7 @@
 									bind:value={depositAmount}
 									min="1"
 									max={data.ownerBalance}
-									class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
+									class="field-control min-h-10 w-full min-w-0 rounded-sm px-3 py-2.5 font-mono"
 									required
 								/>
 								<Button
@@ -543,7 +545,7 @@
 									bind:value={fundShifts}
 									min="1"
 									max={Math.max(1, data.shiftsAffordable)}
-									class="field-control rounded-sm px-3 py-2 w-full min-w-0 font-mono"
+									class="field-control min-h-10 w-full min-w-0 rounded-sm px-3 py-2.5 font-mono"
 									required
 									disabled={data.totalWageCost === 0}
 								/>
@@ -685,11 +687,11 @@
 									<dl class="mt-2 space-y-1 font-mono text-[10px]">
 										<div class="flex justify-between gap-2">
 											<dt class="shrink-0 uppercase tracking-wide opacity-55">Holder</dt>
-											<dd class="truncate font-bold">{holderName}</dd>
+											<dd class="font-bold break-words">{holderName}</dd>
 										</div>
 										<div class="flex justify-between gap-2">
 											<dt class="shrink-0 uppercase tracking-wide opacity-55">Company</dt>
-											<dd class="truncate">{data.company.name}</dd>
+											<dd class="break-words">{data.company.name}</dd>
 										</div>
 										<div class="flex justify-between gap-2">
 											<dt class="shrink-0 uppercase tracking-wide opacity-55">Shares</dt>
@@ -853,7 +855,7 @@
 														max={listing.quantity}
 														placeholder="Qty"
 														aria-label="Quantity"
-														class="field-control rounded-sm px-2 py-1.5 w-20 text-sm font-mono"
+														class="field-control h-10 w-20 rounded-sm px-2 text-sm font-mono"
 														required
 														disabled={!!data.embargoReason}
 													/>
@@ -901,7 +903,7 @@
 										bind:value={listQuantity}
 										min="1"
 										max={data.myHolding}
-										class="field-control rounded-sm px-3 py-2 w-full font-mono"
+										class="field-control min-h-10 w-full rounded-sm px-3 py-2.5 font-mono"
 										required
 									/>
 								</div>
@@ -913,7 +915,7 @@
 										name="pricePerUnit"
 										bind:value={listPrice}
 										min={data.ipoConfig.minPrice}
-										class="field-control rounded-sm px-3 py-2 w-full font-mono"
+										class="field-control min-h-10 w-full rounded-sm px-3 py-2.5 font-mono"
 										required
 									/>
 								</div>
@@ -1003,7 +1005,7 @@
 							{#each data.payroll as worker (worker.userId)}
 								<li class="flex flex-wrap items-center gap-2 py-2 text-sm">
 									<UserLink id={worker.userId} name={worker.name} size="sm" />
-									<span class="text-xs text-fg-muted truncate">{worker.factoryName}</span>
+									<span class="min-w-0 text-xs text-fg-muted break-words">{worker.factoryName}</span>
 									{#if data.isOwner}
 										<form method="POST" action="?/fireWorker" use:enhance={fireWorker} class="ml-auto">
 											<input type="hidden" name="userId" value={worker.userId} />
@@ -1076,10 +1078,10 @@
 								class="size-9 object-contain shrink-0"
 							/>
 							<div class="min-w-0 flex-1">
-								<h3 class="font-bold text-fg group-hover:text-primary-hover transition-colors truncate">
+								<h3 class="font-bold text-fg transition-colors break-words group-hover:text-primary-hover">
 									{factory.name}
 								</h3>
-								<p class="text-xs text-fg-muted truncate">
+								<p class="text-xs text-fg-muted break-words">
 									{getRegionName(factory.regionId)}, {factory.stateName}
 								</p>
 							</div>

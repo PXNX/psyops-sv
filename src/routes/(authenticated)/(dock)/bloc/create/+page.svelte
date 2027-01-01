@@ -313,7 +313,7 @@
 				>
 					{#if !previewUrl}
 						<div class="flex min-h-[120px] flex-col items-center justify-center gap-3 p-6">
-							<div class="rounded-full bg-primary/15 p-3 transition-colors group-hover:bg-primary/20">
+							<div class="rounded-sm bg-primary/15 p-3 transition-colors group-hover:bg-primary/20">
 								<FluentImage20Filled class="size-8 text-primary-fg" />
 							</div>
 							<div class="text-center">

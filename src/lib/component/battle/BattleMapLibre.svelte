@@ -874,7 +874,7 @@
 		<div class="absolute top-2 left-2 z-10 flex flex-col gap-1">
 			<button
 				type="button"
-				class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
+				class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
 				aria-label="Zoom in"
 				disabled={!map}
 				onclick={() => map?.zoomIn()}
@@ -883,7 +883,7 @@
 			</button>
 			<button
 				type="button"
-				class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
+				class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
 				aria-label="Zoom out"
 				disabled={!map}
 				onclick={() => map?.zoomOut()}
@@ -892,7 +892,7 @@
 			</button>
 			<button
 				type="button"
-				class="grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
+				class="tap-target grid size-8 place-items-center rounded-sm border border-slate-900/20 bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-95 disabled:opacity-50"
 				aria-label="Reset view"
 				disabled={!map}
 				onclick={resetView}

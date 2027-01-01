@@ -317,7 +317,7 @@
 
 								<button
 									type="button"
-									class="group mt-1.5 -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+									class="tap-target group mt-1.5 -ml-1.5 inline-flex min-h-10 max-w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
 									aria-label={emailRevealed ? "Hide email address" : "Reveal email address"}
 									aria-pressed={emailRevealed}
 									title={emailRevealed ? "Tap to hide email" : "Tap to reveal email"}
@@ -610,7 +610,7 @@
 						</span>
 						<span>
 							<span class="block text-sm font-medium text-fg transition-colors group-hover:text-primary-hover">
-								Premium Membership
+								Premium membership
 							</span>
 							<span class="block text-xs text-fg-muted">Automate production, training & factory work</span>
 						</span>
@@ -632,7 +632,7 @@
 						</span>
 						<span>
 							<span class="block text-sm font-medium text-fg transition-colors group-hover:text-primary-hover">
-								Gift Codes
+								Gift codes
 							</span>
 							<span class="block text-xs text-fg-muted">Redeem codes for exclusive rewards and bonuses</span>
 						</span>
@@ -659,7 +659,7 @@
 							<li>
 								<a
 									href={link.href}
-									class="group flex items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
+									class="tap-target group flex min-h-10 items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
 								>
 									{link.label}
 									<FluentChevronRight20Filled

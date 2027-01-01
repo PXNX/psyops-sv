@@ -120,7 +120,7 @@
 	const totalForBars = $derived((data.total ?? actions.length) || 1);
 </script>
 
-<svelte:head><title>My Moderation Record - PsyOps</title></svelte:head>
+<svelte:head><title>My moderation record · PsyOps</title></svelte:head>
 
 <PageContainer maxWidth="5xl">
 	<PageHeader
@@ -182,7 +182,7 @@
 				<p class="font-semibold {data.restriction.active ? 'text-hostile-fg' : 'text-fg'}">
 					{data.restriction.active ? "Active chat restriction" : "Past chat restriction"}
 				</p>
-				<p class="text-sm text-fg-soft mt-1">{data.restriction.reason}</p>
+				<p class="text-sm text-fg-soft mt-1 break-words">{data.restriction.reason}</p>
 				<p class="text-xs text-fg-muted mt-1">
 					Started {formatDateTime(data.restriction.restrictedAt)}
 					{#if data.restriction.isPermanent}
@@ -288,13 +288,13 @@
 							{#if action.reason || action.note}
 								<div class="panel-muted rounded-sm p-3 mt-2 space-y-1.5">
 									{#if action.reason}
-										<p class="text-sm text-fg-soft">
+										<p class="text-sm text-fg-soft break-words">
 											<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Reason</span>
 											{action.reason}
 										</p>
 									{/if}
 									{#if action.note}
-										<p class="text-sm text-fg-soft whitespace-pre-wrap">
+										<p class="text-sm text-fg-soft whitespace-pre-wrap break-words">
 											<span class="text-[11px] text-fg-muted uppercase tracking-wide mr-1">Note</span>
 											{action.note}
 										</p>
@@ -304,7 +304,7 @@
 
 							<a
 								href="/moderators/actions/{action.id}?type={action.type}"
-								class="inline-flex items-center gap-1 text-xs text-primary-fg hover:underline mt-2"
+								class="tap-target mt-2 inline-flex min-h-10 items-center gap-1 text-xs text-primary-fg hover:underline"
 							>
 								View full details
 								<FluentChevronRight20Filled class="size-3.5" />

@@ -217,7 +217,7 @@
 </script>
 
 <svelte:head>
-	<title>Report #{report.id} - My Reports</title>
+	<title>Report #{report.id} · My reports · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="5xl">
@@ -330,7 +330,7 @@
 					{:else}
 						<li class="flex gap-3">
 							<span
-								class="size-3.5 rounded-full bg-primary mt-1 shrink-0 ring-4 ring-surface-4 animate-pulse motion-reduce:animate-none"
+								class="size-3.5 rounded-full bg-primary mt-1 shrink-0 ring-4 ring-surface-4 motion-safe:animate-pulse motion-reduce:animate-none"
 							></span>
 							<div class="min-w-0 flex-1">
 								<span class="font-semibold text-primary-fg">Awaiting review</span>
@@ -390,7 +390,7 @@
 									</div>
 								{/if}
 								<blockquote class="bg-surface-0 rounded-sm p-4 border border-line/10 border-l-2 border-l-friendly/50">
-									<p class={["text-fg-soft whitespace-pre-wrap", { italic: report.target.isDeleted }]}>
+									<p class={["text-fg-soft whitespace-pre-wrap break-words", { italic: report.target.isDeleted }]}>
 										{report.target.content}
 									</p>
 									{#if report.target.isDeleted}
@@ -427,7 +427,7 @@
 					<div>
 						<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Your report</p>
 						<div class="panel-muted rounded-sm p-4">
-							<p class="text-fg-soft whitespace-pre-wrap">{report.reason}</p>
+							<p class="text-fg-soft whitespace-pre-wrap break-words">{report.reason}</p>
 						</div>
 					</div>
 
@@ -483,7 +483,7 @@
 							<div>
 								<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Moderator's note</p>
 								<div class="panel-muted rounded-sm p-4">
-									<p class="text-fg-soft whitespace-pre-wrap">{report.reviewNote}</p>
+									<p class="text-fg-soft whitespace-pre-wrap break-words">{report.reviewNote}</p>
 								</div>
 							</div>
 						{/if}

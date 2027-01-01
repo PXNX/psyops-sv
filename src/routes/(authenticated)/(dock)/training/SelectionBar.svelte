@@ -70,7 +70,7 @@
 				name="groupId"
 				bind:value={target}
 				required
-				class="field-control min-h-9 min-w-36 flex-1 rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-10 min-w-36 flex-1 rounded-sm px-2 py-1.5 text-xs sm:min-h-9"
 				aria-label="Move into"
 			>
 				<option value="" disabled>Move into…</option>
@@ -96,12 +96,12 @@
 				bind:value={name}
 				placeholder="Name the {noun}"
 				aria-label="Name the {noun}"
-				class="field-control min-h-9 min-w-32 flex-1 rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-10 min-w-32 flex-1 rounded-sm px-2 py-1.5 text-xs sm:min-h-9"
 			/>
 			<select
 				name="commanderId"
 				bind:value={commander}
-				class="field-control min-h-9 rounded-sm px-2 py-1 text-xs"
+				class="field-control min-h-10 rounded-sm px-2 py-1.5 text-xs sm:min-h-9"
 				aria-label="Commander"
 			>
 				<option value="">No commander yet</option>

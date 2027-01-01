@@ -59,7 +59,7 @@
 					/>
 					<div class="flex-1 min-w-0">
 						<div class="flex items-center gap-2">
-							<h3 class="font-semibold text-fg group-hover:text-primary-hover transition-colors truncate">
+							<h3 class="min-w-0 break-words font-semibold text-fg group-hover:text-primary-hover transition-colors">
 								{borderRegion.name}
 							</h3>
 							{#if borderRegion.underAttackByUs}
@@ -67,7 +67,7 @@
 							{/if}
 						</div>
 						<p class="text-xs text-fg-muted flex items-center gap-2 min-w-0">
-							<span class="truncate {borderRegion.stateName ? '' : 'text-primary-fg'}"
+							<span class="break-words {borderRegion.stateName ? '' : 'text-primary-fg'}"
 								>{borderRegion.stateName ?? "Unclaimed"}</span
 							>
 							<span class="flex items-center gap-1 shrink-0">

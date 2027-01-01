@@ -190,19 +190,19 @@
 </script>
 
 <svelte:head>
-	<title>My Reports - PsyOps</title>
+	<title>My reports · PsyOps</title>
 </svelte:head>
 
 <PageContainer maxWidth="6xl">
 	<PageHeader
 		documentTitle={false}
-		title="My Reports"
+		title="My reports"
 		subtitle="Everything you reported, grouped by where it stands and what came of it."
 		icon={FluentDocument20Filled}
 	>
 		{#snippet actions()}
 			<Button href="/moderators" size="sm" variant="ghost" icon={FluentShield20Filled}>Moderators</Button>
-			<Button href="/moderators/actions" size="sm" variant="ghost" icon={FluentFlag20Filled}>All Actions</Button>
+			<Button href="/moderators/actions" size="sm" variant="ghost" icon={FluentFlag20Filled}>All actions</Button>
 		{/snippet}
 	</PageHeader>
 
@@ -246,7 +246,7 @@
 		<div class="panel-muted rounded-sm p-3">
 			<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">Outcomes recorded</p>
 			<div class="flex flex-wrap gap-2">
-				{#each outcomeCounts as [outcome, count]}
+				{#each outcomeCounts as [outcome, count] (outcome)}
 					<Badge tone="green" size="xs">
 						{REPORT_ACTION_LABELS[outcome] ?? humanize(outcome)} · {count}
 					</Badge>
@@ -362,7 +362,12 @@
 													</div>
 												{/if}
 												<div class="bg-surface-0 rounded-sm p-3 border border-line/10">
-													<p class={["text-sm text-fg-soft", { italic: report.target.isDeleted }]}>
+													<p
+														class={[
+															"text-sm text-fg-soft break-words whitespace-pre-wrap",
+															{ italic: report.target.isDeleted }
+														]}
+													>
 														{report.target.content}
 													</p>
 													{#if report.target.isDeleted}
@@ -378,7 +383,7 @@
 									<!-- Reason -->
 									<div class="mt-3">
 										<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Your report</p>
-										<p class="text-sm text-fg-soft">{report.reason}</p>
+										<p class="text-sm text-fg-soft break-words whitespace-pre-wrap">{report.reason}</p>
 									</div>
 
 									<!-- Review -->
@@ -413,7 +418,7 @@
 											{#if report.reviewNote}
 												<div class="mt-2">
 													<span class="text-xs text-fg-muted">Moderator note</span>
-													<p class="text-sm text-fg-soft mt-1">{report.reviewNote}</p>
+													<p class="text-sm text-fg-soft mt-1 break-words whitespace-pre-wrap">{report.reviewNote}</p>
 												</div>
 											{/if}
 										</div>
@@ -448,7 +453,7 @@
 	{#if filteredReports.length === 0}
 		<EmptyState
 			icon={hasFilters ? FluentSearch20Filled : FluentDocument20Filled}
-			title={hasFilters ? "No matching reports" : "No Reports Filed"}
+			title={hasFilters ? "No matching reports" : "No reports filed"}
 			subtitle={hasFilters
 				? "Try another status filter or clear your search."
 				: "You haven't filed any reports yet. If you encounter rule violations, you can report them to the moderation team."}
