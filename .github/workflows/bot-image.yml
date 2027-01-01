@@ -33,4 +33,4 @@ jobs:
           context: ./bot
           file: ./bot/Dockerfile
           push: true
-          tags: ghcr.io/pxnx/ptb-psyops:latest
+          tags: ghcr.io/pxnx/psyops-bot-rs:latest
