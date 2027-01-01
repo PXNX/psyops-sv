@@ -76,22 +76,35 @@ import { ECONOMY_CONFIG } from "#lib/config/index.js";
 import { dossierFiles, intelViewer, stateIntel } from "#lib/server/services/military/state-intel.js";
 import { RESOURCE_NAMES, stateStats } from "./state-stats";
 
+/**
+ * The viewer's government offices in one read: their presidency (with their
+ * state's bloc) and every ministry they hold. Several checks on this page need
+ * the same rows, so they are fetched once per request instead of per check.
+ */
+async function viewerOffices(userId: string) {
+	const [presidency, ministries] = await Promise.all([
+		db
+			.select({ stateId: presidents.stateId, stateBlocId: states.blocId })
+			.from(presidents)
+			.leftJoin(states, eq(presidents.stateId, states.id))
+			.where(eq(presidents.userId, userId))
+			.limit(1)
+			.then((rows) => rows[0]),
+		db
+			.select({ stateId: ministers.stateId, ministry: ministers.ministry })
+			.from(ministers)
+			.where(eq(ministers.userId, userId))
+	]);
+	return { presidency, ministries };
+}
+type ViewerOffices = Omit<Awaited<ReturnType<typeof viewerOffices>>, "presidency"> & {
+	presidency: Awaited<ReturnType<typeof viewerOffices>>["presidency"] | undefined;
+};
+
 /** The state an account can spend on: its president, else its economy minister. */
-async function bailoutAuthority(userId: string, targetStateId: number) {
-	const [presidency] = await db
-		.select({ stateId: presidents.stateId })
-		.from(presidents)
-		.where(eq(presidents.userId, userId))
-		.limit(1);
-	const ministry = presidency
-		? null
-		: await db
-				.select({ stateId: ministers.stateId })
-				.from(ministers)
-				.where(and(eq(ministers.userId, userId), eq(ministers.ministry, "economy")))
-				.limit(1)
-				.then((rows) => rows[0] ?? null);
-	const stateId = presidency?.stateId ?? ministry?.stateId;
+async function bailoutAuthority(targetStateId: number, offices: ViewerOffices) {
+	const ministry = offices.presidency ? undefined : offices.ministries.find((m) => m.ministry === "economy");
+	const stateId = offices.presidency?.stateId ?? ministry?.stateId;
 	if (!stateId || stateId === targetStateId) return null;
 	const [[state], [treasury]] = await Promise.all([
 		db.select({ name: states.name }).from(states).where(eq(states.id, stateId)).limit(1),
@@ -132,6 +145,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	const accountId = locals.account?.id;
 	const now = new Date();
+	// One read of the viewer's offices serves the sanction, war and bailout checks.
+	const officesPromise: Promise<ViewerOffices> = accountId
+		? viewerOffices(accountId)
+		: Promise.resolve({ presidency: undefined, ministries: [] } as ViewerOffices);
 
 	// Everything below only depends on the state / viewer, so it all runs concurrently.
 	// Dependent lookups are chained onto the promises they need.
@@ -220,7 +237,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		ministerLogos,
 		parliamentMembersWithLogos,
 		stateRegions,
-		populationResult,
 		[nextElection],
 		activeTaxes,
 		[energyData],
@@ -270,12 +286,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				)
 			),
 		stateRegionsPromise,
-		// Calculate actual population from residences
-		db
-			.select({ total: sql<number>`count(*)::int` })
-			.from(residences)
-			.innerJoin(regions, eq(residences.regionId, regions.id))
-			.where(eq(regions.stateId, stateId)),
 		// Get next or active election
 		db
 			.select()
@@ -295,30 +305,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Can the user sanction this state: foreign minister or president of another state
 		(async () => {
 			if (!accountId) return false;
-			const [[minister], [president]] = await Promise.all([
-				db
-					.select({ stateId: ministers.stateId })
-					.from(ministers)
-					.where(and(eq(ministers.userId, accountId), eq(ministers.ministry, "foreign_affairs")))
-					.limit(1),
-				db.select({ stateId: presidents.stateId }).from(presidents).where(eq(presidents.userId, accountId)).limit(1)
-			]);
-			const own = minister ?? president;
+			const { presidency, ministries } = await officesPromise;
+			const own = ministries.find((m) => m.ministry === "foreign_affairs") ?? presidency;
 			return !!own && own.stateId !== stateId;
 		})(),
 		// Check if current user is president of ANOTHER state
 		(async () => {
 			if (!accountId) return false;
-			const [userPres] = await db
-				.select({
-					stateId: presidents.stateId,
-					stateBlocId: states.blocId
-				})
-				.from(presidents)
-				.leftJoin(states, eq(presidents.stateId, states.id))
-				.where(eq(presidents.userId, accountId))
-				.limit(1);
-
+			const { presidency: userPres } = await officesPromise;
 			if (!userPres || userPres.stateId === stateId) return false;
 
 			// Can declare war if: not in same bloc (or either has no bloc)
@@ -414,26 +408,40 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			let visaBlockedPromise: Promise<string | null> = Promise.resolve(null);
 
 			if (accountId) {
-				const userRes = await db.query.residences.findFirst({
-					where: eq(residences.userId, accountId),
-					with: {
-						region: {
-							with: { state: { with: { bloc: true } } }
-						},
-						homeRegion: {
-							with: { state: true }
-						}
-					}
-				});
+				// The viewer's residence, its region's state and bloc, and the home
+				// region's state: two flat reads instead of one relational query per
+				// nested relation.
+				const [[userRes], [homeRegion]] = await Promise.all([
+					db
+						.select({
+							regionId: residences.regionId,
+							regionStateId: regions.stateId,
+							blocId: blocs.id,
+							blocVisaFree: blocs.visaFreeForMembers
+						})
+						.from(residences)
+						.leftJoin(regions, eq(residences.regionId, regions.id))
+						.leftJoin(states, eq(regions.stateId, states.id))
+						.leftJoin(blocs, eq(states.blocId, blocs.id))
+						.where(eq(residences.userId, accountId))
+						.limit(1),
+					db
+						.select({ stateId: regions.stateId })
+						.from(residences)
+						.innerJoin(regions, eq(residences.homeRegionId, regions.id))
+						.where(eq(residences.userId, accountId))
+						.limit(1)
+				]);
 				if (userRes) {
-					isResident = userRes.region.stateId === stateId;
-					userResidenceBloc = userRes.region.state?.bloc ?? null;
+					isResident = userRes.regionStateId === stateId;
+					userResidenceBloc =
+						userRes.blocId != null ? { id: userRes.blocId, visaFreeForMembers: userRes.blocVisaFree ?? false } : null;
 
 					// User can apply for residence if:
 					// 1. Currently physically in a region of this state
 					// 2. Their home region is NOT in this state (different citizenship)
-					const homeStateId = userRes.homeRegion?.stateId;
-					if (userRes.region.stateId === stateId && homeStateId !== stateId) {
+					const homeStateId = homeRegion?.stateId;
+					if (userRes.regionStateId === stateId && homeStateId !== stateId) {
 						canApplyForResidence = true;
 						userCurrentRegionName = getRegionName(userRes.regionId);
 
@@ -444,7 +452,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 				// Check if visa is blocked by war or sanctions (reuses the residence loaded above)
 				if (!isResident) {
-					const userStateId = userRes?.region?.stateId;
+					const userStateId = userRes?.regionStateId;
 					const userBlocId = userResidenceBloc?.id ?? null;
 
 					if (userStateId && userStateId !== stateId) {
@@ -570,7 +578,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	]);
 	const { intel } = intelInfo;
 
-	const actualPopulation = populationResult[0]?.total || 0;
+	// The residence count per region is the same join the separate total used,
+	// so summing the groups gives the exact resident count without a second read.
+	const actualPopulation = stateRegions.reduce((sum, r) => sum + (r.population || 0), 0);
 
 	// Civilians (sum over the state's regions) and its public IHL record.
 	const [civilians, ihl] = await Promise.all([statePopulation(db, stateId), ihlRecord(db, stateId)]);
@@ -579,45 +589,61 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// its debt and the last few rescues it received. The viewer's own treasury
 	// decides whether a bailout button belongs on the dossier at all.
 	const debtPromise = stateDebt(db, stateId);
-	const [stancesAbout, stancesHeld, debt, bailoutHistory, donor, powerReport, creditors, stabilities] =
-		await Promise.all([
-			stancesToward(db, stateId),
-			stancesHeldBy(db, stateId),
-			debtPromise,
-			db
-				.select({
-					amount: stateBailouts.amount,
-					donorStateId: stateBailouts.donorStateId,
-					createdAt: stateBailouts.createdAt
-				})
-				.from(stateBailouts)
-				.where(eq(stateBailouts.recipientStateId, stateId))
-				.orderBy(sql`${stateBailouts.createdAt} desc`)
-				.limit(5)
-				.then(async (rows) =>
-					Promise.all(
-						rows.map(async (row) => {
-							const [donorState] = await db
-								.select({ name: states.name })
-								.from(states)
-								.where(eq(states.id, row.donorStateId))
-								.limit(1);
-							return {
-								amount: Number(row.amount),
-								from: donorState?.name ?? "another state",
-								date: row.createdAt.toISOString()
-							};
-						})
-					)
-				),
-			accountId ? bailoutAuthority(accountId, stateId) : null,
-			statePowerReport(db, stateId),
-			stateDebtCreditors(db, stateId),
-			stateStabilities(db, [stateId])
-		]);
-
-	// GDP depends on the outstanding debt figure computed above.
-	const gdpReport = await stateGdp(db, stateId, debt);
+	const [
+		stancesAbout,
+		stancesHeld,
+		debt,
+		bailoutHistory,
+		donor,
+		powerReport,
+		creditors,
+		stabilities,
+		gdpReport,
+		[inaugural],
+		supply,
+		warHistory,
+		firstPresidentDetail
+	] = await Promise.all([
+		stancesToward(db, stateId),
+		stancesHeldBy(db, stateId),
+		debtPromise,
+		db
+			.select({
+				amount: stateBailouts.amount,
+				donorStateId: stateBailouts.donorStateId,
+				createdAt: stateBailouts.createdAt,
+				donorName: states.name
+			})
+			.from(stateBailouts)
+			.leftJoin(states, eq(stateBailouts.donorStateId, states.id))
+			.where(eq(stateBailouts.recipientStateId, stateId))
+			.orderBy(sql`${stateBailouts.createdAt} desc`)
+			.limit(5)
+			.then((rows) =>
+				rows.map((row) => ({
+					amount: Number(row.amount),
+					from: row.donorName ?? "another state",
+					date: row.createdAt.toISOString()
+				}))
+			),
+		accountId ? officesPromise.then((offices) => bailoutAuthority(stateId, offices)) : null,
+		statePowerReport(db, stateId),
+		stateDebtCreditors(db, stateId),
+		stateStabilities(db, [stateId]),
+		// GDP depends on the outstanding debt figure, so it chains onto it.
+		debtPromise.then((debt) => stateGdp(db, stateId, debt)),
+		db
+			.select({ id: parliamentaryElections.id })
+			.from(parliamentaryElections)
+			.where(and(eq(parliamentaryElections.stateId, stateId), eq(parliamentaryElections.isInaugural, true)))
+			.limit(1),
+		stateSupply(db, stateId),
+		warsOfState(db, stateId),
+		// The first-time explanation is claimed once, only for the sitting president.
+		presidentPromise.then((presidentData) =>
+			accountId && presidentData?.userId === accountId ? takeFirstTimeDetail(db, accountId, "president") : false
+		)
+	]);
 
 	// Check if current user is president of this state
 	const isPresident = presidentData?.userId === locals.account?.id;
@@ -640,7 +666,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		resources: resourceTotals
 	});
 	const exact = intel.exact;
-	const firstPresidentDetail = isPresident && accountId ? await takeFirstTimeDetail(db, accountId, "president") : false;
 
 	const hasActiveVisa = !!userActiveVisa && new Date(userActiveVisa.expiresAt) > new Date();
 
@@ -665,16 +690,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		blocVisaFree = true;
 	}
 
-	// Before a state's first election anyone may enter, so no visa is refused.
-	const [inaugural] = await db
-		.select({ id: parliamentaryElections.id })
-		.from(parliamentaryElections)
-		.where(and(eq(parliamentaryElections.stateId, stateId), eq(parliamentaryElections.isInaugural, true)))
-		.limit(1);
-	const supply = await stateSupply(db, stateId);
-
 	return {
-		warHistory: await warsOfState(db, stateId),
+		warHistory,
 		supply,
 		state: {
 			id: state.id,
@@ -977,7 +994,7 @@ export const actions: Actions = {
 	bailout: async ({ request, params, locals }) => {
 		const account = locals.account!;
 		const recipientStateId = parseInt(params.id);
-		const donor = await bailoutAuthority(account.id, recipientStateId);
+		const donor = await bailoutAuthority(recipientStateId, await viewerOffices(account.id));
 		if (!donor) return fail(403, { error: "Only a president or economy minister of another state can bail it out." });
 
 		const formData = await request.formData();

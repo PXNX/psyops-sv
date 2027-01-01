@@ -16,10 +16,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const user = await db.query.accounts.findFirst({
 		where: eq(accounts.id, params.id),
 		with: {
-			profile: true,
+			profile: { columns: { name: true, bio: true, logo: true } },
 			journalists: {
 				with: {
-					newspaper: true
+					newspaper: { columns: { id: true, name: true, background: true, logo: true } }
 				},
 				orderBy: [desc(journalists.id)]
 			}
@@ -48,11 +48,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			where: eq(userMedals.userId, params.id),
 			with: {
 				awardedByUser: {
+					columns: { id: true },
 					with: {
-						profile: true
+						profile: { columns: { name: true, logo: true } }
 					}
 				},
-				state: true
+				state: { columns: { name: true } }
 			},
 			orderBy: [desc(userMedals.awardedAt)]
 		}),
@@ -69,7 +70,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			where: eq(partyMembers.userId, params.id),
 			with: {
 				party: {
-					with: { state: true }
+					columns: { name: true, color: true, abbreviation: true },
+					with: { state: { columns: { id: true, name: true } } }
 				}
 			},
 			orderBy: [desc(partyMembers.joinedAt)]
@@ -77,20 +79,21 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Get current state positions (president)
 		db.query.presidents.findMany({
 			where: eq(presidents.userId, params.id),
-			with: { state: true },
+			with: { state: { columns: { name: true } } },
 			orderBy: [desc(presidents.electedAt)]
 		}),
 		// Get current state positions (minister)
 		db.query.ministers.findMany({
 			where: eq(ministers.userId, params.id),
-			with: { state: true },
+			with: { state: { columns: { name: true } } },
 			orderBy: [desc(ministers.appointedAt)]
 		}),
 		// Check if current user can award medals
 		(async () => {
 			if (!account) return false;
 			const presidency = await db.query.presidents.findFirst({
-				where: eq(presidents.userId, account.id)
+				where: eq(presidents.userId, account.id),
+				columns: { id: true }
 			});
 			return !!presidency;
 		})(),
@@ -105,7 +108,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				where: and(
 					eq(userMedals.awardedBy, account.id)
 					// Add date comparison here if needed
-				)
+				),
+				columns: { awardedAt: true }
 			});
 
 			return !!thisMonthAwards && new Date(thisMonthAwards.awardedAt) >= startOfMonth;

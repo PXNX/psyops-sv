@@ -6,12 +6,10 @@
 // No SvelteKit virtual modules at the top level: integration tests import this
 // file directly.
 
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Database } from "../../db";
 import {
 	accounts,
-	fleetShips,
-	militaryUnits,
 	powerPlants,
 	regions,
 	stateEnergy,
@@ -24,6 +22,7 @@ import {
 import { stateBonds } from "../../schema-investments";
 import { MILITARY_UNIT_TEMPLATES, regionPopulation } from "#lib/config/index.js";
 import { REAL_DAY_MS } from "#lib/utils/game-time.js";
+import { cached } from "../../request-cache";
 
 const YEAR_MS = 365 * REAL_DAY_MS;
 
@@ -199,10 +198,10 @@ function componentsFor(a: Acc, population: number): PowerComponent[] {
 const scoreFor = (a: Acc, population: number) => componentsFor(a, population).reduce((sum, c) => sum + c.points, 0);
 
 /**
- * Compute the power breakdown for every state in one pass of grouped queries,
- * then return one state's details plus the full ranking. The score is an
- * explainable weighted sum — it is shown next to (not instead of) the stored
- * `states.rating`, which is editor-controlled and may be zero.
+ * Compute the power breakdown for every state in one pass, then return one
+ * state's details plus the full ranking. The score is an explainable weighted
+ * sum — it is shown next to (not instead of) the stored `states.rating`, which
+ * is editor-controlled and may be zero.
  */
 export async function statePowerReport(
 	db: Database,
@@ -211,30 +210,62 @@ export async function statePowerReport(
 	focus: StatePower | null;
 	ranking: StateRankingRow[];
 }> {
-	const [stateRows, regionRows, unitRows, shipRows, plantRows, energyRows] = await Promise.all([
-		db.select({ id: states.id, name: states.name, rating: states.rating }).from(states),
-		db
-			.select({
-				id: regions.id,
-				stateId: regions.stateId,
-				rating: regions.rating,
-				population: regions.population,
-				terrain: regions.terrain,
-				infrastructure: regions.infrastructure,
-				economy: regions.economy,
-				education: regions.education,
-				hospitals: regions.hospitals,
-				fortifications: regions.fortifications,
-				radar: regions.radar,
-				grid: regions.grid,
-				storage: regions.storage
-			})
-			.from(regions),
-		db.select({ stateId: militaryUnits.stateId, unitType: militaryUnits.unitType }).from(militaryUnits),
-		db.select({ stateId: fleetShips.stateId }).from(fleetShips),
-		db.select({ stateId: powerPlants.stateId, powerOutput: powerPlants.powerOutput }).from(powerPlants),
-		db.select({ stateId: stateEnergy.stateId, production: stateEnergy.totalProduction }).from(stateEnergy)
-	]);
+	// A page may ask for the same report more than once (dossier overview and
+	// the power tab share it); the per-request memo makes the second read free.
+	return cached(`state-power:${focusStateId}`, () => computeStatePowerReport(db, focusStateId));
+}
+
+async function computeStatePowerReport(
+	db: Database,
+	focusStateId: number
+): Promise<{
+	focus: StatePower | null;
+	ranking: StateRankingRow[];
+}> {
+	// One round trip instead of six whole-table dumps: Postgres folds each
+	// table into a JSON array and the arrays are unpacked here. The rows are
+	// exactly what the six selects returned before, only aggregated at the wire.
+	const result = await db.execute(sql`
+		select
+			(select coalesce(json_agg(x), '[]'::json) from (select id, name, rating from states) x) as states,
+			(select coalesce(json_agg(x), '[]'::json) from (
+				select id, state_id as "stateId", rating, population, terrain, infrastructure,
+					powerplants as economy, education, hospitals, fortifications, radar, grid, storage
+				from regions
+			) x) as regions,
+			(select coalesce(json_agg(x), '[]'::json) from (
+				select state_id as "stateId", unit_type as "unitType" from military_units
+			) x) as units,
+			(select coalesce(json_agg(x), '[]'::json) from (select state_id as "stateId" from fleet_ships) x) as ships,
+			(select coalesce(json_agg(x), '[]'::json) from (
+				select state_id as "stateId", power_output as "powerOutput" from power_plants
+			) x) as plants,
+			(select coalesce(json_agg(x), '[]'::json) from (
+				select state_id as "stateId", total_production as "production" from state_energy
+			) x) as energy
+	`);
+	const rows = Array.isArray(result) ? result : ((result as { rows?: unknown[] }).rows ?? []);
+	const packed = (rows[0] ?? {}) as Record<string, unknown>;
+	const stateRows = packed.states as { id: number; name: string; rating: number | null }[];
+	const regionRows = packed.regions as {
+		id: number;
+		stateId: number | null;
+		rating: number | null;
+		population: number | null;
+		terrain: string | null;
+		infrastructure: number | null;
+		economy: number | null;
+		education: number | null;
+		hospitals: number | null;
+		fortifications: number | null;
+		radar: number | null;
+		grid: number | null;
+		storage: number | null;
+	}[];
+	const unitRows = packed.units as { stateId: number | null; unitType: string }[];
+	const shipRows = packed.ships as { stateId: number | null }[];
+	const plantRows = packed.plants as { stateId: number | null; powerOutput: number | null }[];
+	const energyRows = packed.energy as { stateId: number | null; production: number | null }[];
 
 	const byState = new Map<number, Acc>();
 	const acc = (id: number | null): Acc | null => {
@@ -261,7 +292,7 @@ export async function statePowerReport(
 	for (const u of unitRows) {
 		const a = acc(u.stateId);
 		if (!a) continue;
-		const t = MILITARY_UNIT_TEMPLATES[u.unitType];
+		const t = MILITARY_UNIT_TEMPLATES[u.unitType as keyof typeof MILITARY_UNIT_TEMPLATES];
 		a.military += t ? t.baseAttack + t.baseDefense : 10;
 	}
 	for (const s of shipRows) acc(s.stateId)!.ships += 1;
