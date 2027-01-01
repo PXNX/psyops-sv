@@ -1,7 +1,6 @@
 // src/lib/server/services/drills.ts
 // Drill runs. The server deals the seed, times the run and scores the moves;
 // a run can be finished once.
-import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
 	CIPHER,
@@ -36,7 +35,8 @@ export async function startDrill(
 ): Promise<{ runId: string; seed: number | null }> {
 	const drill = drillById(drillId);
 	if (!drill) throw new DrillError("There is no such drill");
-	const run = { id: randomUUID(), seed: randomInt(1, 2 ** 31 - 1) };
+	const seed = (crypto.getRandomValues(new Uint32Array(1))[0]! % (2 ** 31 - 2)) + 1;
+	const run = { id: crypto.randomUUID(), seed };
 	await db.transaction(async (tx) => {
 		// One run at a time: starting over drops the one left unfinished.
 		await tx.delete(drillRuns).where(and(eq(drillRuns.accountId, accountId), isNull(drillRuns.finishedAt)));

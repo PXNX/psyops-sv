@@ -10,7 +10,6 @@
 //
 //   bun --smol scripts/battle-map-probe.ts
 //   bun run probe:battle
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import {
 	EXTENT,
@@ -167,7 +166,7 @@ function finitePoint(p: { x: number; y: number }) {
 }
 
 function digest(value: unknown) {
-	return createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+	return new Bun.CryptoHasher("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 }
 
 function runMatrix() {

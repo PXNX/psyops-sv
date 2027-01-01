@@ -3,7 +3,6 @@
 
 import { existsSync, mkdirSync, writeFileSync, readFileSync, unlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { randomUUID } from "node:crypto";
 
 export interface UploadResult {
 	success: boolean;
@@ -30,7 +29,7 @@ export class MockFileStorage {
 
 	async uploadFile(buffer: Buffer, fileName: string, contentType = "image/webp"): Promise<UploadResult> {
 		try {
-			const key = `${randomUUID()}.webp`;
+			const key = `${crypto.randomUUID()}.webp`;
 			const filePath = join(this.storageDir, key);
 
 			// Ensure directory exists

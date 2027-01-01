@@ -1,5 +1,4 @@
 // src/lib/server/backblaze.ts
-import { randomUUID } from "crypto";
 import { files } from "./schema";
 import { db, isMockMode } from "./db";
 
@@ -91,7 +90,7 @@ async function processImageToWebP(buffer: Buffer): Promise<Buffer> {
  */
 export async function uploadFile(buffer: Buffer, fileName: string): Promise<UploadResult> {
 	try {
-		const uniqueKey = `${randomUUID()}.webp`;
+		const uniqueKey = `${crypto.randomUUID()}.webp`;
 
 		if (isMockMode) {
 			// Mock mode: save to local filesystem without image processing

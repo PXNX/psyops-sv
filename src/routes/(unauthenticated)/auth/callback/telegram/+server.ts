@@ -10,7 +10,6 @@ import { db } from "#lib/server/db.js";
 import { accounts, userProfiles } from "#lib/server/schema.js";
 import { eq } from "drizzle-orm";
 import type { RequestHandler } from "./$types";
-import { createHash, createHmac } from "crypto";
 import { redirect } from "@sveltejs/kit";
 import { trackEvent } from "#lib/server/telemetry.js";
 
@@ -27,8 +26,8 @@ function verifyTelegramData(data: Record<string, string>, botToken: string): boo
 		.map((key) => `${key}=${data[key]}`)
 		.join("\n");
 
-	const secretKey = createHash("sha256").update(botToken).digest();
-	const hash = createHmac("sha256", secretKey).update(checkString).digest("hex");
+	const secretKey = new Bun.CryptoHasher("sha256").update(botToken).digest();
+	const hash = new Bun.CryptoHasher("sha256", secretKey).update(checkString).digest("hex");
 
 	return hash === data.hash;
 }
