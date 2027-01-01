@@ -1,6 +1,6 @@
 // src/lib/server/db.ts
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle, type BunSQLDatabase } from "drizzle-orm/bun-sql";
+import { SQL } from "bun";
 import { DATABASE_URL, USE_MOCK } from "$app/env/private";
 import * as schema from "./schema";
 import * as investments from "./schema-investments";
@@ -9,7 +9,7 @@ import * as play from "./schema-play";
 
 const fullSchema = { ...schema, ...investments, ...chronicle, ...play };
 
-export type Database = PostgresJsDatabase<typeof fullSchema>;
+export type Database = BunSQLDatabase<typeof fullSchema>;
 
 /**
  * Mock mode (`bun run dev:mock`): the app runs against an in-memory Postgres
@@ -36,7 +36,7 @@ function createRealDb(): Database {
 	// back to a dummy URL for build-time imports only — at runtime the
 	// fork runs this one database (psyops schema + chronicle_worlds) via
 	// DATABASE_URL from the container env.
-	const queryClient = postgres(DATABASE_URL ?? "postgres://localhost:5432/chronicle-unconfigured");
+	const queryClient = new SQL(DATABASE_URL ?? "postgres://localhost:5432/chronicle-unconfigured");
 	return drizzle(queryClient, { schema: fullSchema });
 }
 

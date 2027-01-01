@@ -12,7 +12,7 @@
 // - adds resource deposits a region doesn't have yet (existing deposits keep
 //   what has been mined from them).
 import { readFileSync } from "fs";
-import postgres from "postgres";
+import { SQL } from "bun";
 import { haversineKm } from "./projection";
 
 const dir = import.meta.dir;
@@ -39,7 +39,7 @@ const deposits = JSON.parse(readFileSync(`${dir}/data/deposits.json`, "utf8")) a
 	capacity: number;
 }[];
 
-const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const sql = new SQL(process.env.DATABASE_URL!, { max: 1 });
 try {
 	const current = new Map(
 		((await sql`select id, latitude::float as lat, longitude::float as lon from regions`) as any[]).map((r) => [

@@ -8,14 +8,13 @@
  * Usage (reads .env when DATABASE_URL is unset):
  *   bun --smol scripts/seed-bots.ts
  */
-import "dotenv/config";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { SQL } from "bun";
 import { BOT_PERSONAS, BOT_PERSONA_IDS } from "../src/lib/config/index.js";
 import * as schema from "../src/lib/server/schema";
 
-const client = postgres(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
+const client = new SQL(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
 const db = drizzle(client, { schema });
 
 try {

@@ -10,7 +10,7 @@
  *
  * Run once after deploying the new code, before the game writes new hexes.
  */
-import postgres from "postgres";
+import { SQL } from "bun";
 import { hexFromLatLon, WORLD_MAP_SIZE } from "#lib/config/index.js";
 import { mapToLatLon } from "#lib/utils/military.js";
 
@@ -42,7 +42,7 @@ function convert(q: number, r: number) {
 	return hexFromLatLon(ll.lat, ll.lon);
 }
 
-const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+const sql = new SQL(process.env.DATABASE_URL, { max: 1 });
 
 type CoordRow = { id: number; q: number; r: number };
 type PathRow = { id: number; order_path: { q: number; r: number }[] | null };

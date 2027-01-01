@@ -13,7 +13,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { BunSQLDatabase } from "drizzle-orm/bun-sql";
 import * as schema from "./schema";
 import * as investments from "./schema-investments";
 import * as chronicle from "./schema-chronicle";
@@ -23,7 +23,7 @@ import { seedArmsMarket } from "./mock-seed-arms";
 
 const fullSchema = { ...schema, ...investments, ...chronicle, ...play };
 
-export type MockDatabase = PostgresJsDatabase<typeof fullSchema>;
+export type MockDatabase = BunSQLDatabase<typeof fullSchema>;
 
 export interface MockDbOptions {
 	/** Fill the database with the demo world from mock-seed.ts. Default true. */

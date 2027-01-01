@@ -11,9 +11,8 @@
  *   bun --smol scripts/link-chronicle-state.ts --state 7 --seed first-chronicle --polity pol1
  *   bun --smol scripts/link-chronicle-state.ts --state 7 --unlink
  */
-import "dotenv/config";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { SQL } from "bun";
 import * as schema from "../src/lib/server/schema";
 import * as chronicle from "../src/lib/server/schema-chronicle";
 import {
@@ -29,7 +28,7 @@ const flag = (name: string): string | undefined => {
 	return index >= 0 ? args[index + 1] : undefined;
 };
 
-const client = postgres(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
+const client = new SQL(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
 const db = drizzle(client, { schema: { ...schema, ...chronicle } }) as unknown as Parameters<
 	typeof listChronicleLinks
 >[0];

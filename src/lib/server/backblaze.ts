@@ -1,6 +1,4 @@
 // src/lib/server/backblaze.ts
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 import { files } from "./schema";
 import { db, isMockMode } from "./db";
@@ -22,7 +20,7 @@ import { join, dirname } from "path";
 const MOCK_STORAGE_DIR = join(process.cwd(), ".mock-files");
 const MOCK_API_URL = RAW_MOCK_API_URL || "http://localhost:3456";
 
-function getS3Client(): S3Client | null {
+function getS3Client(): Bun.S3Client | null {
 	if (isMockMode) {
 		// Ensure mock storage directory exists
 		if (!existsSync(MOCK_STORAGE_DIR)) {
@@ -40,14 +38,12 @@ function getS3Client(): S3Client | null {
 		throw new Error("Backblaze environment variables are required (set USE_MOCK=true for mock mode)");
 	}
 
-	return new S3Client({
+	return new Bun.S3Client({
 		endpoint: BACKBLAZE_ENDPOINT,
 		region: BACKBLAZE_REGION,
-		credentials: {
-			accessKeyId: BACKBLAZE_KEY_ID,
-			secretAccessKey: BACKBLAZE_APPLICATION_KEY
-		},
-		forcePathStyle: true
+		accessKeyId: BACKBLAZE_KEY_ID,
+		secretAccessKey: BACKBLAZE_APPLICATION_KEY,
+		bucket: BACKBLAZE_BUCKET_NAME
 	});
 }
 
@@ -55,8 +51,8 @@ function getS3Client(): S3Client | null {
 // throwing on import would break `bun run build` on machines without storage
 // credentials (mock mode and CI). The first real upload or signed URL creates
 // the client, and missing credentials are reported then.
-let cachedClient: S3Client | null | undefined;
-function client(): S3Client | null {
+let cachedClient: Bun.S3Client | null | undefined;
+function client(): Bun.S3Client | null {
 	if (cachedClient === undefined) cachedClient = getS3Client();
 	return cachedClient;
 }
@@ -109,20 +105,7 @@ export async function uploadFile(buffer: Buffer, fileName: string): Promise<Uplo
 		// Production: process and upload to S3
 		const processedBuffer = await processImageToWebP(buffer);
 
-		const command = new PutObjectCommand({
-			Bucket: BACKBLAZE_BUCKET_NAME,
-			Key: uniqueKey,
-			Body: processedBuffer,
-			ContentType: "image/webp",
-			CacheControl: "public, max-age=31536000, immutable",
-			Metadata: {
-				originalName: fileName,
-				uploadedAt: new Date().toISOString(),
-				resized: `${IMAGE_SIZE}x${IMAGE_SIZE} max`
-			}
-		});
-
-		await client()!.send(command);
+		await client()!.write(uniqueKey, processedBuffer, { type: "image/webp" });
 
 		return {
 			success: true,
@@ -182,14 +165,11 @@ export async function getPresignedUploadUrl(key: string): Promise<string> {
 		return `${MOCK_API_URL}/mock-files/${key}`;
 	}
 
-	const command = new PutObjectCommand({
-		Bucket: BACKBLAZE_BUCKET_NAME,
-		Key: key,
-		ContentType: "image/webp",
-		CacheControl: "public, max-age=31536000, immutable"
+	return client()!.file(key, { type: "image/webp" }).presign({
+		method: "PUT",
+		expiresIn: 3600,
+		type: "image/webp"
 	});
-
-	return await getSignedUrl(client()!, command, { expiresIn: 3600 });
 }
 
 /**
@@ -217,13 +197,7 @@ export async function getSignedDownloadUrl(
 		return cached.url;
 	}
 
-	const command = new GetObjectCommand({
-		Bucket: BACKBLAZE_BUCKET_NAME,
-		Key: key,
-		ResponseCacheControl: `public, max-age=${expiresIn}, immutable`
-	});
-
-	const url = await getSignedUrl(client()!, command, { expiresIn });
+	const url = client()!.file(key).presign({ expiresIn });
 	if (signedUrlCache.size >= MAX_CACHE_ENTRIES) signedUrlCache.clear();
 	signedUrlCache.set(cacheKey, { url, reuseUntil: Date.now() + (expiresIn * 1000) / 2 });
 	return url;
@@ -244,13 +218,7 @@ export async function getSignedDownloadUrlShort(key: string): Promise<string> {
 		return `${MOCK_API_URL}/mock-files/${key}`;
 	}
 
-	const command = new GetObjectCommand({
-		Bucket: BACKBLAZE_BUCKET_NAME,
-		Key: key,
-		ResponseCacheControl: "public, max-age=3600"
-	});
-
-	return await getSignedUrl(client()!, command, { expiresIn: 3600 });
+	return client()!.file(key).presign({ expiresIn: 3600 });
 }
 
 export async function getLogoUrl(logoId: number | null | undefined): Promise<string | null> {
@@ -276,8 +244,6 @@ export async function getLogoUrl(logoId: number | null | undefined): Promise<str
 	}
 }
 
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-
 /**
  * Delete a file from Backblaze B2 (or local filesystem in mock mode)
  * @param key - File key to delete
@@ -291,12 +257,7 @@ export async function deleteFile(key: string): Promise<boolean> {
 			return true;
 		}
 
-		const command = new DeleteObjectCommand({
-			Bucket: BACKBLAZE_BUCKET_NAME,
-			Key: key
-		});
-
-		await client()!.send(command);
+		await client()!.delete(key);
 		return true;
 	} catch (error) {
 		console.error("Delete failed:", error);

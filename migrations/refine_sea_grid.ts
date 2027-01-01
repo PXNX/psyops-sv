@@ -14,7 +14,7 @@
  * The script refuses to do anything unless CONFIRM_GRID_MIGRATION=1 is set.
  * It is safe to re-run only before the new code has written any hexes.
  */
-import postgres from "postgres";
+import { SQL } from "bun";
 import { hexFromLatLon, hexKey } from "#lib/config/index.js";
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
@@ -35,7 +35,7 @@ function convert(q: number, r: number): { q: number; r: number } {
 	return hexFromLatLon(lat, lon);
 }
 
-const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+const sql = new SQL(process.env.DATABASE_URL, { max: 1 });
 
 type CoordRow = { id: number; q: number; r: number };
 type PathRow = { id: number; order_path: { q: number; r: number }[] | null };

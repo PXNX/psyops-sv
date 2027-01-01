@@ -11,8 +11,7 @@
  * Usage (reads .env when DATABASE_URL is unset):
  *   bun --smol scripts/ensure-independent-states.ts
  */
-import "dotenv/config";
-import postgres from "postgres";
+import { SQL } from "bun";
 
 const STATES = [
 	{
@@ -35,7 +34,7 @@ const STATES = [
 	}
 ] as const;
 
-const sql = postgres(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
+const sql = new SQL(process.env.DATABASE_URL || "postgresql://localhost:5432/rw");
 
 try {
 	const stateIds: number[] = [];

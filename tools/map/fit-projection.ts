@@ -8,7 +8,7 @@
 //
 //   DATABASE_URL=... bun tools/map/fit-projection.ts
 import { readFileSync, writeFileSync } from "fs";
-import postgres from "postgres";
+import { SQL } from "bun";
 import { parsePath, readShapes, shapeCentroid } from "./geometry";
 import { fitProjection } from "./projection";
 
@@ -18,7 +18,7 @@ const registry = JSON.parse(readFileSync(`${dir}/regions.json`, "utf8")) as {
 };
 const shapes = readShapes(readFileSync(`${dir}/worldmap.svg`, "utf8"));
 
-const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const sql = new SQL(process.env.DATABASE_URL!, { max: 1 });
 const rows =
 	(await sql`select id, latitude::float as lat, longitude::float as lon from regions where latitude is not null`) as unknown as {
 		id: number;
