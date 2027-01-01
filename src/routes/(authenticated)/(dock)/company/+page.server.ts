@@ -1,7 +1,6 @@
 // src/routes/company/+page.server.ts
 import { db } from "#lib/server/db.js";
 import {
-	accounts,
 	companies,
 	companyShares,
 	factories,
@@ -12,18 +11,11 @@ import {
 	partyMembers,
 	politicalParties
 } from "#lib/server/schema.js";
-import { eq, count, inArray } from "drizzle-orm";
+import { count, eq, inArray } from "drizzle-orm";
 import { getLogoUrl } from "#lib/server/backblaze.js";
 import { sharePrices } from "#lib/server/services/economy/dividends.js";
 import { companySector } from "./sector.js";
 import type { PageServerLoad } from "./$types";
-
-async function countWorkers(factoryIds: number[]) {
-	const counts = await Promise.all(
-		factoryIds.map((id) => db.select({ count: count() }).from(factoryWorkers).where(eq(factoryWorkers.factoryId, id)))
-	);
-	return counts.reduce((sum, [workerCount]) => sum + (workerCount?.count || 0), 0);
-}
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const account = locals.account!;
@@ -41,7 +33,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 				ownerLogoId: userProfiles.logo
 			})
 			.from(companies)
-			.leftJoin(accounts, eq(companies.ownerId, accounts.id))
 			.leftJoin(userProfiles, eq(companies.ownerId, userProfiles.accountId)),
 		// Get all states for the filter, with their coat of arms for the dropdown.
 		(async () => {
@@ -52,6 +43,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			return Promise.all(rows.map(async (s) => ({ id: s.id, name: s.name, logo: await getLogoUrl(s.logo) })));
 		})()
 	]);
+
+	const companyIds = allCompanies.map((c) => c.id);
 
 	// Current party (abbreviation + color) for each owner, for the party tag next to their name.
 	const ownerIds = Array.from(new Set(allCompanies.map((c) => c.ownerId)));
@@ -75,14 +68,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return partyByOwnerId;
 	})();
 
-	// Per-company stats: factories (with their type, which gives the sector),
-	// owner avatar, worker count and the states the company operates in.
-	const statsPromise = Promise.all(
-		allCompanies.map(async (company) => {
-			const [companyFactories, logoUrl, ownerAvatar] = await Promise.all([
-				db
+	// Per-company stats, all in batched queries instead of a fan-out per company:
+	// every company's factories (with their type, which gives the sector and the
+	// states the company operates in) and every factory's worker count.
+	const companiesStatsPromise = (async () => {
+		const companyFactories = companyIds.length
+			? await db
 					.select({
 						id: factories.id,
+						companyId: factories.companyId,
 						factoryType: factories.factoryType,
 						regionId: factories.regionId,
 						stateId: regions.stateId,
@@ -91,32 +85,56 @@ export const load: PageServerLoad = async ({ locals }) => {
 					.from(factories)
 					.innerJoin(regions, eq(factories.regionId, regions.id))
 					.innerJoin(states, eq(regions.stateId, states.id))
-					.where(eq(factories.companyId, company.id)),
-				getLogoUrl(company.logo),
-				getLogoUrl(company.ownerLogoId)
-			]);
+					.where(inArray(factories.companyId, companyIds))
+			: [];
 
-			// Get worker count
-			const totalWorkers = await countWorkers(companyFactories.map((f) => f.id));
+		const workerCounts = companyIds.length
+			? await db
+					.select({ factoryId: factoryWorkers.factoryId, count: count() })
+					.from(factoryWorkers)
+					.innerJoin(factories, eq(factoryWorkers.factoryId, factories.id))
+					.where(inArray(factories.companyId, companyIds))
+					.groupBy(factoryWorkers.factoryId)
+			: [];
 
-			// Get unique states
-			const uniqueStates = Array.from(
-				new Map(
-					companyFactories.filter((f) => f.stateId).map((f) => [f.stateId, { id: f.stateId!, name: f.stateName! }])
-				).values()
-			);
+		const factoriesByCompany = new Map<number, typeof companyFactories>();
+		for (const factory of companyFactories) {
+			const list = factoriesByCompany.get(factory.companyId);
+			if (list) list.push(factory);
+			else factoriesByCompany.set(factory.companyId, [factory]);
+		}
+		const companyByFactory = new Map(companyFactories.map((f) => [f.id, f.companyId]));
+		const workersByCompany = new Map<number, number>();
+		for (const worker of workerCounts) {
+			const companyId = companyByFactory.get(worker.factoryId);
+			if (companyId == null) continue;
+			workersByCompany.set(companyId, (workersByCompany.get(companyId) ?? 0) + Number(worker.count));
+		}
 
-			return {
-				company,
-				logoUrl,
-				ownerAvatar,
-				factoryCount: companyFactories.length,
-				totalWorkers,
-				uniqueStates,
-				sector: companySector(companyFactories.map((f) => f.factoryType))
-			};
-		})
-	);
+		return Promise.all(
+			allCompanies.map(async (company) => {
+				const companyFactoryRows = factoriesByCompany.get(company.id) ?? [];
+				const [logoUrl, ownerAvatar] = await Promise.all([getLogoUrl(company.logo), getLogoUrl(company.ownerLogoId)]);
+
+				// Get unique states
+				const uniqueStates = Array.from(
+					new Map(
+						companyFactoryRows.filter((f) => f.stateId).map((f) => [f.stateId, { id: f.stateId!, name: f.stateName! }])
+					).values()
+				);
+
+				return {
+					company,
+					logoUrl,
+					ownerAvatar,
+					factoryCount: companyFactoryRows.length,
+					totalWorkers: workersByCompany.get(company.id) ?? 0,
+					uniqueStates,
+					sector: companySector(companyFactoryRows.map((f) => f.factoryType))
+				};
+			})
+		);
+	})();
 
 	// One query for every company's share issue; the quote is then resolved in
 	// one call of the same service the market and dividends use.
@@ -130,7 +148,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				listedAt: companyShares.listedAt
 			})
 			.from(companyShares),
-		statsPromise
+		companiesStatsPromise
 	]);
 
 	const sharesByCompany = new Map(shareRows.map((s) => [s.companyId, s]));

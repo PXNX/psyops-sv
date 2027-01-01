@@ -35,7 +35,7 @@ import {
 	productivityFactor,
 	strikeOutputFactor
 } from "#lib/config/index.js";
-import { regionCivilianEmployment } from "#lib/server/services/economy/civilian-work.js";
+import { regionCivilianEmployments } from "#lib/server/services/economy/civilian-work.js";
 import { getRegionName } from "#lib/utils/formatting.js";
 import { getEmbargoReason } from "#lib/server/embargo.js";
 import { getLogoUrl, getSignedDownloadUrl, uploadFileFromForm } from "#lib/server/backblaze.js";
@@ -144,8 +144,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Get owner profile name and logo
 		db.query.userProfiles.findMany({
 			where: (profiles, { eq }) => eq(profiles.accountId, company.ownerId),
+			columns: { name: true },
 			with: {
-				logoFile: true
+				logoFile: { columns: { key: true } }
 			}
 		}),
 		// Owner's current party (abbreviation + color), for the party tag next to their name.
@@ -191,7 +192,22 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Get owner's wallet balance (for depositing into budget)
 		db.select({ balance: userWallets.balance }).from(userWallets).where(eq(userWallets.userId, company.ownerId)),
 		// --- Stock market ---
-		db.select().from(companyShares).where(eq(companyShares.companyId, companyId)),
+		db
+			.select({
+				id: companyShares.id,
+				companyId: companyShares.companyId,
+				totalShares: companyShares.totalShares,
+				founderLockedShares: companyShares.founderLockedShares,
+				ipoPrice: companyShares.ipoPrice,
+				ipoAt: companyShares.ipoAt,
+				listAt: companyShares.listAt,
+				listedAt: companyShares.listedAt,
+				lastDividendAt: companyShares.lastDividendAt,
+				dividendPayoutRatio: companyShares.dividendPayoutRatio,
+				dividendReserve: companyShares.dividendReserve
+			})
+			.from(companyShares)
+			.where(eq(companyShares.companyId, companyId)),
 		companyEditPromise
 	]);
 
@@ -274,11 +290,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				.where(inArray(userProfiles.accountId, payrollUserIds))
 		: [];
 	const payrollNames = new Map(payrollProfiles.map((p) => [p.id, p.name]));
+	const factoryNameById = new Map(companyFactories.map((f) => [f.id, f.name]));
 	const payroll = allWorkers.map((w) => ({
 		userId: w.userId,
 		name: payrollNames.get(w.userId) ?? null,
 		factoryId: w.factoryId,
-		factoryName: companyFactories.find((f) => f.id === w.factoryId)?.name ?? "—"
+		factoryName: factoryNameById.get(w.factoryId) ?? "—"
 	}));
 
 	const totalWorkers = factoriesWithDetails.reduce((sum, f) => sum + f.workerCount, 0);
@@ -317,10 +334,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	const uniqueRegions = Array.from(new Map(companyFactories.map((f) => [f.regionId, { id: f.regionId }])).values());
 
-	// Civilians available for work in every region the company operates in.
+	// Civilians available for work in every region the company operates in,
+	// in one batched pass instead of one fan-out per region.
 	const companyRegionIds = uniqueRegions.map((r) => r.id);
-	const employment = await Promise.all(companyRegionIds.map((id) => regionCivilianEmployment(db, id)));
-	const civilianWorkforce = employment.reduce((sum, e) => sum + e.available, 0);
+	const employment = await regionCivilianEmployments(db, companyRegionIds);
+	const civilianWorkforce = [...employment.values()].reduce((sum, e) => sum + e.available, 0);
 
 	// Calculate how many shifts can be funded with current budget
 	const shiftsAffordable = totalWageCost > 0 ? Math.floor(Number(budget.balance) / totalWageCost) : 0;
@@ -388,7 +406,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				.from(shareHoldings)
 				.where(and(eq(shareHoldings.companyId, companyId), eq(shareHoldings.userId, account.id))),
 			db
-				.select()
+				.select({
+					id: shareListings.id,
+					sellerId: shareListings.sellerId,
+					quantity: shareListings.quantity,
+					pricePerUnit: shareListings.pricePerUnit
+				})
 				.from(shareListings)
 				.where(eq(shareListings.companyId, companyId))
 				.orderBy(shareListings.pricePerUnit, shareListings.id),
@@ -414,7 +437,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		const profiles =
 			holderIds.length > 0
 				? await db.query.userProfiles.findMany({
-						where: (profiles, { inArray }) => inArray(profiles.accountId, holderIds)
+						where: (profiles, { inArray }) => inArray(profiles.accountId, holderIds),
+						columns: { accountId: true, name: true, logo: true }
 					})
 				: [];
 		const nameByUserId = new Map(profiles.map((p) => [p.accountId, p.name]));

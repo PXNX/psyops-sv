@@ -24,6 +24,7 @@ import {
 	type StabilityResult
 } from "#lib/config/index.js";
 import { regionOpinions } from "./politics/civic.service";
+import { cached } from "../request-cache";
 import { regionsCivilianNeeds } from "./civilians/supply";
 import { statesPressure } from "./civilians/pressure";
 import { moodsForStates } from "../chronicle-bridge";
@@ -70,8 +71,21 @@ export async function stateStabilitiesInfo(
 	now: Date = new Date()
 ): Promise<Map<number, StateStabilityInfo>> {
 	const ids = [...new Set(stateIds)];
+	if (!ids.length) return new Map();
+	// One page load often asks for the same states' stability through several
+	// services (the state dossier, the population report). The per-request memo
+	// keeps that to a single pass; like activeEffects, it ignores the few
+	// milliseconds between callers because every input is a multi-day window.
+	const key = `state-stabilities:${ids.toSorted((a, b) => a - b).join(",")}`;
+	return cached(key, () => computeStateStabilitiesInfo(db, ids, now));
+}
+
+async function computeStateStabilitiesInfo(
+	db: Database,
+	ids: number[],
+	now: Date
+): Promise<Map<number, StateStabilityInfo>> {
 	const out = new Map<number, StateStabilityInfo>();
-	if (!ids.length) return out;
 
 	const [stateRows, regionRows, wageRows, effects, activeWars, ihl, pressure, moods] = await Promise.all([
 		db

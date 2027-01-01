@@ -14,13 +14,22 @@ export interface KarmaWithMedals {
 	medalCount: number;
 }
 
-export async function karmaWithMedals(db: Database, userId: string, storedKarma: number): Promise<KarmaWithMedals> {
-	const medals = await db.select({ type: userMedals.medalType }).from(userMedals).where(eq(userMedals.userId, userId));
-	const medalPoints = medals.reduce((sum, m) => sum + medalKarma(m.type), 0);
+export async function karmaWithMedals(
+	db: Database,
+	userId: string,
+	storedKarma: number,
+	medals?: Array<{ medalType: (typeof userMedals.$inferSelect)["medalType"] }>
+): Promise<KarmaWithMedals> {
+	// Callers that already loaded the player's medals (a profile ribbon) pass
+	// them in, so the same rows are not read twice in one request.
+	const medalRows =
+		medals ??
+		(await db.select({ medalType: userMedals.medalType }).from(userMedals).where(eq(userMedals.userId, userId)));
+	const medalPoints = medalRows.reduce((sum, m) => sum + medalKarma(m.medalType), 0);
 	return {
 		total: Math.max(0, storedKarma + medalPoints),
 		base: storedKarma,
 		medalPoints,
-		medalCount: medals.length
+		medalCount: medalRows.length
 	};
 }

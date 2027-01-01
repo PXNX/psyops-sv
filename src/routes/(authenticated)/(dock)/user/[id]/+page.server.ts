@@ -73,14 +73,44 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Everything below only depends on the user/account or on one earlier lookup,
 	// so independent chains run concurrently instead of as one long waterfall.
 
+	// The residence row is read once and shared: the profile card shows it, and
+	// the bloc appointment check needs the home region it points at.
+	const residencePromise = db
+		.select({
+			id: residences.id,
+			movedInAt: residences.movedInAt,
+			regionChangedAt: residences.regionChangedAt,
+			regionId: residences.regionId,
+			homeRegionId: residences.homeRegionId,
+			homeRegionChangedAt: residences.homeRegionChangedAt,
+			stateId: states.id,
+			stateName: states.name,
+			stateLogo: states.logo,
+			stateBlocId: states.blocId
+		})
+		.from(residences)
+		.leftJoin(regions, eq(residences.regionId, regions.id))
+		.leftJoin(states, eq(regions.stateId, states.id))
+		.where(eq(residences.userId, params.id))
+		.limit(1);
+
 	// Get user's home (citizenship/residence) region
 	const homeRegionPromise = (async () => {
-		const [residenceRow] = await db
-			.select({ homeRegionId: residences.homeRegionId, homeRegionChangedAt: residences.homeRegionChangedAt })
-			.from(residences)
-			.where(eq(residences.userId, params.id))
-			.limit(1);
-		if (!residenceRow) return null;
+		const [residenceRow] = await residencePromise;
+		if (!residenceRow?.homeRegionId) return null;
+
+		// Usually a player's home region is where they live; then the row above
+		// already has everything and no second read is needed.
+		if (residenceRow.homeRegionId === residenceRow.regionId) {
+			return {
+				regionId: residenceRow.regionId,
+				stateId: residenceRow.stateId,
+				stateName: residenceRow.stateName,
+				stateLogo: residenceRow.stateLogo,
+				stateBlocId: residenceRow.stateBlocId,
+				homeRegionChangedAt: residenceRow.homeRegionChangedAt
+			};
+		}
 
 		const [homeRegionResult] = await db
 			.select({
@@ -100,7 +130,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Check if current user is a president (for appointment ability)
 	const currentUserPresidencyPromise = db.query.presidents.findFirst({
 		where: eq(presidents.userId, account.id),
-		with: { state: true }
+		with: { state: { columns: { blocId: true } } }
 	});
 
 	// Check if user is in a party, then fetch its state and logo URL
@@ -115,18 +145,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				partyColor: politicalParties.color,
 				partyLogo: politicalParties.logo,
 				partyIdeology: politicalParties.ideology,
-				stateId: politicalParties.stateId
+				stateName: states.name
 			})
 			.from(partyMembers)
 			.leftJoin(politicalParties, eq(partyMembers.partyId, politicalParties.id))
+			.leftJoin(states, eq(politicalParties.stateId, states.id))
 			.where(eq(partyMembers.userId, params.id))
 			.limit(1);
 		if (!partyMembership) return null;
 
-		const [[partyState], partyLogoUrl] = await Promise.all([
-			db.select({ name: states.name }).from(states).where(eq(states.id, partyMembership.stateId!)).limit(1),
-			getLogoUrl(partyMembership.partyLogo)
-		]);
+		const partyLogoUrl = await getLogoUrl(partyMembership.partyLogo);
 
 		return {
 			id: partyMembership.partyId,
@@ -136,7 +164,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			logo: partyLogoUrl,
 			ideology: partyMembership.partyIdeology,
 			role: partyMembership.role,
-			stateName: partyState?.name || null,
+			stateName: partyMembership.stateName || null,
 			joinedAt: partyMembership.joinedAt
 		};
 	})();
@@ -147,20 +175,24 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		const presidency = await db.query.presidents.findFirst({
 			where: eq(presidents.userId, params.id),
 			with: {
-				state: true
+				state: {
+					with: {
+						bloc: true
+					}
+				}
 			}
 		});
-		const blocId = presidency?.state.blocId ?? null;
-		const [presidencyLogoUrl, presidencyBlocRow] = await Promise.all([
+		const presidencyBlocRow = presidency?.state.bloc ?? null;
+		const [presidencyLogoUrl, presidencyBlocLogo] = await Promise.all([
 			getLogoUrl(presidency?.state?.logo),
-			blocId ? db.query.blocs.findFirst({ where: eq(blocs.id, blocId) }) : undefined
+			getLogoUrl(presidencyBlocRow?.logo)
 		]);
 		const presidencyBloc = presidencyBlocRow
 			? {
 					id: presidencyBlocRow.id,
 					name: presidencyBlocRow.name,
 					color: presidencyBlocRow.color,
-					logo: await getLogoUrl(presidencyBlocRow.logo)
+					logo: presidencyBlocLogo
 				}
 			: null;
 		return { presidency, presidencyLogoUrl, presidencyBloc };
@@ -173,7 +205,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 		// Get all occupied ministries in this state
 		const occupiedMinistries = await db.query.ministers.findMany({
-			where: eq(ministers.stateId, currentUserPresidency.stateId)
+			where: eq(ministers.stateId, currentUserPresidency.stateId),
+			columns: { ministry: true }
 		});
 
 		const allMinistries = ["economy", "defense", "foreign_affairs"] as const;
@@ -234,10 +267,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		const [journalistRecords, ownedCompanies] = await Promise.all([
 			db.query.journalists.findMany({
 				where: eq(journalists.userId, params.id),
-				with: { newspaper: true }
+				with: { newspaper: { columns: { id: true, name: true, logo: true } } }
 			}),
 			db.query.companies.findMany({
 				where: eq(companies.ownerId, params.id),
+				columns: { id: true, name: true, logo: true, foundedAt: true },
 				orderBy: (c, { asc }) => [asc(c.foundedAt), asc(c.id)]
 			})
 		]);
@@ -341,7 +375,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		const journalistRecords = await db.query.journalists.findMany({
 			where: and(eq(journalists.userId, account.id), eq(journalists.rank, "owner")),
 			with: {
-				newspaper: true
+				newspaper: { columns: { id: true, name: true } }
 			}
 		});
 
@@ -365,7 +399,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 		const [wallet, editForm] = await Promise.all([
 			db.query.userWallets.findFirst({
-				where: eq(userWallets.userId, account.id)
+				where: eq(userWallets.userId, account.id),
+				columns: { balance: true }
 			}),
 			superValidate(
 				{
@@ -396,7 +431,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Medals for the ribbon bar on the profile (display only).
 	const medalsPromise = db.query.userMedals.findMany({
 		where: eq(userMedals.userId, params.id),
-		with: { state: true },
+		with: { state: { columns: { name: true } } },
 		orderBy: (m, { desc }) => [desc(m.awardedAt)]
 	});
 
@@ -421,21 +456,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		{ editForm, userBalance, canAffordProfileEdit, isProfileEditOnCooldown, profileEditCooldownEndsAt }
 	] = await Promise.all([
 		// Get user's current residence
-		db
-			.select({
-				id: residences.id,
-				movedInAt: residences.movedInAt,
-				regionChangedAt: residences.regionChangedAt,
-				regionId: residences.regionId,
-				stateId: states.id,
-				stateName: states.name,
-				stateLogo: states.logo
-			})
-			.from(residences)
-			.leftJoin(regions, eq(residences.regionId, regions.id))
-			.leftJoin(states, eq(regions.stateId, states.id))
-			.where(eq(residences.userId, params.id))
-			.limit(1),
+		residencePromise,
 		homeRegionPromise,
 		// Get article count
 		db.select({ count: count() }).from(articles).where(eq(articles.authorId, params.id)),
@@ -454,8 +475,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			where: eq(governors.userId, params.id),
 			with: {
 				region: {
+					columns: { stateId: true },
 					with: {
-						state: true
+						state: { columns: { name: true } }
 					}
 				}
 			}
@@ -464,7 +486,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		db.query.ministers.findMany({
 			where: eq(ministers.userId, params.id),
 			with: {
-				state: true
+				state: { columns: { name: true } }
 			}
 		}),
 		currentUserPresidencyPromise,
@@ -474,13 +496,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		db.query.blocLeaders
 			.findFirst({
 				where: eq(blocLeaders.userId, params.id),
-				with: { bloc: true }
+				with: { bloc: { columns: { name: true, logo: true } } }
 			})
 			.then(async (l) => (l ? { ...l, logoUrl: await getLogoUrl(l.bloc.logo) } : l)),
 		db.query.blocDiplomats
 			.findMany({
 				where: eq(blocDiplomats.userId, params.id),
-				with: { bloc: true }
+				with: { bloc: { columns: { name: true, logo: true } } }
 			})
 			.then((rows) => Promise.all(rows.map(async (d) => ({ ...d, logoUrl: await getLogoUrl(d.bloc.logo) })))),
 		// Account birthday (creation anniversary) reward status.
@@ -491,12 +513,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	]);
 
 	const profileEditCost: number = PROFILE_EDIT_CONFIG.COST;
-	const [karmaRow] = await db
-		.select({ karma: userProfiles.karma })
-		.from(userProfiles)
-		.where(eq(userProfiles.accountId, params.id));
 	const reputation = residence?.regionId ? Math.round(await regionOpinion(db, residence.regionId)) : null;
-	const karmaScore = await karmaWithMedals(db, params.id, karmaRow?.karma ?? 0);
+	// The ribbon already loaded every medal, so karma adds them up from those
+	// rows instead of reading the same table again.
+	const medals = await medalsPromise;
+	const karmaScore = await karmaWithMedals(db, params.id, user.profile?.karma ?? 0, medals);
 
 	// The profile shows the headline; the subpage breaks it down.
 	const netWorth = await netWorthFor(db, params.id);
@@ -618,7 +639,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		organizations,
 		account,
 		birthdayInfo,
-		medals: (await medalsPromise).map((m) => ({
+		medals: medals.map((m) => ({
 			id: m.id,
 			medalType: m.medalType,
 			reason: m.reason,

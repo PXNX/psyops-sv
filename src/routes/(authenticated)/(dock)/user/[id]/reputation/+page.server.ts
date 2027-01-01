@@ -21,21 +21,20 @@ export const load: PageServerLoad = async ({ params }) => {
 			logo: userProfiles.logo,
 			regionId: residences.regionId,
 			homeRegionId: residences.homeRegionId,
-			regionChangedAt: residences.regionChangedAt
+			regionChangedAt: residences.regionChangedAt,
+			stateId: regions.stateId
 		})
 		.from(accounts)
 		.leftJoin(userProfiles, eq(userProfiles.accountId, accounts.id))
 		.leftJoin(residences, eq(residences.userId, accounts.id))
+		.leftJoin(regions, eq(residences.regionId, regions.id))
 		.where(eq(accounts.id, userId))
 		.limit(1);
 	if (!profile) error(404, "User not found");
 
-	const [breakdown, patron, regionRows] = await Promise.all([
+	const [breakdown, patron] = await Promise.all([
 		profile.regionId != null ? regionOpinionBreakdown(db, profile.regionId) : Promise.resolve(null),
-		patronage(db, userId),
-		profile.regionId != null
-			? db.select({ stateId: regions.stateId }).from(regions).where(eq(regions.id, profile.regionId)).limit(1)
-			: Promise.resolve([])
+		patronage(db, userId)
 	]);
 
 	const ownProjects = patron.projects.filter(
@@ -53,7 +52,7 @@ export const load: PageServerLoad = async ({ params }) => {
 				? {
 						id: profile.regionId,
 						name: getRegionName(profile.regionId),
-						stateId: regionRows[0]?.stateId ?? null,
+						stateId: profile.stateId ?? null,
 						since: profile.regionChangedAt?.toISOString() ?? null
 					}
 				: null,

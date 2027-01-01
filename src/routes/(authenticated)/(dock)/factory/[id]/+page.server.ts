@@ -6,14 +6,13 @@ import {
 	factories,
 	factoryCreationCooldown,
 	factoryWorkers,
-	files,
 	regions,
 	stateEnergy,
 	states,
 	userProfiles,
 	userWallets
 } from "#lib/server/schema.js";
-import { getSignedDownloadUrl } from "#lib/server/backblaze.js";
+import { getLogoUrl } from "#lib/server/backblaze.js";
 import { calculateShiftStatus, collectWages, startWorkShift } from "#lib/server/service/factoryWork.js";
 import { wageUpdateFields } from "#lib/server/services/economy/strikes.js";
 import { getEmbargoReason } from "#lib/server/embargo.js";
@@ -100,6 +99,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	const isOwner = factory.ownerId === account.id;
 
+	// Every other factory's wage in the region, highest first: the edit sheet
+	// reads the top ten, the strike math the average of all of them.
+	const regionWagesPromise = db
+		.select({ wage: factories.workerWage })
+		.from(factories)
+		.where(and(eq(factories.regionId, factory.regionId), sql`${factories.id} != ${factoryId}`))
+		.orderBy(desc(factories.workerWage));
+
 	// Data for the "Edit Factory" bottom sheet — only needed for the company owner.
 	const factoryEditPromise = (async () => {
 		if (!isOwner) {
@@ -116,16 +123,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			};
 		}
 
-		const [cooldown, regionalWages, form] = await Promise.all([
+		const [cooldown, allRegionWages, form] = await Promise.all([
 			db.query.factoryCreationCooldown.findFirst({
 				where: eq(factoryCreationCooldown.userId, account.id)
 			}),
-			db
-				.select({ wage: factories.workerWage })
-				.from(factories)
-				.where(and(eq(factories.regionId, factory.regionId), sql`${factories.id} != ${factoryId}`))
-				.orderBy(desc(factories.workerWage))
-				.limit(10),
+			regionWagesPromise,
 			superValidate(
 				{
 					name: factory.name,
@@ -134,6 +136,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				valibot(editFactorySchema)
 			)
 		]);
+
+		// Same rows the old per-purpose query returned: the ten best paid peers.
+		const regionalWages = allRegionWages.slice(0, 10);
 
 		let isOnCooldown = false;
 		let cooldownEndsAt: string | null = null;
@@ -199,13 +204,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			.from(companyBudgets)
 			.where(eq(companyBudgets.companyId, factory.companyId)),
 		// Get company logo URL if available
-		(async (): Promise<string | null> => {
-			if (!factory.companyLogo) return null;
-			const logoFile = await db.query.files.findFirst({
-				where: eq(files.id, factory.companyLogo)
-			});
-			return logoFile ? getSignedDownloadUrl(logoFile.key) : null;
-		})(),
+		getLogoUrl(factory.companyLogo),
 		// Get current workers count
 		db
 			.select({
@@ -222,7 +221,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				wageAtShiftStart: factoryWorkers.wageAtShiftStart
 			})
 			.from(factoryWorkers)
-			.where(eq(factoryWorkers.userId, account.id)),
+			.where(eq(factoryWorkers.userId, account.id))
+			.limit(1),
 		// Get state energy
 		(async () => {
 			if (!factory.stateId) return null;
@@ -234,22 +234,18 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// The company owner, shown on the works card.
 		(async () => {
 			const [profile] = await db
-				.select({ name: userProfiles.name, logoKey: files.key })
+				.select({ name: userProfiles.name, logo: userProfiles.logo })
 				.from(userProfiles)
-				.leftJoin(files, eq(userProfiles.logo, files.id))
 				.where(eq(userProfiles.accountId, factory.ownerId));
 			return {
 				id: factory.ownerId,
 				name: profile?.name ?? null,
-				avatar: profile?.logoKey ? await getSignedDownloadUrl(profile.logoKey) : null
+				avatar: await getLogoUrl(profile?.logo)
 			};
 		})(),
 		// Civilian hardship and neighbouring wages are what workers compare their pay with.
 		regionsCivilianNeeds(db, [factory.regionId]).then((needs) => needs.get(factory.regionId)?.hardship ?? 0),
-		db
-			.select({ wage: factories.workerWage })
-			.from(factories)
-			.where(and(eq(factories.regionId, factory.regionId), sql`${factories.id} != ${factoryId}`)),
+		regionWagesPromise,
 		regionCivilianEmployment(db, factory.regionId)
 	]);
 
