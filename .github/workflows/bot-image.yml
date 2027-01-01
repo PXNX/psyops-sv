@@ -1,0 +1,36 @@
+name: Bot Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bot/Dockerfile'
+      - 'bot/res/**'
+      - 'bot/psyops-bot-rs/**'
+      - '.github/workflows/bot-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push bot image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./bot
+          file: ./bot/Dockerfile
+          push: true
+          tags: ghcr.io/pxnx/ptb-psyops:latest
