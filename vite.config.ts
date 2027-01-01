@@ -1,5 +1,5 @@
 import vercelAdapter from "@sveltejs/adapter-vercel";
-import nodeAdapter from "@sveltejs/adapter-node";
+import bunAdapter from "@sveltejs/adapter-bun";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { mdsvex } from "mdsvex";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
@@ -36,7 +36,9 @@ export default defineConfig({
 			// The same app deploys two ways (see deployment.md): to Vercel as
 			// production, and as a plain Node server for the test deployment.
 			// Vercel is the default; the Containerfile build sets ADAPTER=node.
-			adapter: process.env.ADAPTER === "node" ? nodeAdapter() : vercelAdapter({ runtime: "bun1.x" })
+			adapter: process.env.VERCEL
+				? vercelAdapter({ runtime: "bun1.x" })
+				: bunAdapter({ buildOptions: { compile: { aot: true } } })
 		}),
 
 		Icons({

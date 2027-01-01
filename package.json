@@ -13,10 +13,10 @@
 	"scripts": {
 		"dev": "bun --smol x vite dev --host",
 		"dev:mock": "USE_MOCK=true bun --smol x vite dev --host",
-		"build": "bun --smol x vite build",
+		"build": "bun --smol --bun x vite build",
 		"preview": "bun --smol x vite preview",
-		"check": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-check --incremental --tsconfig ./tsconfig.json",
-		"check:watch": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-check --tsconfig ./tsconfig.json --watch",
+		"check": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-typecheck --checker bun --tsconfig ./tsconfig.json",
+		"check:watch": "bun --smol run i18n && bun --smol x svelte-kit sync && bun --smol x svelte-typecheck --checker bun --tsconfig ./tsconfig.json --watch",
 		"lint": "bun --smol lint --no-script",
 		"format": "bun --smol run fmt",
 		"fmt": "bun --smol fmt --no-script --ignore-unknown --ignore-pattern 'src/lib/assets/world-regions.geojson' --ignore-pattern 'bun.lock'",
@@ -32,7 +32,8 @@
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",
 		"mock:build": "cd packages/rest-mock && bun --smol run build",
 		"test:e2e": "bun --smol scripts/e2e-smoke-api.ts",
-		"lint:fix": "bun --smol lint --fix --no-script"
+		"lint:fix": "bun --smol lint --fix --no-script",
+		"start": "./build/server"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1194.0",
@@ -52,7 +53,6 @@
 		"@poppanator/sveltekit-svg": "7.0.1",
 		"@rstest/core": "0.12.6",
 		"@sveltejs/adapter-auto": "10.0.0",
-		"@sveltejs/adapter-node": "^6.0.7",
 		"@sveltejs/adapter-vercel": "7.0.5",
 		"@sveltejs/kit": "3.5.3",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
@@ -105,7 +105,6 @@
 		"sharp": "0.35.6",
 		"sveaflet": "0.1.5",
 		"svelte": "5.62.0",
-		"svelte-check": "4.8.1",
 		"svelte-tiptap": "3.0.2",
 		"sveltekit-superforms": "3.1.0",
 		"svelteplot": "0.14.2",
@@ -116,7 +115,9 @@
 		"valibot": "1.6.0",
 		"vite": "8.4.4",
 		"web-push": "4.0.0",
-		"workbox-window": "7.4.1"
+		"workbox-window": "7.4.1",
+		"svelte-typecheck": "^0.11.2",
+		"@sveltejs/adapter-bun": "^1.1.0"
 	},
 	"dependencies": {
 		"@iconify-json/mdi": "1.2.3",
