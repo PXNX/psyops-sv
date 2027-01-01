@@ -105,7 +105,7 @@
 			const previous = last.get(t.good) ?? null;
 			const delta = previous === null ? null : t.pricePerUnit - previous;
 			last.set(t.good, t.pricePerUnit);
-			return { ...t, previous, delta, running: t.pricePerUnit };
+			return { ...t, previous, delta };
 		});
 		return rows.reverse();
 	});
@@ -160,7 +160,6 @@
 	const sellAvail = $derived(drawer ? (grade === "new" ? drawer.fresh : drawer.used) : 0);
 	const sellBand = $derived(drawer ? (grade === "new" ? drawer.band : drawer.usedBand) : { min: 1, max: 1 });
 	const sellGuide = $derived(drawer ? (grade === "new" ? drawer.guide : drawer.usedGuide) : 1);
-	const sellCondition = $derived(drawer ? (grade === "new" ? 100 : drawer.usedCondition) : 100);
 	const target = $derived(
 		buyerMode === "state" && targetId ? (data.states.find((s) => String(s.id) === targetId) ?? null) : null
 	);
@@ -709,9 +708,12 @@
 					</div>
 				</div>
 
-				<section class="rounded-sm border border-line/15 p-3">
-					<div class="flex items-center justify-between gap-2">
-						<h3 class="section-title flex items-center gap-1.5"><IconScales class="size-4" /> Compare</h3>
+				<details class="rounded-sm border border-line/15 p-3">
+					<summary class="flex cursor-pointer items-center justify-between gap-2 text-fg-muted hover:text-fg">
+						<span class="section-title flex items-center gap-1.5"><IconScales class="size-4" /> Compare</span>
+						<span class="font-mono text-[10px] tracking-wide uppercase">Optional</span>
+					</summary>
+					<div class="mt-3">
 						<select
 							bind:value={compareGood}
 							class="field-control min-h-10 rounded-sm px-2 py-1 text-xs"
@@ -738,7 +740,7 @@
 							</span>
 						</p>
 					{/if}
-				</section>
+				</details>
 
 				<section class="rounded-sm border border-line/15">
 					<div class="grid grid-cols-2 border-b border-line/15" role="group" aria-label="Trade">

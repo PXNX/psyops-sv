@@ -63,18 +63,35 @@
 	type DossierSection = "government" | "parliament" | "chronicle" | "papers" | "economy" | "war";
 	let activeSection = $state<DossierSection>("government");
 
+	const resourceEntries = $derived(
+		(["oil", "steel", "chromium", "tungsten", "rubber", "aluminium"] as const)
+			.map((name) => ({ name, estimate: data.stats.resources[name] }))
+			.filter((r): r is { name: typeof r.name; estimate: Estimate } => !!r.estimate)
+	);
+
+	const hasPapers = $derived(!data.visa.isResident || data.residencePermit.canApply);
+	const hasEconomy = $derived(resourceEntries.length > 0 || data.taxes.length > 0);
+
 	const sections = $derived([
 		{ key: "government" as const, label: "Government", count: data.ministers.length + (data.president ? 1 : 0) },
 		{ key: "parliament" as const, label: "Parliament", count: data.parliamentMembers.length },
-		{ key: "chronicle" as const, label: "Chronicle", count: data.chronicle?.council.length ?? 0 },
-		{ key: "papers" as const, label: "Papers", count: null },
-		{ key: "economy" as const, label: "Economy", count: data.taxes.length },
+		...(data.chronicle
+			? [{ key: "chronicle" as const, label: "Chronicle", count: data.chronicle.council.length }]
+			: []),
+		...(hasPapers ? [{ key: "papers" as const, label: "Papers", count: null }] : []),
+		...(hasEconomy ? [{ key: "economy" as const, label: "Economy", count: data.taxes.length }] : []),
 		{
 			key: "war" as const,
 			label: "War record",
 			count: (data.activeWars?.length ?? 0) + data.warHistory.length
 		}
 	]);
+
+	const currentSection = $derived(sections.some((s) => s.key === activeSection) ? activeSection : "government");
+
+	$effect(() => {
+		if (currentSection !== activeSection) activeSection = currentSection;
+	});
 
 	const hasGovernment = $derived(!!data.president || data.ministers.length > 0 || data.parliamentMembers.length > 0);
 
@@ -102,12 +119,6 @@
 		if (now <= new Date(data.nextElection.endDate)) return "active";
 		return null;
 	});
-
-	const resourceEntries = $derived(
-		(["oil", "steel", "chromium", "tungsten", "rubber", "aluminium"] as const)
-			.map((name) => ({ name, estimate: data.stats.resources[name] }))
-			.filter((r): r is { name: typeof r.name; estimate: Estimate } => !!r.estimate)
-	);
 
 	const taxNames: Record<string, string> = {
 		mining: "Mining",
@@ -456,9 +467,9 @@
 		{#each sections as s (s.key)}
 			<button
 				type="button"
-				aria-pressed={activeSection === s.key}
+				aria-pressed={currentSection === s.key}
 				onclick={() => (activeSection = s.key)}
-				class="tap-target flex shrink-0 items-center gap-1.5 rounded-t-sm border border-b-0 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors {activeSection ===
+				class="tap-target flex shrink-0 items-center gap-1.5 rounded-t-sm border border-b-0 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors {currentSection ===
 				s.key
 					? 'border-line/30 bg-surface-2 text-fg'
 					: 'border-transparent text-fg-muted hover:text-fg'}"
@@ -471,7 +482,7 @@
 		{/each}
 	</nav>
 
-	{#if activeSection === "chronicle"}
+	{#if currentSection === "chronicle"}
 		{#if data.chronicle}
 			<section class="panel rounded-sm p-4 sm:p-5 space-y-3" aria-label="Chronicle council">
 				<div class="flex flex-wrap items-center justify-between gap-2">
@@ -526,7 +537,7 @@
 
 	<div class="space-y-6">
 		<!-- Head of state & cabinet -->
-		{#if activeSection === "government"}
+		{#if currentSection === "government"}
 			{#if hasGovernment || data.nextElection}
 				<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
 					<div class="flex flex-wrap items-center justify-between gap-2">
@@ -573,7 +584,7 @@
 		{/if}
 
 		<!-- Parliament: seats, the next election and the docket -->
-		{#if activeSection === "parliament"}
+		{#if currentSection === "parliament"}
 			<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<h2 class="section-title">Parliament</h2>
@@ -647,7 +658,7 @@
 		{/if}
 
 		<!-- Offices of state -->
-		{#if activeSection === "government"}
+		{#if currentSection === "government"}
 			<nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" aria-label="State offices">
 				{#each offices as office (office.href)}
 					<a href={office.href} class="group panel-interactive rounded-sm p-3 flex items-center gap-2 min-w-0">
@@ -691,19 +702,16 @@
 			{/if}
 		{/if}
 
-		{#if activeSection === "war"}
+		{#if currentSection === "war"}
 			{#if data.warHistory.length > 0}
 				<section class="space-y-3">
 					<h2 class="section-title">War Record</h2>
 					<WarHistory wars={data.warHistory} />
 				</section>
-				<div class="mt-4">
-					<Button href="/state/{data.state.id}/history" size="sm" variant="secondary">Full history →</Button>
-				</div>
 			{/if}
 		{/if}
 		<!-- Fog of war: what the viewer's state knows here, and its dossier -->
-		{#if activeSection === "war"}
+		{#if currentSection === "war"}
 			{#if foreign}
 				<IntelPanel
 					stateId={data.state.id}
@@ -788,7 +796,7 @@
 		{/if}
 
 		<!-- Travel papers: what the viewer holds for this state -->
-		{#if activeSection === "papers"}
+		{#if currentSection === "papers"}
 			{#if !data.visa.isResident || data.residencePermit.canApply}
 				<section bind:this={papersEl} class="paper rounded-sm p-4 space-y-3">
 					<h2 class="section-title">Your Papers</h2>
@@ -887,7 +895,7 @@
 		{/if}
 
 		<!-- Natural resources + tax schedule side by side on wide screens -->
-		{#if activeSection === "economy"}
+		{#if currentSection === "economy"}
 			{#if resourceEntries.length > 0 || data.taxes.length > 0}
 				<div class="grid md:grid-cols-2 gap-4">
 					{#if resourceEntries.length > 0}

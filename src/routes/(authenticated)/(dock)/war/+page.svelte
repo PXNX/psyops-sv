@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/war/+page.svelte -->
-<!-- The war room: the theatre board (tally and stance tabs), a wall of fronts
-     (each war a front report with the belligerents facing each other across a
-     front spine), and the closed files of finished wars. -->
+<!-- The war room: the stance filters, a wall of fronts (each war a front
+     report with the belligerents facing each other across a front spine),
+     and the closed files of finished wars. -->
 <script lang="ts">
 	import { onMount } from "svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -11,13 +11,10 @@
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
-	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentHatGraduation20Regular from "~icons/fluent/hat-graduation-20-regular";
 	import FluentMap20Filled from "~icons/fluent/map-20-filled";
-	import FluentFire20Filled from "~icons/fluent/fire-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentHistory20Regular from "~icons/fluent/history-20-regular";
-	import FluentTarget20Regular from "~icons/fluent/target-20-regular";
 	import FluentChevronDown20Regular from "~icons/fluent/chevron-down-20-regular";
 
 	const { data } = $props();
@@ -315,70 +312,32 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<!-- Theatre board: the tally and what it is filtered to -->
-		<section class="panel overflow-hidden rounded-sm" aria-label="War room tally">
+		<!-- Stance filters -->
+		{#if data.activeWars.length}
 			<div
-				class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
+				class="panel flex flex-wrap items-center gap-1 rounded-sm px-2 py-1.5"
+				role="group"
+				aria-label="Filter active conflicts"
 			>
-				<span>Theatre board · J3</span>
-				<span class="data">{new Date(now).toISOString().slice(0, 10)}</span>
+				{#each filters as filter (filter.id)}
+					<button
+						type="button"
+						onclick={() => (stance = filter.id)}
+						aria-pressed={stance === filter.id}
+						class="tap-target inline-flex min-h-10 items-center rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {stance ===
+						filter.id
+							? 'border-primary/60 bg-primary/15 text-primary-fg'
+							: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
+					>
+						{filter.label}
+						<span class="ml-0.5 font-mono">{counts[filter.id]}</span>
+					</button>
+				{/each}
+				<span class="ml-auto font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">
+					{wall.length} on the wall
+				</span>
 			</div>
-			<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-4 [&>*]:bg-surface-4">
-				<div class="px-3 py-2.5">
-					<p class="font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">01 · Active wars</p>
-					<p class="data mt-0.5 text-2xl leading-none font-bold text-fg">{data.stats.active}</p>
-					<p class="mt-1 text-[10px] text-fg-muted">across all theatres</p>
-				</div>
-				<div class="px-3 py-2.5">
-					<p class="font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">02 · Yours</p>
-					<p class="data mt-0.5 text-2xl leading-none font-bold {data.stats.mine ? 'text-hostile-fg' : 'text-fg'}">
-						{data.stats.mine}
-					</p>
-					<p class="mt-1 text-[10px] text-fg-muted">of {data.stats.active} engaged</p>
-				</div>
-				<div class="px-3 py-2.5">
-					<p class="flex items-center gap-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
-						03 · Battles raging
-						{#if data.stats.ongoingBattles}<FluentFire20Filled class="size-3 text-hostile" />{/if}
-					</p>
-					<p class="data mt-0.5 text-2xl leading-none font-bold text-fg">{data.stats.ongoingBattles}</p>
-					<p class="mt-1 text-[10px] text-fg-muted">live engagements</p>
-				</div>
-				<div class="px-3 py-2.5">
-					<p class="flex items-center gap-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
-						04 · Front sectors
-						{#if data.stats.fronts}<FluentTarget20Regular class="size-3 text-fg-muted" />{/if}
-					</p>
-					<p class="data mt-0.5 text-2xl leading-none font-bold text-fg">{data.stats.fronts}</p>
-					<p class="mt-1 text-[10px] text-fg-muted">contested sectors</p>
-				</div>
-			</div>
-			{#if data.activeWars.length}
-				<div
-					class="flex flex-wrap items-center gap-1 border-t border-line/15 bg-surface-5/40 px-2 py-1.5"
-					role="group"
-					aria-label="Filter active conflicts"
-				>
-					{#each filters as filter (filter.id)}
-						<button
-							type="button"
-							onclick={() => (stance = filter.id)}
-							aria-pressed={stance === filter.id}
-							class="tap-target inline-flex min-h-10 items-center rounded-full border px-2.5 py-1.5 text-[11px] transition-colors {stance ===
-							filter.id
-								? 'border-primary/60 bg-primary/15 text-primary-fg'
-								: 'border-line/20 bg-surface-2 text-fg-muted hover:text-fg'}"
-						>
-							{filter.label}
-							<span class="ml-0.5 font-mono">{counts[filter.id]}</span>
-						</button>
-					{/each}
-					<span class="ml-auto font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase">
-						{wall.length} on the wall
-					</span>
-				</div>
-			{/if}
-		</section>
+		{/if}
 
 		<!-- Wall of fronts -->
 		{#if wall.length}
@@ -419,11 +378,4 @@
 			<p class="text-center text-xs text-fg-faint">No war has ended yet.</p>
 		{/if}
 	{/if}
-
-	<a
-		href="/map"
-		class="tap-target flex min-h-10 items-center justify-center gap-1 text-xs text-fg-muted hover:text-primary-hover"
-	>
-		See the front on the map <FluentArrowRight20Filled class="size-3" />
-	</a>
 </PageContainer>

@@ -184,15 +184,6 @@
 					<Button href="/inbox" variant="secondary" size="sm" icon={FluentMail20Filled}>Broadcast</Button>
 				{/if}
 				<Button
-					href="/party/{data.party.id}/member"
-					variant="ghost"
-					size="sm"
-					icon={FluentPeople20Filled}
-					iconRight={FluentArrowRight20Filled}
-				>
-					Roster
-				</Button>
-				<Button
 					href="/party/{data.party.id}/history"
 					variant="ghost"
 					size="sm"
@@ -222,7 +213,7 @@
 		</div>
 	{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+	<div class="grid items-start gap-4 {data.isMember ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}">
 		<div class="min-w-0 space-y-4">
 			<!-- Manifesto leaflet -->
 			<section class="paper relative overflow-hidden rounded-sm px-5 py-5 sm:px-8">
@@ -333,57 +324,31 @@
 			</section>
 		</div>
 
-		<aside class="min-w-0 space-y-4">
-			<!-- Your membership -->
-			{#if data.isMember}
-				<section class="panel rounded-sm p-4 space-y-3">
-					<h2 class="section-title">Your membership</h2>
-					<div class="flex flex-wrap items-center gap-2">
-						{#if data.membershipRole === "leader"}
-							<Badge tone="amber" size="xs" icon={FluentCrown20Filled}>Leader</Badge>
-						{:else if data.membershipRole === "deputy"}
-							<Badge tone="blue" size="xs" icon={FluentShield20Filled}>Deputy leader</Badge>
-						{:else}
-							<Badge tone="neutral" size="xs" icon={FluentPeople20Filled}>Member</Badge>
+		{#if data.isMember}
+			<aside class="min-w-0 space-y-4">
+				<!-- Your membership -->
+				{#if data.isMember}
+					<section class="panel rounded-sm p-4 space-y-3">
+						<h2 class="section-title">Your membership</h2>
+						<div class="flex flex-wrap items-center gap-2">
+							{#if data.membershipRole === "leader"}
+								<Badge tone="amber" size="xs" icon={FluentCrown20Filled}>Leader</Badge>
+							{:else if data.membershipRole === "deputy"}
+								<Badge tone="blue" size="xs" icon={FluentShield20Filled}>Deputy leader</Badge>
+							{:else}
+								<Badge tone="neutral" size="xs" icon={FluentPeople20Filled}>Member</Badge>
+							{/if}
+							<p class="text-xs text-fg-muted">Since {formatDate(data.memberSince!)}.</p>
+						</div>
+						{#if !data.isLeader}
+							<form method="POST" action="?/leave" use:enhance>
+								<Button type="submit" variant="soft-red" size="xs" icon={FluentDismiss20Filled}>Leave party</Button>
+							</form>
 						{/if}
-						<p class="text-xs text-fg-muted">Since {formatDate(data.memberSince!)}.</p>
-					</div>
-					{#if !data.isLeader}
-						<form method="POST" action="?/leave" use:enhance>
-							<Button type="submit" variant="soft-red" size="xs" icon={FluentDismiss20Filled}>Leave party</Button>
-						</form>
-					{/if}
-				</section>
-			{/if}
-
-			<!-- The party at a glance -->
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">At a glance</h2>
-				<dl
-					class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line/15 bg-line/15 text-center"
-				>
-					<div class="bg-surface-1 px-2 py-2.5">
-						<dd class="data text-base text-fg">{data.party.memberCount}</dd>
-						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Members</dt>
-					</div>
-					<div class="bg-surface-1 px-2 py-2.5">
-						<dd class="data text-base text-fg">{officers.length}</dd>
-						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Officers</dt>
-					</div>
-					<div class="bg-surface-1 px-2 py-2.5">
-						<dd class="data text-base text-fg">{data.parliamentSeats || 0}</dd>
-						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Seats</dt>
-					</div>
-					<div class="bg-surface-1 px-2 py-2.5">
-						<dd class="data text-base text-fg">{data.partyRank ? `#${data.partyRank}` : "–"}</dd>
-						<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Rank</dt>
-					</div>
-				</dl>
-				<p class="mt-3 text-xs text-fg-muted">
-					Founded {formatDate(data.party.foundedAt)} in {data.party.state.name}.
-				</p>
-			</section>
-		</aside>
+					</section>
+				{/if}
+			</aside>
+		{/if}
 	</div>
 </PageContainer>
 

@@ -3,7 +3,6 @@
      picture, the recon imagery and the report archive; passes in flight and
      the sensor table sit in the side rail. -->
 <script lang="ts">
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
 	import PageContainer from "#lib/component/PageContainer.svelte";
@@ -105,7 +104,7 @@
 	>
 		{#snippet actions()}
 			<Button href="/map" size="sm" icon={IconSend} title="Pick a hostile region on the map to launch a pass">
-				Order recon
+				Open map to task recon
 			</Button>
 		{/snippet}
 	</PageHeader>
@@ -162,11 +161,6 @@
 			</div>
 		</section>
 	{/if}
-
-	<div class="grid gap-2 sm:grid-cols-2">
-		<DrillInvite drill="signal" />
-		<DrillInvite drill="recon" />
-	</div>
 
 	{#if data.side}
 		<!-- Fused picture board: the regions under watch, grouped by confidence -->

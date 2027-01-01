@@ -251,7 +251,6 @@
 		>
 			<span>Gazetteer · plate {String(data.region.id).padStart(3, "0")}</span>
 			<span class="data">DTG {dtg(now)}</span>
-			<span class="hidden sm:inline">{heroInput.sensor === "sat_eo" ? "Satellite" : "UAV"} frame</span>
 		</div>
 		<div class="relative h-64 bg-black sm:h-80">
 			<SensorImage input={heroInput} variant="bare" fit="cover" class="absolute inset-0 !h-full" />
@@ -340,19 +339,6 @@
 					</span>
 				</a>
 			{/each}
-		</div>
-		<!-- Plate caption: coordinates, sky and local clock -->
-		<div
-			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/15 px-3 py-1.5 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase"
-		>
-			<span>
-				Fig. 1 · {TERRAIN_LABEL[scenery.terrain] ?? scenery.terrain} · {(scenery.lat ?? 0).toFixed(2)}, {(
-					scenery.lon ?? 0
-				).toFixed(2)}
-			</span>
-			<span>
-				{WEATHER_LABEL[conditions.weather]} · {conditions.night ? "night" : "day"} · {clock} local
-			</span>
 		</div>
 	</article>
 
@@ -578,7 +564,9 @@
 			</a>
 		{/if}
 
-		<Revolution regionId={data.region.id} revolution={data.revolution} pastRevolutions={data.pastRevolutions} />
+		{#if !isIndependent}
+			<Revolution regionId={data.region.id} revolution={data.revolution} pastRevolutions={data.pastRevolutions} />
+		{/if}
 
 		<!-- Natural resources -->
 		{#if resourceEntries.length > 0}

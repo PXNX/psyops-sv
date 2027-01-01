@@ -3,7 +3,7 @@
 	import { vanish } from "#lib/utils/motion.js";
 	import { enhance } from "$app/forms";
 	import { confirmSubmit } from "#lib/ui/confirm-submit.js";
-	import { REPORT_ACTION_LABELS, humanize } from "#lib/utils/moderation.js";
+	import { REPORT_ACTION_LABELS, VIOLATION_LABELS, humanize } from "#lib/utils/moderation.js";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
@@ -31,17 +31,10 @@
 	let search = $state("");
 	let deletionReason = $state<string>("other");
 	let deletionNote = $state("");
-	let issueWarning = $state(true);
+	let issueWarning = $state(false);
 
-	const violationReasons = [
-		{ value: "insult", label: "Insults / Harassment" },
-		{ value: "spam", label: "Spam" },
-		{ value: "pornography", label: "Pornographic Content" },
-		{ value: "hate_speech", label: "Hate Speech / Illegal Symbols" },
-		{ value: "graphic_violence", label: "Graphic Violence" },
-		{ value: "privacy_violation", label: "Privacy Violation" },
-		{ value: "other", label: "Other" }
-	];
+	const violationReasons = Object.entries(VIOLATION_LABELS).map(([value, label]) => ({ value, label }));
+	const totalReports = $derived(data.stats.pending + data.stats.resolved + data.stats.dismissed);
 
 	function getMessageTypeIcon(type: string) {
 		switch (type) {
@@ -95,8 +88,7 @@
 				<Button href="/" variant="ghost">Dashboard</Button>
 				{#if data.account?.role === "admin"}
 					<Button href="/admin" variant="ghost">Admin panel</Button>
-				{/if}
-				{#if data.account?.role === "admin" || data.account?.role === "moderator"}
+				{:else if data.account?.role === "moderator"}
 					<Button href="/moderators" variant="ghost">Moderator area</Button>
 				{/if}
 				<Button href="/chat" variant="secondary">Back to chat</Button>
@@ -109,7 +101,7 @@
 				variant={filterStatus === "all" ? "soft-amber" : "subtle"}
 				onclick={() => (filterStatus = "all")}
 			>
-				All reports ({data.stats.pending + data.stats.resolved + data.stats.dismissed})
+				All reports ({totalReports})
 			</Button>
 			<Button
 				size="sm"
@@ -156,6 +148,12 @@
 				/>
 			</div>
 		</div>
+
+		{#if totalReports > data.reports.length}
+			<p class="text-xs text-fg-muted">
+				Showing the newest {data.reports.length} of {totalReports} reports.
+			</p>
+		{/if}
 
 		{#if form?.error}
 			<div

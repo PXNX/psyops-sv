@@ -209,28 +209,32 @@
 				</p>
 			{/if}
 
-			<!-- 1. Site survey -->
+			<!-- 1. Site survey (deposits only matter to mines) -->
 			{#if data.region}
 				<fieldset class="space-y-2">
-					<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">1 · Site survey</legend>
-					{#if regionResources.length > 0}
-						<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-							{#each regionResources as resource (resource.resourceType)}
-								<div class="panel-muted rounded-sm p-2.5">
-									<div class="flex items-center gap-1.5">
-										<ResourceIcon name={resource.resourceType} class="size-4 shrink-0" />
-										<span class="min-w-0 text-sm font-medium break-words text-fg"
-											>{goodLabel(resource.resourceType)}</span
-										>
+					<legend class="font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase">
+						{selectedFactoryType === "mine" ? "1 · Site survey" : "1 · Regional taxes"}
+					</legend>
+					{#if selectedFactoryType === "mine"}
+						{#if regionResources.length > 0}
+							<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+								{#each regionResources as resource (resource.resourceType)}
+									<div class="panel-muted rounded-sm p-2.5">
+										<div class="flex items-center gap-1.5">
+											<ResourceIcon name={resource.resourceType} class="size-4 shrink-0" />
+											<span class="min-w-0 text-sm font-medium break-words text-fg"
+												>{goodLabel(resource.resourceType)}</span
+											>
+										</div>
+										<p class="mt-0.5 text-xs text-fg-muted">
+											<span class="font-mono text-politics-fg">{resource.remaining.toLocaleString()}</span> left · {resource.amount}%
+										</p>
 									</div>
-									<p class="mt-0.5 text-xs text-fg-muted">
-										<span class="font-mono text-politics-fg">{resource.remaining.toLocaleString()}</span> left · {resource.amount}%
-									</p>
-								</div>
-							{/each}
-						</div>
-					{:else}
-						<p class="text-xs text-primary-fg">No deposits to mine here.</p>
+								{/each}
+							</div>
+						{:else}
+							<p class="text-xs text-primary-fg">No deposits to mine here.</p>
+						{/if}
 					{/if}
 					<p class="text-xs text-fg-muted">
 						Taxes: income <span class="text-primary-fg font-mono">{data.regionalTaxes?.incomeTax || 0}%</span> · sales

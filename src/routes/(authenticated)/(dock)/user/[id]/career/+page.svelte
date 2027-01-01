@@ -14,7 +14,6 @@
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
-	import RelatedLinks from "#lib/component/RelatedLinks.svelte";
 	import Modal from "#lib/component/Modal.svelte";
 	import type { HistoryEntry } from "#lib/server/services/military/history.js";
 	import Button from "#lib/component/ui/Button.svelte";
@@ -22,20 +21,18 @@
 	import { formatDate as dtgDate, getDurationText } from "#lib/utils/formatting.js";
 	const { data } = $props();
 
-	type Medal = (typeof data.career.medals)[number];
 	type StatePosition = (typeof data.career.statePositions)[number];
 	type PartyMembership = (typeof data.career.partyMemberships)[number];
 	type NewspaperPosition = (typeof data.career.newspaperPositions)[number];
 
 	type TimelineEntry =
-		| { kind: "medal"; category: "medals"; date: number; medal: Medal }
 		| { kind: "state"; category: "political"; date: number; position: StatePosition }
 		| { kind: "party"; category: "political"; date: number; membership: PartyMembership }
 		| { kind: "newspaper"; category: "other"; date: number; newspaper: NewspaperPosition }
 		| { kind: "joined"; category: "other"; date: number }
 		| { kind: "history"; category: "world"; date: number; entry: HistoryEntry };
 
-	type CareerFilter = "political" | "medals" | "world";
+	type CareerFilter = "political" | "world";
 	let activeFilter = $state<CareerFilter | null>(null);
 
 	const toggleFilter = (type: CareerFilter) => {
@@ -68,9 +65,6 @@
 	// Dated career events (medals, offices, world history and enlistment), newest first.
 	const datedEntries = $derived.by(() => {
 		const entries: TimelineEntry[] = [];
-		for (const medal of data.career.medals) {
-			entries.push({ kind: "medal", category: "medals", date: new Date(medal.awardedAt).getTime(), medal });
-		}
 		for (const position of data.career.statePositions) {
 			entries.push({
 				kind: "state",
@@ -242,24 +236,6 @@
 			</div>
 
 			{#if data.career.medals.length > 0}
-				<!-- Ribbon rack, mounted on a strip of uniform cloth -->
-				<div class="flex justify-center">
-					<div class="uniform-strip rounded-sm px-6 py-4">
-						<div class="grid grid-cols-3 gap-1.5">
-							{#each data.career.medals as medal, i (medal.id)}
-								<span
-									class="animate-pop-in block h-4 w-11 rounded-[1px] border border-black/40 shadow-sm"
-									style="background: {medalInfo(medal.medalType).ribbon}; --rise-delay: {100 + i * 50}ms"
-									title={medalInfo(medal.medalType).label}
-								></span>
-							{/each}
-						</div>
-						<p class="mt-2.5 text-center font-mono text-[9px] tracking-[0.24em] text-white/45 uppercase">
-							Ribbon rack · {data.career.medals.length} awarded
-						</p>
-					</div>
-				</div>
-
 				<!-- Citations, each printed as a certificate -->
 				<ul class="grid gap-3 sm:grid-cols-2">
 					{#each data.career.medals as medal (medal.id)}
@@ -307,7 +283,7 @@
 				<FluentCalendar20Filled class="size-5 text-secondary" />
 				Service record
 			</h2>
-			{#if hasPoliticalPositions || data.career.medals.length > 0 || data.history.length > 0}
+			{#if hasPoliticalPositions || data.history.length > 0}
 				<div class="flex flex-wrap items-center gap-2">
 					<Button
 						type="button"
@@ -317,15 +293,6 @@
 						onclick={() => toggleFilter("political")}
 					>
 						Offices
-					</Button>
-					<Button
-						type="button"
-						size="xs"
-						variant={activeFilter === "medals" ? "soft-amber" : "subtle"}
-						icon={FluentTrophy20Filled}
-						onclick={() => toggleFilter("medals")}
-					>
-						Medals
 					</Button>
 					<Button
 						type="button"
@@ -364,12 +331,7 @@
 
 							<!-- Mark -->
 							<div class="w-5 shrink-0 pt-0.5">
-								{#if entry.kind === "medal"}
-									<span
-										class="mt-0.5 block h-3 w-7 rounded-[1px] border border-line/50"
-										style="background: {medalInfo(entry.medal.medalType).ribbon}"
-									></span>
-								{:else if entry.kind === "state"}
+								{#if entry.kind === "state"}
 									<FluentBuildingGovernment20Filled class="size-5 text-fg-muted" />
 								{:else if entry.kind === "party"}
 									<FluentFlag20Filled class="size-5" style="color: {entry.membership.partyColor}" />
@@ -385,10 +347,7 @@
 
 							<!-- Entry -->
 							<div class="min-w-0 flex-1 text-sm">
-								{#if entry.kind === "medal"}
-									<p class="font-semibold text-fg">{medalInfo(entry.medal.medalType).label}</p>
-									<p class="text-xs text-fg-muted">{entry.medal.stateName}</p>
-								{:else if entry.kind === "state"}
+								{#if entry.kind === "state"}
 									<p class="font-semibold text-fg">
 										{entry.position.title} of
 										<a
@@ -472,14 +431,6 @@
 		</h2>
 		<AchievementBoard achievements={data.achievements} decorations={data.career.decorations} />
 	</section>
-
-	<RelatedLinks
-		links={[
-			{ href: `/user/${data.user.id}`, label: "Personnel file" },
-			{ href: `/user/${data.user.id}/networth`, label: "Net worth" },
-			{ href: "/user/richest", label: "Richest players" }
-		]}
-	/>
 </PageContainer>
 
 <!-- Medal Award Modal -->
@@ -539,15 +490,6 @@
 </Modal>
 
 <style>
-	/* The ribbon rack sits on a strip of dark uniform cloth, in both themes. */
-	.uniform-strip {
-		border: 1px solid rgb(255 255 255 / 0.1);
-		background-color: #1b232c;
-		background-image:
-			repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 5px),
-			linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 45%, rgb(0 0 0 / 0.28));
-	}
-
 	/* CONFIDENTIAL stamp on the record card: red ink that reads in both themes. */
 	.confidential {
 		border: 2px double currentColor;

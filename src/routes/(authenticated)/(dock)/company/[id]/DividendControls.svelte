@@ -15,7 +15,6 @@
 		declareForm,
 		policyForm,
 		heldShares,
-		holderCount,
 		myShares,
 		sharePrice,
 		cooldownEndsAt,
@@ -26,7 +25,6 @@
 		declareForm: SuperValidated<{ perShare: number }>;
 		policyForm: SuperValidated<{ ratioPercent: number; reserve: number }>;
 		heldShares: number;
-		holderCount: number;
 		myShares: number;
 		sharePrice: number | null;
 		cooldownEndsAt: string | null;
@@ -70,7 +68,6 @@
 
 	const perShare = $derived(Math.max(0, Math.floor(Number($declareData.perShare) || 0)));
 	const previewTotal = $derived(perShare * heldShares);
-	const previewAverage = $derived(holderCount > 0 ? previewTotal / holderCount : 0);
 	const previewMine = $derived(perShare * myShares);
 	const previewYield = $derived(sharePrice ? Math.round((perShare / sharePrice) * 1000) / 10 : null);
 	const maxPerShare = $derived(heldShares > 0 ? Math.floor(budgetBalance / heldShares) : 0);
@@ -159,10 +156,6 @@
 			<div class="flex justify-between gap-2">
 				<dt class="font-sans text-fg-muted">Total from budget</dt>
 				<dd class={previewTotal > budgetBalance ? "text-red-300" : "text-fg"}>{money(previewTotal)}</dd>
-			</div>
-			<div class="flex justify-between gap-2">
-				<dt class="font-sans text-fg-muted">Per holder (avg of {holderCount})</dt>
-				<dd class="text-fg-body">{money(previewAverage)}</dd>
 			</div>
 			<div class="flex justify-between gap-2">
 				<dt class="font-sans text-fg-muted">Your {myShares.toLocaleString()} shares</dt>

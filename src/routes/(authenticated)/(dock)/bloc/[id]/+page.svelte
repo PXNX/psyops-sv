@@ -1,6 +1,6 @@
 <!-- src/routes/bloc/[id]/+page.svelte -->
-<!-- A bloc as a treaty organisation: the charter with its signatories'
-     flags, the leader, ballots on admissions and expulsions, and its wars. -->
+<!-- A bloc as a treaty organisation: the charter, the leader, ballots on
+     admissions and expulsions, and its wars. -->
 <script lang="ts">
 	import Muster from "#lib/component/live/Muster.svelte";
 	import SearchSelect from "#lib/component/ui/SearchSelect.svelte";
@@ -161,108 +161,64 @@
 			</p>
 
 			<!-- Articles -->
-			<ol class="mx-auto mt-5 max-w-2xl space-y-4">
-				<li>
-					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
-						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. I</span> Membership
-					</p>
-					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
-						{data.memberCount} state{data.memberCount === 1 ? "" : "s"} sign this charter. A state joins by application, admitted
-						on a majority of the member presidents.
-					</p>
-				</li>
-				<li>
-					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
-						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. II</span> Travel
-					</p>
-					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
-						{data.bloc.visaFreeForMembers
-							? "Visa-free travel between the signatory states."
-							: "Travel between signatory states requires a visa."}
-					</p>
-				</li>
-				<li>
-					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
-						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. III</span> Common defence
-					</p>
-					<p class="mt-0.5 flex items-start gap-2 pl-10 text-sm leading-relaxed text-fg-soft">
-						<FluentShield20Filled class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-						<span>
-							{#if data.bloc.defenceSpendingGuideline != null}
-								Each state spends at least <span class="font-semibold text-fg"
-									>{data.bloc.defenceSpendingGuideline}%</span
-								> of its income on defence, measured over the last 30 days.
-							{:else}
-								No common defence-spending guideline is set.
-							{/if}
-						</span>
-					</p>
-				</li>
-				<li>
-					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
-						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. IV</span> Government
-					</p>
-					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
-						A leader elected by the member presidents speaks for the alliance; up to two diplomats are appointed to
-						represent it.
-					</p>
-				</li>
-				<li>
-					<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
-						<span class="font-mono text-[10px] font-normal text-fg-muted">Art. V</span> Amendment
-					</p>
-					<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
-						The leader may amend this charter. Embargoes are declared and lifted in the alliance's name.
-					</p>
-				</li>
-			</ol>
-
-			<p class="mt-6 text-center font-serif text-sm italic text-fg-soft">
-				In witness whereof the signatory states have set their hands and seals.
-			</p>
-
-			<!-- Signature block: flag, name, accession date -->
-			<ul class="mx-auto mt-4 grid max-w-3xl gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-				{#each data.memberStates as state (state.id)}
-					<li class="flex items-center gap-2 border-t border-line/30 pt-1.5">
-						<Logo
-							src={state.logo}
-							alt=""
-							class="size-5 shrink-0 rounded-sm"
-							placeholderIcon={FluentBuildingGovernment20Filled}
-						/>
-						<span class="min-w-0 flex-1 break-words font-serif text-sm">{state.name}</span>
-						<span class="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">
-							{formatDate(state.joinedAt)}
-						</span>
+			<details class="mx-auto mt-5 max-w-2xl">
+				<summary class="section-title cursor-pointer">Charter articles</summary>
+				<ol class="mx-auto mt-5 max-w-2xl space-y-4">
+					<li>
+						<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+							<span class="font-mono text-[10px] font-normal text-fg-muted">Art. I</span> Membership
+						</p>
+						<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+							{data.memberCount} state{data.memberCount === 1 ? "" : "s"} sign this charter. A state joins by application,
+							admitted on a majority of the member presidents.
+						</p>
 					</li>
-				{:else}
-					<li class="font-serif text-sm italic text-fg-muted">No signatories yet.</li>
-				{/each}
-			</ul>
-
-			<!-- Seal -->
-			<div
-				class="mt-6 flex flex-col items-center gap-3 border-t border-line/25 pt-6 sm:flex-row sm:items-end sm:justify-between"
-			>
-				<div
-					class="wax-seal relative grid size-20 place-items-center rounded-full animate-pop-in"
-					style:--seal={data.bloc.color}
-				>
-					<span class="absolute inset-1.5 rounded-full border border-dashed border-paper/40"></span>
-					{#if data.bloc.logo}
-						<img src={data.bloc.logo} alt="" class="size-9 rounded-full object-cover opacity-90" />
-					{:else}
-						<FluentFlag20Filled class="size-8 text-paper/80" />
-					{/if}
-				</div>
-				<div class="text-center sm:text-right">
-					<p class="font-serif text-sm italic text-fg-soft">Done at {data.bloc.name}</p>
-					<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
-						{formatDate(data.bloc.createdAt)} · {data.memberCount} signator{data.memberCount === 1 ? "y" : "ies"}
-					</p>
-				</div>
-			</div>
+					<li>
+						<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+							<span class="font-mono text-[10px] font-normal text-fg-muted">Art. II</span> Travel
+						</p>
+						<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+							{data.bloc.visaFreeForMembers
+								? "Visa-free travel between the signatory states."
+								: "Travel between signatory states requires a visa."}
+						</p>
+					</li>
+					<li>
+						<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+							<span class="font-mono text-[10px] font-normal text-fg-muted">Art. III</span> Common defence
+						</p>
+						<p class="mt-0.5 flex items-start gap-2 pl-10 text-sm leading-relaxed text-fg-soft">
+							<FluentShield20Filled class="mt-0.5 size-4 shrink-0 text-fg-muted" />
+							<span>
+								{#if data.bloc.defenceSpendingGuideline != null}
+									Each state spends at least <span class="font-semibold text-fg"
+										>{data.bloc.defenceSpendingGuideline}%</span
+									> of its income on defence, measured over the last 30 days.
+								{:else}
+									No common defence-spending guideline is set.
+								{/if}
+							</span>
+						</p>
+					</li>
+					<li>
+						<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+							<span class="font-mono text-[10px] font-normal text-fg-muted">Art. IV</span> Government
+						</p>
+						<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+							A leader elected by the member presidents speaks for the alliance; up to two diplomats are appointed to
+							represent it.
+						</p>
+					</li>
+					<li>
+						<p class="flex items-baseline gap-3 font-serif text-sm font-bold uppercase tracking-[0.12em] text-fg">
+							<span class="font-mono text-[10px] font-normal text-fg-muted">Art. V</span> Amendment
+						</p>
+						<p class="mt-0.5 pl-10 text-sm leading-relaxed text-fg-soft">
+							The leader may amend this charter. Embargoes are declared and lifted in the alliance's name.
+						</p>
+					</li>
+				</ol>
+			</details>
 		</div>
 	</article>
 
@@ -716,9 +672,6 @@
 											placeholderIcon={FluentBuildingGovernment20Filled}
 										/>
 										<span class="min-w-0 break-words">{state.name}</span>
-										{#if state.rating}
-											<span class="shrink-0 font-mono text-[9px] font-normal text-fg-muted">#{state.rating}</span>
-										{/if}
 									</a>
 								</td>
 								<td class="px-2 py-2">

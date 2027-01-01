@@ -4,7 +4,6 @@
 	import { superForm, type Infer, type SuperValidated } from "sveltekit-superforms";
 	import { valibotClient } from "sveltekit-superforms/adapters/valibot";
 	import { editCompanySchema } from "./schema.js";
-	import { formatDate } from "#lib/utils/formatting.js";
 	import { useImageUpload } from "#lib/utils/edit/useImageUpload.svelte.js";
 	import {
 		EditSection,
@@ -12,9 +11,7 @@
 		EditCooldownWarning,
 		EditInsufficientFundsWarning,
 		EditMessage,
-		EditFormActions,
-		EditInfoBox,
-		EditStatCard
+		EditFormActions
 	} from "#lib/component/edit/index.js";
 	import BottomSheet from "#lib/component/BottomSheet.svelte";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
@@ -22,35 +19,25 @@
 	import FluentBuilding20Filled from "~icons/fluent/building-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
-	import FluentFactory20Filled from "~icons/fluent/building-factory-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 
 	let {
 		open = $bindable(false),
 		editForm,
 		currentLogo,
-		foundedAt,
-		factoryCount,
-		workerCount,
 		editCost,
 		userBalance,
 		canAfford,
 		isOnCooldown,
-		cooldownEndsAt,
-		cooldownHours
+		cooldownEndsAt
 	}: {
 		open: boolean;
 		editForm: SuperValidated<Infer<typeof editCompanySchema>>;
 		currentLogo: string | null;
-		foundedAt: string;
-		factoryCount: number;
-		workerCount: number;
 		editCost: number;
 		userBalance: number;
 		canAfford: boolean;
 		isOnCooldown: boolean;
 		cooldownEndsAt: string | null;
-		cooldownHours: number;
 	} = $props();
 
 	const { form, errors, message, enhance, submitting, delayed } = superForm(
@@ -131,11 +118,6 @@
 
 <BottomSheet bind:open title="Edit Company">
 	<div class="space-y-5">
-		<div class="grid grid-cols-2 gap-3">
-			<EditStatCard label="Factories" value={factoryCount} icon={FluentFactory20Filled} color="purple" />
-			<EditStatCard label="Workers" value={workerCount} icon={FluentPeople20Filled} color="blue" />
-		</div>
-
 		<!-- Insufficient Funds Warning -->
 		{#if !canAfford && !isOnCooldown}
 			<EditInsufficientFundsWarning {editCost} {userBalance} />
@@ -192,30 +174,6 @@
 				/>
 			</EditSection>
 
-			<!-- Logo Preview -->
-			{#if imageUpload.previewUrl}
-				<div class="panel rounded-sm p-5">
-					<h3 class="text-sm font-semibold text-fg-body mb-3">Preview</h3>
-					<div class="bg-politics-bg/15 border border-politics/30 rounded-sm p-6">
-						<div class="flex items-center gap-4">
-							<div class="size-16 rounded-sm bg-surface-0 border border-line/20 flex items-center justify-center">
-								<img
-									loading="lazy"
-									decoding="async"
-									src={imageUpload.previewUrl}
-									alt="Logo preview"
-									class="size-14 object-contain"
-								/>
-							</div>
-							<div>
-								<p class="font-bold text-fg text-xl">{$form.name || "Your Company Name"}</p>
-								<p class="text-sm text-fg-soft">Founded {formatDate(foundedAt)}</p>
-							</div>
-						</div>
-					</div>
-				</div>
-			{/if}
-
 			<!-- Description -->
 			<EditSection title="Company Description" icon={FluentDocument20Filled}>
 				<textarea
@@ -244,9 +202,6 @@
 					disabled={!canEdit}
 				/>
 			</div>
-
-			<!-- Info Box -->
-			<EditInfoBox {editCost} {cooldownHours} />
 		</form>
 	</div>
 </BottomSheet>

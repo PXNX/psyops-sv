@@ -14,7 +14,6 @@
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
-	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
 	import PartyTag from "#lib/component/PartyTag.svelte";
 	import ResourceRequirements from "#lib/component/ResourceRequirements.svelte";
@@ -475,18 +474,9 @@
 				disabled={$submitting || !canCreate}></textarea>
 		</div>
 
-		<!-- Cost & Cooldown -->
+		<!-- Cost & cooldown -->
 		<ResourceRequirements costs={{ currency: data.creationCost }} available={{ currency: data.userBalance }} />
-
-		<div class="flex items-center justify-between p-3 md:p-4 panel-muted rounded-sm">
-			<div class="flex items-center gap-2">
-				<FluentClock20Filled class="size-4 md:size-5 text-fg-muted" />
-				<span class="text-xs md:text-sm text-fg-muted">Creation Cooldown</span>
-			</div>
-			<span class="font-bold text-fg text-base md:text-lg">
-				{data.cooldownDays} days
-			</span>
-		</div>
+		<p class="field-hint">A new party can be founded again after {data.cooldownDays} days.</p>
 
 		<!-- Submit -->
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -499,9 +489,7 @@
 				loading={$delayed}
 				loadingText="Creating..."
 			>
-				{data.isIndependentRegion
-					? "Create Party & Form State"
-					: `Create Party (${data.creationCost.toLocaleString()})`}
+				{data.isIndependentRegion ? "Create Party & Form State" : "Create Party"}
 			</Button>
 		</div>
 	</form>

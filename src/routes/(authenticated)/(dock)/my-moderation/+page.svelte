@@ -8,7 +8,6 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
-	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import { ACTION_LABELS, ACTION_TONES } from "#lib/utils/moderation.js";
@@ -116,8 +115,6 @@
 			tone: "green" as const
 		};
 	});
-
-	const totalForBars = $derived((data.total ?? actions.length) || 1);
 </script>
 
 <svelte:head><title>My moderation record · PsyOps</title></svelte:head>
@@ -160,14 +157,6 @@
 		</div>
 	</div>
 
-	<div class="bg-friendly-bg/18 border border-friendly/30 text-friendly-fg rounded-sm p-4 flex items-start gap-3">
-		<FluentInfo20Filled class="size-5 text-friendly shrink-0 mt-0.5" />
-		<p class="text-sm">
-			Moderation is open by design. Each action below shows who took it, why, and any note the moderator left. You also
-			receive an inbox message whenever action is taken on your account.
-		</p>
-	</div>
-
 	<!-- Restriction -->
 	{#if data.restriction}
 		<div
@@ -195,44 +184,24 @@
 		</div>
 	{/if}
 
-	<!-- Record breakdown -->
-	<div>
-		<div class="flex items-center justify-between gap-3 mb-3">
-			<h2 class="section-title">
-				<FluentDocument20Filled class="size-4 text-primary-fg" />
-				Record breakdown
-			</h2>
-			{#if activeType !== "all"}
-				<Button size="xs" variant="ghost" onclick={() => (activeType = "all")}>Show all</Button>
-			{/if}
-		</div>
-
-		<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-			{#each filters as filter}
-				{const FilterIcon = $derived(filter.value === "all" ? FluentShield20Filled : getActionIcon(filter.value))}
-				<button
-					type="button"
-					onclick={() => (activeType = filter.value)}
-					aria-pressed={activeType === filter.value}
-					class="panel-muted rounded-sm p-2.5 text-left transition-colors hover:border-primary/35 {activeType ===
-					filter.value
-						? 'border-primary/45'
-						: ''}"
-				>
-					<div class="flex items-center gap-2">
-						<FilterIcon class="size-4 text-fg-muted shrink-0" />
-						<span class="text-sm text-fg-soft flex-1 truncate">{filter.label}</span>
-						<span class="text-sm font-semibold text-fg">{filter.count ?? 0}</span>
-					</div>
-					<div class="h-1 rounded-full bg-surface-6 overflow-hidden mt-2">
-						<div
-							class="h-full rounded-full bg-primary/70"
-							style="width: {Math.round(((filter.count ?? 0) / totalForBars) * 100)}%"
-						></div>
-					</div>
-				</button>
-			{/each}
-		</div>
+	<!-- Filters -->
+	<div class="flex flex-wrap items-center gap-2">
+		{#each filters as filter}
+			{const FilterIcon = $derived(filter.value === "all" ? FluentShield20Filled : getActionIcon(filter.value))}
+			<button
+				type="button"
+				onclick={() => (activeType = filter.value)}
+				aria-pressed={activeType === filter.value}
+				class="tap-target inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors {activeType ===
+				filter.value
+					? 'border-primary/45 bg-primary/12 text-fg'
+					: 'panel-muted text-fg-soft hover:border-primary/35'}"
+			>
+				<FilterIcon class="size-3.5 shrink-0" />
+				<span>{filter.label}</span>
+				<span class="tabular-nums text-fg-muted">{filter.count ?? 0}</span>
+			</button>
+		{/each}
 	</div>
 
 	<!-- Timeline -->

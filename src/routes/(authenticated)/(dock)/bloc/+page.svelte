@@ -206,7 +206,6 @@
 				{data.blocs.length === 1 ? "result" : "results"} for
 				<span class="font-semibold text-fg">"{data.search}"</span>
 			</span>
-			<Button variant="ghost" size="xs" icon={FluentDismiss20Filled} onclick={clearSearch}>Clear</Button>
 		</div>
 	{/if}
 
@@ -324,25 +323,17 @@
 					{/if}
 				</article>
 			{/each}
-
-			<p
-				class="mt-4 border-t border-line/25 pt-2 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint"
-			>
-				Office of the Registrar · PsyOps alliance register
-			</p>
 		</div>
 	{:else}
 		<div class="paper rounded-sm px-6 py-10 text-center">
 			<p class="font-serif text-lg italic text-fg-muted">
 				{data.search ? `No alliances match "${data.search}".` : "No alliances on file yet."}
 			</p>
-			<div class="mt-4 flex justify-center gap-2">
-				{#if data.search}
-					<Button variant="secondary" size="sm" onclick={clearSearch}>Clear search</Button>
-				{:else if data.canCreateBloc}
+			{#if !data.search && data.canCreateBloc}
+				<div class="mt-4 flex justify-center gap-2">
 					<Button href="/bloc/create" size="sm" icon={FluentAdd20Filled}>Found the first bloc</Button>
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </PageContainer>

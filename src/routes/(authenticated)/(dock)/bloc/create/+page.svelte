@@ -10,9 +10,6 @@
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
 	import FluentImage20Filled from "~icons/fluent/image-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
-	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
-	import FluentPeopleTeam20Filled from "~icons/fluent/people-team-20-filled";
-	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
@@ -201,27 +198,13 @@
 				tone={data.onCooldown ? "amber" : "green"}
 				icon={data.onCooldown ? FluentClock20Filled : FluentCheckmark20Filled}
 			>
-				{data.onCooldown ? `${data.timeRemaining}h cooldown` : "Ready to found"}
+				{data.onCooldown ? "On cooldown" : "Ready to found"}
 			</Badge>
 		</div>
-		<ul class="grid gap-1.5 text-xs text-fg-muted sm:grid-cols-2">
-			<li class="flex items-start gap-2">
-				<FluentFlag20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
-				<span>Your state joins the new bloc as its first signatory.</span>
-			</li>
-			<li class="flex items-start gap-2">
-				<FluentCrown20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
-				<span>You lead it until the member states elect a leader.</span>
-			</li>
-			<li class="flex items-start gap-2">
-				<FluentPeopleTeam20Filled class="mt-0.5 size-4 shrink-0 text-primary-fg" />
-				<span>Other states apply; member states vote on admission.</span>
-			</li>
-			<li class="flex items-start gap-2">
-				<FluentMoney20Filled class="mt-0.5 size-4 shrink-0 text-positive-fg" />
-				<span>Founding is free. A 24h cooldown follows bloc changes.</span>
-			</li>
-		</ul>
+		<p class="text-xs text-fg-muted">
+			Founding is free. Your state joins as first signatory and leads until members elect a leader; other states apply
+			and members vote on admission.
+		</p>
 	</section>
 
 	{#if data.onCooldown}

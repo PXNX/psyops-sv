@@ -7,7 +7,6 @@
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import { Button } from "#lib/component/ui/index.js";
@@ -115,18 +114,8 @@
 <PageContainer maxWidth="5xl">
 	<!-- Broadsheet head -->
 	<header class="animate-rise-in">
-		<div class="grid grid-cols-3 items-end gap-3 border-b border-line/15 pb-2">
-			<p class="hidden font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block">
-				Late edition<br />Printed in UTC
-			</p>
-			<p class="col-span-3 text-center font-mono text-[9px] uppercase tracking-[0.28em] text-fg-muted sm:col-span-1">
-				PsyOps Press Bureau
-			</p>
-			<p
-				class="hidden text-right font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block"
-			>
-				Price 10¢<br />Weather: overcast
-			</p>
+		<div class="border-b border-line/15 pb-2">
+			<p class="text-center font-mono text-[9px] uppercase tracking-[0.28em] text-fg-muted">PsyOps Press Bureau</p>
 		</div>
 
 		<h1 class="py-4 text-center font-serif text-[2.75rem] leading-none tracking-tight text-heading sm:py-5 sm:text-7xl">
@@ -142,9 +131,6 @@
 			<span>No. {editionNo}</span>
 			<span aria-hidden="true">·</span>
 			<span>{editionDate ?? "Continuous dispatch"}</span>
-			<span aria-hidden="true">·</span>
-			<span>Price 10¢</span>
-			<span class="ml-auto hidden md:inline">Weather: overcast · signal fair</span>
 		</div>
 
 		<!-- Page furniture: section nav and the edition finder -->
@@ -164,8 +150,6 @@
 				{/each}
 				<span class="text-fg-faint" aria-hidden="true">·</span>
 				<a href="/newspaper" class="text-fg-muted transition-colors hover:text-fg">Newspapers</a>
-				<span class="text-fg-faint" aria-hidden="true">·</span>
-				<a href="/moderators" class="text-fg-muted transition-colors hover:text-fg">Moderators</a>
 				<span class="text-fg-faint" aria-hidden="true">·</span>
 				<a href="/posts/new" class="font-semibold text-fg transition-colors hover:text-primary-fg">Write</a>
 			</nav>
@@ -239,7 +223,6 @@
 					<h2 class="font-serif text-lg leading-none text-fg">{searching ? "Also found" : "The Wire"}</h2>
 					<span class="ml-auto font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"> Briefs </span>
 				</div>
-				{#if !searching}<DrillInvite drill="wire" class="mt-2" />{/if}
 				{#if wireStories.length}
 					<ul class="divide-y divide-line/10">
 						{#each wireStories as article (article.id)}

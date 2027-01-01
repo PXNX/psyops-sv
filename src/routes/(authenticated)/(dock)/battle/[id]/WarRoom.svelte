@@ -96,7 +96,7 @@
 
 <section class="panel relative space-y-4 rounded-sm p-5" id="war-room">
 	<div class="flex flex-wrap items-center gap-2">
-		<h2 class="section-title">War room</h2>
+		<h2 class="section-title">Sealed orders</h2>
 		<CheerBar topic={liveTopic.at(`/battle/${battleId}`)} {selfId} class="ml-auto" />
 	</div>
 

@@ -295,11 +295,6 @@
 						Your state: {data.me.side}
 					</Badge>
 				{/if}
-				{#if active}
-					<span class="flex items-center gap-1 text-[10px] uppercase tracking-widest text-hostile-fg">
-						<span class="size-1.5 motion-safe:animate-pulse rounded-full bg-hostile"></span> Active
-					</span>
-				{/if}
 			</div>
 
 			<div
@@ -354,42 +349,6 @@
 				</div>
 			{/if}
 
-			<!-- War aims -->
-			{#if active}
-				<div class="grid gap-2 border-t border-line/10 pt-3 sm:grid-cols-2">
-					{#each ["attacker", "defender"] as const as side (side)}
-						{const info = $derived(SIDE[side])}
-						<div class="panel-muted flex items-center justify-between gap-2 rounded-sm px-2.5 py-1.5">
-							<span class="font-mono text-[9px] tracking-[0.14em] uppercase {info.text}">{info.label} aim</span>
-							<span class="font-serif text-xs font-bold text-fg">
-								{side === "attacker" ? "Break the front" : "Hold the line"}
-							</span>
-						</div>
-					{/each}
-				</div>
-			{/if}
-
-			<!-- SITREP figures rail -->
-			<dl class="grid grid-cols-4 divide-x divide-line/10 border-t border-line/10 pt-2 text-center">
-				<div class="px-1">
-					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Engagements</dt>
-					<dd class="data text-lg leading-none font-bold text-fg">{data.battles.length}</dd>
-				</div>
-				<div class="px-1">
-					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Ongoing</dt>
-					<dd class="data text-lg leading-none font-bold {ongoing.length ? 'text-hostile-fg' : 'text-fg'}">
-						{ongoing.length}
-					</dd>
-				</div>
-				<div class="px-1">
-					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Sectors</dt>
-					<dd class="data text-lg leading-none font-bold text-fg">{data.frontLine.length}</dd>
-				</div>
-				<div class="px-1">
-					<dt class="font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">Strikes</dt>
-					<dd class="data text-lg leading-none font-bold text-fg">{data.strikes.length}</dd>
-				</div>
-			</dl>
 			<div class="flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-3">
 				<ReactionBar subject="war:{data.war.id}" tally={data.reactions} topic={liveTopic.war(data.war.id)} />
 				{#if active}<CheerBar topic={liveTopic.war(data.war.id)} selfId={data.account?.id} />{/if}

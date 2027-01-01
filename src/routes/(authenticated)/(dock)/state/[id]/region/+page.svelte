@@ -18,10 +18,9 @@
 	const { data } = $props();
 
 	let searchInput = $state(untrack(() => data.search));
-	let selectedSort = $state(untrack(() => data.sortBy));
+	let selectedSort = $state(untrack(() => (data.sortBy === "rating" ? "population" : data.sortBy)));
 
 	const sortOptions = [
-		{ value: "rating", label: "Rating" },
 		{ value: "population", label: "Population" },
 		{ value: "infrastructure", label: "Infrastructure" },
 		{ value: "economy", label: "Economy" },
@@ -40,6 +39,10 @@
 		{ key: "rubber", tone: "bg-surface-6 border-line/20 text-fg-soft" },
 		{ key: "aluminium", tone: "bg-surface-6 border-line/20 text-fg-soft" }
 	] as const;
+
+	const displayedRegions = $derived(
+		data.sortBy === "rating" ? [...data.regions].sort((a, b) => b.population - a.population) : data.regions
+	);
 
 	function applyFilters() {
 		const params = new URLSearchParams();
@@ -88,9 +91,9 @@
 	</div>
 
 	<!-- Regions Grid -->
-	{#if data.regions.length > 0}
+	{#if displayedRegions.length > 0}
 		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 rise-stagger">
-			{#each data.regions as region (region.id)}
+			{#each displayedRegions as region (region.id)}
 				{const resources = $derived(resourceChips.filter((chip) => region[chip.key]))}
 				<a href="/region/{region.id}" class="group panel-interactive rounded-sm overflow-hidden">
 					<!-- Region Header -->
@@ -118,14 +121,10 @@
 
 					<!-- Region Content -->
 					<div class="px-4 pt-10 pb-4 space-y-3">
-						<!-- Name and Rating -->
 						<div>
 							<h3 class="text-lg font-bold text-fg group-hover:text-primary-hover transition-colors">
 								{region.name}
 							</h3>
-							<p class="mt-0.5 text-xs text-fg-muted">
-								Rating <span class="font-mono text-fg-soft">{region.rating || 0}</span>
-							</p>
 						</div>
 
 						<!-- Quick Stats -->
@@ -167,6 +166,10 @@
 			{/each}
 		</div>
 	{:else}
-		<EmptyState icon={FluentSearch20Filled} title="No regions found" subtitle="Try adjusting your search or sort." />
+		<EmptyState
+			icon={FluentSearch20Filled}
+			title={data.search ? "No regions found" : "No regions yet"}
+			subtitle={data.search ? "Try a different search." : "This state does not hold any regions yet."}
+		/>
 	{/if}
 </PageContainer>

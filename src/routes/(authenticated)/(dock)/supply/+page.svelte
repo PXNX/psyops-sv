@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { untrack } from "svelte";
 	import { enhance } from "$app/forms";
 	import { countUp } from "#lib/utils/count-up.js";
 	import { formatMoney } from "#lib/utils/money.js";
-	import { dtgDate, dtgTime } from "#lib/utils/dtg.js";
-	import { ESCORT_PACKAGES, convoyCost, convoyBoost } from "#lib/config/index.js";
+	import { CONVOY, ESCORT_PACKAGES, REPAIR, convoyCost, convoyBoost, repairCost } from "#lib/config/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Badge, Button, SearchSelect, buttonClass } from "#lib/component/ui/index.js";
@@ -65,23 +63,6 @@
 	});
 	const estEta = $derived(recentHours !== null ? `~${recentHours}h` : "at dispatch");
 
-	const networkHealth = $derived.by(() => {
-		const avg = (data?.summary?.avgFactor ?? 0) * 100;
-		const vulnerablePenalty = (data?.summary?.vulnerable ?? 0) * 6;
-		const successPenalty = Math.max(0, 100 - (data?.summary?.successRate ?? 100)) * 0.15;
-		return Math.max(0, Math.min(100, Math.round(avg - vulnerablePenalty - successPenalty)));
-	});
-	function healthTone(score: number) {
-		if (score >= 85) return "text-positive-fg";
-		if (score >= 65) return "text-warning";
-		return "text-hostile-fg";
-	}
-	function healthLabel(score: number) {
-		if (score >= 85) return "stable";
-		if (score >= 65) return "strained";
-		return "critical";
-	}
-
 	function factorTone(f: number) {
 		if (f >= 0.9) return "text-positive-fg";
 		if (f >= 0.7) return "text-warning";
@@ -127,9 +108,10 @@
 		if (outcome === "intercepted") return { text: "text-warning", bg: "bg-warning", badge: "amber" as const };
 		return { text: "text-hostile-fg", bg: "bg-hostile", badge: "red" as const };
 	}
-	function pickWorstTarget() {
-		const worst = data.regions.toSorted((a: any, b: any) => a.factor - b.factor)[0];
-		if (worst) targetRegionId = String(worst.id);
+	function applyRecommendation() {
+		if (!data.recommendation) return;
+		originRegionId = String(data.recommendation.originRegionId);
+		targetRegionId = String(data.recommendation.targetRegionId);
 	}
 
 	// The depot ledger: works and routes as short manifest chips instead of a cell grid.
@@ -165,16 +147,7 @@
 		subtitle="Bridges, railways and streets move supply over land, ports, ferries and RORO shore-to-shore, and hubs and depots keep armies and factories running — all can be damaged by strikes."
 		icon={FluentBox}
 		documentTitle={false}
-	>
-		{#snippet actions()}
-			<div class="panel-muted rounded-sm px-3 py-2 text-right">
-				<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted">Logistics Command</p>
-				<p class="data text-xs text-fg-soft">{dtgDate(nowMs)} · {dtgTime(nowMs)}Z</p>
-			</div>
-		{/snippet}
-	</PageHeader>
-
-	<DrillInvite drill="convoy" />
+	/>
 
 	{#if form?.error}
 		<div class="animate-rise-in rounded-sm border border-hostile/30 bg-hostile/10 p-4 text-sm text-hostile-fg">
@@ -222,33 +195,11 @@
 			</div>
 		{/if}
 
-		<!-- Command ribbon: the five network figures in one ruled strip -->
+		<!-- Command ribbon: the four network figures in one ruled strip -->
 		<section class="panel animate-rise-in overflow-hidden rounded-sm" aria-label="Network register">
-			<div class="grid grid-cols-2 divide-x divide-y divide-line/10 sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0">
+			<div class="grid grid-cols-2 divide-x divide-y divide-line/10 sm:grid-cols-4 sm:divide-y-0">
 				<div class="p-3">
-					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Network health</p>
-					<p
-						class="data mt-1 text-xl font-bold leading-none {healthTone(networkHealth)}"
-						use:countUp={{ value: networkHealth, format: (n) => `${Math.round(n)}` }}
-					>
-						0
-					</p>
-					<div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-0">
-						<div
-							class="h-full rounded-full transition-all duration-700 {networkHealth >= 85
-								? 'bg-positive'
-								: networkHealth >= 65
-									? 'bg-warning'
-									: 'bg-hostile'}"
-							style:width="{networkHealth}%"
-						></div>
-					</div>
-					<p class="mt-1 text-[10px] uppercase tracking-wide {healthTone(networkHealth)}">
-						{healthLabel(networkHealth)}
-					</p>
-				</div>
-				<div class="p-3">
-					<p class="text-[9px] uppercase tracking-[0.16em] text-fg-faint">Average supply</p>
+					<p class="text-[9px] tracking-[0.16em] text-fg-faint uppercase">Average supply</p>
 					<p
 						class="data mt-1 text-xl font-bold leading-none {factorTone(data.summary.avgFactor)}"
 						use:countUp={{ value: data.summary.avgFactor * 100, format: (n) => `${Math.round(n)}%` }}
@@ -421,22 +372,40 @@
 							{/if}
 
 							<!-- Desk actions -->
-							<div class="flex flex-wrap gap-1.5 border-t border-line/10 px-3 py-2">
-								<form method="POST" action="?/repair" use:enhance>
-									<input type="hidden" name="regionId" value={r.id} />
-									<Button type="submit" variant="secondary" size="xs">Repair infrastructure</Button>
-								</form>
-								<form method="POST" action="?/ration" use:enhance>
-									<input type="hidden" name="regionId" value={r.id} />
-									<Button
-										type="submit"
-										variant="soft-amber"
-										size="xs"
-										title="Emergency rationing/airdrop: immediate supply boost"
-									>
-										Emergency rationing
-									</Button>
-								</form>
+							<div class="space-y-1.5 border-t border-line/10 px-3 py-2">
+								<div class="flex flex-wrap gap-1.5">
+									<form method="POST" action="?/repair" use:enhance>
+										<input type="hidden" name="regionId" value={r.id} />
+										<Button
+											type="submit"
+											variant="secondary"
+											size="xs"
+											disabled={r.infrastructure >= REPAIR.MAX_LEVEL}
+											title="Spends state treasury and {REPAIR.TOOLS} machine tools from the state stockpile"
+										>
+											Repair infrastructure
+										</Button>
+									</form>
+									<form method="POST" action="?/ration" use:enhance>
+										<input type="hidden" name="regionId" value={r.id} />
+										<Button
+											type="submit"
+											variant="soft-amber"
+											size="xs"
+											title="Emergency rationing/airdrop: immediate supply boost, paid from the state treasury"
+										>
+											Emergency rationing
+										</Button>
+									</form>
+								</div>
+								<p class="text-[10px] leading-snug text-fg-muted">
+									{#if r.infrastructure < REPAIR.MAX_LEVEL}
+										Repair: {formatMoney(repairCost(r.infrastructure))} + {REPAIR.TOOLS} machine tools.
+									{:else}
+										Infrastructure at maximum level.
+									{/if}
+									Rationing: {formatMoney(CONVOY.EMERGENCY_COST)}. Both spend the state treasury.
+								</p>
 							</div>
 						</article>
 					{/each}
@@ -449,7 +418,7 @@
 					<div class="panel animate-rise-in rounded-sm border-friendly/25 p-3">
 						<div class="flex items-center justify-between gap-2">
 							<h2 class="section-title">Recommended dispatch</h2>
-							<Button type="button" variant="soft-blue" size="xs" onclick={pickWorstTarget}>Apply</Button>
+							<Button type="button" variant="soft-blue" size="xs" onclick={applyRecommendation}>Apply</Button>
 						</div>
 						<p class="mt-1 text-xs text-fg-muted">
 							Send surplus from <span class="text-fg">{data.recommendation.originName}</span> to

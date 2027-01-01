@@ -2,11 +2,9 @@
      Shown beside a conversation on desktop and inside a sheet on phones. -->
 <script lang="ts">
 	import { onMount } from "svelte";
-	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentPeopleCommunity20Filled from "~icons/fluent/people-community-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentLink20Filled from "~icons/fluent/link-20-filled";
-	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
@@ -20,22 +18,18 @@
 	} from "./chat";
 
 	interface Props {
-		topic?: string | null;
 		participants?: ChatParticipant[];
 		peopleCount?: number | null;
 		peopleLabel?: string;
-		selfName?: string | null;
 		activity?: ChatRoomActivity | null;
 		links?: ChatRoomLink[];
 		class?: string;
 	}
 
 	let {
-		topic = null,
 		participants = [],
 		peopleCount = null,
 		peopleLabel = "members",
-		selfName = null,
 		activity = null,
 		links = [],
 		class: className = ""
@@ -72,21 +66,6 @@
 </script>
 
 <div class="flex flex-col gap-4 {className}">
-	{#if topic || selfName}
-		<section>
-			<h2 class="section-title"><FluentInfo20Filled class="size-3.5" /> Brief</h2>
-			{#if topic}
-				<p class="mt-1.5 text-sm leading-relaxed text-fg-soft">{topic}</p>
-			{/if}
-			{#if selfName}
-				<p class="mt-2 flex items-center gap-1.5 font-mono text-[11px] tracking-wide text-fg-muted uppercase">
-					<FluentPerson20Filled class="size-3.5 shrink-0" />
-					You are <span class="truncate text-fg-body normal-case">{selfName}</span>
-				</p>
-			{/if}
-		</section>
-	{/if}
-
 	<section>
 		<h2 class="section-title">
 			<FluentPeopleCommunity20Filled class="size-3.5" />

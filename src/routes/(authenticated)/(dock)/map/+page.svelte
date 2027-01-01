@@ -276,14 +276,14 @@
 	let isDesktop = $state(false);
 	let sheetOpen = $state(false);
 	let layersOpen = $state(false);
-	/** Rendered size of the pan viewport: drives the chart-edge graticule labels. */
+	/** Rendered size of the pan viewport: used for map tools and pings. */
 	let viewW = $state(0);
 	let viewH = $state(0);
 	/** The region card's open tab and the chart key's open group. */
 	type RegionTab = "situation" | "forces" | "intel";
 	let regionTab = $state<RegionTab>("situation");
 	type KeyGroup = "base" | "tactical" | "naval" | "air";
-	let keyGroup = $state<KeyGroup | null>("tactical");
+	let keyGroup = $state<KeyGroup | null>(null);
 	const KEY_GROUPS = [
 		{ id: "base", label: "Base" },
 		{ id: "tactical", label: "Tactical" },
@@ -807,6 +807,7 @@
 			selectedId = null;
 			selectedHexKey = null;
 			selectedHexKeys = new Set();
+			if (selectedSectorId) clearFloatingPanels();
 			sheetOpen = !!selectedSectorId;
 			return;
 		}
@@ -824,17 +825,25 @@
 		// Naval mode: a plain click on an EEZ band picks the whole zone.
 		const eez = mode === "naval" && !multi ? eezAt(e) : null;
 		if (eez != null) {
+			clearFloatingPanels();
 			selectedEezId = eez;
 			selectedEezHexKey = hexKeyAt(e);
 			selectedHexKey = null;
 			selectedHexKeys = new Set();
 			selectedId = null;
+			selectedShipId = null;
+			selectedFleetId = null;
+			selectedZoneId = null;
 			sheetOpen = false;
 			return;
 		}
 		const key = hexKeyAt(e);
 		if (key) {
+			clearFloatingPanels();
 			selectedEezId = null;
+			selectedShipId = null;
+			selectedFleetId = null;
+			selectedZoneId = null;
 			if (multi) {
 				const next = new Set(selectedHexKeys);
 				if (next.has(key)) next.delete(key);
@@ -870,7 +879,11 @@
 	}
 
 	function openRegion(id: number) {
+		clearFloatingPanels();
 		selectedEezId = null;
+		selectedShipId = null;
+		selectedFleetId = null;
+		selectedZoneId = null;
 		selectedId = id;
 		selectedHexKey = null;
 		selectedHexKeys = new Set();
@@ -879,6 +892,7 @@
 	}
 	/** Pick one sea hex and close the other naval cards. */
 	function selectHex(key: string) {
+		clearFloatingPanels();
 		selectedEezId = null;
 		selectedHexKeys = new Set([key]);
 		selectedHexKey = key;
@@ -890,6 +904,7 @@
 	}
 	/** Naval cards are mutually exclusive: opening one closes the others. */
 	function openZone(id: string) {
+		clearFloatingPanels();
 		selectedZoneId = id;
 		selectedHexKey = null;
 		selectedEezId = null;
@@ -897,6 +912,7 @@
 		selectedFleetId = null;
 	}
 	function openFleet(id: number) {
+		clearFloatingPanels();
 		selectedFleetId = id;
 		selectedShipId = null;
 		selectedHexKey = null;
@@ -904,6 +920,7 @@
 		selectedZoneId = null;
 	}
 	function openShip(id: number) {
+		clearFloatingPanels();
 		selectedShipId = id;
 		selectedFleetId = null;
 		selectedHexKey = null;
@@ -1005,48 +1022,6 @@
 			kmPerMapUnit(Math.max(0, Math.min(SVG_WIDTH, cx)), Math.max(0, Math.min(SVG_HEIGHT, cy))) / transform.scale;
 		const km = niceKm(80 * kmPerPx);
 		return { km, px: kmPerPx ? km / kmPerPx : 0 };
-	});
-
-	/** Chart-edge graticule labels: every 50 map units, decimated to legible spacing. */
-	function degLabel(value: number, axis: "lat" | "lon"): string {
-		const hemi = axis === "lat" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
-		return `${Math.abs(value).toFixed(1)}°${hemi}`;
-	}
-	const edgeTicks = $derived.by(() => {
-		const out = { lon: [] as { at: number; label: string }[], lat: [] as { at: number; label: string }[] };
-		if (!isDesktop || !viewW || !viewH) return out;
-		const scale = transform.scale;
-		if (!Number.isFinite(scale) || scale <= 0) return out;
-		const minGap = 84;
-		const x0 = Math.max(0, Math.min(SVG_WIDTH, -transform.x / scale));
-		const x1 = Math.max(0, Math.min(SVG_WIDTH, (viewW - transform.x) / scale));
-		const y0 = Math.max(0, Math.min(SVG_HEIGHT, -transform.y / scale));
-		const y1 = Math.max(0, Math.min(SVG_HEIGHT, (viewH - transform.y) / scale));
-		let last = -Infinity;
-		for (let x = 0; x <= SVG_WIDTH; x += 50) {
-			const sx = transform.x + x * scale;
-			if (sx < 30 || sx > viewW - 30 || sx - last < minGap) continue;
-			out.lon.push({ at: sx, label: degLabel(mapToLatLon(x, (y0 + y1) / 2).lon, "lon") });
-			last = sx;
-		}
-		last = -Infinity;
-		for (let y = 0; y <= SVG_HEIGHT; y += 50) {
-			const sy = transform.y + y * scale;
-			if (sy < 30 || sy > viewH - 30 || sy - last < minGap) continue;
-			out.lat.push({ at: sy, label: degLabel(mapToLatLon((x0 + x1) / 2, y).lat, "lat") });
-			last = sy;
-		}
-		return out;
-	});
-
-	/** Date-time group for the title block: DDHHMMZ MMM YY (UTC). */
-	const dtg = $derived.by(() => {
-		const d = now;
-		const pad = (n: number) => String(n).padStart(2, "0");
-		const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-		return `${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}Z ${months[d.getUTCMonth()]} ${String(
-			d.getUTCFullYear()
-		).slice(-2)}`;
 	});
 
 	/** Chart scale denominator from the live scale bar (1 screen px ≈ 0.2646 mm). */
@@ -2007,9 +1982,10 @@
 		vehicle: "Vehicles",
 		air: "Aircraft"
 	};
-	/** Close every command-map selection card. */
+	/** Close every command-map selection card and right-hand panel. */
 	function closeSelections() {
 		historyOpen = false;
+		eventsOpen = false;
 		selectedId = null;
 		selectedSectorId = null;
 		selectedEezId = null;
@@ -2018,6 +1994,27 @@
 		selectedShipId = null;
 		selectedFleetId = null;
 		selectedZoneId = null;
+	}
+	function toggleHistoryOpen() {
+		if (historyOpen) {
+			historyOpen = false;
+			return;
+		}
+		closeSelections();
+		historyOpen = true;
+	}
+	function toggleFleetLogOpen() {
+		if (eventsOpen) {
+			eventsOpen = false;
+			return;
+		}
+		closeSelections();
+		eventsOpen = true;
+	}
+	/** Opening a map selection clears the floating log/history panels. */
+	function clearFloatingPanels() {
+		eventsOpen = false;
+		historyOpen = false;
 	}
 	function onMapKeydown(e: KeyboardEvent) {
 		if (e.key !== "Escape") return;
@@ -2679,27 +2676,14 @@
 		{/if}
 	</div>
 
-	<!-- Chart-edge graticule: degrees on the neatline, fixed to the viewport -->
-	{#if isDesktop && !strategicOpen && (edgeTicks.lon.length || edgeTicks.lat.length)}
-		<div class="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
-			{#each edgeTicks.lon as t}
-				<span class="chart-edge chart-edge-top" style:left="{t.at}px">{t.label}</span>
-			{/each}
-			{#each edgeTicks.lat as t}
-				<span class="chart-edge chart-edge-right" style:top="{t.at}px">{t.label}</span>
-			{/each}
-		</div>
-	{/if}
-
 	<!-- Left rail: chart instruments (mode, base chart, overlays, ops) -->
 	<nav
 		class="map-instruments panel absolute top-2 left-2 z-10 flex max-h-[calc(100%_-_11rem)] w-40 flex-col gap-1 overflow-y-auto rounded-sm p-1.5 max-md:hidden"
 		aria-label="Map layers and overlays"
 		style:display={strategicOpen ? "none" : undefined}
 	>
-		<div class="flex items-center justify-between border-b border-line/20 px-0.5 pb-1">
+		<div class="border-b border-line/20 px-0.5 pb-1">
 			<p class="text-[9px] font-bold tracking-[0.18em] text-fg-muted uppercase">Instruments</p>
-			<span class="data text-[9px] text-fg-faint">1/1</span>
 		</div>
 
 		<div class="map-instrument-group" role="group" aria-label="Map mode">
@@ -2828,7 +2812,7 @@
 	<!-- Selected EEZ band (naval mode) -->
 	{#if selectedEez}
 		<div
-			class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in"
+			class="panel absolute right-36 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in"
 			data-testid="eez-panel"
 		>
 			<div class="flex items-center justify-between gap-2">
@@ -2893,7 +2877,7 @@
 
 	<!-- Selected hull -->
 	{#if selectedShip}
-		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-36 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedShip.name ?? selectedShip.label}</h2>
 				<IconButton
@@ -2969,7 +2953,7 @@
 		{const crew = $derived(
 			aggregateShipRank(selectedFleet.ships.map((s) => s.experience).filter((xp): xp is number => xp != null))
 		)}
-		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-36 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedFleet.name}</h2>
 				<IconButton
@@ -3079,7 +3063,7 @@
 		{const enemy = $derived(forceHullStrength(selectedZone.enemy))}
 		{const zoneFleetList = $derived(zoneFleets.get(selectedZone.id) ?? [])}
 		{const freeFleets = $derived((data.sea.fleets ?? []).filter((f) => !zoneFleetList.some((a) => a.id === f.id)))}
-		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-36 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">{selectedZone.name}</h2>
 				<IconButton
@@ -3190,7 +3174,7 @@
 
 	<!-- Fleet log -->
 	{#if eventsOpen}
-		<div class="panel absolute right-14 top-14 z-20 max-h-96 w-72 overflow-y-auto rounded-sm p-3 text-xs shadow-lg">
+		<div class="panel absolute right-36 top-14 z-20 max-h-96 w-72 overflow-y-auto rounded-sm p-3 text-xs shadow-lg">
 			<div class="flex items-center justify-between">
 				<h2 class="section-title text-sm">Fleet log</h2>
 				<IconButton
@@ -3223,7 +3207,7 @@
 
 	<!-- Selected sea hex -->
 	{#if selectedHexInfo}
-		<div class="panel absolute right-14 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
+		<div class="panel absolute right-36 top-28 z-20 w-64 rounded-sm p-3 text-xs shadow-lg animate-pop-in">
 			<div class="flex items-center justify-between gap-2">
 				<h2 class="font-semibold text-heading">Sea hex {selectedHexInfo.q},{selectedHexInfo.r}</h2>
 				<IconButton
@@ -3474,7 +3458,7 @@
 			aria-pressed={historyOpen || !!data.history?.requested}
 			aria-label="Map history · replay a saved day"
 			data-tutorial="map-history"
-			onclick={() => (historyOpen = !historyOpen)}
+			onclick={toggleHistoryOpen}
 		>
 			<IconHistory class="size-4 shrink-0" />
 			<span class="truncate">History</span>
@@ -3488,7 +3472,7 @@
 					class: "w-full justify-start gap-2 px-1.5 font-normal"
 				})}
 				aria-pressed={eventsOpen}
-				onclick={() => (eventsOpen = !eventsOpen)}
+				onclick={toggleFleetLogOpen}
 			>
 				<IconFlash class="size-4 shrink-0" />
 				<span class="truncate">Fleet log</span>
@@ -3610,7 +3594,7 @@
 	{/if}
 
 	{#if historyOpen && data.history}
-		<div class="panel absolute right-14 top-14 z-20 w-72 space-y-2 rounded-sm p-3">
+		<div class="panel absolute right-36 top-14 z-20 w-72 space-y-2 rounded-sm p-3">
 			<div class="flex items-center justify-between">
 				<h2 class="section-title text-sm">Map history</h2>
 				<IconButton
@@ -3752,62 +3736,6 @@
 		</div>
 	</div>
 
-	<!-- Chart title block -->
-	{#if isDesktop && !strategicOpen}
-		<div class="chart-titleblock pointer-events-none absolute bottom-9 left-2 z-10 rounded-sm">
-			<p class="chart-titleblock-title">Situation Map</p>
-			<p class="chart-titleblock-sub">Sheet 1 · {mode} series</p>
-			<dl class="chart-titleblock-rows">
-				<div>
-					<dt>DTG</dt>
-					<dd>{dtg}</dd>
-				</div>
-				<div>
-					<dt>Scale</dt>
-					<dd>{formatScale(scaleDenominator)}</dd>
-				</div>
-				<div>
-					<dt>Proj</dt>
-					<dd>Eq rect · WGS 84</dd>
-				</div>
-				<div>
-					<dt>Graticule</dt>
-					<dd>50 map units</dd>
-				</div>
-				<div>
-					<dt>Source</dt>
-					<dd>{data.history?.requested ? "Archive snapshot" : "Ops feed · live"}</dd>
-				</div>
-			</dl>
-		</div>
-	{/if}
-
-	<!-- Compass rose -->
-	{#if isDesktop && !strategicOpen}
-		<div class="pointer-events-none absolute right-1.5 bottom-9 z-10" aria-hidden="true">
-			<svg viewBox="-50 -50 100 100" class="size-14">
-				<circle r="46" class="chart-compass-ring" />
-				<circle r="38" class="chart-compass-ring-inner" />
-				{#each Array.from({ length: 72 }, (_, i) => i * 5) as deg}
-					<line
-						x1="0"
-						y1="-46"
-						x2="0"
-						y2={deg % 45 === 0 ? -38 : deg % 15 === 0 ? -41 : -43}
-						transform="rotate({deg})"
-						class="chart-compass-tick"
-					/>
-				{/each}
-				<path d="M0 -24 L6 6 L0 1 L-6 6 Z" class="chart-compass-needle" />
-				<circle r="2.5" class="chart-compass-hub" />
-				<text x="0" y="-27" text-anchor="middle" class="chart-compass-label chart-compass-north">N</text>
-				<text x="31" y="3" text-anchor="middle" class="chart-compass-label">E</text>
-				<text x="0" y="34" text-anchor="middle" class="chart-compass-label">S</text>
-				<text x="-31" y="3" text-anchor="middle" class="chart-compass-label">W</text>
-			</svg>
-		</div>
-	{/if}
-
 	<!-- Status bar: plotting readout -->
 	<div
 		class="map-status absolute inset-x-0 bottom-0 z-10 flex h-7 items-center gap-2 border-t border-line/15 bg-surface-2/90 px-3 font-mono text-[11px] text-fg-soft"
@@ -3856,13 +3784,13 @@
 	{#if isDesktop && sel && selectedId != null}
 		<aside
 			bind:this={panelEl}
-			class="panel absolute right-14 top-14 bottom-9 z-10 w-80 overflow-y-auto rounded-sm p-4 animate-pop-in"
+			class="panel absolute right-36 top-14 bottom-9 z-10 w-80 overflow-y-auto rounded-sm p-4 animate-pop-in"
 		>
 			{@render regionPanel()}
 		</aside>
 	{:else if isDesktop && selSector}
 		<aside
-			class="panel absolute right-14 top-14 bottom-9 z-10 w-80 overflow-y-auto rounded-sm p-4 animate-pop-in"
+			class="panel absolute right-36 top-14 bottom-9 z-10 w-80 overflow-y-auto rounded-sm p-4 animate-pop-in"
 			aria-label="Air sector {selSector.id}"
 		>
 			{@render sectorPanel(selSector)}
@@ -3975,7 +3903,7 @@
 						class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
 						onclick={() => {
 							layersOpen = false;
-							historyOpen = !historyOpen;
+							toggleHistoryOpen();
 						}}
 					>
 						Map history
@@ -3986,7 +3914,7 @@
 							type="button"
 							class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-fg-soft"
 							aria-pressed={eventsOpen}
-							onclick={() => (eventsOpen = !eventsOpen)}
+							onclick={toggleFleetLogOpen}
 						>
 							Fleet log
 							<span class="text-xs text-fg-muted">{eventsOpen ? "Open" : "Closed"}</span>
@@ -4695,28 +4623,6 @@
 		pointer-events: none;
 	}
 
-	.chart-edge {
-		position: absolute;
-		padding: 0 3px;
-		border: 1px solid color-mix(in oklab, var(--color-line) 14%, transparent);
-		border-radius: 2px;
-		background: color-mix(in oklab, var(--color-surface-0) 84%, transparent);
-		color: var(--color-fg-muted);
-		font-family: var(--font-mono);
-		font-size: 9px;
-		letter-spacing: 0.08em;
-		line-height: 1.35;
-		white-space: nowrap;
-	}
-	.chart-edge-top {
-		top: 10px;
-		transform: translateX(-50%);
-	}
-	.chart-edge-right {
-		right: 10px;
-		transform: translateY(-50%);
-	}
-
 	.map-instrument-group {
 		display: flex;
 		flex-direction: column;
@@ -4847,81 +4753,6 @@
 	.chart-swatch-superiority {
 		border-color: transparent;
 		background: linear-gradient(90deg, var(--color-positive) 50%, var(--color-hostile) 50%);
-	}
-
-	/* Title block */
-	.chart-titleblock {
-		width: 12.5rem;
-		padding: 0.4rem 0.55rem;
-		border: 1px solid color-mix(in oklab, var(--color-line) 32%, transparent);
-		background: color-mix(in oklab, var(--color-surface-1) 88%, transparent);
-		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-line) 8%, transparent);
-		font-family: var(--font-mono);
-	}
-	.chart-titleblock-title {
-		color: var(--color-fg);
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-	}
-	.chart-titleblock-sub {
-		margin-bottom: 0.25rem;
-		padding-bottom: 0.25rem;
-		border-bottom: 1px solid color-mix(in oklab, var(--color-line) 28%, transparent);
-		color: var(--color-fg-muted);
-		font-size: 9px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-	}
-	.chart-titleblock-rows > div {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.5rem;
-		font-size: 9px;
-		line-height: 1.5;
-	}
-	.chart-titleblock-rows dt {
-		color: var(--color-fg-faint);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-	.chart-titleblock-rows dd {
-		color: var(--color-fg-soft);
-		text-align: right;
-	}
-
-	/* Compass rose */
-	.chart-compass-ring {
-		fill: color-mix(in oklab, var(--color-surface-1) 75%, transparent);
-		stroke: color-mix(in oklab, var(--color-line) 40%, transparent);
-		stroke-width: 0.6;
-	}
-	.chart-compass-ring-inner {
-		fill: none;
-		stroke: color-mix(in oklab, var(--color-line) 20%, transparent);
-		stroke-width: 0.5;
-	}
-	.chart-compass-tick {
-		stroke: color-mix(in oklab, var(--color-fg-muted) 55%, transparent);
-		stroke-width: 0.5;
-	}
-	.chart-compass-needle {
-		fill: var(--color-primary);
-	}
-	.chart-compass-hub {
-		fill: var(--color-fg);
-	}
-	.chart-compass-label {
-		fill: var(--color-fg-muted);
-		font-family: var(--font-mono);
-		font-size: 11px;
-	}
-	.chart-compass-north {
-		fill: var(--color-fg);
-		font-size: 13px;
-		font-weight: 700;
 	}
 
 	/* Region contact card */

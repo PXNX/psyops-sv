@@ -6,7 +6,6 @@
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
-	import FluentCalendar20Filled from "~icons/fluent/calendar-20-filled";
 	import FluentFilter20Filled from "~icons/fluent/filter-20-filled";
 	import FluentDismissCircle20Filled from "~icons/fluent/dismiss-circle-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
@@ -218,24 +217,6 @@
 		</div>
 	{/if}
 
-	<!-- At-a-glance totals -->
-	<div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-		{#each types.slice(1) as item}
-			<button
-				type="button"
-				onclick={() => updateQuery({ type: item.value })}
-				aria-pressed={data.filterType === item.value}
-				class="panel-muted rounded-sm p-3 text-left transition-colors hover:border-primary/35 {data.filterType ===
-				item.value
-					? 'border-primary/45'
-					: ''}"
-			>
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">{item.label}</p>
-				<p class="text-2xl font-bold text-fg mt-1">{item.count ?? 0}</p>
-			</button>
-		{/each}
-	</div>
-
 	<!-- Filters -->
 	<div class="space-y-2">
 		<div class="flex flex-wrap items-center gap-2">
@@ -385,9 +366,4 @@
 			{/snippet}
 		</EmptyState>
 	{/if}
-
-	<div class="flex items-center gap-2 text-xs text-fg-muted">
-		<FluentCalendar20Filled class="size-3.5" />
-		<span>Entries are grouped by the day the action was recorded.</span>
-	</div>
 </PageContainer>

@@ -36,7 +36,6 @@
 	const Icon = $derived(GOOD_ICON[good.good as ArmamentGood]);
 	const pct = $derived(change(good.trend));
 	const catalogueNo = $derived(String(no).padStart(2, "0"));
-	const serial = $derived(good.good.slice(0, 4).toUpperCase());
 	const inStock = $derived(good.held > 0);
 </script>
 
@@ -64,21 +63,12 @@
 			<span class="relative grid size-12 place-items-center rounded-sm {CATEGORY_TINT[profile.category]}">
 				<Icon class="size-8" />
 			</span>
-			<span class="absolute bottom-1 left-2 font-mono text-[8px] uppercase tracking-[0.2em] text-fg-faint">
-				Plate {catalogueNo}
-			</span>
-			<span class="absolute right-2 top-1.5 font-mono text-[8px] uppercase tracking-[0.2em] text-fg-faint">
-				{serial} · Fig. {no}
-			</span>
 		</div>
 
 		<!-- Title and price ticket -->
 		<div class="mt-2 flex items-start justify-between gap-2">
 			<div class="min-w-0">
-				<p class="truncate text-sm font-semibold uppercase tracking-wide text-fg">{profile.label}</p>
-				<p class="truncate font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint">
-					{categoryLabel} · class {serial}
-				</p>
+				<p class="truncate text-sm font-semibold tracking-wide text-fg uppercase">{profile.label}</p>
 			</div>
 			<div class="shrink-0 text-right">
 				<p class="data text-base leading-none text-fg">{money(good.guide)}</p>

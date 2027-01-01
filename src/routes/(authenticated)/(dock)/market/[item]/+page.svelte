@@ -348,15 +348,6 @@
 				bind:active={hover}
 			/>
 		</div>
-		<div
-			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/10 px-4 py-1.5 font-mono text-[9px] uppercase tracking-wide text-fg-faint"
-		>
-			<span>
-				O {data.openingPrice != null ? money(data.openingPrice) : "—"} · H {rangeHigh !== null ? money(rangeHigh) : "—"} ·
-				L {rangeLow !== null ? money(rangeLow) : "—"} · C {lastTrade !== null ? money(lastTrade) : "—"}
-			</span>
-			<span>Vol {rangeVolume.toLocaleString()}</span>
-		</div>
 	</section>
 
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">

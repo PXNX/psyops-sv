@@ -158,13 +158,6 @@
 								</div>
 								<span class="data shrink-0 text-[9px] text-fg-faint">{observed}</span>
 							</footer>
-
-							<!-- Observation strip: one tick per pass, filled when usable -->
-							<span class="flex h-1 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
-								{#each picture.sensors as s (s.reportId)}
-									<span class="h-full flex-1 {s.outcome === 'ok' ? 'bg-primary' : 'bg-fg-faint/30'}"></span>
-								{/each}
-							</span>
 						</a>
 					</li>
 				{/each}

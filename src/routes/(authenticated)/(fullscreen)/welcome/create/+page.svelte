@@ -153,7 +153,6 @@
 		<div class="flex size-16 items-center justify-center rounded-sm border border-politics/30 bg-politics-bg/15">
 			<img src="/logo.svg" alt="PsyOps" class="size-10" />
 		</div>
-		<p class="font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">Step 2 · Your name</p>
 		<h1 class="font-serif text-3xl leading-tight font-bold text-heading sm:text-4xl">Complete your profile</h1>
 		<p class="mx-auto max-w-md text-fg-soft">Tell us about yourself to get started in PsyOps.</p>
 	</div>

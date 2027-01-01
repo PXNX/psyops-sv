@@ -92,13 +92,13 @@
 		</p>
 	</section>
 
-	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
-		<h2 class="section-title">How GDP is estimated</h2>
-		<p class="text-sm text-fg-body">
+	<details class="panel rounded-sm p-4 sm:p-5 space-y-3">
+		<summary class="section-title cursor-pointer">How GDP is estimated</summary>
+		<p class="mt-3 text-sm text-fg-body">
 			A year of tax receipts is grossed up by the average tax rate to estimate the taxable base, then household
 			consumption is added. Debt/GDP is the outstanding treasury debt as a share of that total.
 		</p>
-		<div class="rounded-sm border border-line/20">
+		<div class="mt-3 rounded-sm border border-line/20">
 			<div
 				class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-line/20 bg-surface-2/50 px-3 py-2 text-[10px] uppercase tracking-wide text-fg-muted"
 			>
@@ -124,7 +124,7 @@
 				<IntelValue estimate={data.gdp.consumption} wrap class="justify-end text-right text-fg" />
 			</div>
 		</div>
-	</section>
+	</details>
 
 	{#if data.canIssueBonds}
 		<section class="panel rounded-sm p-4 sm:p-5 space-y-3">

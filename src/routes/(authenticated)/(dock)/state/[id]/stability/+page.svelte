@@ -108,11 +108,14 @@
 				</div>
 			</div>
 
-			<p class="mt-4 text-xs text-fg-muted">
-				Stability is how firmly this state's civilians support their government. It is calculated on read from records
-				other systems already write — opinion in each region, war crimes, environmental law, conscription, education,
-				wages, shortages and live covert effects. Each lever is capped, so one crisis cannot erase the whole score.
-			</p>
+			<details class="mt-4 text-xs text-fg-muted">
+				<summary class="cursor-pointer font-medium text-fg-soft">How stability is calculated</summary>
+				<p class="mt-2">
+					Stability is how firmly this state's civilians support their government. It is calculated on read from records
+					other systems already write — opinion in each region, war crimes, environmental law, conscription, education,
+					wages, shortages and live covert effects. Each lever is capped, so one crisis cannot erase the whole score.
+				</p>
+			</details>
 
 			<!-- One diverging bar per lever, scaled to the biggest contribution. -->
 			<div class="mt-4 border-t border-line/15 pt-4">

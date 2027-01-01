@@ -6,7 +6,6 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import SectionCard from "#lib/component/SectionCard.svelte";
-	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ConstructionQueue from "#lib/component/ConstructionQueue.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { Button } from "#lib/component/ui/index.js";
@@ -34,18 +33,12 @@
 		{/snippet}
 	</PageHeader>
 
-	<SectionCard>
-		<h2 class="section-title mb-3">Under construction</h2>
-		{#if data.pendingConstructions.length}
+	{#if data.pendingConstructions.length}
+		<SectionCard>
+			<h2 class="section-title mb-3">Under construction</h2>
 			<ConstructionQueue items={data.pendingConstructions} />
-		{:else}
-			<EmptyState
-				icon={FluentBuildingFactory20Filled}
-				title="Nothing is being built"
-				subtitle="The government and parliament start buildings in a region."
-			/>
-		{/if}
-	</SectionCard>
+		</SectionCard>
+	{/if}
 
 	<SectionCard>
 		<h2 class="section-title mb-3">Regions</h2>

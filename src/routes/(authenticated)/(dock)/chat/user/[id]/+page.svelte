@@ -3,20 +3,17 @@
 	import { enhance } from "$app/forms";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentPersonProhibited20Filled from "~icons/fluent/person-prohibited-20-filled";
-	import FluentMoreVertical20Filled from "~icons/fluent/more-vertical-20-filled";
 	import ChatRoom from "#lib/component/chat/ChatRoom.svelte";
 	import BlockUserModal from "#lib/component/BlockUserModal.svelte";
-	import BottomSheet from "#lib/component/BottomSheet.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import { ActionListItem, Button, IconButton } from "#lib/component/ui/index.js";
+	import { Button, IconButton } from "#lib/component/ui/index.js";
 	import { settings } from "#lib/settings.svelte.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 
 	const { data } = $props();
 
-	let menuOpen = $state(false);
 	let blockOpen = $state(false);
 	let unblocking = $state(false);
 
@@ -57,19 +54,6 @@
 	{const other = $derived(data.otherUser)}
 
 	<BlockUserModal bind:open={blockOpen} userId={other.id} userName={other.name} onClose={() => {}} />
-
-	<BottomSheet bind:open={menuOpen} title={other.name}>
-		<ActionListItem
-			icon={FluentPersonProhibited20Filled}
-			tone="red"
-			danger
-			title="Block {other.name}"
-			onclick={() => {
-				menuOpen = false;
-				blockOpen = true;
-			}}
-		/>
-	</BottomSheet>
 
 	{#snippet blockedBar()}
 		{#if data.isBlocked}
@@ -137,10 +121,11 @@
 		{#snippet headerActions()}
 			{#if !data.isBlocked}
 				<IconButton
-					icon={FluentMoreVertical20Filled}
-					label="Conversation options"
+					icon={FluentPersonProhibited20Filled}
+					label="Block {other.name}"
+					variant="ghost"
 					size="sm"
-					onclick={() => (menuOpen = true)}
+					onclick={() => (blockOpen = true)}
 				/>
 			{/if}
 		{/snippet}

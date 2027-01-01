@@ -12,7 +12,6 @@
 	import FluentPlay20Filled from "~icons/fluent/play-20-filled";
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
-	import FluentLink20Filled from "~icons/fluent/link-20-filled";
 	import FluentArrowUpRight20Filled from "~icons/fluent/arrow-up-right-20-filled";
 	import FluentBookQuestionMark20Filled from "~icons/fluent/book-question-mark-20-filled";
 	import {
@@ -98,10 +97,6 @@
 	{/if}
 
 	<div class="paper relative space-y-3 rounded-sm border-t-2 border-t-hostile/60 p-4 sm:p-5">
-		<div class="flex items-baseline justify-between gap-3 border-b border-line/25 pb-2">
-			<p class="font-mono text-[10px] tracking-[0.26em] text-fg-muted uppercase">Subject index · Glossary</p>
-			<span class="font-mono text-[10px] tracking-[0.16em] text-fg-faint uppercase">{GLOSSARY.length} entries</span>
-		</div>
 		<div class="relative">
 			<FluentSearch20Filled
 				class="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-fg-muted"
@@ -187,13 +182,6 @@
 							<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
 								<h3 class="font-serif text-lg leading-tight text-fg">{entry.term}</h3>
 								<Badge tone={tones[entry.area]} size="xs">{labels[entry.area]}</Badge>
-								<a
-									href="#{entry.id}"
-									class="tap-target ml-auto grid size-10 shrink-0 place-items-center rounded-sm text-fg-faint transition-colors hover:bg-surface-7 hover:text-fg"
-									aria-label="Link to {entry.term}"
-								>
-									<FluentLink20Filled class="size-4" />
-								</a>
 							</div>
 							<p class="mt-1 max-w-3xl pl-2.5 -indent-2.5 text-sm leading-relaxed text-fg-soft">
 								<span class="mr-1 inline-block size-1.5 rounded-full bg-fg-faint align-middle" aria-hidden="true"

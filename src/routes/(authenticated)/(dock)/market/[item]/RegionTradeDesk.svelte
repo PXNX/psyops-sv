@@ -52,37 +52,37 @@
 		}`;
 </script>
 
-<section class="panel overflow-hidden rounded-sm" data-testid="region-trade-desk">
-	<!-- Desk head: the client book -->
-	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-4 py-2">
-		<div class="flex min-w-0 items-center gap-2">
-			<span
-				class="grid size-6 shrink-0 place-items-center rounded-full border border-line/30 font-mono text-[10px] text-fg-muted"
-			>
-				B
-			</span>
-			<div class="min-w-0">
-				<h2 class="section-title">Broker's desk</h2>
-				<p class="truncate font-mono text-[9px] uppercase tracking-[0.18em] text-fg-faint">
-					{desk ? `Regional account · ${desk.regionName}` : "Personal account"}
-				</p>
-			</div>
-		</div>
-		<nav class="flex flex-wrap gap-1" aria-label="Trade for">
-			<a href="/market/{itemName}" class={tabClass(!desk)} aria-current={!desk ? "page" : undefined}>Me</a>
-			{#each regions as r (r.id)}
-				<a
-					href="/market/{itemName}?for={r.id}"
-					class={tabClass(desk?.regionId === r.id)}
-					aria-current={desk?.regionId === r.id ? "page" : undefined}
+{#if desk}
+	<section class="panel overflow-hidden rounded-sm" data-testid="region-trade-desk">
+		<!-- Desk head: the client book -->
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/15 bg-surface-0/40 px-4 py-2">
+			<div class="flex min-w-0 items-center gap-2">
+				<span
+					class="grid size-6 shrink-0 place-items-center rounded-full border border-line/30 font-mono text-[10px] text-fg-muted"
 				>
-					{r.name}
-				</a>
-			{/each}
-		</nav>
-	</div>
+					B
+				</span>
+				<div class="min-w-0">
+					<h2 class="section-title">Broker's desk</h2>
+					<p class="truncate font-mono text-[9px] uppercase tracking-[0.18em] text-fg-faint">
+						Regional account · {desk.regionName}
+					</p>
+				</div>
+			</div>
+			<nav class="flex flex-wrap gap-1" aria-label="Trade for">
+				<a href="/market/{itemName}" class={tabClass(false)} aria-current={undefined}>Me</a>
+				{#each regions as r (r.id)}
+					<a
+						href="/market/{itemName}?for={r.id}"
+						class={tabClass(desk.regionId === r.id)}
+						aria-current={desk.regionId === r.id ? "page" : undefined}
+					>
+						{r.name}
+					</a>
+				{/each}
+			</nav>
+		</div>
 
-	{#if desk}
 		<!-- Blotter -->
 		<dl class="grid grid-cols-2 divide-x divide-line/10 border-b border-line/15 font-mono">
 			<div class="min-w-0 px-4 py-2">
@@ -220,5 +220,5 @@
 				{/if}
 			</div>
 		</div>
-	{/if}
-</section>
+	</section>
+{/if}

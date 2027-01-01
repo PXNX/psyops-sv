@@ -2,10 +2,9 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import Seo from "#lib/component/Seo.svelte";
 	import AboutHeader from "#lib/component/about/AboutHeader.svelte";
-	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
+	import { Badge, Button } from "#lib/component/ui/index.js";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentSearch20Regular from "~icons/fluent/search-20-regular";
-	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
 	import { highlight, searchChangelog } from "#lib/utils/changelog-search.js";
 	import type { PageData } from "./$types";
 
@@ -56,9 +55,6 @@
 								if (event.key === "Escape") query = "";
 							}}
 						/>
-						{#if query}
-							<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
-						{/if}
 					</div>
 					<span class="text-xs tabular-nums text-fg-muted break-words">
 						{q
@@ -70,7 +66,7 @@
 				{#if results.length === 0}
 					<div class="panel flex flex-col items-start gap-3 rounded-sm p-6">
 						<p class="text-sm text-fg-muted">No release matches “{query}”.</p>
-						<Button type="button" variant="secondary" size="sm" onclick={() => (query = "")}>Show every release</Button>
+						<Button type="button" variant="primary" size="sm" onclick={() => (query = "")}>Show every release</Button>
 					</div>
 				{:else}
 					<!-- A timeline rail: each day is a dot, newest at the top. -->

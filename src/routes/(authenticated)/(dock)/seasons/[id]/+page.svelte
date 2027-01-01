@@ -141,9 +141,7 @@
 				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
 					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">3. Execution</p>
 					<div class="space-y-1 text-sm text-fg-soft">
-						<p class="text-xs leading-relaxed text-fg-muted">
-							You command one side; the other is run by the scenario. Pick your side and difficulty in the order below.
-						</p>
+						<p class="text-xs leading-relaxed text-fg-muted">Pick your side and difficulty in the order below.</p>
 					</div>
 				</li>
 				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
@@ -169,13 +167,6 @@
 						{/each}
 					</div>
 				</li>
-				<li class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
-					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-fg">5. Command</p>
-					<p class="text-xs leading-relaxed text-fg-muted">
-						Orders are issued from the map. Click a unit, then a highlighted hex to move it, or an adjacent enemy to
-						attack.
-					</p>
-				</li>
 			</ol>
 
 			<footer
@@ -198,7 +189,6 @@
 			<aside class="min-w-0 space-y-4">
 				<section class="panel rounded-sm p-4">
 					<h2 class="section-title">Choose a side</h2>
-					<p class="mt-1 text-xs text-fg-muted">You command one side; the other is run by the scenario.</p>
 					<form method="POST" action="?/start" use:enhance class="mt-3 space-y-2">
 						{@render difficultyPicker()}
 						{#each battle.sides as side (side.id)}
@@ -216,28 +206,6 @@
 							</button>
 						{/each}
 					</form>
-				</section>
-
-				<section class="panel rounded-sm p-4">
-					<h2 class="section-title">Forces</h2>
-					<ul class="mt-2 space-y-2 text-xs text-fg-muted">
-						{#each battle.sides as side (side.id)}
-							<li>
-								<span class="flex items-center gap-1.5 font-semibold text-fg-soft">
-									<span class="size-2 rounded-full" style:background-color={side.color}></span>
-									{side.name}
-								</span>
-								<span class="mt-1 flex flex-wrap gap-1">
-									{#each battle.units.filter((unit) => unit.side === side.id) as unit, i (i)}
-										<span class="rounded-sm border border-line/20 bg-surface-1 px-1.5 py-0.5">
-											{scenarioUnitSpec(unit.kind).icon}
-											{scenarioUnitSpec(unit.kind).label}
-										</span>
-									{/each}
-								</span>
-							</li>
-						{/each}
-					</ul>
 				</section>
 			</aside>
 		</div>

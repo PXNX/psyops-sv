@@ -121,7 +121,7 @@
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				{#each data.activeVisas as visa, i (visa.id)}
 					<a href="/state/{visa.stateId}" class="group press-spring block rounded-sm">
-						<PassportPage heading="Visa · Visum" page={i + 1}>
+						<PassportPage heading="Visa · Visum" page={i + 1} mrz={[]}>
 							<div class="flex items-center gap-3">
 								{#if visa.stateLogo}
 									<img
@@ -147,7 +147,7 @@
 							</div>
 
 							<div class="relative mt-3 pt-3 border-t border-dashed border-ink/25">
-								<dl class="grid grid-cols-2 gap-x-4 gap-y-2 pr-24 sm:pr-28">
+								<dl class="grid grid-cols-2 gap-x-4 gap-y-2">
 									<div>
 										<dt class="text-[9px] font-bold tracking-[0.2em] uppercase text-ink/55">Issued</dt>
 										<dd class="text-sm font-semibold font-mono">{formatDate(visa.issuedAt)}</dd>
@@ -169,15 +169,6 @@
 										</dd>
 									</div>
 								</dl>
-								<VisaStamp
-									label="Approved"
-									title={visa.stateName}
-									date={formatDate(visa.approvedAt || visa.issuedAt)}
-									tone={visa.isExpiringSoon ? "gold" : "green"}
-									tilt={tiltFor(visa.id)}
-									delay={160 + i * 90}
-									class="absolute right-0 top-1/2 -translate-y-1/2"
-								/>
 							</div>
 						</PassportPage>
 					</a>
@@ -185,7 +176,7 @@
 			</div>
 		</section>
 	{:else}
-		<PassportPage heading="Visas" class="max-w-md mx-auto w-full">
+		<PassportPage heading="Visas" class="max-w-md mx-auto w-full" mrz={[]}>
 			<div class="py-8 text-center">
 				<p class="font-serif text-lg italic text-ink/70">No visas stamped.</p>
 				<Button href="/state" variant="secondary" size="sm" class="mt-4">Browse States</Button>
@@ -198,7 +189,7 @@
 			<h2 class="section-title">Past visas</h2>
 			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 				{#each data.expiredVisas as visa (visa.id)}
-					<PassportPage heading="Visa" page={String(visa.id).padStart(8, "0")} class="opacity-80">
+					<PassportPage heading="Visa" page={String(visa.id).padStart(8, "0")} class="opacity-80" mrz={[]}>
 						<div class="relative min-h-24 pr-24">
 							<h3 class="break-words font-serif font-bold leading-tight">{visa.stateName}</h3>
 							<p class="text-xs font-mono text-ink/70 mt-1">

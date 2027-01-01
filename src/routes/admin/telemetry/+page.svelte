@@ -7,7 +7,6 @@
 	import FluentArrowClockwise20Filled from "~icons/fluent/arrow-clockwise-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
 	import FluentTimer20Filled from "~icons/fluent/timer-20-filled";
-	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
 	import FluentServer20Filled from "~icons/fluent/server-20-filled";
 	import FluentChevronDown20Regular from "~icons/fluent/chevron-down-20-regular";
 	import FluentChevronRight20Regular from "~icons/fluent/chevron-right-20-regular";
@@ -59,7 +58,6 @@
 		documentTitle="Telemetry · Admin"
 	>
 		{#snippet actions()}
-			<Badge tone="neutral">Admin only</Badge>
 			<Button size="sm" variant="secondary" icon={FluentArrowClockwise20Filled} onclick={() => refreshAll()}>
 				Refresh
 			</Button>
@@ -227,258 +225,247 @@
 		{/if}
 	</div>
 
-	<div class="border-t border-line/15 pt-6">
-		<div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-			<h2 class="section-title">Server runtime</h2>
-			<p class="text-xs text-fg-muted break-words">
-				In-process registry · up {fmtDuration(data.runtime.uptimeMs / 1000)} · started {formatDateTime(
-					data.runtime.startedAt
-				)}
-			</p>
-		</div>
+	<details class="group panel min-w-0 rounded-sm">
+		<summary
+			class="tap-target flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden"
+		>
+			<span class="flex min-w-0 flex-wrap items-center gap-3">
+				<span class="section-title">Server runtime</span>
+				<span class="text-xs text-fg-muted break-words">
+					up {fmtDuration(data.runtime.uptimeMs / 1000)} · started {formatDateTime(data.runtime.startedAt)}
+				</span>
+			</span>
+			<FluentChevronDown20Regular class="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" />
+		</summary>
 
-		<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-			<div class="panel-muted min-w-0 rounded-sm p-4">
-				<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
-					<FluentServer20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">Requests</span>
+		<div class="space-y-6 border-t border-line/15 p-5">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+				<div class="panel-muted min-w-0 rounded-sm p-4">
+					<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
+						<FluentServer20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">Requests</span>
+					</div>
+					<div class="data mt-2 text-2xl font-bold text-fg break-words">
+						{data.runtime.totals.requests.toLocaleString()}
+					</div>
+					<div class="mt-1 text-xs text-fg-muted">
+						{data.runtime.totals.routes} route{data.runtime.totals.routes === 1 ? "" : "s"} tracked
+					</div>
 				</div>
-				<div class="data mt-2 text-2xl font-bold text-fg break-words">
-					{data.runtime.totals.requests.toLocaleString()}
+				<div class="panel-muted min-w-0 rounded-sm p-4">
+					<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
+						<FluentWarning20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">Error rate</span>
+					</div>
+					<div
+						class="data mt-2 text-2xl font-bold break-words {data.runtime.totals.errorRate > 0.05
+							? 'text-red-300'
+							: 'text-fg'}"
+					>
+						{fmtPercent(data.runtime.totals.errorRate)}
+					</div>
+					<div class="mt-1 text-xs text-fg-muted">
+						{data.runtime.totals.errors} 5xx · {data.runtime.totals.clientErrors} 4xx
+					</div>
 				</div>
-				<div class="mt-1 text-xs text-fg-muted">
-					{data.runtime.totals.routes} route{data.runtime.totals.routes === 1 ? "" : "s"} tracked
-				</div>
-			</div>
-			<div class="panel-muted min-w-0 rounded-sm p-4">
-				<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
-					<FluentWarning20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">Error rate</span>
-				</div>
-				<div
-					class="data mt-2 text-2xl font-bold break-words {data.runtime.totals.errorRate > 0.05
-						? 'text-red-300'
-						: 'text-fg'}"
-				>
-					{fmtPercent(data.runtime.totals.errorRate)}
-				</div>
-				<div class="mt-1 text-xs text-fg-muted">
-					{data.runtime.totals.errors} 5xx · {data.runtime.totals.clientErrors} 4xx
-				</div>
-			</div>
-			<div class="panel-muted min-w-0 rounded-sm p-4">
-				<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
-					<FluentTimer20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">p95 latency</span>
-				</div>
-				<div class="data mt-2 text-2xl font-bold text-fg break-words">{fmtMs(data.runtime.totals.p95Ms)}</div>
-				<div class="mt-1 text-xs text-fg-muted">
-					p50 {fmtMs(data.runtime.totals.p50Ms)} · avg {fmtMs(data.runtime.totals.avgMs)}
-				</div>
-			</div>
-			<div class="panel-muted min-w-0 rounded-sm p-4">
-				<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
-					<FluentFlash20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">Rate limited</span>
-				</div>
-				<div class="data mt-2 text-2xl font-bold text-fg break-words">
-					{data.runtime.rateLimit.total.toLocaleString()}
-				</div>
-				<div class="mt-1 text-xs text-fg-muted break-all">
-					{data.runtime.rateLimit.routes[0]?.route ?? "no rejections"}
+				<div class="panel-muted min-w-0 rounded-sm p-4">
+					<div class="flex items-center gap-2 text-xs tracking-wide text-fg-muted uppercase">
+						<FluentTimer20Filled class="size-4 shrink-0" /><span class="min-w-0 break-words">p95 latency</span>
+					</div>
+					<div class="data mt-2 text-2xl font-bold text-fg break-words">{fmtMs(data.runtime.totals.p95Ms)}</div>
+					<div class="mt-1 text-xs text-fg-muted">
+						p50 {fmtMs(data.runtime.totals.p50Ms)} · avg {fmtMs(data.runtime.totals.avgMs)}
+					</div>
 				</div>
 			</div>
-		</div>
 
-		<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Slowest routes</h2>
-				<p class="mb-4 text-xs text-fg-muted">
-					Sorted by p95. Error counts are 5xx responses; 4xx are tracked alongside.
-				</p>
-				{#if data.runtime.routes.length === 0}
-					<p class="text-sm text-fg-muted">No requests recorded since this server started.</p>
-				{:else}
-					<div class="overflow-x-auto">
-						<table class="w-full min-w-[36rem] text-sm">
-							<thead>
-								<tr class="border-b border-line/15 text-left text-xs tracking-wide text-fg-muted uppercase">
-									<th class="py-2 pr-3">Route</th>
-									<th class="py-2 pr-2 text-right">Req</th>
-									<th class="py-2 pr-2 text-right">Err</th>
-									<th class="py-2 pr-2 text-right">p50</th>
-									<th class="py-2 pr-2 text-right">p95</th>
-									<th class="py-2 pr-2 text-right">Max</th>
-									<th class="py-2 text-right">Last</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.runtime.routes as route (route.route)}
-									<tr class="border-b border-line/10 last:border-0">
-										<td class="py-2 pr-3 align-top font-mono text-xs text-fg-soft break-all">
-											{route.route}
-										</td>
-										<td class="data py-2 pr-2 text-right text-fg-muted">{route.requests}</td>
-										<td class="data py-2 pr-2 text-right">
-											<span class={route.errors > 0 ? "text-red-300" : "text-fg-muted"}>{route.errors}</span>
-											{#if route.clientErrors > 0}
-												<span class="text-xs text-fg-muted">+{route.clientErrors}</span>
-											{/if}
-										</td>
-										<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-muted">{fmtMs(route.p50Ms)}</td>
-										<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-soft">{fmtMs(route.p95Ms)}</td>
-										<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-muted">{fmtMs(route.maxMs)}</td>
-										<td class="py-2 text-right">
-											<Badge tone={statusTone(route.lastStatus)} size="xs">{route.lastStatus}</Badge>
-										</td>
+			<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Slowest routes</h2>
+					<p class="mb-4 text-xs text-fg-muted">
+						Sorted by p95. Error counts are 5xx responses; 4xx are tracked alongside.
+					</p>
+					{#if data.runtime.routes.length === 0}
+						<p class="text-sm text-fg-muted">No requests recorded since this server started.</p>
+					{:else}
+						<div class="overflow-x-auto">
+							<table class="w-full min-w-[36rem] text-sm">
+								<thead>
+									<tr class="border-b border-line/15 text-left text-xs tracking-wide text-fg-muted uppercase">
+										<th class="py-2 pr-3">Route</th>
+										<th class="py-2 pr-2 text-right">Req</th>
+										<th class="py-2 pr-2 text-right">Err</th>
+										<th class="py-2 pr-2 text-right">p50</th>
+										<th class="py-2 pr-2 text-right">p95</th>
+										<th class="py-2 pr-2 text-right">Max</th>
+										<th class="py-2 text-right">Last</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			</div>
+								</thead>
+								<tbody>
+									{#each data.runtime.routes as route (route.route)}
+										<tr class="border-b border-line/10 last:border-0">
+											<td class="py-2 pr-3 align-top font-mono text-xs text-fg-soft break-all">
+												{route.route}
+											</td>
+											<td class="data py-2 pr-2 text-right text-fg-muted">{route.requests}</td>
+											<td class="data py-2 pr-2 text-right">
+												<span class={route.errors > 0 ? "text-red-300" : "text-fg-muted"}>{route.errors}</span>
+												{#if route.clientErrors > 0}
+													<span class="text-xs text-fg-muted">+{route.clientErrors}</span>
+												{/if}
+											</td>
+											<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-muted">{fmtMs(route.p50Ms)}</td>
+											<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-soft">{fmtMs(route.p95Ms)}</td>
+											<td class="data py-2 pr-2 text-right whitespace-nowrap text-fg-muted">{fmtMs(route.maxMs)}</td>
+											<td class="py-2 text-right">
+												<Badge tone={statusTone(route.lastStatus)} size="xs">{route.lastStatus}</Badge>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+				</div>
 
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Cron health</h2>
-				<p class="mb-4 text-xs text-fg-muted">Last outcome and duration per scheduled job on this instance.</p>
-				{#if data.runtime.cron.length === 0}
-					<p class="text-sm text-fg-muted">No cron runs recorded since this server started.</p>
-				{:else}
-					<div class="space-y-2">
-						{#each data.runtime.cron as job (job.job)}
-							<div
-								class="flex flex-col gap-2 rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-							>
-								<div class="flex min-w-0 items-center gap-2">
-									<Badge tone={job.lastOutcome === "ok" ? "green" : "red"} size="xs">
-										{job.lastOutcome === "ok" ? "OK" : "Failed"}
-									</Badge>
-									<span class="min-w-0 text-sm font-medium text-fg-soft break-words">{job.job}</span>
-								</div>
-								<div class="min-w-0 text-xs text-fg-muted sm:text-right">
-									<div class="data text-fg-soft">{fmtMs(job.lastDurationMs)}</div>
-									<div class="break-words">
-										{job.runs} runs · {job.failures} failed · {formatDateTime(job.lastRunAt)}
-									</div>
-								</div>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		</div>
-
-		<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Auth outcomes</h2>
-				<p class="mb-4 text-xs text-fg-muted">
-					{data.runtime.authTotals.success} successes · {data.runtime.authTotals.failure} failures since start.
-				</p>
-				{#if data.runtime.auth.length === 0}
-					<p class="text-sm text-fg-muted">No login attempts recorded yet.</p>
-				{:else}
-					<div class="space-y-2">
-						{#each data.runtime.auth as entry (entry.provider)}
-							<div class="rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2">
-								<div class="flex flex-wrap items-center justify-between gap-3">
-									<span class="min-w-0 text-sm font-medium text-fg-soft break-words">{entry.provider}</span>
-									<div class="flex shrink-0 items-center gap-2">
-										<Badge tone="green" size="xs">{entry.success} ok</Badge>
-										<Badge tone={entry.failure > 0 ? "red" : "neutral"} size="xs">
-											{entry.failure} failed
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Cron health</h2>
+					<p class="mb-4 text-xs text-fg-muted">Last outcome and duration per scheduled job on this instance.</p>
+					{#if data.runtime.cron.length === 0}
+						<p class="text-sm text-fg-muted">No cron runs recorded since this server started.</p>
+					{:else}
+						<div class="space-y-2">
+							{#each data.runtime.cron as job (job.job)}
+								<div
+									class="flex flex-col gap-2 rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+								>
+									<div class="flex min-w-0 items-center gap-2">
+										<Badge tone={job.lastOutcome === "ok" ? "green" : "red"} size="xs">
+											{job.lastOutcome === "ok" ? "OK" : "Failed"}
 										</Badge>
+										<span class="min-w-0 text-sm font-medium text-fg-soft break-words">{job.job}</span>
+									</div>
+									<div class="min-w-0 text-xs text-fg-muted sm:text-right">
+										<div class="data text-fg-soft">{fmtMs(job.lastDurationMs)}</div>
+										<div class="break-words">
+											{job.runs} runs · {job.failures} failed · {formatDateTime(job.lastRunAt)}
+										</div>
 									</div>
 								</div>
-								{#if entry.lastReason}
-									<p class="mt-1 text-xs text-fg-muted break-words">
-										Last failure: {entry.lastReason} · {formatDateTime(entry.lastFailureAt)}
-									</p>
-								{/if}
-							</div>
-						{/each}
-					</div>
-				{/if}
+							{/each}
+						</div>
+					{/if}
+				</div>
 			</div>
 
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Rate limiting</h2>
-				<p class="mb-4 text-xs text-fg-muted">
-					Rejected requests per route. A blank list means the limiter has not fired.
-				</p>
-				{#if data.runtime.rateLimit.routes.length === 0}
-					<p class="text-sm text-fg-muted">No rate-limit rejections recorded.</p>
-				{:else}
-					<div class="space-y-2">
-						{#each data.runtime.rateLimit.routes as entry (entry.route)}
-							<div
-								class="flex items-start justify-between gap-3 rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2 text-sm"
-							>
-								<span class="min-w-0 font-mono text-xs text-fg-soft break-all">{entry.route}</span>
-								<span class="data shrink-0 font-semibold text-red-300">{entry.rejections}</span>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		</div>
-
-		<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Recent slow requests</h2>
-				<p class="mb-4 text-xs text-fg-muted">Requests over {data.runtime.limits.slowRequestMs} ms, newest first.</p>
-				{#if data.runtime.slowRequests.length === 0}
-					<p class="text-sm text-fg-muted">Nothing slow recorded.</p>
-				{:else}
-					<div class="space-y-1.5">
-						{#each data.runtime.slowRequests as request}
-							<div
-								class="panel-muted flex flex-col gap-1 rounded-sm px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-							>
-								<div class="flex min-w-0 items-start gap-2 sm:items-center">
-									<Badge tone={statusTone(request.status)} size="xs" class="shrink-0">{request.status}</Badge>
-									<span class="min-w-0 font-mono text-fg-soft break-all">{request.method} {request.route}</span>
-								</div>
-								<span class="data shrink-0 text-fg-muted sm:text-right">
-									{fmtMs(request.durationMs)} · {formatDateTime(request.at)}
-								</span>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-
-			<div class="panel min-w-0 rounded-sm p-5">
-				<h2 class="section-title mb-1">Recent errors</h2>
-				<p class="mb-4 text-xs text-fg-muted">5xx responses and unhandled exceptions, newest first.</p>
-				{#if data.runtime.recentErrors.length === 0}
-					<p class="text-sm text-fg-muted">No errors recorded.</p>
-				{:else}
-					<div class="space-y-1.5">
-						{#each data.runtime.recentErrors as error}
-							<div
-								class="panel-muted flex flex-col gap-1 rounded-sm px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-							>
-								<div class="flex min-w-0 items-start gap-2 sm:items-center">
-									{#if error.status === null}
-										<Badge tone="amber" size="xs" class="shrink-0">{error.kind ?? "error"}</Badge>
-									{:else}
-										<Badge tone={statusTone(error.status)} size="xs" class="shrink-0">{error.status}</Badge>
+			<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Auth outcomes</h2>
+					<p class="mb-4 text-xs text-fg-muted">
+						{data.runtime.authTotals.success} successes · {data.runtime.authTotals.failure} failures since start.
+					</p>
+					{#if data.runtime.auth.length === 0}
+						<p class="text-sm text-fg-muted">No login attempts recorded yet.</p>
+					{:else}
+						<div class="space-y-2">
+							{#each data.runtime.auth as entry (entry.provider)}
+								<div class="rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2">
+									<div class="flex flex-wrap items-center justify-between gap-3">
+										<span class="min-w-0 text-sm font-medium text-fg-soft break-words">{entry.provider}</span>
+										<div class="flex shrink-0 items-center gap-2">
+											<Badge tone="green" size="xs">{entry.success} ok</Badge>
+											<Badge tone={entry.failure > 0 ? "red" : "neutral"} size="xs">
+												{entry.failure} failed
+											</Badge>
+										</div>
+									</div>
+									{#if entry.lastReason}
+										<p class="mt-1 text-xs text-fg-muted break-words">
+											Last failure: {entry.lastReason} · {formatDateTime(entry.lastFailureAt)}
+										</p>
 									{/if}
-									<span class="min-w-0 font-mono text-fg-soft break-all">{error.method} {error.route}</span>
 								</div>
-								<span class="data shrink-0 text-fg-muted sm:text-right">
-									{#if error.durationMs !== null}{fmtMs(error.durationMs)} ·{/if}
-									{formatDateTime(error.at)}
-								</span>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
 
-		<p class="mt-4 text-xs text-fg-muted break-words">
-			Per server instance only: counters reset on restart and are not shared between instances. Bounded at
-			{data.runtime.limits.routes} routes, {data.runtime.limits.cronJobs} cron jobs, {data.runtime.limits.authProviders}
-			auth providers, {data.runtime.limits.rateLimitRoutes} rate-limited routes and {data.runtime.limits.recentEntries} entries
-			per recent ring; {data.runtime.evictedKeys} keys evicted since start.
-		</p>
-	</div>
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Rate limiting</h2>
+					<p class="mb-4 text-xs text-fg-muted">
+						Rejected requests per route. A blank list means the limiter has not fired.
+					</p>
+					{#if data.runtime.rateLimit.routes.length === 0}
+						<p class="text-sm text-fg-muted">No rate-limit rejections recorded.</p>
+					{:else}
+						<div class="space-y-2">
+							{#each data.runtime.rateLimit.routes as entry (entry.route)}
+								<div
+									class="flex items-start justify-between gap-3 rounded-sm border border-line/10 bg-surface-3/40 px-3 py-2 text-sm"
+								>
+									<span class="min-w-0 font-mono text-xs text-fg-soft break-all">{entry.route}</span>
+									<span class="data shrink-0 font-semibold text-red-300">{entry.rejections}</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			</div>
+
+			<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Recent slow requests</h2>
+					<p class="mb-4 text-xs text-fg-muted">Requests over {data.runtime.limits.slowRequestMs} ms, newest first.</p>
+					{#if data.runtime.slowRequests.length === 0}
+						<p class="text-sm text-fg-muted">Nothing slow recorded.</p>
+					{:else}
+						<div class="space-y-1.5">
+							{#each data.runtime.slowRequests as request}
+								<div
+									class="panel-muted flex flex-col gap-1 rounded-sm px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+								>
+									<div class="flex min-w-0 items-start gap-2 sm:items-center">
+										<Badge tone={statusTone(request.status)} size="xs" class="shrink-0">{request.status}</Badge>
+										<span class="min-w-0 font-mono text-fg-soft break-all">{request.method} {request.route}</span>
+									</div>
+									<span class="data shrink-0 text-fg-muted sm:text-right">
+										{fmtMs(request.durationMs)} · {formatDateTime(request.at)}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
+				<div class="panel min-w-0 rounded-sm p-5">
+					<h2 class="section-title mb-1">Recent errors</h2>
+					<p class="mb-4 text-xs text-fg-muted">5xx responses and unhandled exceptions, newest first.</p>
+					{#if data.runtime.recentErrors.length === 0}
+						<p class="text-sm text-fg-muted">No errors recorded.</p>
+					{:else}
+						<div class="space-y-1.5">
+							{#each data.runtime.recentErrors as error}
+								<div
+									class="panel-muted flex flex-col gap-1 rounded-sm px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+								>
+									<div class="flex min-w-0 items-start gap-2 sm:items-center">
+										{#if error.status === null}
+											<Badge tone="amber" size="xs" class="shrink-0">{error.kind ?? "error"}</Badge>
+										{:else}
+											<Badge tone={statusTone(error.status)} size="xs" class="shrink-0">{error.status}</Badge>
+										{/if}
+										<span class="min-w-0 font-mono text-fg-soft break-all">{error.method} {error.route}</span>
+									</div>
+									<span class="data shrink-0 text-fg-muted sm:text-right">
+										{#if error.durationMs !== null}{fmtMs(error.durationMs)} ·{/if}
+										{formatDateTime(error.at)}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			</div>
+
+			<p class="text-xs text-fg-muted">Per server instance; counters reset on restart.</p>
+		</div>
+	</details>
 </PageContainer>

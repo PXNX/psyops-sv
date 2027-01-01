@@ -61,15 +61,7 @@
 	<AuthShowcase />
 
 	<main class="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-8 sm:py-12">
-		<div class="w-full max-w-md space-y-5">
-			<div
-				class="flex items-center justify-center gap-2 font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase"
-			>
-				<span class="h-px w-5 bg-primary/70" aria-hidden="true"></span>
-				Field ledger · secure entry
-				<span class="h-px w-5 bg-primary/70" aria-hidden="true"></span>
-			</div>
-
+		<div class="w-full max-w-md">
 			<div class="panel space-y-6 rounded-sm p-6 sm:p-8">
 				<div class="flex flex-col items-center text-center">
 					<div class="panel-muted grid size-20 place-items-center rounded-sm">
@@ -105,14 +97,20 @@
 					</a>
 
 					{#if awaitingBot}
-						<p
-							class="flex items-center justify-center gap-2 text-center text-xs text-fg-muted"
-							role="status"
-							aria-live="polite"
-						>
-							<span class="loading loading-spinner loading-xs"></span>
-							Waiting for Telegram…
-						</p>
+						<div class="space-y-1 text-center">
+							<p class="flex items-center justify-center gap-2 text-xs text-fg-muted" role="status" aria-live="polite">
+								<span class="loading loading-spinner loading-xs"></span>
+								Waiting for Telegram…
+							</p>
+							<p class="text-[11px] text-fg-faint">
+								Didn't open? <a
+									href={botLink}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="tap-target font-medium text-primary-fg hover:underline">Open Telegram again</a
+								>.
+							</p>
+						</div>
 					{/if}
 
 					<Button href="/auth/login/google" variant="secondary" size="lg" block icon={LogosGoogleIcon} class="gap-3">

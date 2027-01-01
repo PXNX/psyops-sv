@@ -155,17 +155,8 @@
 				class="flex items-center justify-between gap-2 border-b border-line/15 bg-surface-5/50 px-3 py-1.5 font-mono text-[9px] tracking-[0.2em] text-fg-faint uppercase"
 			>
 				<span>Corps board · J3</span>
-				<span class="data">
-					{data.stats.alive} officers · {data.formationStats.formations} formations
-				</span>
 			</div>
 			<dl class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-4 [&>*]:bg-surface-4">
-				<div class="px-3 py-2.5">
-					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Officers</dt>
-					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
-						{data.stats.alive}<span class="text-sm font-normal text-fg-faint"> / {data.stats.total}</span>
-					</dd>
-				</div>
 				<div class="px-3 py-2.5">
 					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Average level</dt>
 					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">{data.stats.averageLevel}</dd>
@@ -184,26 +175,6 @@
 						{#if data.stats.killed}<span class="text-sm font-normal text-fg-faint">
 								· {data.stats.killed} lost</span
 							>{/if}
-					</dd>
-				</div>
-				<div class="px-3 py-2.5">
-					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Formations</dt>
-					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">{data.formationStats.formations}</dd>
-				</div>
-				<div class="px-3 py-2.5">
-					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Under command</dt>
-					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
-						{data.formationStats.commanded}<span class="text-sm font-normal text-fg-faint">
-							/ {data.formationStats.formations}</span
-						>
-					</dd>
-				</div>
-				<div class="px-3 py-2.5">
-					<dt class="text-[10px] font-semibold tracking-[0.12em] text-fg-muted uppercase">Units &amp; hulls</dt>
-					<dd class="data mt-1 text-2xl leading-none font-bold text-fg">
-						{data.formationStats.units}<span class="text-sm font-normal text-fg-faint">
-							· {data.formationStats.regions} reg</span
-						>
 					</dd>
 				</div>
 				<div class="px-3 py-2.5">

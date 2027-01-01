@@ -96,10 +96,10 @@
 		<div class="panel rounded-sm p-3 sm:p-4 min-w-0">
 			<dt class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
 				<FluentHeart20Filled class="size-3.5 shrink-0 text-hostile-fg" />
-				Likes
+				Likes <span class="normal-case text-fg-faint">(all time)</span>
 			</dt>
 			<dd class="mt-1 font-mono text-xl text-fg sm:text-2xl">{formatNumber(stats.totalLikes)}</dd>
-			<dd class="mt-1 truncate text-[11px] text-fg-muted">{engagement.toFixed(1)}% of views</dd>
+			<dd class="mt-1 truncate text-[11px] text-fg-muted">{engagement.toFixed(1)}% of all views</dd>
 		</div>
 
 		<div class="panel rounded-sm p-3 sm:p-4 min-w-0">

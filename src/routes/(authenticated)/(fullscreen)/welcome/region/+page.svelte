@@ -1,6 +1,6 @@
 <!-- Choose a starting region: the last step of founding the player's residence. -->
 <script lang="ts">
-	import { fade, fly } from "svelte/transition";
+	import { fade } from "svelte/transition";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -27,14 +27,6 @@
 		}
 		return count.toString();
 	}
-
-	function getPopulationColor(count: number): string {
-		if (count === 0) return "text-positive-fg";
-		if (count < 10) return "text-positive";
-		if (count < 50) return "text-primary-fg";
-		if (count < 100) return "text-primary";
-		return "text-red-400";
-	}
 </script>
 
 <svelte:head>
@@ -42,20 +34,12 @@
 </svelte:head>
 
 <div class="w-full max-w-5xl space-y-8" in:fade={{ duration: prefersReducedMotion.current ? 0 : 300 }}>
-	<div
-		class="space-y-4 text-center"
-		in:fly={{
-			y: prefersReducedMotion.current ? 0 : -20,
-			duration: prefersReducedMotion.current ? 0 : 500,
-			delay: prefersReducedMotion.current ? 0 : 100
-		}}
-	>
+	<div class="space-y-4 text-center">
 		<div class="flex justify-center">
 			<div class="flex size-20 items-center justify-center rounded-sm border border-friendly/30 bg-friendly-bg/18">
 				<FluentGlobe20Filled class="size-10 text-friendly" />
 			</div>
 		</div>
-		<p class="font-mono text-[10px] tracking-[0.24em] text-fg-muted uppercase">Step 3 · Your place</p>
 		<h1 class="font-serif text-3xl leading-tight font-bold text-heading text-balance sm:text-4xl">
 			Choose your starting region
 		</h1>
@@ -68,14 +52,7 @@
 	</div>
 
 	{#if data.userLocation}
-		<div
-			class="rounded-sm border border-friendly/30 bg-friendly-bg/18 p-4 sm:p-5"
-			in:fly={{
-				y: prefersReducedMotion.current ? 0 : 20,
-				duration: prefersReducedMotion.current ? 0 : 500,
-				delay: prefersReducedMotion.current ? 0 : 200
-			}}
-		>
+		<div class="rounded-sm border border-friendly/30 bg-friendly-bg/18 p-4 sm:p-5">
 			<div class="flex items-start gap-3">
 				<div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-friendly-bg/28">
 					<FluentLocation20Filled class="size-5 text-friendly" />
@@ -85,26 +62,17 @@
 						We've detected you're in {data.userLocation.city}, {data.userLocation.country}
 					</p>
 					<p class="text-xs text-friendly-fg/70 break-words">
-						Below are the {data.nearbyRegions.length} closest regions to your location. Choose one to establish your residence
-						and begin your political journey.
+						Showing the {data.nearbyRegions.length} closest regions to your location.
 					</p>
 				</div>
 			</div>
 		</div>
 	{/if}
 
-	<section
-		aria-labelledby="regions-heading"
-		class="space-y-3"
-		in:fly={{
-			y: prefersReducedMotion.current ? 0 : 20,
-			duration: prefersReducedMotion.current ? 0 : 500,
-			delay: prefersReducedMotion.current ? 0 : 300
-		}}
-	>
+	<section aria-labelledby="regions-heading" class="space-y-3">
 		<h2 id="regions-heading" class="section-title">Available regions</h2>
 		<div class="grid grid-cols-1 gap-3 sm:gap-4">
-			{#each data.nearbyRegions as region, i (region.id)}
+			{#each data.nearbyRegions as region (region.id)}
 				<form
 					method="POST"
 					action="?/selectRegion"
@@ -116,11 +84,6 @@
 							toastResult(result);
 							isSubmitting = false;
 						};
-					}}
-					in:fly={{
-						y: prefersReducedMotion.current ? 0 : 20,
-						duration: prefersReducedMotion.current ? 0 : 500,
-						delay: prefersReducedMotion.current ? 0 : 400 + i * 100
 					}}
 				>
 					<input type="hidden" name="regionId" value={region.id} />
@@ -157,13 +120,15 @@
 										{/if}
 									</span>
 
-									<span class="flex items-center gap-1.5 text-sm {getPopulationColor(region.populationCount)}">
-										<FluentPeople20Filled class="size-4 shrink-0" />
+									<span
+										class="inline-flex items-center gap-1.5 rounded-sm border border-line/15 bg-surface-3/60 px-2 py-0.5 text-xs text-fg-muted"
+									>
+										<FluentPeople20Filled class="size-3.5 shrink-0" />
 										<span>
 											{#if region.populationCount === 0}
 												No residents
 											{:else}
-												{formatPopulation(region.populationCount)}
+												{formatPopulation(region.populationCount)} residents
 											{/if}
 										</span>
 									</span>
@@ -190,14 +155,7 @@
 		</div>
 	</section>
 
-	<div
-		class="space-y-2 pt-4 text-center"
-		in:fly={{
-			y: prefersReducedMotion.current ? 0 : 20,
-			duration: prefersReducedMotion.current ? 0 : 500,
-			delay: prefersReducedMotion.current ? 0 : 900
-		}}
-	>
+	<div class="pt-4 text-center">
 		<p class="text-sm text-fg-muted">You can travel to other regions later from the map.</p>
 	</div>
 </div>

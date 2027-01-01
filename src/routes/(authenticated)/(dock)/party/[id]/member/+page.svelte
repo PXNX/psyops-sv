@@ -238,24 +238,8 @@
 		<!-- Roster: grouped by rank, searchable, one row per member -->
 		<section id="party-roster" class="space-y-3">
 			<div class="flex items-center gap-2">
-				<h2 class="section-title">
-					<FluentPeople20Filled class="size-5" style="color: {data.party.color}" />
-					Roster by rank
-				</h2>
 				<PartyTag abbreviation={data.party.abbreviation} color={data.party.color} />
 				<span class="h-px flex-1 bg-line/15"></span>
-				<a href="/party/{data.party.id}" class="shrink-0" aria-label={data.party.name} title={data.party.name}>
-					<span
-						class="grid size-8 place-items-center overflow-hidden rounded-sm border border-line/15"
-						style="background-color: {data.party.color}"
-					>
-						{#if data.party.logoUrl}
-							<img loading="lazy" decoding="async" src={data.party.logoUrl} alt="" class="size-6 object-contain" />
-						{:else}
-							<FluentShield20Filled class="size-5 text-fg" />
-						{/if}
-					</span>
-				</a>
 				<span class="data text-xs text-fg-faint">{data.members.length}</span>
 			</div>
 

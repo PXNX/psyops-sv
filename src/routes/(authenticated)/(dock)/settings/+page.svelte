@@ -343,33 +343,12 @@
 						</form>
 					</div>
 
-					<dl
-						class="mt-5 grid gap-2 border-t border-dashed border-line/20 pt-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase sm:grid-cols-3"
+					<p
+						class="mt-5 border-t border-dashed border-line/20 pt-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase"
 					>
-						<div class="min-w-0">
-							<dt class="text-fg-faint">Operator</dt>
-							<dd class="mt-0.5 truncate text-fg">{displayName}</dd>
-						</div>
-						<div class="min-w-0">
-							<dt class="text-fg-faint">Account</dt>
-							<dd class="mt-0.5 truncate text-fg">{data.accountId.slice(0, 12).toUpperCase()}</dd>
-						</div>
-						<div>
-							<dt class="text-fg-faint">Session</dt>
-							<dd class="mt-0.5 text-fg">Authenticated</dd>
-						</div>
-					</dl>
-
-					<div class="mt-4 flex items-end justify-between gap-3">
-						<p class="max-w-md text-[10px] leading-relaxed text-fg-faint">
-							Switching accounts signs you out so you can sign in with a different one.
-						</p>
-						<span class="flex h-5 items-end gap-[2px]" aria-hidden="true">
-							{#each Array(26) as _, i}
-								<span class="block w-[2px] bg-fg-faint" style="height: {[8, 14, 6, 12, 10, 5][i % 6]}px"></span>
-							{/each}
-						</span>
-					</div>
+						<span class="text-fg-faint">Account</span>
+						<span class="ml-2 text-fg">{data.accountId.slice(0, 12).toUpperCase()}</span>
+					</p>
 				</div>
 			</section>
 
@@ -689,26 +668,6 @@
 					<p class="max-w-xl text-sm text-fg-muted">
 						Permanently delete your account and all associated data. This action cannot be undone.
 					</p>
-					<dl
-						class="mt-4 grid gap-1.5 border-y border-red-500/20 py-3 font-mono text-[10px] tracking-[0.14em] text-fg-muted uppercase sm:grid-cols-2"
-					>
-						<div class="flex gap-2">
-							<dt class="text-fg-faint">Subject</dt>
-							<dd class="truncate text-fg">{displayName}</dd>
-						</div>
-						<div class="flex gap-2">
-							<dt class="text-fg-faint">Effect</dt>
-							<dd class="text-fg">Account + all records</dd>
-						</div>
-						<div class="flex gap-2">
-							<dt class="text-fg-faint">Reversible</dt>
-							<dd class="text-red-300">No</dd>
-						</div>
-						<div class="flex gap-2">
-							<dt class="text-fg-faint">Authority</dt>
-							<dd class="text-fg">Operator request</dd>
-						</div>
-					</dl>
 					<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 						<Button
 							type="button"

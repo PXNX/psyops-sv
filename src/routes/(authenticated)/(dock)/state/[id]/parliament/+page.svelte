@@ -565,57 +565,63 @@
 				{/if}
 			</section>
 
-			<!-- Division record: the tally of every bill before the house -->
-			<section class="paper rounded-sm px-4 py-4 sm:px-6">
-				<header class="border-b-[3px] border-double border-line/50 pb-2 text-center">
-					<h2 class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</h2>
-					<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
-						House of {data.state.name} · Sitting of {data.proposals[0] ? formatDate(data.proposals[0].createdAt) : "—"}
-					</p>
-				</header>
-				<div class="overflow-x-auto">
-					<table class="mt-2 w-full min-w-[32rem] text-sm">
-						<thead>
-							<tr class="border-b border-line/50 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
-								<th class="py-1 pr-2 text-left font-medium">Bill</th>
-								<th class="px-2 py-1 text-right font-medium">Ayes</th>
-								<th class="px-2 py-1 text-right font-medium">Noes</th>
-								<th class="px-2 py-1 text-right font-medium">Aye %</th>
-								<th class="px-2 py-1 text-right font-medium">Needed</th>
-								<th class="py-1 pl-2 text-right font-medium">Standing</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.proposals as proposal (proposal.id)}
-								{const required = $derived(proposal.requiredMajority ?? 50)}
-								{const carried = $derived(proposal.percentageFor >= required)}
-								<tr class="border-b border-line/20 last:border-0">
-									<td class="min-w-0 py-1.5 pr-2">
-										<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted">No. {proposal.id}</span>
-										<span class="block break-words">{proposal.changeTitle}</span>
-									</td>
-									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
-									<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
-									<td class="data px-2 py-1.5 text-right">{proposal.percentageFor.toFixed(0)}%</td>
-									<td class="data px-2 py-1.5 text-right">{required}%</td>
-									<td class="py-1.5 pl-2 text-right">
-										<span
-											class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
-												? 'text-positive-fg'
-												: 'text-[var(--color-stamp)]'}"
-										>
-											{carried ? "Carried" : "Negatived"}
-										</span>
-									</td>
+			{#if data.proposals.length > 0}
+				<!-- Division record: the tally of every bill before the house -->
+				<section class="paper rounded-sm px-4 py-4 sm:px-6">
+					<header class="border-b-[3px] border-double border-line/50 pb-2 text-center">
+						<h2 class="font-serif text-base leading-tight font-black uppercase tracking-[0.22em]">Division Record</h2>
+						<p class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-muted">
+							House of {data.state.name} · Sitting of {data.proposals[0]
+								? formatDate(data.proposals[0].createdAt)
+								: "—"}
+						</p>
+					</header>
+					<div class="overflow-x-auto">
+						<table class="mt-2 w-full min-w-[32rem] text-sm">
+							<thead>
+								<tr class="border-b border-line/50 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">
+									<th class="py-1 pr-2 text-left font-medium">Bill</th>
+									<th class="px-2 py-1 text-right font-medium">Ayes</th>
+									<th class="px-2 py-1 text-right font-medium">Noes</th>
+									<th class="px-2 py-1 text-right font-medium">Aye %</th>
+									<th class="px-2 py-1 text-right font-medium">Needed</th>
+									<th class="py-1 pl-2 text-right font-medium">Standing</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
-					Clerk of the House · {data.proposals.length} division{data.proposals.length === 1 ? "" : "s"} recorded
-				</p>
-			</section>
+							</thead>
+							<tbody>
+								{#each data.proposals as proposal (proposal.id)}
+									{const required = $derived(proposal.requiredMajority ?? 50)}
+									{const carried = $derived(proposal.percentageFor >= required)}
+									<tr class="border-b border-line/20 last:border-0">
+										<td class="min-w-0 py-1.5 pr-2">
+											<span class="font-mono text-[9px] uppercase tracking-[0.1em] text-fg-muted"
+												>No. {proposal.id}</span
+											>
+											<span class="block break-words">{proposal.changeTitle}</span>
+										</td>
+										<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.for}</td>
+										<td class="data px-2 py-1.5 text-right">{proposal.voteCounts.against}</td>
+										<td class="data px-2 py-1.5 text-right">{proposal.percentageFor.toFixed(0)}%</td>
+										<td class="data px-2 py-1.5 text-right">{required}%</td>
+										<td class="py-1.5 pl-2 text-right">
+											<span
+												class="font-mono text-[9px] uppercase tracking-[0.1em] {carried
+													? 'text-positive-fg'
+													: 'text-[var(--color-stamp)]'}"
+											>
+												{carried ? "Carried" : "Negatived"}
+											</span>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+					<p class="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">
+						Clerk of the House · {data.proposals.length} division{data.proposals.length === 1 ? "" : "s"} recorded
+					</p>
+				</section>
+			{/if}
 		</div>
 	{:else}
 		<EmptyState

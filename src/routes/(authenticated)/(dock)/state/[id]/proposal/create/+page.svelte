@@ -624,10 +624,12 @@
 						<legend class="field-label">
 							<span class="font-serif text-fg-muted mr-1">§ 3</span> Weekly pay for public office
 						</legend>
-						<p class="mb-3 text-xs text-fg-muted">
-							This is what a parliament member earns each week. A minister earns
-							{OFFICIALS_CONFIG.MINISTER_MULTIPLIER}× and the president {OFFICIALS_CONFIG.PRESIDENT_MULTIPLIER}×. The
-							treasury pays every office holder at the start of each week.
+						<p
+							class="mb-3 text-xs text-fg-muted"
+							title="The treasury pays every office holder at the start of each week."
+						>
+							Weekly pay per member; ministers earn {OFFICIALS_CONFIG.MINISTER_MULTIPLIER}× and the president
+							{OFFICIALS_CONFIG.PRESIDENT_MULTIPLIER}×.
 						</p>
 						<div class="flex flex-wrap items-center gap-3">
 							<input
@@ -676,9 +678,7 @@
 						<div class="rounded-sm border border-red-500/30 bg-red-500/5 p-4 text-sm text-fg-body">
 							<p class="font-semibold text-red-300">Martial law for one week</p>
 							<p class="mt-1">
-								Parliamentary elections cannot start and no citizen can cast a vote while martial law is in force. It
-								expires automatically after {OFFICIALS_CONFIG.MARTIAL_LAW_DAYS} days. Any election already scheduled begins
-								once the week is over.
+								Elections and votes are suspended for {OFFICIALS_CONFIG.MARTIAL_LAW_DAYS} days.
 							</p>
 							{#if data.martialLawUntil && new Date(data.martialLawUntil) > new Date()}
 								<p class="mt-2 text-xs text-warning">
@@ -851,9 +851,9 @@
 				<FluentInfo20Filled class="mt-0.5 size-4 shrink-0 {unmet.length ? 'text-primary-fg' : 'text-positive-fg'}" />
 				<span>
 					{#if canAutoExecute()}
-						Signed into law the moment you submit - no vote needed.
+						Signed into law on submit.
 					{:else}
-						Tabled on the floor for one day of voting; 60% of the ayes and noes must agree.
+						Tabled for one day of voting; 60% of ayes and noes needed.
 					{/if}
 				</span>
 			</p>

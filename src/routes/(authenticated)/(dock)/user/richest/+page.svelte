@@ -10,9 +10,6 @@
 	import FluentChevronLeft20Filled from "~icons/fluent/chevron-left-20-filled";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
 	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
-	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
-	import FluentChart20Filled from "~icons/fluent/chart-multiple-20-filled";
 
 	let { data } = $props();
 
@@ -21,8 +18,6 @@
 	const shortMoney = (n: number) => `$${compact.format(Math.round(n))}`;
 
 	const maxTotal = $derived(Math.max(1, ...data.players.map((p) => p.total)));
-	const top10Total = $derived(data.players.slice(0, 10).reduce((sum, p) => sum + p.total, 0));
-	const top10Share = $derived(data.totalWealth > 0 ? top10Total / data.totalWealth : 0);
 	const viewerShare = $derived(data.totalWealth > 0 ? data.viewerTotal / data.totalWealth : 0);
 	const viewerPercentile = $derived(
 		data.viewerRank > 0 ? Math.max(1, Math.ceil((data.viewerRank / Math.max(1, data.totalPlayers)) * 100)) : null
@@ -34,21 +29,6 @@
 	const podiumOrder = ["sm:order-2", "sm:order-1", "sm:order-3"];
 	const podiumTone = ["amber", "neutral", "orange"] as const;
 	const podiumBar = ["bg-warning", "bg-fg-soft/60", "bg-hostile-fg/50"];
-
-	// The distribution strip: leader, the two chasers, the rest of the top ten, everyone else.
-	const distribution = $derived.by(() => {
-		if (data.totalWealth <= 0) return [];
-		const leader = data.players[0]?.total ?? 0;
-		const chasers = data.players.slice(1, 3).reduce((sum, p) => sum + p.total, 0);
-		const restTen = data.players.slice(3, 10).reduce((sum, p) => sum + p.total, 0);
-		const others = Math.max(0, data.totalWealth - leader - chasers - restTen);
-		return [
-			{ label: "Leader", value: leader, class: "bg-warning" },
-			{ label: "Ranks 2–3", value: chasers, class: "bg-primary" },
-			{ label: "Ranks 4–10", value: restTen, class: "bg-primary/55" },
-			{ label: "Everyone else", value: others, class: "bg-fg-faint/35" }
-		].filter((part) => part.value > 0);
-	});
 </script>
 
 <svelte:head>
@@ -68,68 +48,6 @@
 			</Button>
 		{/snippet}
 	</PageHeader>
-
-	<!-- The board at a glance -->
-	<section class="panel animate-soft-in rounded-sm p-4 sm:p-5">
-		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<h2 class="section-title flex items-center gap-2">
-				<FluentChart20Filled class="size-4 text-primary-fg" /> Wealth on the board
-			</h2>
-			<span class="text-xs text-fg-muted">Every player, priced at today's market</span>
-		</div>
-
-		<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
-					<FluentPeople20Filled class="size-3.5" /> Ranked
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{data.totalPlayers.toLocaleString()}</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
-					<FluentWallet20Filled class="size-3.5" /> Combined
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg" title={money(data.totalWealth)}>
-					{shortMoney(data.totalWealth)}
-				</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] tracking-wide text-fg-muted uppercase">Median wallet</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg" title={money(data.medianWealth)}>
-					{shortMoney(data.medianWealth)}
-				</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
-					<FluentTrophy20Filled class="size-3.5" /> Top 10 hold
-				</dt>
-				<dd class="mt-1 font-mono text-xl font-bold text-fg">{(top10Share * 100).toFixed(0)}%</dd>
-			</div>
-		</dl>
-
-		{#if distribution.length > 0}
-			<div class="mt-4">
-				<div class="flex h-2 overflow-hidden rounded-full bg-line/15" role="img" aria-label="Share of all wealth">
-					{#each distribution as part (part.label)}
-						<div
-							class="{part.class} h-full transition-all duration-500"
-							style="width: {(part.value / data.totalWealth) * 100}%"
-							title="{part.label}: {money(part.value)}"
-						></div>
-					{/each}
-				</div>
-				<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-fg-muted">
-					{#each distribution as part (part.label)}
-						<span class="flex items-center gap-1.5">
-							<span class="size-2 rounded-full {part.class}"></span>
-							{part.label}
-							<span class="font-mono text-fg-faint">{((part.value / data.totalWealth) * 100).toFixed(0)}%</span>
-						</span>
-					{/each}
-				</div>
-			</div>
-		{/if}
-	</section>
 
 	<!-- Where you stand -->
 	<section class="panel animate-rise-in mt-3 flex flex-wrap items-center gap-4 rounded-sm p-4">

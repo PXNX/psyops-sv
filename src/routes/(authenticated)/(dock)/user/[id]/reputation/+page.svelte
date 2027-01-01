@@ -21,15 +21,14 @@
 		label: string;
 		badge: BadgeTone;
 		text: string;
-		bar: string;
 	}
 
 	const tone = $derived.by((): Tone => {
 		const score = data.reputation;
-		if (score === null) return { label: "No region", badge: "neutral", text: "text-fg-muted", bar: "bg-fg-muted" };
-		if (score >= 70) return { label: "Well liked", badge: "green", text: "text-positive-fg", bar: "bg-positive-fg" };
-		if (score >= 45) return { label: "Mixed", badge: "amber", text: "text-primary-fg", bar: "bg-primary" };
-		return { label: "Unpopular", badge: "red", text: "text-hostile-fg", bar: "bg-hostile-fg" };
+		if (score === null) return { label: "No region", badge: "neutral", text: "text-fg-muted" };
+		if (score >= 70) return { label: "Well liked", badge: "green", text: "text-positive-fg" };
+		if (score >= 45) return { label: "Mixed", badge: "amber", text: "text-primary-fg" };
+		return { label: "Unpopular", badge: "red", text: "text-hostile-fg" };
 	});
 
 	const maxWeight = $derived(Math.max(1, ...data.components.map((component) => Math.abs(component.points))));
@@ -60,13 +59,7 @@
 		documentTitle={false}
 	>
 		{#snippet actions()}
-			<div class="flex flex-wrap items-center gap-2">
-				<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="sm" class="min-w-0" />
-				<div class="rounded-sm border border-line/15 bg-surface-2 px-3 py-2 text-right">
-					<p class="font-mono text-[9px] tracking-[0.18em] text-fg-muted uppercase">Score</p>
-					<p class="font-mono text-xl leading-none font-bold {tone.text}">{data.reputation ?? "—"}</p>
-				</div>
-			</div>
+			<UserLink id={data.user.id} name={data.user.name} avatar={data.user.logo} size="sm" class="min-w-0" />
 		{/snippet}
 	</PageHeader>
 
@@ -74,28 +67,13 @@
 		<div class="min-w-0 space-y-4">
 			<!-- The headline number as a gauge, plus where it applies. -->
 			<section class="panel rounded-sm p-4 sm:p-5 space-y-4">
-				<div class="flex items-center justify-between gap-2">
+				<div class="flex flex-wrap items-center justify-between gap-2">
 					<h2 class="section-title flex items-center gap-2">
 						<FluentPeopleCommunity20Filled class="size-4 text-primary-fg" /> Public standing
 					</h2>
-					<Badge tone={tone.badge} size="xs">{tone.label}</Badge>
-				</div>
-
-				<div class="space-y-1.5">
-					<div
-						class="relative h-2 overflow-hidden rounded-full bg-line/15"
-						role="img"
-						aria-label="Reputation {data.reputation ?? 0} out of 100"
-					>
-						<div
-							class="h-full rounded-full {tone.bar} transition-all duration-700"
-							style="width: {data.reputation ?? 0}%"
-						></div>
-					</div>
-					<div class="flex justify-between font-mono text-[10px] uppercase tracking-wide text-fg-muted">
-						<span>0 · hostile</span>
-						<span>50</span>
-						<span>100 · adored</span>
+					<div class="flex items-center gap-2">
+						<Badge tone={tone.badge} size="xs">{tone.label}</Badge>
+						<span class="font-mono text-xl leading-none font-bold {tone.text}">{data.reputation ?? "—"}</span>
 					</div>
 				</div>
 
@@ -211,10 +189,6 @@
 							</li>
 						{/each}
 					</ul>
-					<p class="text-xs text-fg-muted">
-						Together these add <span class="font-mono text-positive-fg">+{data.ownGoodwill}</span> to the region's opinion.
-						Buildings by other players count too.
-					</p>
 				{:else}
 					<EmptyState
 						title="No civic buildings completed here yet"

@@ -39,7 +39,6 @@
 	import GavelIcon from "~icons/fluent/gavel-24-regular";
 	import PeopleIcon from "~icons/fluent/people-team-24-regular";
 	import CoinIcon from "~icons/fluent/coin-multiple-24-regular";
-	import HandshakeIcon from "~icons/fluent/handshake-24-regular";
 	import MegaphoneIcon from "~icons/fluent/megaphone-24-regular";
 	import GlobeIcon from "~icons/fluent/globe-24-regular";
 	import ColorIcon from "~icons/fluent/color-24-regular";
@@ -697,81 +696,63 @@
 				<li class="text-sm text-fg-faint">No human seats yet - take one below and this world becomes shared.</li>
 			{/each}
 		</ul>
-		<div class="mt-3 flex items-center justify-between gap-2">
-			<span class="text-[10px] tracking-[0.12em] text-fg-faint uppercase">Bot houses</span>
-			<span class="data2 text-xs text-fg-faint">{seatedBots.length}</span>
-		</div>
-		<ul class="mt-1 max-h-64 space-y-1.5 overflow-y-auto pr-1">
-			{#each seatedBots as other (other.id)}
-				{const otherPerson = $derived(personById(world, other.personId))}
-				{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
-				{const otherOffice = $derived(seatOffice(world, other))}
-				{const otherMood = $derived(otherPerson ? temperamentOf(otherPerson) : "neutral")}
-				{const otherFaction = $derived(otherPerson ? factionOf(otherPerson) : "ledger")}
-				{const otherCompany = $derived(
-					world.companies
-						.filter((c) => !c.dissolved && c.ownerId === other.personId)
-						.map((c) => c.name)
-						.join(", ")
-				)}
-				<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
-					<span class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
-						<CommanderPortrait seed={portraitSeed(other.personId)} size={32} />
-					</span>
-					<span class="min-w-0 flex-1">
-						<span class="block truncate text-xs font-medium text-fg">{other.name}</span>
-						<span class="block truncate text-[11px] text-fg-muted">
-							{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
+		<details class="mt-3">
+			<summary class="cursor-pointer text-[10px] tracking-[0.12em] text-fg-faint uppercase hover:text-fg">
+				Bot houses · {seatedBots.length}
+			</summary>
+			<ul class="mt-1 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+				{#each seatedBots as other (other.id)}
+					{const otherPerson = $derived(personById(world, other.personId))}
+					{const otherHome = $derived(otherPerson ? settlementById(world, otherPerson.settlementId) : undefined)}
+					{const otherOffice = $derived(seatOffice(world, other))}
+					{const otherMood = $derived(otherPerson ? temperamentOf(otherPerson) : "neutral")}
+					{const otherFaction = $derived(otherPerson ? factionOf(otherPerson) : "ledger")}
+					{const otherCompany = $derived(
+						world.companies
+							.filter((c) => !c.dissolved && c.ownerId === other.personId)
+							.map((c) => c.name)
+							.join(", ")
+					)}
+					<li class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-2/40 px-2 py-1.5">
+						<span class="shrink-0 overflow-hidden rounded-sm ring-1 ring-line/20">
+							<CommanderPortrait seed={portraitSeed(other.personId)} size={32} />
 						</span>
-						<span class="block truncate text-[11px] text-fg-faint">
-							{#if otherCompany}{otherCompany} ·
-							{/if}<span class={factionClass(otherFaction)}>{FACTION_LABEL[otherFaction]}</span>
+						<span class="min-w-0 flex-1">
+							<span class="block truncate text-xs font-medium text-fg">{other.name}</span>
+							<span class="block truncate text-[11px] text-fg-muted">
+								{OFFICE_LABEL[otherOffice]} · {otherHome?.name ?? ""} · {polityById(world, other.polityId)?.name ?? ""}
+							</span>
+							<span class="block truncate text-[11px] text-fg-faint">
+								{#if otherCompany}{otherCompany} ·
+								{/if}<span class={factionClass(otherFaction)}>{FACTION_LABEL[otherFaction]}</span>
+							</span>
 						</span>
-					</span>
-					<span class="flex shrink-0 flex-col items-end gap-0.5">
-						<span
-							class="rounded-sm border border-line/20 bg-surface-3 px-1 py-0.5 text-[9px] tracking-[0.1em] text-fg-faint uppercase"
-							>Bot</span
-						>
-						{#if otherMood !== "neutral"}
+						<span class="flex shrink-0 flex-col items-end gap-0.5">
 							<span
-								class="text-[9px] tracking-[0.1em] uppercase {otherMood === 'kind'
-									? 'text-positive-fg'
-									: 'text-primary'}">{TEMPERAMENT_LABEL[otherMood]}</span
+								class="rounded-sm border border-line/20 bg-surface-3 px-1 py-0.5 text-[9px] tracking-[0.1em] text-fg-faint uppercase"
+								>Bot</span
 							>
-						{/if}
-					</span>
-				</li>
-			{:else}
-				<li class="text-sm text-fg-faint">No bot houses - every oligarch is spoken for.</li>
-			{/each}
-		</ul>
+							{#if otherMood !== "neutral"}
+								<span
+									class="text-[9px] tracking-[0.1em] uppercase {otherMood === 'kind'
+										? 'text-positive-fg'
+										: 'text-primary'}">{TEMPERAMENT_LABEL[otherMood]}</span
+								>
+							{/if}
+						</span>
+					</li>
+				{:else}
+					<li class="text-sm text-fg-faint">No bot houses - every oligarch is spoken for.</li>
+				{/each}
+			</ul>
+		</details>
 		{#if seat}
-			<div class="panel-muted mt-3 p-3 text-xs text-fg-muted">
-				<div class="flex items-center justify-between gap-2">
-					<span class="flex items-center gap-1"
-						><GlobeIcon class="h-3.5 w-3.5" aria-hidden="true" /> {shared ? "Shared world" : "Solo world"}</span
-					>
-					<span class="data2">tick {world.tick}</span>
-				</div>
-				<p class="mt-1">
-					{shared
-						? "The server owns this world: your orders and everyone else's land on the same state, one action at a time."
-						: "This world lives in your browser; take a seat and it becomes a shared, server-run world."}
-				</p>
+			<div class="panel-muted mt-3 flex items-center justify-between gap-2 p-3 text-xs text-fg-muted">
+				<span class="flex items-center gap-1"
+					><GlobeIcon class="h-3.5 w-3.5" aria-hidden="true" /> {shared ? "Shared world" : "Solo world"}</span
+				>
+				<span class="data2">tick {world.tick}</span>
 			</div>
 		{/if}
-		<div class="panel-muted mt-3 p-3 text-xs text-fg-muted">
-			<div class="flex items-center gap-1 font-medium text-fg-body">
-				<HandshakeIcon class="h-3.5 w-3.5" aria-hidden="true" /> How a seat works
-			</div>
-			<ul class="mt-1 list-disc space-y-1 pl-4">
-				<li>You are an oligarch: estate, purse, militia, popularity, influence.</li>
-				<li>Bots hold every house you do not - take one over, or hand it back by leaving.</li>
-				<li>One house action a month, the same menu bots choose from.</li>
-				<li>Hold the council seal and you set edicts, laws, taxes and wars.</li>
-				<li>Lose the seal by influence, die of age or war, and the world carries on.</li>
-			</ul>
-		</div>
 	</aside>
 </section>

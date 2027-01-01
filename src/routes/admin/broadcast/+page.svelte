@@ -5,7 +5,6 @@
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
 	import FluentSend20Filled from "~icons/fluent/send-20-filled";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
-	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -122,22 +121,6 @@
 						required
 						disabled={isSubmitting}></textarea>
 				</div>
-
-				{#if subject || content}
-					<div class="panel-muted rounded-sm px-4 py-3">
-						<div class="flex flex-wrap items-center gap-2">
-							<FluentInfo20Filled class="size-4 shrink-0 text-friendly" />
-							<h3 class="text-xs font-semibold text-fg-soft">Preview</h3>
-							{#if subject}<span class="min-w-0 text-xs text-fg break-words">{subject}</span>{/if}
-							{#if content}
-								<span class="ml-auto shrink-0 font-mono text-[10px] text-fg-faint">{content.length}/2000</span>
-							{/if}
-						</div>
-						{#if content}
-							<p class="mt-1 line-clamp-2 text-xs whitespace-pre-wrap text-fg-muted break-words">{content}</p>
-						{/if}
-					</div>
-				{/if}
 
 				{#if form?.error}
 					<div

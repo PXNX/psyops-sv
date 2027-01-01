@@ -66,14 +66,6 @@
 	const segments = $derived(
 		parts.map((part) => ({ label: part.label, value: part.value, color: part.color, display: money(part.value) }))
 	);
-
-	const percentile = $derived(
-		data.rank && data.totalPlayers ? Math.max(1, Math.ceil((data.rank / data.totalPlayers) * 100)) : null
-	);
-	const shareOfWealth = $derived(data.totalWealth > 0 ? data.worth.total / data.totalWealth : 0);
-	const gapToLeader = $derived(data.leader ? Math.max(0, data.leader.total - data.worth.total) : 0);
-	const aboveMedian = $derived(data.worth.total >= data.medianWealth);
-	const board = $derived(data.players.slice(0, 5));
 </script>
 
 <svelte:head>
@@ -131,122 +123,10 @@
 				</div>
 			{/each}
 		</div>
-
-		<p class="text-xs text-fg-muted">
-			Shares use the current quote; stockpiles use the cheapest live ask on the market; bonds count their outstanding
-			principal. Unpriced goods are listed but add nothing until someone offers to buy them.
-		</p>
-	</section>
-
-	<!-- Where that total sits against everyone else. -->
-	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">
-		<div class="flex items-center justify-between gap-2">
-			<h2 class="section-title flex items-center gap-2">
-				<FluentTrophy20Filled class="size-4 text-warning" /> Standing on the board
-			</h2>
-			<Button href="/user/richest" variant="ghost" size="xs" icon={FluentArrowRight20Filled}>All players</Button>
-		</div>
-
-		<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Rank</dt>
-				<dd class="mt-1 font-mono text-lg font-bold text-fg">{data.rank ? `#${data.rank}` : "–"}</dd>
-				<dd class="text-[10px] text-fg-faint">of {data.totalPlayers.toLocaleString()}</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Percentile</dt>
-				<dd class="mt-1 font-mono text-lg font-bold text-fg">{percentile ? `Top ${percentile}%` : "–"}</dd>
-				<dd class="text-[10px] text-fg-faint">against all players</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Share of wealth</dt>
-				<dd class="mt-1 font-mono text-lg font-bold text-fg">{(shareOfWealth * 100).toFixed(1)}%</dd>
-				<dd class="text-[10px] text-fg-faint">of every player's total</dd>
-			</div>
-			<div class="panel-muted rounded-sm p-3">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Gap to #1</dt>
-				<dd class="mt-1 font-mono text-lg font-bold text-fg">
-					{gapToLeader > 0 ? money(gapToLeader) : "Leader"}
-				</dd>
-				<dd class="text-[10px] text-fg-faint">{data.leader ? data.leader.name : "Nobody ranked yet"}</dd>
-			</div>
-		</dl>
-
-		<p class="text-xs text-fg-muted">
-			The median player holds <span class="font-mono text-fg-soft">{money(data.medianWealth)}</span>; you are
-			{aboveMedian ? "above" : "below"} it.
-		</p>
-
-		{#if data.ahead || data.behind}
-			<div class="grid gap-2 sm:grid-cols-2">
-				{#if data.ahead}
-					<a
-						href="/user/{data.ahead.id}"
-						class="panel-interactive flex items-center justify-between gap-2 rounded-sm p-3 no-underline"
-					>
-						<span class="min-w-0">
-							<span class="block text-[10px] uppercase tracking-wide text-fg-muted">Next up</span>
-							<span class="block truncate text-sm text-fg">{data.ahead.name}</span>
-						</span>
-						<span class="shrink-0 text-right">
-							<span class="block font-mono text-sm text-primary-fg">
-								+{money(Math.max(0, data.ahead.total - data.worth.total))}
-							</span>
-							<span class="block text-[10px] text-fg-muted">{money(data.ahead.total)}</span>
-						</span>
-					</a>
-				{/if}
-				{#if data.behind}
-					<a
-						href="/user/{data.behind.id}"
-						class="panel-interactive flex items-center justify-between gap-2 rounded-sm p-3 no-underline"
-					>
-						<span class="min-w-0">
-							<span class="block text-[10px] uppercase tracking-wide text-fg-muted">Chasing you</span>
-							<span class="block truncate text-sm text-fg">{data.behind.name}</span>
-						</span>
-						<span class="shrink-0 text-right">
-							<span class="block font-mono text-sm text-positive-fg">
-								+{money(Math.max(0, data.worth.total - data.behind.total))}
-							</span>
-							<span class="block text-[10px] text-fg-muted">{money(data.behind.total)}</span>
-						</span>
-					</a>
-				{/if}
-			</div>
-		{/if}
-
-		{#if board.length}
-			<ol class="divide-y divide-line/10 rounded-sm border border-line/15" aria-label="Top players">
-				{#each board as player, i (player.id)}
-					<li class="flex items-center gap-2 px-3 py-1.5 text-sm {player.id === data.userId ? 'bg-primary/8' : ''}">
-						<span class="w-5 shrink-0 text-right font-mono text-xs text-fg-muted">{i + 1}</span>
-						<UserLink id={player.id} name={player.name} size="xs" class="min-w-0 flex-1" />
-						<span class="shrink-0 font-mono text-xs text-fg-soft">{money(player.total)}</span>
-					</li>
-				{/each}
-			</ol>
-		{/if}
 	</section>
 
 	<!-- The balance sheet, one section per holding group. -->
 	<div class="grid gap-4 lg:grid-cols-2">
-		<section class="panel rounded-sm p-4">
-			<div class="mb-2 flex items-center justify-between gap-2">
-				<h2 class="section-title flex items-center gap-2">
-					<FluentWallet20Filled class="size-4 text-positive-fg" /> Cash
-				</h2>
-				<span class="font-mono text-sm text-fg">{money(data.worth.cash)}</span>
-			</div>
-			<ul class="divide-y divide-line/15 text-sm">
-				<li class="flex items-center justify-between gap-3 py-2">
-					<span class="text-fg-muted">Wallet balance</span>
-					<span class="font-mono text-fg">{money(data.worth.cash)}</span>
-				</li>
-			</ul>
-			<p class="mt-2 text-[11px] text-fg-muted">Liquid currency, ready to spend.</p>
-		</section>
-
 		<section class="panel rounded-sm p-4">
 			<div class="mb-2 flex items-center justify-between gap-2">
 				<h2 class="section-title flex items-center gap-2">

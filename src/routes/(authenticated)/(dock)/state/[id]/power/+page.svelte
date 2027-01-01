@@ -52,10 +52,6 @@
 					{/if}
 					<span class="text-sm text-fg-muted">points</span>
 				</div>
-				<p class="mt-1 text-xs text-fg-muted">
-					Stored dossier rating <span class="font-mono text-fg-soft">{data.power?.storedRating ?? 0}</span>, set
-					separately by officials.
-				</p>
 			</div>
 			{#if rank > 0}
 				<div class="rounded-sm border border-primary/30 bg-primary/10 px-4 py-3 text-center">
@@ -147,11 +143,6 @@
 						{row.regions}R · <IntelValue estimate={row.population} />
 					</span>
 					<IntelValue estimate={row.score} wrap class="shrink-0 justify-end text-right font-semibold" />
-					{#if row.id !== data.state.id}
-						<span class="w-12 text-right font-mono text-xs text-fg-faint" title="Stored dossier rating">
-							{row.rating}
-						</span>
-					{/if}
 				</a>
 			{/each}
 		</div>

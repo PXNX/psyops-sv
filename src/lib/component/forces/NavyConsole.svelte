@@ -12,7 +12,6 @@
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
-	import Tutorial from "#lib/component/Tutorial.svelte";
 	import CommanderBadge from "#lib/component/CommanderBadge.svelte";
 	import ShipRankBadge from "#lib/component/ShipRankBadge.svelte";
 	import ShipRankMeter from "#lib/component/ShipRankMeter.svelte";
@@ -57,61 +56,6 @@
 
 	/** `embedded` is set when the console is the Navy tab of the Forces page. */
 	let { data, embedded = false }: { data: FleetPageData; embedded?: boolean } = $props();
-
-	const navySteps = [
-		{
-			id: "hex",
-			title: "1. Select a hex",
-			body: "Hexes are picked on the hex map: open it, switch to naval mode and click a hex (or open one from the fleet console). The panel then shows the port, ships and mines on that tile.",
-			target: '[data-tutorial="navy-hex"]',
-			done: "hex-selected",
-			art: "hex" as const
-		},
-		{
-			id: "port",
-			title: "2. Build a port",
-			body: "Enter a name in the highlighted form, pick a coastal region and submit. Each region can hold exactly one port, placed inside its EEZ.",
-			target: '[data-tutorial="build-port"]',
-			done: "port-built",
-			manual: "Show form",
-			art: "port" as const
-		},
-		{
-			id: "dock",
-			title: "3. Build a dock",
-			body: "Click the highlighted button to build a dock or raise its level. More levels mean more construction bays.",
-			target: '[data-tutorial="dock-button"]',
-			done: "dock-built",
-			manual: "Show button",
-			art: "dock" as const
-		},
-		{
-			id: "shipyard",
-			title: "4. Order a ship",
-			body: "In the Shipyard pick a dock and a class, then click “Add to queue”. The hull appears in the port once construction finishes.",
-			target: '[data-tutorial="shipyard"]',
-			done: "ship-ordered",
-			manual: "Show shipyard",
-			art: "ship" as const
-		},
-		{
-			id: "intel",
-			title: "5. Sea reconnaissance",
-			body: "Launch a sonar sweep over the selected hex. Sonar is the only sensor that reliably finds submarines; the details are in /docs/navy.",
-			target: '[data-tutorial="sea-intel"]',
-			done: "sea-intel",
-			manual: "Show panel",
-			art: "intel" as const
-		},
-		{
-			id: "air",
-			title: "6. Air operations",
-			body: "Task a squadron with a mission in the Air operations panel — naval strike or reconnaissance, for example. See /docs/air for the rules.",
-			target: '[data-tutorial="air-ops"]',
-			manual: "Finish",
-			art: "mission" as const
-		}
-	];
 
 	const enhanceForm: SubmitFunction =
 		() =>
@@ -1054,5 +998,4 @@
 			</p>
 		{/if}
 	{/if}
-	<Tutorial id="navy" title="Flotten-Kurzanleitung" steps={navySteps} />
 </PageContainer>

@@ -42,9 +42,9 @@
 			{/if}
 			<p class="mt-1 text-xs text-fg-muted">Players whose current home is in one of this state's regions.</p>
 		</div>
-		<div class="panel rounded-sm p-4 sm:p-5">
-			<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted mb-2">Over time</p>
-			{#if data.history}
+		{#if data.history}
+			<div class="panel rounded-sm p-4 sm:p-5">
+				<p class="text-[10px] uppercase tracking-[0.2em] text-fg-muted mb-2">Over time</p>
 				<Sparkline
 					values={data.history}
 					label="Residents of {data.state.name} over the last 90 days"
@@ -53,12 +53,8 @@
 				<p class="mt-1 text-xs text-fg-muted">
 					Based on when current residents arrived; daily snapshots make recent days exact.
 				</p>
-			{:else}
-				<p class="text-xs text-fg-muted">
-					The day-by-day record is kept by {data.state.name}'s own registry and isn't known abroad.
-				</p>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</div>
 
 	<section class="panel rounded-sm p-4 sm:p-5 space-y-3">

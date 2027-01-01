@@ -1,7 +1,7 @@
 <!-- src/routes/(authenticated)/(dock)/state/[id]/proposal/+page.svelte -->
 <!-- The legislative archive: a docket rail of every bill (filters, search and
      the bill list) beside the selected bill printed in full - number, title,
-     enacting clause, division tally, rubber stamp and signature lines. -->
+     enacting clause, division tally and rubber stamp. -->
 <script lang="ts">
 	import { untrack } from "svelte";
 	import Logo from "#lib/component/Logo.svelte";
@@ -389,26 +389,6 @@
 							topic={liveTopic.state(data.state.id)}
 						/>
 					</div>
-
-					<!-- Signature lines -->
-					<footer class="mt-5 grid gap-x-8 gap-y-5 border-t border-line/25 pt-4 sm:grid-cols-2">
-						<div>
-							<div class="h-8" aria-hidden="true"></div>
-							<p class="border-t border-line/50 pt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
-								Speaker of the Assembly
-							</p>
-						</div>
-						<div>
-							<div class="h-8" aria-hidden="true"></div>
-							<p class="border-t border-line/50 pt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
-								President of the Republic
-							</p>
-						</div>
-					</footer>
-
-					<p class="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint">
-						Filed at {data.state.name} · Bill No. {selected.id}
-					</p>
 				</article>
 			{:else}
 				<div class="paper flex min-h-64 items-center justify-center rounded-sm p-6">

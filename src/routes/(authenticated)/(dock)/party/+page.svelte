@@ -194,7 +194,6 @@
 									<FluentLocation20Filled class="size-3.5" />{party.stateName}
 								</span>
 							{/if}
-							<span class="ml-auto">Rally →</span>
 						</p>
 					</a>
 					{#if party.leader}

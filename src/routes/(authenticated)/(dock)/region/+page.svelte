@@ -19,10 +19,9 @@
 	const { data } = $props();
 
 	let searchInput = $state(untrack(() => data.search));
-	let selectedSort = $state(untrack(() => data.sortBy));
+	let selectedSort = $state(untrack(() => (data.sortBy === "rating" ? "population" : data.sortBy)));
 
 	const sortOptions = [
-		{ value: "rating", label: "Rating" },
 		{ value: "population", label: "Population" },
 		{ value: "infrastructure", label: "Infrastructure" },
 		{ value: "economy", label: "Economy" },
@@ -47,14 +46,18 @@
 	}
 
 	// Region names live in the translations, so search them here.
+	const sortValue = (r: (typeof data.regions)[number]) => Number(r[(selectedSort as SortKey) ?? "population"] ?? 0);
+
 	const filtered = $derived.by(() => {
 		const q = (searchInput ?? "").trim().toLowerCase();
 		const named = data.regions.map((r) => ({ ...r, name: getRegionName(r.id) }));
-		return q ? named.filter((r) => r.name.toLowerCase().includes(q) || r.stateName?.toLowerCase().includes(q)) : named;
+		const matched = q
+			? named.filter((r) => r.name.toLowerCase().includes(q) || r.stateName?.toLowerCase().includes(q))
+			: named;
+		return matched.toSorted((a, b) => sortValue(b) - sortValue(a));
 	});
 
-	const sortLabel = $derived(sortOptions.find((o) => o.value === selectedSort)?.label ?? "Rating");
-	const sortValue = (r: (typeof data.regions)[number]) => Number(r[(selectedSort as SortKey) ?? "rating"] ?? 0);
+	const sortLabel = $derived(sortOptions.find((o) => o.value === selectedSort)?.label ?? "Population");
 </script>
 
 <PageContainer maxWidth="6xl">
@@ -99,11 +102,15 @@
 	{#if filtered.length === 0}
 		<EmptyState
 			icon={FluentGlobe20Filled}
-			title="No region by that name"
-			subtitle="Try a different region or state, or clear the search."
+			title={searchInput.trim() ? "No region by that name" : "No regions yet"}
+			subtitle={searchInput.trim()
+				? "Try a different region or state, or clear the search."
+				: "Regions appear here once states claim territory."}
 		>
 			{#snippet actions()}
-				<Button variant="secondary" size="sm" onclick={() => (searchInput = "")}>Clear search</Button>
+				{#if searchInput.trim()}
+					<Button variant="secondary" size="sm" onclick={() => (searchInput = "")}>Clear search</Button>
+				{/if}
 			{/snippet}
 		</EmptyState>
 	{:else}

@@ -145,7 +145,7 @@
 
 					<div class="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
 						<div class="panel-muted min-w-0 rounded-sm p-3">
-							<p class="text-[10px] text-fg-muted uppercase">Warnings</p>
+							<p class="text-[10px] text-fg-muted uppercase">Recent warnings</p>
 							<p class="data text-2xl font-bold">{data.selected.warnings.length}</p>
 						</div>
 						<div class="panel-muted min-w-0 rounded-sm p-3">
@@ -153,7 +153,7 @@
 							<p class="data text-2xl font-bold">{data.selected.reportsFiled}</p>
 						</div>
 						<div class="panel-muted min-w-0 rounded-sm p-3">
-							<p class="text-[10px] text-fg-muted uppercase">Open flags</p>
+							<p class="text-[10px] text-fg-muted uppercase">Recent open flags</p>
 							<p class="data text-2xl font-bold">{data.selected.flags.filter((f) => !f.isResolved).length}</p>
 						</div>
 					</div>
@@ -275,40 +275,64 @@
 					</section>
 
 					<section class="mt-5 border-t border-line/15 pt-5">
-						<h3 class="section-title mb-3">Flagged content</h3>
-						<div class="flex flex-wrap gap-2">
-							<form
-								method="POST"
-								action="?/resetName"
-								use:enhance
-								use:confirmSubmit={{ title: "Reset this name?", body: "The user must pick a new one.", danger: true }}
-							>
-								<input type="hidden" name="userId" value={data.selected.id} />
-								<Button type="submit" size="sm" variant="secondary" icon={FluentEdit20Filled}>Reset name</Button>
-							</form>
-							<form
-								method="POST"
-								action="?/resetLogo"
-								use:enhance
-								use:confirmSubmit={{ title: "Reset this logo?", body: "The user must upload a new one.", danger: true }}
-							>
-								<input type="hidden" name="userId" value={data.selected.id} />
-								<Button
-									type="submit"
-									size="sm"
-									variant="secondary"
-									icon={FluentImageOff20Filled}
-									disabled={!data.selected.logoUrl}
+						<h3 class="section-title mb-3">Flagged content & profile resets</h3>
+						{#if data.selected.flags.length}
+							<div class="mb-4 space-y-2">
+								{#each data.selected.flags as flag (flag.id)}
+									<div class="panel-muted rounded-sm p-3">
+										<div class="flex flex-wrap items-center gap-2">
+											<Badge tone={flag.isResolved ? "green" : "amber"} size="xs">
+												{flag.isResolved ? "Resolved" : "Open"}
+												{flag.flagType}
+											</Badge>
+										</div>
+										<p class="mt-1.5 text-sm text-fg-soft break-words">{flag.reason}</p>
+									</div>
+								{/each}
+							</div>
+						{:else}
+							<p class="mb-4 text-xs text-fg-muted">No account content flags on record.</p>
+						{/if}
+						<div class="border-t border-line/10 pt-4">
+							<p class="mb-2 text-[10px] tracking-wide text-fg-muted uppercase">Profile resets</p>
+							<div class="flex flex-wrap gap-2">
+								<form
+									method="POST"
+									action="?/resetName"
+									use:enhance
+									use:confirmSubmit={{ title: "Reset this name?", body: "The user must pick a new one.", danger: true }}
 								>
-									Reset logo
-								</Button>
-							</form>
+									<input type="hidden" name="userId" value={data.selected.id} />
+									<Button type="submit" size="sm" variant="secondary" icon={FluentEdit20Filled}>Reset name</Button>
+								</form>
+								<form
+									method="POST"
+									action="?/resetLogo"
+									use:enhance
+									use:confirmSubmit={{
+										title: "Reset this logo?",
+										body: "The user must upload a new one.",
+										danger: true
+									}}
+								>
+									<input type="hidden" name="userId" value={data.selected.id} />
+									<Button
+										type="submit"
+										size="sm"
+										variant="secondary"
+										icon={FluentImageOff20Filled}
+										disabled={!data.selected.logoUrl}
+									>
+										Reset logo
+									</Button>
+								</form>
+							</div>
 						</div>
 					</section>
 
 					{#if data.selected.warnings.length}
 						<section class="mt-5 border-t border-line/15 pt-5">
-							<h3 class="section-title mb-3">Warning history</h3>
+							<h3 class="section-title mb-3">Recent warning history</h3>
 							<div class="space-y-2">
 								{#each data.selected.warnings as warning}
 									<div class="panel-muted rounded-sm p-3">

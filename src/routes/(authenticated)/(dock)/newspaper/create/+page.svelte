@@ -11,8 +11,6 @@
 	import FluentInfo20Filled from "~icons/fluent/info-20-filled";
 	import FluentNews20Filled from "~icons/fluent/news-20-filled";
 	import FluentTextFont20Filled from "~icons/fluent/text-font-20-filled";
-	import FluentShieldCheckmark20Filled from "~icons/fluent/shield-checkmark-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import ImageCropper from "#lib/component/ImageCropper.svelte";
 	import Button from "#lib/component/ui/Button.svelte";
 	import { buttonClass } from "#lib/component/ui/styles.js";
@@ -325,28 +323,6 @@
 					<span class="font-mono text-[10px] uppercase tracking-wide text-fg-muted">Draft</span>
 				</div>
 				<MastheadPreview name={$form.name ?? ""} tagline={$form.background ?? ""} logoUrl={previewUrl} />
-				<p class="field-hint">How your paper will look on the newsstand.</p>
-			</div>
-
-			<div class="panel rounded-sm p-4">
-				<h2 class="section-title">
-					<FluentShieldCheckmark20Filled class="size-4 text-primary-fg" />
-					Before you publish
-				</h2>
-				<ul class="mt-3 space-y-2.5 text-xs text-fg-soft">
-					<li class="flex gap-2">
-						<FluentCheckmark20Filled class="mt-0.5 size-3.5 shrink-0 text-positive" />
-						<span>Pick a masthead no other paper uses.</span>
-					</li>
-					<li class="flex gap-2">
-						<FluentPeople20Filled class="mt-0.5 size-3.5 shrink-0 text-friendly" />
-						<span>Each player can own one newspaper.</span>
-					</li>
-					<li class="flex gap-2">
-						<FluentImage20Filled class="mt-0.5 size-3.5 shrink-0 text-primary-fg" />
-						<span>A logo is optional, but it makes the stand feel like home.</span>
-					</li>
-				</ul>
 			</div>
 		</aside>
 	</div>

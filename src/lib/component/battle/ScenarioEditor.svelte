@@ -41,8 +41,8 @@
 <aside class="flex h-full min-h-0 flex-col divide-y divide-line/10 overflow-y-auto bg-surface-1 text-xs">
 	<header class="flex items-center justify-between gap-2 p-3">
 		<div>
-			<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Scenario editor</h3>
-			<p class="text-[11px] text-fg-muted">Add formations to either side and test a plan.</p>
+			<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Scenario sandbox</h3>
+			<p class="text-[11px] text-fg-muted">Local what-if only: add formations to either side and test a plan.</p>
 		</div>
 		<button
 			type="button"
@@ -174,7 +174,8 @@
 			</Button>
 		</div>
 		<p class="text-[9px] text-fg-faint">
-			Scenario units live only in this console; use Save JSON to keep them. Points are for scenario balance.
+			Sandbox only: this never changes live battle rounds. Scenario units live in this console; use Save JSON to keep
+			them. Points are for scenario balance.
 		</p>
 	</section>
 </aside>

@@ -390,14 +390,18 @@
 					<p class="mt-2 text-sm text-fg-muted">No dispatches yet.</p>
 				{/if}
 			</section>
-			<section class="panel rounded-sm p-4 text-sm text-fg-soft">
-				<h2 class="section-title">To win</h2>
+			<details class="panel rounded-sm p-4 text-sm text-fg-soft group">
+				<summary class="tap-target flex cursor-pointer list-none items-center justify-between gap-2">
+					<h2 class="section-title">To win</h2>
+					<span class="text-xs text-fg-muted group-open:hidden">Show rules</span>
+					<span class="hidden text-xs text-fg-muted group-open:inline">Hide rules</span>
+				</summary>
 				<ul class="mt-2 space-y-1.5">
 					<li>Reach {DUEL.POINTS_TO_WIN} points: each city you hold scores one at the end of your turn.</li>
 					<li>Or destroy every enemy unit.</li>
 					<li>Two missed turns in a row lose the match.</li>
 				</ul>
-			</section>
+			</details>
 		</aside>
 	</div>
 </PageContainer>

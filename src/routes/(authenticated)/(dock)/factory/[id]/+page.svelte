@@ -207,7 +207,7 @@
 
 	<!-- Operations summary strip -->
 	<section class="panel overflow-hidden rounded-sm" aria-label="Works summary">
-		<div class="grid grid-cols-2 gap-px bg-line/10 sm:grid-cols-3 lg:grid-cols-6">
+		<div class="grid grid-cols-2 gap-px bg-line/10 sm:grid-cols-4">
 			<div
 				class="min-w-0 bg-surface-4 p-3"
 				title="Civilians in this region available for factory work after the employed are counted"
@@ -221,21 +221,6 @@
 			<div class="min-w-0 bg-surface-4 p-3" title="Wage workers would accept here, based on local pay and hardship">
 				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Fair wage</p>
 				<p class="data mt-1 text-sm font-bold text-fg">{data.strikeRisk.fairWage.toLocaleString()}</p>
-			</div>
-			<div class="min-w-0 bg-surface-4 p-3">
-				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Output / shift</p>
-				<p class="mt-1 flex items-center gap-1.5 text-sm font-bold text-fg">
-					{#if data.output}
-						<ResourceIcon name={data.output.name} class="size-4" />
-						<span class="data">{data.output.amount}</span>
-					{:else}
-						—
-					{/if}
-				</p>
-			</div>
-			<div class="min-w-0 bg-surface-4 p-3">
-				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Wage / shift</p>
-				<p class="data mt-1 text-sm font-bold text-positive-fg">{data.factory.workerWage.toLocaleString()}</p>
 			</div>
 			<div
 				class="min-w-0 bg-surface-4 p-3"

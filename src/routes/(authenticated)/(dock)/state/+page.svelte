@@ -5,7 +5,6 @@
 	import FluentSearch20Filled from "~icons/fluent/search-20-filled";
 	import FluentDismiss20Filled from "~icons/fluent/dismiss-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
-	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentMap20Filled from "~icons/fluent/map-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentBuildingBank20Filled from "~icons/fluent/building-bank-20-filled";
@@ -18,11 +17,13 @@
 	const { data } = $props();
 
 	let searchInput = $state(untrack(() => data.search || ""));
-	let sortBy = $state(untrack(() => data.sortBy || "rating"));
+	let sortBy = $state(
+		untrack(() => (data.sortBy === "regionCount" || data.sortBy === "population" ? data.sortBy : "population"))
+	);
 
 	const sortOptions = [
-		{ value: "rating", label: "Rating" },
-		{ value: "population", label: "Population" }
+		{ value: "population", label: "Population" },
+		{ value: "regionCount", label: "Regions" }
 	];
 
 	let debounceTimer: ReturnType<typeof setTimeout>;
@@ -68,6 +69,8 @@
 			group.states.push(s);
 			groups.set(key, group);
 		}
+		const sortValue = (state: Entry) => (sortBy === "regionCount" ? state.regionCount : state.population);
+		for (const group of groups.values()) group.states.sort((a, b) => sortValue(b) - sortValue(a));
 		return [...groups.values()].sort((a, b) =>
 			a.key === "independent" ? 1 : b.key === "independent" ? -1 : b.states.length - a.states.length
 		);
@@ -238,17 +241,6 @@
 													</span>
 												</dd>
 											</div>
-											<div class="flex items-baseline gap-1.5">
-												<dt class="flex items-center gap-1"><FluentStar20Filled class="size-3" />Rating</dt>
-												<span class="min-w-4 flex-1 border-b border-dotted border-line/35"></span>
-												<dd class="data text-fg">
-													<span
-														use:countUp={{ value: state.rating || 0, format: (n) => Math.round(n).toLocaleString() }}
-													>
-														{state.rating || 0}
-													</span>
-												</dd>
-											</div>
 											{#if state.bloc}
 												<div class="flex items-baseline gap-1.5">
 													<dt class="flex items-center gap-1"><FluentFlag20Filled class="size-3" />Alliance</dt>
@@ -277,12 +269,6 @@
 					</ol>
 				</div>
 			{/each}
-
-			<p
-				class="mt-4 border-t border-line/25 pt-2 text-center font-mono text-[9px] uppercase tracking-[0.22em] text-fg-faint"
-			>
-				Office of the Registrar · PsyOps almanac
-			</p>
 		</div>
 	{:else}
 		<div class="paper rounded-sm px-6 py-10 text-center">

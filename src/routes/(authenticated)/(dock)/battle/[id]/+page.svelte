@@ -21,7 +21,6 @@
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentFlash20Filled from "~icons/fluent/flash-20-filled";
 	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
-	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentArrowExit20Filled from "~icons/fluent/arrow-exit-20-filled";
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
@@ -402,12 +401,9 @@
 			>
 				<span class="flex items-center gap-2">
 					<span class="font-bold text-hostile-fg">Secret // J3</span>
-					<span>After-action report</span>
+					<span>{data.battle.phase === "ended" ? "After-action report" : "Battle report"}</span>
 				</span>
-				<a href="/war/{data.battle.warId}" class="tap-target flex items-center gap-1 hover:text-primary-hover">
-					War No. {String(data.battle.warId).padStart(4, "0")}
-					<FluentArrowRight20Filled class="size-3" />
-				</a>
+				<span class="font-mono">War No. {String(data.battle.warId).padStart(4, "0")}</span>
 			</div>
 			<div
 				class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-dashed border-line/15 pt-1 font-mono text-[9px] tracking-[0.14em] text-fg-faint uppercase"
@@ -544,6 +540,7 @@
 			mySide={data.me.side}
 			ended={data.battle.phase === "ended"}
 			imagery={data.imagery}
+			now={new Date(now)}
 		/>
 	</section>
 
@@ -569,10 +566,7 @@
 						</div>
 					{/each}
 				</div>
-				<p class="field-hint -mt-1">
-					Strikes on logistics and bridges in or next to the region cut a side's supply; a state with a poor IHL record
-					fights with lower morale.
-				</p>
+				<p class="field-hint -mt-1">Strikes cut supply; poor IHL lowers morale.</p>
 			{/if}
 			<StrikeLog entries={data.airWar.log} empty="No strikes flown on this battle yet." />
 		</section>

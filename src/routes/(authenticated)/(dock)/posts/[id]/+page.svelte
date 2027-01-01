@@ -132,9 +132,6 @@
 				{:else}
 					<span class="font-mono text-[10px] uppercase tracking-[0.3em] text-fg-muted">The PsyOps Wire</span>
 				{/if}
-				<span class="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
-					Printed edition
-				</span>
 			</div>
 
 			<!-- Folio -->
@@ -148,7 +145,6 @@
 				<time datetime={new Date(data.article.createdAt).toISOString()}>
 					{dtgDate(data.article.createdAt)}
 				</time>
-				<span class="ml-auto hidden sm:inline">Final edition · UTC</span>
 			</div>
 
 			<h1 class="mt-5 font-serif text-[2rem] sm:text-[2.75rem] leading-[1.12] text-fg break-words">
@@ -165,20 +161,7 @@
 			</div>
 		</header>
 
-		<div class="mx-auto mt-8 max-w-[42rem] sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-6">
-			<!-- Margin rail: the thin column rule beside the body -->
-			<aside
-				class="hidden sm:flex sm:flex-col sm:items-center sm:gap-3 sm:border-r sm:border-ink/20 sm:pr-3"
-				aria-hidden="true"
-			>
-				<span class="font-mono text-[9px] uppercase tracking-[0.24em] text-fg-muted [writing-mode:vertical-rl]">
-					The PsyOps Wire
-				</span>
-				<span class="mt-auto font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">
-					{data.article.minutes} min
-				</span>
-			</aside>
-
+		<div class="mx-auto mt-8 max-w-[42rem]">
 			<SafeHtml
 				html={data.article.content}
 				flavour={data.article.flavour}
@@ -273,7 +256,6 @@
 				{/if}
 				<span class="font-mono" use:countUp={upvoteCount}>{upvoteCount}</span>
 			</button>
-			<span class="text-sm text-fg-muted">{upvoteCount === 1 ? "like" : "likes"}</span>
 			<ReactionBar
 				subject="article:{data.article.id}"
 				tally={data.reactions}

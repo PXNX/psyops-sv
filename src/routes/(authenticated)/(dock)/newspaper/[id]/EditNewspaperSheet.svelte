@@ -18,7 +18,6 @@
 	let {
 		open = $bindable(false),
 		editForm,
-		newspaperName,
 		currentLogo,
 		editCost,
 		userBalance,
@@ -26,7 +25,6 @@
 	}: {
 		open: boolean;
 		editForm: SuperValidated<any>;
-		newspaperName: string;
 		currentLogo: string | null;
 		editCost: number;
 		userBalance: number;
@@ -53,8 +51,6 @@
 	let fileInput: HTMLInputElement;
 	let showCropper = $state(false);
 	let cropImageUrl = $state<string | null>(null);
-
-	const canEdit = $derived(canAfford);
 
 	function handleFileSelect(event: Event) {
 		const target = event.target as HTMLInputElement;
@@ -128,7 +124,7 @@
 		[
 			"group relative w-full overflow-hidden rounded-sm border border-dashed transition-colors duration-200 hover:border-friendly/55",
 			dragActive ? "border-friendly bg-friendly-bg/10" : previewUrl ? "border-positive/60" : "border-line/20",
-			$submitting || !canEdit ? "opacity-50" : "",
+			$submitting || !canAfford ? "opacity-50" : "",
 			$errors.logo ? "border-red-500" : ""
 		]
 			.filter(Boolean)
@@ -175,7 +171,7 @@
 						placeholder="e.g., The Daily Chronicle"
 						maxlength="40"
 						class={["field-control w-full rounded-sm px-3 py-2.5", { "border-red-500": $errors.name }]}
-						disabled={$submitting || !canEdit}
+						disabled={$submitting || !canAfford}
 					/>
 					{#if $errors.name}
 						<p class="field-error">{$errors.name}</p>
@@ -193,7 +189,7 @@
 						rows="3"
 						placeholder="Describe your newspaper's mission and values..."
 						class="field-control w-full rounded-sm px-3 py-2.5"
-						disabled={$submitting || !canEdit}></textarea>
+						disabled={$submitting || !canAfford}></textarea>
 				</div>
 			</div>
 
@@ -221,13 +217,13 @@
 						accept="image/*"
 						class="hidden"
 						onchange={handleFileSelect}
-						disabled={$submitting || !canEdit}
+						disabled={$submitting || !canAfford}
 					/>
 
 					<button
 						type="button"
 						onclick={() => fileInput?.click()}
-						disabled={$submitting || !canEdit}
+						disabled={$submitting || !canAfford}
 						class={dropzoneClass}
 					>
 						{#if !previewUrl}
@@ -243,7 +239,7 @@
 											Tap to upload new logo
 										{/if}
 									</p>
-									{#if !$submitting && canEdit}
+									{#if !$submitting && canAfford}
 										<p class="mt-1 text-xs text-fg-muted">Images only • 5MB max</p>
 									{/if}
 								</div>
@@ -267,7 +263,7 @@
 							</div>
 						{/if}
 					</button>
-					{#if previewUrl && $form.logo && canEdit}
+					{#if previewUrl && $form.logo && canAfford}
 						<button
 							aria-label="Remove image"
 							type="button"
@@ -303,7 +299,7 @@
 				type="submit"
 				variant="primary"
 				block
-				disabled={$submitting || !canEdit}
+				disabled={$submitting || !canAfford}
 				loading={$delayed}
 				loadingText="Saving..."
 				icon={FluentCheckmark20Filled}

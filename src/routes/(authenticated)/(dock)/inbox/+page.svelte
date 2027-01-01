@@ -19,7 +19,6 @@
 	import { formatDateTime } from "#lib/utils/formatting.js";
 	import { dtgDate, dtgTime } from "#lib/utils/dtg.js";
 	import { celebrate } from "#lib/utils/celebrate.js";
-	import { vanish } from "#lib/utils/motion.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import EmptyState from "#lib/component/EmptyState.svelte";
@@ -318,6 +317,44 @@
 			</div>
 
 			<div class="board mt-2">
+				{#if wire.length > 0}
+					<ul class="mb-3 space-y-3">
+						{#each wire as t (t.kind)}
+							{const Icon = $derived(kindIcon[t.kind])}
+							<li class="slip">
+								<span class="pin" aria-hidden="true"></span>
+								<article class="telegram relative rounded-sm border border-line/15 px-3 py-2.5 text-[#2b2114]">
+									<div
+										class="flex items-center gap-2 border-b border-[#2b2114]/25 pb-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[#2b2114]/70"
+									>
+										<Icon class="size-3 shrink-0" />
+										<span class="min-w-0 truncate">
+											{orderMeta[t.kind].label} · {recipients[t.kind]}
+										</span>
+										<span class="ml-auto shrink-0">No. {String(t.b.id).padStart(4, "0")}</span>
+									</div>
+									<h3 class="mt-1.5 font-serif text-base leading-snug text-fg break-words">
+										{t.b.title}
+									</h3>
+									<p class="mt-1 text-[12px] leading-relaxed text-fg-soft whitespace-pre-wrap break-words">
+										{t.b.content}
+									</p>
+									<div class="mt-1.5 flex flex-wrap items-center gap-2 border-t border-dashed border-[#2b2114]/25 pt-1">
+										{#if t.b.issuer}
+											<span class="telegram-sender min-w-0">
+												<UserLink id={t.b.issuer.id} name={t.b.issuer.profile?.name} size="xs" plain />
+											</span>
+										{/if}
+										<form method="POST" action="?/{t.revoke}" use:enhance class="ml-auto">
+											<input type="hidden" name="broadcastId" value={t.b.id} />
+											<Button type="submit" variant="soft-red" size="xs" icon={FluentDismiss20Filled}>Revoke</Button>
+										</form>
+									</div>
+								</article>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				{#await data.orders}
 					<div class="space-y-3" aria-label="Loading orders">
 						{#each [0, 1] as i (i)}<div class="h-20 bg-surface-3 motion-safe:animate-pulse"></div>{/each}
@@ -380,40 +417,6 @@
 				<FluentMegaphone20Filled class="size-4" /> Telegraph office
 			</h2>
 
-			<!-- On the wire -->
-			{#each wire as t (t.kind)}
-				{const Icon = $derived(kindIcon[t.kind])}
-				<article
-					out:vanish
-					class="telegram relative rounded-sm text-[#2b2114] shadow-[0_3px_14px_rgba(0,0,0,0.45)] overflow-hidden animate-rise-in"
-				>
-					<header
-						class="flex flex-wrap items-center gap-2 px-4 py-2 border-b-2 border-[#2b2114]/70 font-mono text-[10px] font-bold uppercase tracking-[0.3em]"
-					>
-						<Icon class="size-4" />
-						<span>Telegram</span>
-						<span class="ml-auto tracking-normal font-normal">{formatDateTime(t.b.createdAt)}</span>
-					</header>
-					<div class="px-4 py-3 font-mono uppercase">
-						<p class="text-[10px] tracking-[0.2em] text-[#2b2114]/60">To: {recipients[t.kind]}</p>
-						<h3 class="mt-1 text-base font-bold break-words">{t.b.title}</h3>
-						<p class="mt-2 text-sm leading-relaxed whitespace-pre-wrap break-words">{t.b.content} STOP</p>
-					</div>
-					<footer class="flex flex-wrap items-center gap-3 px-4 py-2 border-t border-dashed border-[#2b2114]/30">
-						{#if t.b.issuer}
-							<span class="text-[10px] font-mono uppercase tracking-[0.2em] text-[#2b2114]/60">Sender</span>
-							<span class="telegram-sender min-w-0">
-								<UserLink id={t.b.issuer.id} name={t.b.issuer.profile?.name} size="xs" plain />
-							</span>
-						{/if}
-						<form method="POST" action="?/{t.revoke}" use:enhance class="ml-auto">
-							<input type="hidden" name="broadcastId" value={t.b.id} />
-							<Button type="submit" variant="soft-red" size="xs" icon={FluentDismiss20Filled}>Revoke</Button>
-						</form>
-					</footer>
-				</article>
-			{/each}
-
 			<!-- Telegram blank -->
 			<section
 				class="paper relative overflow-hidden rounded-sm animate-rise-in"
@@ -425,7 +428,6 @@
 				>
 					<FluentMegaphone20Filled class="size-4 shrink-0" />
 					<h3 id="telegram-blank" class="min-w-0 truncate">PsyOps Telegraph Office</h3>
-					<span class="ml-auto shrink-0 font-normal tracking-[0.16em] text-fg-muted">Form 42-B</span>
 				</div>
 
 				<form
@@ -527,11 +529,10 @@
 							disabled={isSubmitting}></textarea>
 					</div>
 
-					<!-- Operator and tally -->
+					<!-- Tally -->
 					<div
 						class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink/25 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted"
 					>
-						<span>Operator: console</span>
 						<span class="ml-auto">{telegramWords} words · {broadcastContent.length}/2000</span>
 					</div>
 
@@ -545,7 +546,6 @@
 					{/if}
 
 					<div class="flex flex-wrap items-center gap-3 px-3 py-2">
-						<span class="font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted">Charges collect</span>
 						<Button
 							type="submit"
 							variant="primary"

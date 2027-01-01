@@ -7,8 +7,6 @@
 	import FluentCrown20Filled from "~icons/fluent/crown-20-filled";
 	import FluentBriefcase20Filled from "~icons/fluent/briefcase-20-filled";
 	import FluentCheckmark20Filled from "~icons/fluent/checkmark-20-filled";
-	import FluentCalendarClock20Filled from "~icons/fluent/calendar-clock-20-filled";
-	import FluentHistory20Filled from "~icons/fluent/history-20-filled";
 	import FluentLockClosed20Filled from "~icons/fluent/lock-closed-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
 	import FluentBeaker20Filled from "~icons/fluent/beaker-20-filled";
@@ -21,9 +19,8 @@
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import Logo from "#lib/component/Logo.svelte";
 	import UserLink from "#lib/component/UserLink.svelte";
-	import { Badge, badgeClass } from "#lib/component/ui/index.js";
+	import { Badge } from "#lib/component/ui/index.js";
 	import { formatDate } from "#lib/utils/formatting.js";
 
 	let { data } = $props();
@@ -58,57 +55,6 @@
 
 	const filled = $derived(data.offices.filter((office: any) => office.holder).length);
 	const vacant = $derived(data.offices.length - filled);
-
-	/** Every distinct person in office, president first then ministers. */
-	const officials = $derived.by(() => {
-		const byId = new Map<string, { id: string; name: string; avatar: string | null }>();
-		if (data.president) {
-			byId.set(data.president.userId, {
-				id: data.president.userId,
-				name: data.president.name,
-				avatar: data.president.avatar
-			});
-		}
-		for (const office of data.offices) {
-			if (office.holder) {
-				byId.set(office.holder.id, {
-					id: office.holder.id,
-					name: office.holder.name,
-					avatar: office.holder.avatar
-				});
-			}
-		}
-		return [...byId.values()];
-	});
-
-	/** President's election and ministerial appointments, newest first. */
-	const activity = $derived.by(() => {
-		type Entry = { key: string; id: string; name: string; avatar: string | null; label: string; at: string };
-		const entries: Entry[] = [];
-		if (data.president) {
-			entries.push({
-				key: `president-${data.president.userId}`,
-				id: data.president.userId,
-				name: data.president.name,
-				avatar: data.president.avatar,
-				label: `Elected president · term ${data.president.term}`,
-				at: data.president.electedAt
-			});
-		}
-		for (const office of data.offices) {
-			if (office.holder) {
-				entries.push({
-					key: office.ministry,
-					id: office.holder.id,
-					name: office.holder.name,
-					avatar: office.holder.avatar,
-					label: `${office.label} minister`,
-					at: office.holder.appointedAt
-				});
-			}
-		}
-		return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 6);
-	});
 
 	const stats: { label: string; value: string | number; icon: Component; tone: string }[] = $derived([
 		{
@@ -177,74 +123,15 @@
 					{/each}
 				</dl>
 			</div>
-
-			{#if officials.length}
-				<div class="mt-4 flex items-center gap-3 border-t border-line/15 pt-3">
-					<div class="flex -space-x-2">
-						{#each officials.slice(0, 8) as official (official.id)}
-							<a
-								href="/user/{official.id}"
-								title={official.name}
-								class="relative rounded-full ring-2 ring-surface-4 transition-transform hover:z-10 hover:-translate-y-0.5"
-							>
-								<Logo
-									src={official.avatar}
-									alt={official.name}
-									class="size-8 rounded-full"
-									placeholderIcon={FluentPerson20Filled}
-									placeholderGradient="from-surface-13 to-surface-6"
-								/>
-							</a>
-						{/each}
-						{#if officials.length > 8}
-							<span
-								class="relative flex size-8 items-center justify-center rounded-full bg-surface-6 text-[10px] font-semibold text-fg-muted ring-2 ring-surface-4"
-							>
-								+{officials.length - 8}
-							</span>
-						{/if}
-					</div>
-					<p class="text-xs text-fg-muted">
-						{officials.length}
-						{officials.length === 1 ? "official" : "officials"} in office
-					</p>
-				</div>
-			{/if}
 		</div>
 	</section>
 
 	<!-- Desk shortcuts: the whole cabinet at a glance, locked ones marked in place. -->
-	<nav class="flex gap-1.5 overflow-x-auto pb-1" aria-label="Ministry desks">
-		{#each data.offices as office (office.ministry)}
-			{const Icon = $derived(ministryIcons[office.ministry] ?? FluentBuildingGovernment20Filled)}
-			{#if office.canOpen}
-				<a
-					href="/state/{data.state.id}/ministry/{office.ministry}"
-					class={badgeClass({
-						tone: "neutral",
-						size: "xs",
-						class: "tap-target shrink-0 gap-1 hover:border-primary/40 hover:text-primary-fg"
-					})}
-				>
-					<Icon class="size-3" />
-					{office.label}
-				</a>
-			{:else}
-				<span
-					class={badgeClass({ tone: "neutral", size: "xs", class: "shrink-0 gap-1 opacity-55" })}
-					title="Restricted to the president and portfolio minister"
-				>
-					<Icon class="size-3" />
-					{office.label}
-					<FluentLockClosed20Filled class="size-2.5" />
-				</span>
-			{/if}
-		{/each}
-	</nav>
+	<!-- Shortcut row removed; portfolio cards below link to every desk. -->
 
-	<div class="grid gap-4 lg:grid-cols-3">
+	<div class="space-y-4">
 		<!-- Ministries grouped under the portfolio that owns them. -->
-		<div class="space-y-4 lg:col-span-2">
+		<div class="space-y-4">
 			{#each groups as group, groupIndex (group.portfolio)}
 				{const PortfolioIcon = $derived(portfolioIcons[group.portfolio] ?? FluentBriefcase20Filled)}
 				{const groupFilled = $derived(group.offices.filter((office: any) => office.holder).length)}
@@ -323,38 +210,5 @@
 				</section>
 			{/each}
 		</div>
-
-		<!-- Recent appointments: the only dated events the cabinet exposes. -->
-		<aside class="animate-rise-in" style="--rise-delay: 120ms">
-			<section class="panel rounded-sm p-4">
-				<h2 class="section-title">
-					<FluentHistory20Filled class="size-4 text-primary-fg" /> Recent appointments
-				</h2>
-				{#if activity.length}
-					<ol class="mt-3 space-y-3">
-						{#each activity as entry (entry.key)}
-							<li class="flex items-center gap-2">
-								<UserLink
-									id={entry.id}
-									name={entry.name}
-									avatar={entry.avatar}
-									size="xs"
-									subtitle={entry.label}
-									class="min-w-0 flex-1"
-								/>
-								<time datetime={entry.at} class="shrink-0 font-mono text-[10px] tabular-nums text-fg-faint">
-									{formatDate(entry.at)}
-								</time>
-							</li>
-						{/each}
-					</ol>
-				{:else}
-					<p class="mt-3 flex items-center gap-2 text-sm text-fg-muted">
-						<FluentCalendarClock20Filled class="size-4 text-fg-faint" />
-						Nothing to report yet.
-					</p>
-				{/if}
-			</section>
-		</aside>
 	</div>
 </PageContainer>

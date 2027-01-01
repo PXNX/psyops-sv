@@ -40,38 +40,6 @@
 		backLabel={data.state.name}
 	/>
 
-	<!-- The desk at a glance: what is waiting on the minister today. -->
-	<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
-			<FluentClock20Filled class="size-4 shrink-0 text-primary-fg" />
-			<div class="min-w-0">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Pending visas</dt>
-				<dd class="font-mono text-sm font-bold text-fg">{data.pendingVisaApplications.length}</dd>
-			</div>
-		</div>
-		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
-			<FluentPeople20Filled class="size-4 shrink-0 text-friendly" />
-			<div class="min-w-0">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Residence applications</dt>
-				<dd class="font-mono text-sm font-bold text-fg">{data.pendingApplications.length}</dd>
-			</div>
-		</div>
-		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
-			<FluentCheckmark20Filled class="size-4 shrink-0 text-positive" />
-			<div class="min-w-0">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Active visas</dt>
-				<dd class="font-mono text-sm font-bold text-fg">{data.activeVisas.length}</dd>
-			</div>
-		</div>
-		<div class="panel-muted flex items-center gap-2 rounded-sm p-3">
-			<FluentWarning20Filled class="size-4 shrink-0 text-red-400" />
-			<div class="min-w-0">
-				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Sanctions imposed</dt>
-				<dd class="font-mono text-sm font-bold text-fg">{data.sanctionedStates.length}</dd>
-			</div>
-		</div>
-	</dl>
-
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
 		<!-- Main column: the visa desk -->
 		<div class="min-w-0 space-y-6">

@@ -64,7 +64,6 @@
 	import IconStar from "~icons/fluent/star-20-filled";
 	import IconRegion from "~icons/fluent/location-20-regular";
 	import OddsRing from "../OddsRing.svelte";
-	import Meter from "../Meter.svelte";
 	import type { PageData } from "./$types";
 
 	type Outcome = {
@@ -181,11 +180,6 @@
 	const hotCells = $derived(activeAssets.filter((a: Asset) => a.heat >= 45 && a.heat < 75).length);
 	const turnedCells = $derived((data.assets as Asset[]).filter((a) => a.compromised).length);
 	const burnedCells = $derived((data.assets as Asset[]).filter((a) => a.status === "burned").length);
-	const avgHeat = $derived(
-		activeAssets.length
-			? Math.round(activeAssets.reduce((n: number, a: Asset) => n + a.heat, 0) / activeAssets.length)
-			: 0
-	);
 	const accessScale = $derived(Math.max(3, ...(data.assets as Asset[]).map((a) => a.access)));
 
 	function cellStatus(a: Asset): { label: string; tone: "green" | "amber" | "red" | "neutral" } {
@@ -195,8 +189,6 @@
 		if (a.heat >= 45) return { label: "Hot", tone: "amber" };
 		return { label: "Active", tone: "green" };
 	}
-	const heatBg = (heat: number) =>
-		heat >= 75 ? "bg-hostile" : heat >= 45 ? "bg-warning" : heat >= 20 ? "bg-primary" : "bg-positive";
 	const ago = (iso: string, from: Date) => {
 		const ms = Math.max(0, from.getTime() - new Date(iso).getTime());
 		const m = Math.floor(ms / 60_000);
@@ -486,14 +478,14 @@
 						</Button>
 					</div>
 					{#if data.assets.length}
-						<div class="mb-3 flex flex-wrap items-center gap-1.5">
-							<Badge size="xs" tone="green">{activeAssets.length} live</Badge>
-							{#if exposedCells}<Badge size="xs" tone="red">{exposedCells} exposed</Badge>{/if}
-							{#if hotCells}<Badge size="xs" tone="amber">{hotCells} hot</Badge>{/if}
-							{#if turnedCells}<Badge size="xs" tone="orange">{turnedCells} turned</Badge>{/if}
-							{#if burnedCells}<Badge size="xs">{burnedCells} burned</Badge>{/if}
-							<span class="data ml-auto text-[11px] text-fg-muted">avg exposure {avgHeat}°</span>
-						</div>
+						{#if exposedCells || hotCells || turnedCells || burnedCells}
+							<div class="mb-3 flex flex-wrap items-center gap-1.5">
+								{#if exposedCells}<Badge size="xs" tone="red">{exposedCells} exposed</Badge>{/if}
+								{#if hotCells}<Badge size="xs" tone="amber">{hotCells} hot</Badge>{/if}
+								{#if turnedCells}<Badge size="xs" tone="orange">{turnedCells} turned</Badge>{/if}
+								{#if burnedCells}<Badge size="xs">{burnedCells} burned</Badge>{/if}
+							</div>
+						{/if}
 						<div class="space-y-3">
 							{#each board as group (group.key)}
 								<div class="grid gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
@@ -548,7 +540,10 @@
 																</span>
 																<span class="block truncate text-sm font-medium text-fg">“{asset.codename}”</span>
 															</span>
-															<Badge size="xs" tone={status.tone}>{status.label}</Badge>
+															<Badge size="xs" tone={status.tone}>
+																{status.label}{#if asset.usable}
+																	· {asset.heat}°{/if}
+															</Badge>
 														</span>
 														<span class="block truncate text-[11px] text-fg-muted">{asset.name}</span>
 														<span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-fg-soft">
@@ -571,13 +566,6 @@
 													</span>
 												</button>
 												<div class="space-y-1.5 px-3 pb-2">
-													<Meter
-														label="Exposure"
-														value={asset.heat}
-														display="{asset.heat}/100"
-														tone={heatBg(asset.heat)}
-														title="Heat: how close the asset is to being burned"
-													/>
 													<div class="flex items-center gap-2">
 														<span class="section-title">Access</span>
 														<span
@@ -920,35 +908,32 @@
 										</div>
 									{/if}
 
-									{#if siteSession?.systems?.mapped && siteSession.systems.files !== "open" && selectedAsset}
+									{#if selectedAsset && siteSession?.systems && (siteSession.systems.files === "open" || siteSession.systems.mapped)}
 										<div>
 											<h4 class="section-title mb-2">File share · {site.code}</h4>
-											<p class="text-sm text-fg-muted">
-												{siteSession.systems.files === "none"
-													? "This network keeps no file share worth reading."
-													: "The files sit on the file share. Hop to it from the terminal (hop files) to browse them."}
-											</p>
-										</div>
-									{/if}
-
-									{#if siteSession?.systems?.files === "open" && selectedAsset}
-										<div>
-											<h4 class="section-title mb-2">File share · {site.code}</h4>
-											{#if siteSession.systems.dataSets.length}
-												<p class="mb-2 text-xs text-fg-muted">
-													On the share: {siteSession.systems.dataSets.join(", ")}.
+											{#if siteSession.systems.files === "open"}
+												{#if siteSession.systems.dataSets.length}
+													<p class="mb-2 text-xs text-fg-muted">
+														On the share: {siteSession.systems.dataSets.join(", ")}.
+													</p>
+												{/if}
+												<FileSystemExplorer
+													{site}
+													assetId={selectedAsset.id}
+													{targetName}
+													{copiedIds}
+													cracks={siteSession.deep?.cracks}
+													onResult={(d) => {
+														if (d?.exfil) focusResult();
+													}}
+												/>
+											{:else if siteSession.systems.files === "none"}
+												<p class="text-sm text-fg-muted">This network keeps no file share worth reading.</p>
+											{:else}
+												<p class="text-sm text-fg-muted">
+													The files sit on the file share. Hop to it from the terminal (hop files) to browse them.
 												</p>
 											{/if}
-											<FileSystemExplorer
-												{site}
-												assetId={selectedAsset.id}
-												{targetName}
-												{copiedIds}
-												cracks={siteSession.deep?.cracks}
-												onResult={(d) => {
-													if (d?.exfil) focusResult();
-												}}
-											/>
 										</div>
 									{/if}
 								</div>
@@ -958,26 +943,6 @@
 						<div class="panel">{@render emptyState(IconTarget, `No known sites in ${targetName}.`)}</div>
 					{/if}
 				</section>
-
-				<!-- Dossier: the copied documents are read on the target's state page. -->
-				{#if dossierHref}
-					<a
-						href={dossierHref}
-						class="panel-interactive flex items-center gap-3 rounded-sm p-3 text-sm"
-						aria-label="Dossier on {targetName}: open the state page"
-					>
-						<IconLock class="size-5 shrink-0 text-warning" />
-						<span class="min-w-0 flex-1">
-							<span class="section-title block">Dossier</span>
-							<span class="block truncate text-fg">
-								{data.files.length
-									? `${data.files.length} file${data.files.length === 1 ? "" : "s"} on ${targetName}`
-									: `Nothing copied from ${targetName} yet`}
-							</span>
-						</span>
-						<span class="shrink-0 text-xs font-semibold text-primary-fg">{targetName} page →</span>
-					</a>
-				{/if}
 
 				<!-- Activity log -->
 				<section class="panel p-4" aria-labelledby="log-title">

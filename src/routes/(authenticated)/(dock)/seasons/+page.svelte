@@ -28,7 +28,7 @@
 
 	<p class="text-xs text-fg-muted leading-relaxed panel-muted rounded-sm px-4 py-3 animate-rise-in">
 		Seasons are invented scenarios, not alternate histories about real people or events. Joining is free and never
-		changes the rules of the main world — it only gives your ordinary actions a second scoreboard.
+		changes the rules of the main world — it only gives your ordinary actions a second scoreboard. Points update daily.
 	</p>
 
 	{#if data.seasons.length === 0}
@@ -95,7 +95,6 @@
 									</dd>
 								</div>
 							</dl>
-							<p class="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-muted">Points update daily</p>
 						{:else}
 							<form
 								method="POST"

@@ -69,20 +69,6 @@
 		"explosives"
 	];
 
-	const resourceIcons: Record<string, string> = {
-		iron: "⛏️",
-		copper: "🔶",
-		steel: "🔩",
-		gunpowder: "💥",
-		wood: "🪵",
-		coal: "⚫",
-		rifles: "🔫",
-		ammunition: "🔫",
-		artillery: "💣",
-		vehicles: "🚗",
-		explosives: "💥"
-	};
-
 	function addResource() {
 		if (newResource.quantity > 0) {
 			newCode.resources = [...newCode.resources, { type: newResource.type, quantity: newResource.quantity }];
@@ -276,14 +262,8 @@
 		<EmptyState
 			icon={FluentGift20Filled}
 			title="No gift codes yet"
-			subtitle="Create a code to reward players with currency, premium days or resources."
-		>
-			{#snippet actions()}
-				<Button type="button" variant="primary" icon={FluentAdd20Filled} onclick={() => (showCreateModal = true)}>
-					Create code
-				</Button>
-			{/snippet}
-		</EmptyState>
+			subtitle="Use Create code above to reward players with currency, premium days or resources."
+		/>
 	{/if}
 </PageContainer>
 
@@ -425,10 +405,7 @@
 							class="field-control min-w-0 rounded-sm px-3 py-2.5"
 						>
 							{#each resourceTypes as type}
-								<option value={type}>
-									{resourceIcons[type] || "📦"}
-									{goodLabel(type)}
-								</option>
+								<option value={type}>{goodLabel(type)}</option>
 							{/each}
 						</select>
 						<label for="resourceQuantity" class="sr-only">Quantity</label>

@@ -66,47 +66,26 @@
 <PageContainer maxWidth="6xl">
 	<!-- One broadsheet sheet -->
 	<article class="paper relative overflow-hidden rounded-sm px-4 pt-4 pb-3 sm:px-8 sm:pt-5">
-		<!-- Running strip -->
-		<div
-			class="flex items-center gap-2 border-b border-ink/20 pb-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted"
-		>
-			<span class="shrink-0">The PsyOps Press</span>
-			<span class="mx-auto hidden truncate md:inline">All editions final · printed on the console</span>
-			<span class="ml-auto shrink-0 md:ml-0">{dtgDate(editionDate)} · UTC</span>
-		</div>
-
-		<!-- Nameplate with ear boxes -->
-		<div class="grid grid-cols-3 items-end gap-3 pt-4 pb-3 text-center">
-			<p class="hidden font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block">
-				Vol. I<br />No. {issueNo}
-			</p>
-			<div class="col-span-3 sm:col-span-1">
-				<Logo
-					src={data.newspaper.logoUrl}
-					alt=""
-					class="mx-auto size-10 sm:size-12"
-					placeholderIcon={MdiNewspaper}
-					placeholderGradient="from-surface-6 to-surface-6"
-				/>
-				<h1 class="mt-2 font-serif text-[2.5rem] leading-[0.95] tracking-tight text-fg break-words sm:text-6xl">
-					{data.newspaper.name}
-				</h1>
+		<!-- Nameplate -->
+		<div class="pt-4 pb-3 text-center">
+			<Logo
+				src={data.newspaper.logoUrl}
+				alt=""
+				class="mx-auto size-10 sm:size-12"
+				placeholderIcon={MdiNewspaper}
+				placeholderGradient="from-surface-6 to-surface-6"
+			/>
+			<h1 class="mt-2 font-serif text-[2.5rem] leading-[0.95] tracking-tight text-fg break-words sm:text-6xl">
+				{data.newspaper.name}
+			</h1>
+			{#if data.newspaper.background}
+				<p class="mx-auto mt-2 max-w-2xl text-center font-serif text-sm italic leading-snug text-fg-soft sm:text-base">
+					{data.newspaper.background}
+				</p>
+			{/if}
+			<div class="mt-2 flex justify-center">
+				<UserLink id={data.owner.id} name={data.owner.name} avatar={data.owner.logoUrl} subtitle="Publisher" />
 			</div>
-			<p
-				class="hidden text-right font-mono text-[8px] uppercase leading-relaxed tracking-[0.18em] text-fg-muted sm:block"
-			>
-				Price 10¢<br />Founded {formatDate(data.newspaper.createdAt)}
-			</p>
-		</div>
-
-		{#if data.newspaper.background}
-			<p class="mx-auto max-w-2xl text-center font-serif text-sm italic leading-snug text-fg-soft sm:text-base">
-				{data.newspaper.background}
-			</p>
-		{/if}
-
-		<div class="mt-2 flex justify-center">
-			<UserLink id={data.owner.id} name={data.owner.name} avatar={data.owner.logoUrl} subtitle="Publisher" />
 		</div>
 
 		<!-- Folio -->
@@ -120,9 +99,7 @@
 				<span aria-hidden="true">·</span>
 				<time datetime={new Date(editionDate).toISOString()}>{dtgDate(editionDate)}</time>
 				<span aria-hidden="true">·</span>
-				<span>Price: 10¢</span>
-				<span aria-hidden="true">·</span>
-				<span>Final edition</span>
+				<span>Founded {formatDate(data.newspaper.createdAt)}</span>
 			</div>
 		</div>
 
@@ -143,11 +120,6 @@
 			<div class="flex items-baseline gap-1">
 				<dt>Staff</dt>
 				<dd class="font-bold text-fg">{data.staff.length}</dd>
-			</div>
-			<span aria-hidden="true" class="text-fg-faint">·</span>
-			<div class="flex items-baseline gap-1">
-				<dt>Founded</dt>
-				<dd class="font-bold text-fg">{formatDate(data.newspaper.createdAt)}</dd>
 			</div>
 		</dl>
 
@@ -298,7 +270,6 @@
 	<EditNewspaperSheet
 		bind:open={showEditNewspaperSheet}
 		editForm={data.editForm}
-		newspaperName={data.newspaper.name}
 		currentLogo={data.newspaper.logoUrl}
 		editCost={data.editCost}
 		userBalance={data.userBalance}

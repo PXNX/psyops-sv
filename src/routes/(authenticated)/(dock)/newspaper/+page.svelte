@@ -147,18 +147,9 @@
 					href="/newspaper/{newspaper.id}"
 					class="group panel-interactive flex h-full min-w-0 flex-col overflow-hidden rounded-sm"
 				>
-					<!-- Folio strip -->
-					<div
-						class="flex items-center justify-between gap-2 border-b border-line/10 px-3 py-1 font-mono text-[8px] uppercase tracking-[0.18em] text-fg-muted"
-					>
-						<span class="truncate">Founded {formatDate(newspaper.foundedAt)}</span>
-						<span class="shrink-0">No. {String(newspaper.id).padStart(4, "0")}</span>
-					</div>
-
 					<!-- Miniature masthead -->
 					<div class="px-3 pt-3 text-center">
-						<p class="font-mono text-[7px] uppercase tracking-[0.3em] text-fg-muted">The PsyOps Press</p>
-						<div class="mt-1.5 flex items-center justify-center gap-2">
+						<div class="flex items-center justify-center gap-2">
 							<Logo
 								src={newspaper.logo}
 								alt=""
@@ -191,30 +182,16 @@
 						</div>
 					</div>
 
-					<!-- Headline and tiny column lines -->
+					<!-- Headline -->
 					{#if newspaper.latestTitle}
-						<p class="mt-2 line-clamp-2 px-3 font-serif text-sm leading-snug text-fg-soft">
+						<p class="mt-2 line-clamp-2 px-3 pb-3 font-serif text-sm leading-snug text-fg-soft">
 							{newspaper.latestTitle}
 						</p>
 					{:else if newspaper.background}
-						<p class="mt-2 line-clamp-2 px-3 font-serif text-xs italic leading-snug text-fg-muted">
+						<p class="mt-2 line-clamp-2 px-3 pb-3 font-serif text-xs italic leading-snug text-fg-muted">
 							{newspaper.background}
 						</p>
 					{/if}
-					<div class="mt-2 grid grid-cols-2 gap-2 px-3 pb-2.5" aria-hidden="true">
-						<div class="space-y-1">
-							<div class="h-1.5 w-5/6 bg-line/25"></div>
-							<div class="h-0.5 w-full bg-line/15"></div>
-							<div class="h-0.5 w-full bg-line/15"></div>
-							<div class="h-0.5 w-3/4 bg-line/15"></div>
-						</div>
-						<div class="space-y-1 border-l border-line/15 pl-2">
-							<div class="h-0.5 w-full bg-line/15"></div>
-							<div class="h-0.5 w-5/6 bg-line/15"></div>
-							<div class="h-1.5 w-2/3 bg-line/25"></div>
-							<div class="h-0.5 w-full bg-line/15"></div>
-						</div>
-					</div>
 
 					<!-- Stand line -->
 					<div

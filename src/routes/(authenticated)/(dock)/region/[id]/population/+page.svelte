@@ -110,12 +110,7 @@
 	<section class="panel rounded-sm p-4">
 		<h2 class="section-title text-base">Recent migration</h2>
 		{#if data.movement.length === 0}
-			<EmptyState
-				icon={FluentPeople20Filled}
-				title="No recent movement"
-				subtitle="Civilians have not moved in or out of this region lately."
-				class="p-6"
-			/>
+			<p class="mt-2 text-sm text-fg-muted">No civilians have moved in or out lately.</p>
 		{:else}
 			<ul class="mt-2 divide-y divide-line/10">
 				{#each data.movement as flow (flow.id)}

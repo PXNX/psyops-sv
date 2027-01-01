@@ -20,80 +20,22 @@
 	import CyberPanel from "./CyberPanel.svelte";
 	import ShadowPanel from "./ShadowPanel.svelte";
 	import { pct } from "./shared";
-	import { AI_MAX_LEVEL } from "#lib/config/index.js";
 	import FluentIncognito20Regular from "~icons/fluent/incognito-20-regular";
 
 	const { data, form } = $props();
 	const p = $derived(data.planner);
 	const targets = $derived(p?.targets ?? []);
 
-	// The joint picture: one instrument per domain, each a jump link to its
-	// panel below. Values reuse exactly what the panels read.
+	// The joint picture: one jump link per domain panel below.
 	const picture = $derived.by(() => {
 		if (!p) return [];
-		const sats = p.satellites.filter((s) => s.status !== "destroyed").length;
-		const freight = Math.min(p.trade.factors.sea, p.trade.factors.air);
 		return [
-			{
-				href: "#logistics",
-				label: "Land",
-				icon: FluentVehicleTruckProfile20Regular,
-				value: pct(p.supply.average),
-				unit: "supply",
-				fill: p.supply.average * 100,
-				bar: "bg-positive",
-				tone: p.supply.average < 0.5 ? "text-hostile-fg" : "text-fg"
-			},
-			{
-				href: "#sea",
-				label: "Sea",
-				icon: FluentVehicleShip20Regular,
-				value: p.seaControl,
-				unit: "control",
-				fill: Math.min(100, p.seaControl),
-				bar: "bg-friendly",
-				tone: "text-fg"
-			},
-			{
-				href: "#trade",
-				label: "Air & trade",
-				icon: FluentAirplane20Regular,
-				value: pct(freight),
-				unit: "freight",
-				fill: freight * 100,
-				bar: "bg-accent",
-				tone: freight < 0.7 ? "text-warning" : "text-fg"
-			},
-			{
-				href: "#space",
-				label: "Space",
-				icon: FluentPlanet20Regular,
-				value: sats,
-				unit: "in orbit",
-				fill: Math.min(100, sats * 20),
-				bar: "bg-secondary",
-				tone: "text-fg"
-			},
-			{
-				href: "#cyber",
-				label: "Cyber",
-				icon: FluentBrainCircuit20Regular,
-				value: `L${p.ai.level}`,
-				unit: "AI",
-				fill: (p.ai.level / AI_MAX_LEVEL) * 100,
-				bar: "bg-primary",
-				tone: "text-fg"
-			},
-			{
-				href: "#shadow",
-				label: "Shadow",
-				icon: FluentIncognito20Regular,
-				value: p.routes.length,
-				unit: "routes",
-				fill: Math.min(100, p.routes.length * 20),
-				bar: "bg-politics",
-				tone: "text-fg"
-			}
+			{ href: "#logistics", label: "Land", icon: FluentVehicleTruckProfile20Regular },
+			{ href: "#sea", label: "Sea", icon: FluentVehicleShip20Regular },
+			{ href: "#trade", label: "Air & trade", icon: FluentAirplane20Regular },
+			{ href: "#space", label: "Space", icon: FluentPlanet20Regular },
+			{ href: "#cyber", label: "Cyber", icon: FluentBrainCircuit20Regular },
+			{ href: "#shadow", label: "Shadow", icon: FluentIncognito20Regular }
 		];
 	});
 
@@ -143,17 +85,11 @@
 				</div>
 				<div class="grid grid-cols-2 gap-px bg-line/12 sm:grid-cols-3 lg:grid-cols-6 [&>*]:bg-surface-4">
 					{#each picture as item (item.href)}
-						<a href={item.href} class="group flex flex-col gap-1 px-2.5 py-2 transition-colors hover:bg-surface-5">
-							<span class="flex items-center gap-1 font-mono text-[8px] tracking-[0.16em] text-fg-faint uppercase">
-								<item.icon class="size-3" />{item.label}
-							</span>
-							<span class="flex items-baseline gap-1">
-								<span class="data text-lg leading-none font-bold {item.tone}">{item.value}</span>
-								<span class="truncate text-[9px] text-fg-muted">{item.unit}</span>
-							</span>
-							<span class="h-1 overflow-hidden rounded-full bg-surface-0" aria-hidden="true">
-								<span class="block h-full {item.bar}" style:width="{item.fill}%"></span>
-							</span>
+						<a
+							href={item.href}
+							class="group flex items-center gap-1.5 px-2.5 py-2 font-mono text-[9px] tracking-[0.16em] text-fg-muted uppercase transition-colors hover:bg-surface-5 hover:text-fg"
+						>
+							<item.icon class="size-3.5 shrink-0" />{item.label}
 						</a>
 					{/each}
 				</div>
@@ -176,24 +112,26 @@
 
 			<aside class="min-w-0 space-y-4">
 				{#if p}
-					<section class="panel p-4" aria-labelledby="alerts-title">
-						<h2 id="alerts-title" class="section-title mb-2">
-							<FluentWarning20Regular class="size-4" />Alerts
-						</h2>
-						{#if alerts.length}
-							<ul class="space-y-1.5 text-xs">
-								{#each alerts as a (a)}
-									<li class="flex items-start gap-2 text-warning">
-										<span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"></span>{a}
-									</li>
-								{/each}
-							</ul>
-						{:else}
-							<p class="flex items-center gap-2 text-xs text-positive-fg">
-								<FluentCheckmarkCircle20Regular class="size-4" />All domains nominal.
-							</p>
-						{/if}
-					</section>
+					{#if alerts.length}
+						<section class="panel p-4" aria-labelledby="alerts-title">
+							<h2 id="alerts-title" class="section-title mb-2">
+								<FluentWarning20Regular class="size-4" />Alerts
+							</h2>
+							{#if alerts.length}
+								<ul class="space-y-1.5 text-xs">
+									{#each alerts as a (a)}
+										<li class="flex items-start gap-2 text-warning">
+											<span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"></span>{a}
+										</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="flex items-center gap-2 text-xs text-positive-fg">
+									<FluentCheckmarkCircle20Regular class="size-4" />All domains nominal.
+								</p>
+							{/if}
+						</section>
+					{/if}
 					<CyberPanel {p} />
 				{/if}
 				{#if data.civilian}<ShadowPanel {p} civilian={data.civilian} {targets} />{/if}

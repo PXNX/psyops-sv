@@ -181,12 +181,6 @@
 
 	const previewName = $derived($form.name?.trim() || "Untitled filing");
 	const previewDescription = $derived($form.description?.trim() || "The objects of the company will appear here.");
-	const docketNo = $derived(
-		`C-${String(data.registrationRegion?.id ?? 0).padStart(3, "0")}-${String(data.account?.id ?? "0000")
-			.replace(/[^a-zA-Z0-9]/g, "")
-			.slice(-4)
-			.toUpperCase()}`
-	);
 </script>
 
 <PageContainer maxWidth="3xl">
@@ -253,51 +247,15 @@
 					<p class="mt-1.5 text-sm text-fg-soft break-words">{previewDescription}</p>
 				</div>
 			</div>
-			<dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/15 pt-3 text-xs sm:grid-cols-4">
-				<div class="min-w-0">
-					<dt class="text-fg-muted">Entry no.</dt>
-					<dd class="mt-0.5 font-mono text-fg-body">HRB · assigned on filing</dd>
-				</div>
-				<div class="min-w-0">
-					<dt class="text-fg-muted">Registered office</dt>
-					<dd class="mt-0.5 text-fg-body break-words">{data.registrationRegion?.name ?? "No residence"}</dd>
-				</div>
-				<div class="min-w-0">
-					<dt class="text-fg-muted">Seal</dt>
-					<dd class="mt-0.5 text-fg-body">{previewUrl ? "On file" : "Optional"}</dd>
-				</div>
-				<div class="min-w-0">
-					<dt class="text-fg-muted">Registration fee</dt>
-					<dd class="mt-0.5 font-mono text-fg">${data.companyCost.toLocaleString()}</dd>
-				</div>
-			</dl>
-			<p class="mt-3 text-[11px] leading-snug text-fg-muted">
-				The entry number is assigned by the register on filing. You can build works and issue shares afterwards.
-			</p>
 		</aside>
 
 		<!-- The application form, laid out like a registry filing -->
-		<form
-			method="POST"
-			enctype="multipart/form-data"
-			use:enhance
-			class="panel rounded-sm p-5 sm:p-7"
-			aria-describedby="filing-help"
-		>
-			<!-- Docket head -->
+		<form method="POST" enctype="multipart/form-data" use:enhance class="panel rounded-sm p-5 sm:p-7">
+			<!-- Form head -->
 			<div class="border-b-2 border-double border-line/40 pb-3">
-				<div
-					class="flex flex-wrap items-center justify-between gap-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted"
-				>
-					<span>Form C-1 · Commercial register</span>
-					<span>Docket {docketNo}</span>
-				</div>
-				<div class="mt-2 flex items-end justify-between gap-3">
+				<div class="flex items-end justify-between gap-3">
 					<div class="min-w-0">
 						<h2 class="font-serif text-xl font-bold text-fg sm:text-2xl">Application for Registration</h2>
-						<p id="filing-help" class="mt-1 text-xs text-fg-muted">
-							Only the company name is required. Numbered sections are filed in order.
-						</p>
 					</div>
 					<div
 						class="hidden shrink-0 rotate-[-8deg] rounded-full border-2 border-double border-primary/45 p-0.5 sm:block"
@@ -486,39 +444,12 @@
 						{/if}
 					</span>
 				</div>
-				<div class="flex justify-between gap-3 text-xs">
-					<span class="text-fg-muted">Your wallet</span>
-					<span class="font-mono {data.canAfford ? 'text-positive-fg' : 'text-hostile-fg'}">
-						{data.userBalance.toLocaleString()}
-					</span>
-				</div>
 				{#if !data.registrationRegion}
 					<p class="field-error">You need a residence before you can register a company.</p>
 				{/if}
 				{#if !data.canAfford}
 					<p class="field-error">Not enough money for the fee.</p>
 				{/if}
-			</div>
-
-			<!-- Attestation -->
-			<div class="mt-5 border-t border-dashed border-line/25 pt-4">
-				<div class="mb-2 flex items-center gap-2 border-b border-line/15 pb-1">
-					<span
-						class="grid size-5 shrink-0 place-items-center rounded-xs border border-line/30 font-mono text-[10px] text-fg-muted"
-						>4</span
-					>
-					<h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted">Attestation</h3>
-				</div>
-				<p class="text-xs text-fg-muted">
-					I certify that the particulars above are true and that the company is registered in my region of residence.
-				</p>
-				<div class="mt-3 flex items-end gap-4">
-					<div class="min-w-0 flex-1">
-						<div class="h-6 border-b border-line/40"></div>
-						<p class="mt-1 font-mono text-[9px] uppercase tracking-wide text-fg-muted">Signature of applicant</p>
-					</div>
-					<p class="shrink-0 font-mono text-[9px] uppercase tracking-wide text-fg-faint">Docket {docketNo}</p>
-				</div>
 			</div>
 
 			<div class="mt-5 flex flex-wrap gap-3">

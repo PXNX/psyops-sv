@@ -40,15 +40,15 @@
 		ended: boolean;
 		/** The viewer's side's recon frames over the battle region. */
 		imagery?: ImageryItem[];
+		now?: Date;
 	}
 
-	let { attacker, defender, regionId, mySide, ended, imagery = [] }: Props = $props();
+	let { attacker, defender, regionId, mySide, ended, imagery = [], now = new Date() }: Props = $props();
 
 	const levelTone = { none: "red", low: "amber", medium: "blue", high: "green" } as const;
 	const CAT: Record<string, string> = { infantry: "INF", vehicle: "VEH", artillery: "ART", air: "AIR" };
 	const pct = (n: number) => `${Math.round(n * 100)}%`;
 	const mult = (n: number) => `×${n.toFixed(2)}`;
-	const now = new Date();
 </script>
 
 {#snippet column(side: "attacker" | "defender", p: Panel & { name: string }, enemy: Panel)}
@@ -148,9 +148,5 @@
 			<ImageryStrip items={imagery} />
 		</div>
 	{/if}
-	<p class="field-hint">
-		Fresh recon on the enemy sharpens fire: artillery and air strikes need targeting data to hit at full strength. A
-		fresh UAV pass also calls for fire — but only next to the front. Thermal fixes enable counter-battery, and air
-		defence blunts air strikes. Intel goes stale after 24 h and is archived for two weeks.
-	</p>
+	<p class="field-hint">Fresh recon sharpens fire and enables counter-battery; intel goes stale after 24 h.</p>
 </section>

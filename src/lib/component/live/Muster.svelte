@@ -88,72 +88,63 @@
 	}
 </script>
 
-{#if !failed}
+{#if !failed && view && (view.member || view.complete || view.present > 0)}
 	<section
 		bind:this={root}
-		class={["panel grid min-h-[7.25rem] items-center rounded-sm p-4 sm:min-h-[5.5rem]", className]}
+		class={["panel grid min-h-[5.5rem] items-center rounded-sm p-4", className]}
 		aria-label="Daily muster"
-		aria-busy={view === null}
 	>
-		{#if view}
-			<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-				<div class="min-w-40 flex-1">
-					<h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
-						Today's muster
-						{#if view.streak > 0}
-							<span class="data flex items-center gap-0.5 text-xs text-warning" title="Complete musters in a row">
-								<FluentFire class="size-3.5" aria-hidden="true" />{view.streak}
-								<span class="sr-only">{view.streak === 1 ? "day" : "days"} in a row</span>
-							</span>
-						{/if}
-					</h2>
-					<p class="text-xs text-fg-muted" aria-live="polite">
-						{#if view.complete}
-							Complete: {view.present} of {view.members} signed in
-						{:else if view.member}
-							{missing} more to sign, then everyone here gets {CAREER_KINDS.mustered.xp} XP
-						{:else}
-							{view.present} of {view.goal} signed in so far
-						{/if}
-					</p>
-				</div>
-
-				<ol class="flex flex-wrap items-center gap-1.5" aria-label="Signed in">
-					{#each Array.from({ length: view.goal }, (_, i) => view!.faces[i]) as face, i (face?.id ?? `open-${i}`)}
-						{#if face}
-							<li class="place taken" title={face.name}>
-								<Avatar id={face.id} name={face.name} logo={face.logo} class="size-9 text-[11px]" />
-								<span class="sr-only">{face.name}</span>
-							</li>
-						{:else}
-							<li class="place size-9 rounded-full border border-dashed border-line/40" aria-hidden="true"></li>
-						{/if}
-					{/each}
-					{#if extra}<li class="data text-xs text-fg-muted">+{extra}</li>{/if}
-				</ol>
-
-				{#if view.mine}
-					<span class="stamp text-positive-fg text-xs">
-						<FluentCheckmark class="inline size-3.5" aria-hidden="true" /> Present
-					</span>
-				{:else if view.member}
-					<button
-						type="button"
-						class="press-spring flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-content disabled:opacity-60 max-sm:w-full max-sm:justify-center"
-						disabled={signing}
-						onclick={sign}
-					>
-						<FluentSignature class="size-5" aria-hidden="true" /> Sign in
-					</button>
-				{/if}
+		<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+			<div class="min-w-40 flex-1">
+				<h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
+					Today's muster
+					{#if view.streak > 0}
+						<span class="data flex items-center gap-0.5 text-xs text-warning" title="Complete musters in a row">
+							<FluentFire class="size-3.5" aria-hidden="true" />{view.streak}
+							<span class="sr-only">{view.streak === 1 ? "day" : "days"} in a row</span>
+						</span>
+					{/if}
+				</h2>
+				<p class="text-xs text-fg-muted" aria-live="polite">
+					{#if view.complete}
+						Complete: {view.present} of {view.members} signed in
+					{:else if view.member}
+						{missing} more to sign, then everyone here gets {CAREER_KINDS.mustered.xp} XP
+					{:else}
+						{view.present} of {view.goal} signed in so far
+					{/if}
+				</p>
 			</div>
-		{:else}
-			<div class="flex items-center gap-4" aria-hidden="true">
-				<p class="flex-1 text-sm font-semibold text-fg-muted">Today's muster</p>
-				<span class="skeleton size-9 rounded-full"></span>
-				<span class="skeleton size-9 rounded-full"></span>
-			</div>
-		{/if}
+
+			<ol class="flex flex-wrap items-center gap-1.5" aria-label="Signed in">
+				{#each Array.from({ length: view.goal }, (_, i) => view!.faces[i]) as face, i (face?.id ?? `open-${i}`)}
+					{#if face}
+						<li class="place taken" title={face.name}>
+							<Avatar id={face.id} name={face.name} logo={face.logo} class="size-9 text-[11px]" />
+							<span class="sr-only">{face.name}</span>
+						</li>
+					{:else}
+						<li class="place size-9 rounded-full border border-dashed border-line/40" aria-hidden="true"></li>
+					{/if}
+				{/each}
+				{#if extra}<li class="data text-xs text-fg-muted">+{extra}</li>{/if}
+			</ol>
+
+			{#if view.mine}
+				<span class="stamp text-positive-fg text-xs">
+					<FluentCheckmark class="inline size-3.5" aria-hidden="true" /> Present
+				</span>
+			{:else if view.member}
+				<button
+					type="button"
+					class="press-spring flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-content disabled:opacity-60 max-sm:w-full max-sm:justify-center"
+					disabled={signing}
+					onclick={sign}
+				>
+					<FluentSignature class="size-5" aria-hidden="true" /> Sign in
+				</button>
+			{/if}
+		</div>
 	</section>
 {/if}
 

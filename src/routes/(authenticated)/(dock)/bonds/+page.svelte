@@ -81,6 +81,12 @@
 		if (status === "matured") return "var(--color-friendly-bg)";
 		return "color-mix(in oklab, var(--color-ink) 55%, transparent)";
 	};
+	const statusLabel = (status: string) => {
+		if (status === "active") return "Active";
+		if (status === "matured") return "Matured";
+		if (status === "redeemed") return "Redeemed";
+		return status.charAt(0).toUpperCase() + status.slice(1);
+	};
 	const certNo = (id: number) => String(id).padStart(5, "0");
 </script>
 
@@ -194,12 +200,6 @@
 												{offering.issuerName ? `Issuer · ${offering.issuerName}` : "Official offering"}
 											</p>
 										</div>
-										<span
-											class="stamp shrink-0 text-[8px]"
-											style="--stamp-tilt: -6deg; --color-stamp: var(--color-primary-fg); mix-blend-mode: normal"
-										>
-											Subscription open
-										</span>
 									</div>
 
 									<!-- Headline terms -->
@@ -340,7 +340,7 @@
 											class="stamp animate-stamp"
 											style="--stamp-tilt: -7deg; --color-stamp: {stampInk(bond.status)}"
 										>
-											{bond.status}
+											{statusLabel(bond.status)}
 										</span>
 										<div class="text-right">
 											<p class="font-mono text-xl font-bold">{money(bond.principal)}</p>
@@ -389,12 +389,11 @@
 									</div>
 								</div>
 
-								<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/20 pt-2">
-									<p class="font-mono text-[10px] uppercase tracking-wide opacity-60">
-										{#if bond.status === "active"}Redeemable early at face value · future coupons forfeited
-										{:else}Certificate closed{/if}
-									</p>
-									{#if bond.status === "active"}
+								{#if bond.status === "active"}
+									<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/20 pt-2">
+										<p class="font-mono text-[10px] tracking-wide uppercase opacity-60">
+											Redeemable early at face value · future coupons forfeited
+										</p>
 										<form
 											method="POST"
 											action="?/redeem"
@@ -406,10 +405,8 @@
 											<input type="hidden" name="bondId" value={bond.id} />
 											<Button type="submit" variant="secondary" size="sm">Redeem early</Button>
 										</form>
-									{:else}
-										<span class="font-mono text-[10px] tracking-wide uppercase opacity-70">{bond.status}</span>
-									{/if}
-								</div>
+									</div>
+								{/if}
 							</div>
 						</li>
 					{/each}

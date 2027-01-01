@@ -109,7 +109,10 @@
 									use:enhance
 									use:confirmSubmit={{
 										title: "Resolve this flag?",
-										body: "The user will be notified that their content was reviewed."
+										body:
+											flag.targetType === "account"
+												? "The user will be notified that their content was reviewed."
+												: "The party flag will be marked as resolved."
 									}}
 								>
 									<input type="hidden" name="flagId" value={flag.id} />

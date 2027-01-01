@@ -7,6 +7,7 @@
 	import FluentArrowLeft20Filled from "~icons/fluent/arrow-left-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
+	import FluentChevronDown20Filled from "~icons/fluent/chevron-down-20-filled";
 	import MdiNewspaper from "~icons/mdi/newspaper";
 	import WysiwygEditor from "#lib/component/WysiwygEditor.svelte";
 	import Modal from "#lib/component/Modal.svelte";
@@ -96,9 +97,6 @@
 			Back to {exitLabel}
 		</Button>
 		<h1 class="min-w-0 font-serif text-xl leading-tight font-bold text-heading sm:text-2xl">New dispatch</h1>
-		<span class="ml-auto hidden font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase sm:inline">
-			Newsroom desk · draft
-		</span>
 	</div>
 </div>
 <PostEditor
@@ -130,25 +128,30 @@
 		<input type="hidden" name="title" value={title} />
 		<input type="hidden" name="content" value={content} />
 
-		<fieldset class="space-y-2 rounded-sm border border-line/20 p-3">
-			<legend class="field-label">Poll (optional)</legend>
-			<input
-				name="pollQuestion"
-				maxlength="200"
-				aria-label="Poll question"
-				placeholder="Poll question"
-				class="field-control w-full rounded-sm px-3 py-2 text-sm"
-			/>
-			<textarea
-				name="pollOptions"
-				rows="3"
-				aria-label="Poll options, one per line"
-				placeholder="One option per line"
-				class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
-			<p class="field-hint">Leave blank for no poll. Voters choose one option.</p>
-		</fieldset>
-
-		<p class="font-serif text-xl leading-tight text-fg break-words">{title}</p>
+		<details class="group rounded-sm border border-line/20 p-3">
+			<summary
+				class="tap-target flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-fg-body [&::-webkit-details-marker]:hidden"
+			>
+				Poll (optional)
+				<FluentChevronDown20Filled class="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" />
+			</summary>
+			<div class="mt-3 space-y-2">
+				<input
+					name="pollQuestion"
+					maxlength="200"
+					aria-label="Poll question"
+					placeholder="Poll question"
+					class="field-control w-full rounded-sm px-3 py-2 text-sm"
+				/>
+				<textarea
+					name="pollOptions"
+					rows="3"
+					aria-label="Poll options, one per line"
+					placeholder="One option per line"
+					class="field-control w-full rounded-sm px-3 py-2 text-sm"></textarea>
+				<p class="field-hint">Leave blank for no poll. Voters choose one option.</p>
+			</div>
+		</details>
 
 		{#if data.newspapers.length > 0}
 			<fieldset class="space-y-2">

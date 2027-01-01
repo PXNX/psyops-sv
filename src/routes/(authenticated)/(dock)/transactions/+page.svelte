@@ -113,11 +113,6 @@
 	const accountNoShort = $derived(accountNo.length > 10 ? accountNo.slice(-10) : accountNo);
 	const holderName = $derived(data.profile?.name ?? "Account holder");
 	const periodEnd = $derived(new Date());
-	const periodStart = $derived(new Date(periodEnd.getTime() - 30 * 86_400_000));
-	// A printed serial for the sheet's footer, derived from the account and page.
-	const statementSerial = $derived(
-		`${accountNo.replace(/[^A-Z0-9]/g, "").slice(-4)}-${String(data.pagination.currentPage).padStart(3, "0")}`
-	);
 </script>
 
 <PageContainer maxWidth="6xl">
@@ -126,14 +121,7 @@
 		kicker="Treasury ledger"
 		subtitle="Every credit, debit and balance movement on your personal account."
 		icon={FluentArrowTrendingLines20Filled}
-	>
-		{#snippet actions()}
-			<div class="panel-muted rounded-sm px-3 py-2 text-right">
-				<p class="text-[10px] tracking-[0.2em] text-fg-muted uppercase">Current balance</p>
-				<p class="data text-xs font-semibold text-fg">{formatCurrency(data.analytics.currentBalance)}</p>
-			</div>
-		{/snippet}
-	</PageHeader>
+	/>
 
 	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
 		<div class="min-w-0 space-y-3">
@@ -152,8 +140,8 @@
 								<dd class="inline font-bold">{accountNoShort}</dd>
 							</div>
 							<div>
-								<dt class="inline opacity-60">Statement</dt>
-								<dd class="inline">{dtgDate(periodStart)} – {dtgDate(periodEnd)}</dd>
+								<dt class="inline opacity-60">Scope</dt>
+								<dd class="inline">Full history</dd>
 							</div>
 							<div>
 								<dt class="inline opacity-60">Page</dt>
@@ -168,7 +156,7 @@
 							<span class="text-[9px] uppercase tracking-[0.18em] opacity-55">Account holder</span>
 							<UserLink id={data.account?.id} name={holderName} size="sm" />
 						</div>
-						<p class="font-mono text-[10px] uppercase tracking-wide opacity-60">Last 30 days · all amounts in USD</p>
+						<p class="font-mono text-[10px] uppercase tracking-wide opacity-60">All history · all amounts in USD</p>
 					</div>
 				</header>
 
@@ -180,8 +168,8 @@
 
 				<!-- Particulars head, with the active filter and count -->
 				<div class="flex items-center justify-between gap-2 py-2">
-					<h2 class="font-mono text-[9px] uppercase tracking-[0.2em] opacity-55">
-						Particulars · {filteredTransactions.length}/{data.pagination.totalCount}
+					<h2 class="font-mono text-[9px] tracking-[0.2em] uppercase opacity-55">
+						Particulars · {filteredTransactions.length} of {data.transactions.length} on this page
 					</h2>
 					{#if activeFilter}
 						<Button
@@ -198,7 +186,9 @@
 
 				{#if groupedTransactions.length === 0}
 					<div class="border-y border-dashed border-ink/25 py-10 text-center">
-						<p class="font-mono text-sm opacity-60">— no entries —</p>
+						<p class="font-mono text-sm opacity-60">
+							{activeFilter ? "No entries on this page match this category." : "— no entries —"}
+						</p>
 						{#if activeFilter}
 							<Button type="button" variant="secondary" size="sm" class="mt-3" onclick={() => (activeFilter = null)}>
 								Clear filter
@@ -268,41 +258,23 @@
 				<footer class="mt-4 flex justify-end">
 					<div class="w-full max-w-sm space-y-1 font-mono text-xs">
 						<div class="flex justify-between gap-4">
-							<span class="opacity-60">Opening balance</span>
-							<span class="tabular-nums">{formatCurrency(openingBalance)}</span>
-						</div>
-						<div class="flex justify-between gap-4">
-							<span class="opacity-60">Credits</span>
+							<span class="opacity-60">{activeFilter ? "Filtered credits" : "Page credits"}</span>
 							<span class="credit tabular-nums">+{formatCurrency(pageCredits)}</span>
 						</div>
 						<div class="flex justify-between gap-4">
-							<span class="opacity-60">Debits</span>
+							<span class="opacity-60">{activeFilter ? "Filtered debits" : "Page debits"}</span>
 							<span class="debit tabular-nums">-{formatCurrency(pageDebits)}</span>
 						</div>
 						<div class="flex justify-between gap-4 border-t border-ink/35 pt-1">
-							<span class="opacity-60">Net movement</span>
+							<span class="opacity-60">{activeFilter ? "Filtered net" : "Page net movement"}</span>
 							<span class="tabular-nums">{formatCurrency(pageCredits - pageDebits)}</span>
 						</div>
 						<div class="flex justify-between gap-4 border-t-[3px] border-double border-ink/70 pt-1 text-sm">
-							<span class="uppercase tracking-wide">Closing balance</span>
+							<span class="uppercase tracking-wide">{activeFilter ? "Latest balance in view" : "Closing balance"}</span>
 							<span class="font-bold tabular-nums">{formatCurrency(closingBalance)}</span>
 						</div>
 					</div>
 				</footer>
-
-				<!-- Printed footer -->
-				<div
-					class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/20 pt-2 font-mono text-[9px] uppercase tracking-[0.16em] opacity-50"
-				>
-					<span>Computer-generated statement · no signature required</span>
-					<span
-						>Serial {statementSerial} · page {data.pagination.currentPage}/{Math.max(
-							1,
-							data.pagination.totalPages
-						)}</span
-					>
-					<span>End of statement</span>
-				</div>
 			</section>
 
 			<!-- Pagination -->
@@ -357,7 +329,7 @@
 		<aside class="space-y-4" aria-label="Ledger index">
 			<section class="panel rounded-sm p-3">
 				<h2 class="section-title mb-2">Balance</h2>
-				<p class="data text-xl font-bold leading-none text-fg">{formatCurrency(data.analytics.currentBalance)}</p>
+				<p class="data text-xl leading-none font-bold text-fg">{formatCurrency(data.analytics.currentBalance)}</p>
 				<p class="mt-1 text-[10px] text-fg-muted">Current account · as of {dtgDate(periodEnd)}</p>
 				<dl class="mt-2 space-y-1 border-t border-dashed border-line/15 pt-1.5 font-mono text-[10px]">
 					<div class="flex justify-between gap-2">
@@ -369,7 +341,7 @@
 						<dd class="text-hostile-fg">-{formatCurrency(data.analytics.totalExpenses)}</dd>
 					</div>
 					<div class="flex justify-between gap-2 border-t border-dashed border-line/15 pt-1">
-						<dt class="text-fg-muted">Net</dt>
+						<dt class="text-fg-muted">30d net</dt>
 						<dd class="text-fg">{formatCurrency(data.analytics.netChange)}</dd>
 					</div>
 				</dl>
@@ -379,7 +351,7 @@
 				<section class="panel overflow-hidden rounded-sm">
 					<header class="border-b border-line/15 bg-surface-0/50 px-3 py-2">
 						<h2 class="section-title">Index by category</h2>
-						<p class="mt-0.5 text-[10px] text-fg-faint">Tap a line to filter the statement</p>
+						<p class="mt-0.5 text-[10px] text-fg-faint">30-day totals · tap a line to filter this page</p>
 					</header>
 					<div class="divide-y divide-line/10">
 						{#each [{ cats: incomeCategories, income: true }, { cats: expenseCategories, income: false }] as col}

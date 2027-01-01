@@ -1,7 +1,7 @@
 <!-- src/lib/component/battle/BattleConsole.svelte -->
 <!-- Battle console: operational globe, canvas topo map, tactical squad view,
-     scenario editor, after-action report and help. The heavy map layers are
-     canvases that idle when nothing moves; this component only holds state. -->
+     local sandbox editor and help. The heavy map layers are canvases that idle
+     when nothing moves; this component only holds view state. -->
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { fly } from "svelte/transition";
@@ -14,27 +14,21 @@
 	import FluentAirplane20Regular from "~icons/fluent/airplane-20-regular";
 	import FluentTarget20Regular from "~icons/fluent/target-20-regular";
 	import FluentAdd20Filled from "~icons/fluent/add-20-filled";
-	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentQuestion20Filled from "~icons/fluent/question-20-filled";
 	import FluentArrowClockwise20Filled from "~icons/fluent/arrow-clockwise-20-filled";
 	import FluentArrowUndo20Filled from "~icons/fluent/arrow-undo-20-filled";
-	import FluentPlay20Filled from "~icons/fluent/play-20-filled";
-	import FluentPause20Filled from "~icons/fluent/pause-20-filled";
-	import FluentStep20Filled from "~icons/fluent/step-20-filled";
 	import FluentFullScreenMaximize20Filled from "~icons/fluent/full-screen-maximize-20-filled";
 	import FluentFullScreenMinimize20Filled from "~icons/fluent/full-screen-minimize-20-filled";
 	import FluentDismiss20Regular from "~icons/fluent/dismiss-20-regular";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import BattleGlobe from "./BattleGlobe.svelte";
 	import BattleMap from "./BattleMap.svelte";
-	import BattleMapLibre from "./BattleMapLibre.svelte";
 	import BattleTactical from "./BattleTactical.svelte";
 	import BattleSidebar from "./BattleSidebar.svelte";
 	import ScenarioEditor from "./ScenarioEditor.svelte";
 	import { loadBakedSector } from "./battle-sector";
 	import {
 		POSTURES,
-		afterActionObservations,
 		buildBattleMapModel,
 		buildEnvironment,
 		buildTurnLog,
@@ -86,17 +80,13 @@
 
 	let mode = $state<Mode>("globe");
 	let mapStyle = $state<MapStyle>("topo");
-	let mapEngine = $state<"canvas" | "maplibre">("canvas");
 	let sector = $state<BakedSector | null>(null);
 	let sectorLoading = $state(true);
 	let showAir = $state(false);
 	let showRange = $state(false);
 	let fullscreen = $state(false);
 	let editorOpen = $state(false);
-	let aarOpen = $state(false);
 	let helpOpen = $state(false);
-	let playing = $state(false);
-	let speed = $state(1);
 	let viewRound = $state<number | null>(null);
 	let showResult = $state(true);
 	let selectedKey = $state<string | null>(null);
@@ -117,7 +107,6 @@
 	>([]);
 	let toast = $state<string | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
-	let playTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const env = $derived(buildEnvironment(geography, sector));
 	const input = $derived<BattleMapInput>({
@@ -138,22 +127,8 @@
 	const turn = $derived(turnState(input));
 	const logs = $derived(buildTurnLog(input));
 	const currentRound = $derived(viewRound ?? sortedRounds[sortedRounds.length - 1]?.number ?? null);
-	const observations = $derived(afterActionObservations(model, sortedRounds));
 	const showSidebar = $derived(mode !== "tactical");
 	const ourSide: Side = $derived(viewerSide ?? "defender");
-
-	const attackerStanding = $derived(
-		attacker.strength ?? attacker.formations.filter((f) => !f.destroyed).reduce((s, f) => s + f.strength, 0)
-	);
-	const defenderStanding = $derived(
-		defender.strength ?? defender.formations.filter((f) => !f.destroyed).reduce((s, f) => s + f.strength, 0)
-	);
-	const attackerCount = $derived(attacker.formations.filter((f) => !f.destroyed).length);
-	const defenderCount = $derived(defender.formations.filter((f) => !f.destroyed).length);
-	const attackerHeld = $derived(model.objectives.filter((o) => o.owner === "attacker").length);
-	const defenderHeld = $derived(model.objectives.filter((o) => o.owner === "defender").length);
-	const totalStrength = $derived(attackerStanding + defenderStanding);
-	const attackerShare = $derived(totalStrength > 0 ? Math.round((attackerStanding / totalStrength) * 100) : 50);
 
 	function flash(message: string) {
 		toast = message;
@@ -273,9 +248,7 @@
 		selectedKey = null;
 		marchKey = null;
 		viewRound = null;
-		playing = false;
-		if (playTimer) clearTimeout(playTimer);
-		flash("Scenario reset");
+		flash("Sandbox reset");
 	}
 
 	function saveScenario() {
@@ -322,96 +295,19 @@
 		}
 	}
 
-	// ── Timeline playback ───────────────────────────────────────────────────
-	function stopPlayback() {
-		playing = false;
-		if (playTimer) clearTimeout(playTimer);
-		playTimer = null;
-	}
-
-	function scheduleNext() {
-		if (playTimer) clearTimeout(playTimer);
-		playTimer = setTimeout(
-			() => {
-				if (!playing) return;
-				const list = sortedRounds;
-				const idx = list.findIndex((r) => r.number === viewRound);
-				if (idx < 0 || idx >= list.length - 1) {
-					stopPlayback();
-					return;
-				}
-				viewRound = list[idx + 1]!.number;
-				showResult = true;
-				scheduleNext();
-			},
-			Math.max(250, Math.round(1300 / speed))
-		);
-	}
-
-	function startPlayback() {
-		const list = sortedRounds;
-		if (!list.length) {
-			flash("No combat rounds to replay yet");
-			return;
-		}
-		if (viewRound == null || viewRound === list[list.length - 1]!.number) {
-			viewRound = list[0]!.number;
-		}
-		showResult = true;
-		playing = true;
-		scheduleNext();
-	}
-
-	function togglePlay() {
-		if (playing) stopPlayback();
-		else startPlayback();
-	}
-
-	function stepRound() {
-		const list = sortedRounds;
-		if (!list.length) return;
-		stopPlayback();
-		const idx = list.findIndex((r) => r.number === (viewRound ?? list[list.length - 1]!.number));
-		viewRound = idx < 0 || idx >= list.length - 1 ? list[0]!.number : list[idx + 1]!.number;
-		showResult = true;
-	}
-
-	function skipToEnd() {
-		stopPlayback();
-		viewRound = null;
-		showResult = true;
-	}
-
-	function cycleSpeed() {
-		speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
-		if (playing) scheduleNext();
-	}
-
-	function scrub(event: Event) {
-		const list = sortedRounds;
-		if (!list.length) return;
-		const idx = Number((event.currentTarget as HTMLInputElement).value);
-		viewRound = list[Math.max(0, Math.min(list.length - 1, idx))]?.number ?? null;
-		showResult = true;
-	}
-
 	function enterTheatre() {
 		mode = "map";
 	}
 
 	function openTactical() {
 		mode = "tactical";
-		aarOpen = false;
 		helpOpen = false;
-		playing = true;
-		scheduleNext();
 	}
 
 	function toggleEditor() {
 		editorOpen = !editorOpen;
 		if (editorOpen) {
 			mode = "map";
-			aarOpen = false;
 			helpOpen = false;
 		}
 	}
@@ -421,29 +317,18 @@
 		const typing = target && (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || target.isContentEditable);
 		if (event.key === "Escape") {
 			if (helpOpen) helpOpen = false;
-			else if (aarOpen) aarOpen = false;
 			else if (editorOpen) editorOpen = false;
 			else if (marchKey) marchKey = null;
 			else if (fullscreen) fullscreen = false;
 			return;
 		}
 		if (typing) return;
-		if (event.key === " " && target?.tagName !== "BUTTON" && target?.tagName !== "A") {
-			event.preventDefault();
-			togglePlay();
-		} else if (event.key === "f" || event.key === "F") {
+		if (event.key === "f" || event.key === "F") {
 			fullscreen = !fullscreen;
 		} else if (event.key === "g" || event.key === "G") {
 			mode = mode === "globe" ? "map" : "globe";
 		}
 	}
-
-	const sliderValue = $derived.by(() => {
-		if (!sortedRounds.length) return 0;
-		const idx = sortedRounds.findIndex((r) => r.number === currentRound);
-		return idx < 0 ? sortedRounds.length - 1 : idx;
-	});
-	const sliderMax = $derived(Math.max(0, sortedRounds.length - 1));
 
 	onMount(() => {
 		let cancelled = false;
@@ -455,7 +340,6 @@
 		return () => {
 			cancelled = true;
 			if (toastTimer) clearTimeout(toastTimer);
-			if (playTimer) clearTimeout(playTimer);
 		};
 	});
 </script>
@@ -502,7 +386,7 @@
 						Maneuver Warfare · Battle No. {String(battle.id).padStart(4, "0")} · {battle.terrain}
 					</p>
 					<h2 class="truncate font-serif text-base font-black leading-tight text-fg sm:text-lg">
-						Battle of {regionName}
+						Battle console · {regionName}
 					</h2>
 				</div>
 			</div>
@@ -543,61 +427,29 @@
 				</span>
 			</div>
 
-			<!-- Playback controls -->
+			<!-- Round selector, war-room jump and full screen -->
 			<div class="ml-auto flex flex-wrap items-center gap-1.5">
-				<button
-					type="button"
-					class="tap-target flex items-center gap-1 rounded-sm border border-primary/50 bg-primary/18 px-2.5 py-1.5 text-[11px] font-bold text-fg transition active:scale-95 hover:bg-primary/28"
-					title="Play or pause the turn replay (Space)"
-					onclick={togglePlay}
-				>
-					{#if playing}
-						<FluentPause20Filled class="size-3.5" /> Pause
-					{:else}
-						<FluentPlay20Filled class="size-3.5" /> Play
-					{/if}
-				</button>
-				<button
-					type="button"
-					class="tap-target grid size-7 place-items-center rounded-sm border border-line/20 bg-surface-0/60 text-fg-soft transition hover:text-fg active:scale-95 disabled:opacity-40"
-					title="Step to the next round"
-					aria-label="Step to the next round"
-					disabled={!sortedRounds.length}
-					onclick={stepRound}
-				>
-					<FluentStep20Filled class="size-3.5" />
-				</button>
-				<button
-					type="button"
-					class="tap-target rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 font-mono text-[10px] font-bold text-fg-soft transition hover:text-fg active:scale-95"
-					title="Playback speed"
-					onclick={cycleSpeed}
-				>
-					{speed}×
-				</button>
 				{#if sortedRounds.length > 1}
-					<div class="flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1">
-						<span class="font-mono text-[9px] text-fg-muted">T{sortedRounds[sliderValue]?.number ?? 1}</span>
-						<input
-							type="range"
-							min="0"
-							max={sliderMax}
-							value={sliderValue}
-							step="1"
-							class="h-1 w-20 cursor-pointer accent-sky-400 sm:w-28"
-							aria-label="Replay round"
-							oninput={scrub}
-						/>
-					</div>
+					<label
+						class="flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1 font-mono text-[10px] text-fg-soft"
+					>
+						<span>Round</span>
+						<select
+							class="bg-transparent text-fg outline-none"
+							aria-label="Show combat result for round"
+							value={String(currentRound ?? "")}
+							onchange={(e) => {
+								const value = Number((e.currentTarget as HTMLSelectElement).value);
+								viewRound = sortedRounds.some((r) => r.number === value) ? value : null;
+								showResult = true;
+							}}
+						>
+							{#each sortedRounds as r (r.number)}
+								<option value={r.number}>{r.number}</option>
+							{/each}
+						</select>
+					</label>
 				{/if}
-				<button
-					type="button"
-					class="tap-target rounded-sm border border-line/20 bg-surface-0/60 px-2 py-1.5 text-[10px] font-semibold text-fg-soft transition hover:text-fg active:scale-95"
-					title="Skip to the latest turn"
-					onclick={skipToEnd}
-				>
-					Skip to end
-				</button>
 				{#if viewerSide}
 					<a
 						href="#war-room"
@@ -639,7 +491,6 @@
 				() => {
 					mode = "map";
 					mapStyle = "topo";
-					aarOpen = false;
 				},
 				"Topographic map with roads, rivers and terrain",
 				"Topo map",
@@ -651,17 +502,6 @@
 				"Squad-level tactical view",
 				"Tactical",
 				FluentNavigation20Filled
-			)}
-			{@render toolbarButton(
-				mode === "map" && mapEngine === "maplibre",
-				() => {
-					mode = "map";
-					mapEngine = mapEngine === "maplibre" ? "canvas" : "maplibre";
-					aarOpen = false;
-				},
-				"WebGL map renderer (MapLibre GL JS)",
-				"WebGL map",
-				FluentMap20Regular
 			)}
 			<span class="mx-0.5 hidden h-5 w-px bg-line/20 sm:block"></span>
 			{@render toolbarButton(
@@ -702,26 +542,14 @@
 			{@render toolbarButton(
 				editorOpen,
 				toggleEditor,
-				"Scenario editor: unit database",
-				"Scenario editor",
+				"Local scenario sandbox: add formations, postures and March targets — does not affect live battle rounds",
+				"Sandbox",
 				FluentAdd20Filled
-			)}
-			{@render toolbarButton(
-				aarOpen,
-				() => {
-					aarOpen = !aarOpen;
-					helpOpen = false;
-					editorOpen = false;
-				},
-				"After-action report and end game",
-				"AAR / End game",
-				FluentFlag20Filled
 			)}
 			{@render toolbarButton(
 				helpOpen,
 				() => {
 					helpOpen = !helpOpen;
-					aarOpen = false;
 				},
 				"Help and shortcuts",
 				"Help",
@@ -732,7 +560,7 @@
 					type="button"
 					class="tap-target flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97] disabled:opacity-40"
 					disabled={!history.length}
-					title="Undo the last change"
+					title="Undo the last sandbox change"
 					onclick={undo}
 				>
 					<FluentArrowUndo20Filled class="size-3.5" /> Undo
@@ -740,10 +568,10 @@
 				<button
 					type="button"
 					class="tap-target flex items-center gap-1.5 rounded-sm border border-line/20 bg-surface-0/55 px-2 py-1.5 text-[11px] font-semibold text-fg-soft transition hover:text-fg active:scale-[0.97]"
-					title="Reset theatre: postures, March targets, orders and scenario units"
+					title="Reset sandbox: postures, March targets, orders and scenario units (local only)"
 					onclick={resetScenario}
 				>
-					<FluentArrowClockwise20Filled class="size-3.5" /> Reset theater
+					<FluentArrowClockwise20Filled class="size-3.5" /> Reset sandbox
 				</button>
 			</span>
 		</div>
@@ -780,25 +608,14 @@
 				<BattleTactical
 					{model}
 					{selectedKey}
-					{playing}
-					{speed}
+					playing={true}
+					speed={1}
 					{ourSide}
 					clock={turn.clock}
 					turn={turn.turn}
 					onorder={setOrder}
 					onselect={(key) => (selectedKey = key)}
 					onmode={(next) => (mode = next)}
-				/>
-			{:else if mapEngine === "maplibre"}
-				<BattleMapLibre
-					{model}
-					{selectedKey}
-					{marchKey}
-					{mapStyle}
-					{showAir}
-					{showRange}
-					onselect={handleMapSelect}
-					onmarch={setMarchTarget}
 				/>
 			{:else}
 				<BattleMap
@@ -814,7 +631,7 @@
 			{/if}
 
 			<!-- Latest combat result -->
-			{#if mode === "map" && result && showResult && !aarOpen && !helpOpen && !marchKey}
+			{#if mode === "map" && result && showResult && !helpOpen && !marchKey}
 				{#key result.round}
 					<div
 						class="absolute top-2 left-1/2 z-20 max-h-[calc(100%-1rem)] w-[min(430px,calc(100%-1rem))] -translate-x-1/2 overflow-y-auto rounded-sm border border-friendly/30 bg-surface-4/95 p-3 text-fg shadow-xl backdrop-blur sm:w-[min(430px,72%)]"
@@ -850,153 +667,6 @@
 				{/key}
 			{/if}
 
-			<!-- After-action report -->
-			{#if aarOpen}
-				<div
-					class="absolute inset-0 z-40 overflow-y-auto bg-surface-0/96 p-4 backdrop-blur sm:p-6"
-					transition:fly={{
-						y: prefersReducedMotion.current ? 0 : 10,
-						duration: prefersReducedMotion.current ? 0 : 200
-					}}
-				>
-					<div class="mx-auto max-w-3xl space-y-4">
-						<div class="flex flex-wrap items-start justify-between gap-3">
-							<div>
-								<p class="font-mono text-[10px] uppercase tracking-[0.2em] text-hostile-fg">After-action report</p>
-								<h3 class="font-serif text-xl font-black text-fg">Battle of {regionName}</h3>
-								<p class="text-xs text-fg-muted">
-									{attacker.name} vs {defender.name} · {turn.turn} / 24 turns · {turn.clock}
-								</p>
-							</div>
-							<Button type="button" size="sm" variant="secondary" onclick={() => (aarOpen = false)}>Back to game</Button
-							>
-						</div>
-
-						<div class="grid gap-3 sm:grid-cols-3">
-							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-								<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">Projected outcome</p>
-								<p class="mt-1 text-base font-bold text-fg">
-									{#if battle.phase === "ended"}
-										{battle.status === "attacker_won"
-											? `${attacker.name} won`
-											: battle.status === "defender_won"
-												? `${defender.name} won`
-												: "Ended without a winner"}
-									{:else if forecast}
-										{forecast.projectedWinner === "attacker"
-											? `${attacker.name} ahead`
-											: forecast.projectedWinner === "defender"
-												? `${defender.name} ahead`
-												: "Too close to call"}
-									{:else}
-										In progress
-									{/if}
-								</p>
-								<p class="mt-1 text-[11px] text-fg-muted">
-									{#if forecast?.roundsRemaining != null}
-										About {forecast.roundsRemaining} more round{forecast.roundsRemaining === 1 ? "" : "s"} at this pace ·
-										{forecast.confidence} confidence
-									{:else}
-										{sortedRounds.length} round{sortedRounds.length === 1 ? "" : "s"} fought
-									{/if}
-								</p>
-							</div>
-							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-								<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">Strength on the field</p>
-								<div class="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-0">
-									<div class="h-full bg-red-400" style:width="{attackerShare}%"></div>
-									<div class="h-full flex-1 bg-sky-400"></div>
-								</div>
-								<div class="mt-1.5 flex justify-between font-mono text-[10px]">
-									<span class="text-red-300">{attacker.name} · {Math.round(attackerStanding)}</span>
-									<span class="text-sky-300">{Math.round(defenderStanding)} · {defender.name}</span>
-								</div>
-								<p class="mt-1 text-[11px] text-fg-muted">
-									{attackerCount} vs {defenderCount} formations standing
-								</p>
-							</div>
-							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-								<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">Flags &amp; casualties</p>
-								<p class="mt-1 font-mono text-xs text-fg-body">
-									<span class="text-red-300">{attacker.name}</span>: {attackerHeld} flags · {model.casualties.attacker} lost
-								</p>
-								<p class="font-mono text-xs text-fg-body">
-									<span class="text-sky-300">{defender.name}</span>: {defenderHeld} flags · {model.casualties.defender} lost
-								</p>
-								<p class="mt-1 text-[11px] text-fg-muted">
-									VP {model.vp.attacker} – {model.vp.defender} · fortification level {battle.fortification}
-								</p>
-							</div>
-						</div>
-
-						<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-							<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">
-								Learning points · FM 3-0 AAR
-							</p>
-							<ul class="mt-2 space-y-1.5">
-								{#each observations as obs (obs.id)}
-									<li class="rounded-sm border border-line/10 bg-surface-0/50 px-2.5 py-2">
-										<p class="flex items-center gap-2 text-[11px] font-semibold text-fg">
-											<span
-												class="rounded-sm border px-1 py-0.5 font-mono text-[9px] uppercase {obs.severity === 'critical'
-													? 'border-red-500/40 bg-red-500/10 text-red-300'
-													: obs.severity === 'warn'
-														? 'border-warning/40 bg-warning/10 text-warning'
-														: 'border-friendly/30 bg-friendly/10 text-friendly-fg'}"
-											>
-												{obs.severity}
-											</span>
-											{obs.title}
-										</p>
-										<p class="mt-0.5 text-[11px] text-fg-muted">{obs.detail}</p>
-									</li>
-								{/each}
-							</ul>
-						</div>
-
-						<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-							<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-muted">Rounds</p>
-							{#if sortedRounds.length === 0}
-								<p class="mt-2 text-sm text-fg-muted">No rounds fought yet.</p>
-							{:else}
-								<ul class="mt-2 space-y-1">
-									{#each [...sortedRounds].reverse() as r (r.number)}
-										<li
-											class="flex items-center gap-2 rounded-sm border border-line/10 bg-surface-0/50 px-2.5 py-1.5 text-[11px]"
-										>
-											<span class="w-14 font-mono text-fg-muted">Round {r.number}</span>
-											<span class="font-mono text-red-300">{r.attackerDamage}</span>
-											<span class="text-fg-faint">/</span>
-											<span class="font-mono text-sky-300">{r.defenderDamage}</span>
-											<span class="ml-auto text-fg-muted">
-												{r.attackersEngaged} vs {r.defendersEngaged} engaged
-											</span>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
-
-						<div class="flex flex-wrap gap-2">
-							<Button
-								type="button"
-								size="sm"
-								variant="soft-blue"
-								onclick={() => {
-									aarOpen = false;
-									editorOpen = true;
-									mode = "map";
-								}}
-							>
-								Open scenario editor
-							</Button>
-							<Button type="button" size="sm" variant="secondary" onclick={() => (aarOpen = false)}>Back to game</Button
-							>
-						</div>
-					</div>
-				</div>
-			{/if}
-
 			<!-- Help -->
 			{#if helpOpen}
 				<div
@@ -1030,27 +700,35 @@
 							</div>
 							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
 								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">
-									Posture &amp; footprints
+									Sandbox · posture &amp; footprints
 								</p>
 								<p>
-									Defend digs in; Attack reaches forward; Screen is a thin line; Reserve is small; March stretches along
-									the road network to the clicked target. Footprints next to a river clip along the river.
+									Local preview only: Defend digs in; Attack reaches forward; Screen is a thin line; Reserve is small;
+									March stretches along the road network to the clicked target. Footprints next to a river clip along
+									the river.
 								</p>
 							</div>
 							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">Tactical view</p>
+								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">
+									Sandbox · tactical view
+								</p>
 								<p>
-									Click a squad to select it, give it orders, toggle air missions and click the minimap to jump between
-									units.
+									Local preview only: click a squad to select it, give it local orders, toggle air missions and click
+									the minimap to jump between units.
 								</p>
 							</div>
 							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
-								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">Scenario editor</p>
-								<p>Add nation formations to either side, set postures and save or load the scenario as JSON.</p>
+								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">
+									Sandbox · scenario editor
+								</p>
+								<p>
+									Add nation formations to either side, set postures and save or load a scenario JSON. It stays local
+									and never changes live battle rounds.
+								</p>
 							</div>
 							<div class="rounded-sm border border-line/15 bg-surface-1 p-3">
 								<p class="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-fg">Shortcuts</p>
-								<p>Space play/pause · F full screen · G globe/map · Esc close overlay or cancel March target.</p>
+								<p>F full screen · G globe/map · Esc close overlay or cancel March target.</p>
 							</div>
 						</div>
 					</div>

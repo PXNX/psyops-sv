@@ -642,7 +642,7 @@
 						/>
 					{/if}
 
-					{#if !data.isOwnProfile || data.canAppointMinister || data.ownedNewspapers.length > 0}
+					{#if !data.isOwnProfile || data.canAppointMinister || data.canAppointBlocLeadership}
 						<IconButton
 							icon={FluentMoreHorizontal20Filled}
 							label="More"
@@ -652,18 +652,6 @@
 							onclick={() => (showActionsSheet = true)}
 						/>
 					{/if}
-				</div>
-
-				<!-- Cover footer: classification and the file's barcode -->
-				<div class="flex items-center justify-between gap-3 border-t border-line/20 px-4 py-1.5">
-					<span class="font-mono text-[9px] tracking-[0.22em] text-fg-faint uppercase">
-						Restricted · not for circulation
-					</span>
-					<span class="flex h-4 items-end gap-[2px]" aria-hidden="true">
-						{#each Array(20) as _, i}
-							<span class="block w-[2px] bg-fg-faint" style="height: {[10, 16, 8, 14, 12, 6][i % 6]}px"></span>
-						{/each}
-					</span>
 				</div>
 			</article>
 		</div>
@@ -684,7 +672,7 @@
 					/>
 				{/if}
 
-				{#if data.ownedNewspapers.length > 0}
+				{#if !data.isOwnProfile && data.ownedNewspapers.length > 0}
 					<ActionListItem
 						icon={MdiNewspaperPlus}
 						tone="emerald"
@@ -1190,7 +1178,7 @@
 	</Modal>
 
 	<!-- Add Author Modal -->
-	{#if data.ownedNewspapers.length > 0}
+	{#if !data.isOwnProfile && data.ownedNewspapers.length > 0}
 		<AddAuthorModal
 			bind:show={showAddAuthorModal}
 			userId={data.user.id}

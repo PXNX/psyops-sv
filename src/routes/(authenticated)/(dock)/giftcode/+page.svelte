@@ -149,15 +149,6 @@
 				</div>
 			</div>
 		</form>
-
-		<!-- Perforation: the counterfoil tears off -->
-		<div class="relative h-px border-t border-dashed border-line/30" aria-hidden="true">
-			<span class="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-surface-1"></span>
-			<span class="absolute -top-2.5 -right-2.5 size-5 rounded-full bg-surface-1"></span>
-		</div>
-		<p class="px-5 py-2.5 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-fg-faint">
-			Non-transferable · one redemption · keep the stub
-		</p>
 	</div>
 
 	<!-- Redemption register: ruled entries, not cards -->
@@ -215,22 +206,4 @@
 			<EmptyState title="No codes redeemed yet" subtitle="Redeemed codes and their rewards appear here." />
 		{/if}
 	</div>
-
-	<!-- Telegram Channel Button -->
-	<Button
-		href="https://t.me/pentexnyx"
-		target="_blank"
-		rel="noopener noreferrer"
-		variant="soft-blue"
-		size="lg"
-		block
-		class="gap-3"
-	>
-		<svg class="size-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-			<path
-				d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295-.042 0-.084 0-.126-.01l.21-3.051 5.56-5.023c.242-.213-.054-.328-.373-.115L6.765 13.08l-2.994-.924c-.651-.204-.666-.651.136-.968l11.708-4.514c.54-.203 1.01.122.84.953z"
-			/>
-		</svg>
-		<span class="font-semibold">Get Gift Codes on Telegram</span>
-	</Button>
 </PageContainer>

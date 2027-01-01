@@ -8,10 +8,7 @@
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentBriefcase20Filled from "~icons/fluent/briefcase-20-filled";
 	import FluentDataBarVertical20Filled from "~icons/fluent/data-bar-vertical-20-filled";
-	import FluentLink20Filled from "~icons/fluent/link-20-filled";
-	import FluentDocumentText20Filled from "~icons/fluent/document-text-20-filled";
 	import FluentReceiptMoney20Filled from "~icons/fluent/receipt-money-20-filled";
-	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
 	import FluentMoney20Filled from "~icons/fluent/money-20-filled";
 	import FluentTag20Filled from "~icons/fluent/tag-20-filled";
 	import FluentWallet20Filled from "~icons/fluent/wallet-20-filled";
@@ -28,7 +25,6 @@
 	import UserLink from "#lib/component/UserLink.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
 	import { formatDate } from "#lib/utils/formatting.js";
-	import { formatMoney } from "#lib/utils/money.js";
 
 	let { data } = $props();
 
@@ -72,47 +68,6 @@
 		hostile: "bg-hostile",
 		neutral: "bg-fg-faint"
 	};
-
-	const related: {
-		href: string;
-		label: string;
-		icon: Component;
-		value: string;
-		unit: string;
-		detail: string;
-		tone: string;
-	}[] = $derived([
-		{
-			href: `/state/${data.state.id}/proposal`,
-			label: "Proposals",
-			icon: FluentDocumentText20Filled,
-			value: String(data.related.proposals.open),
-			unit: "open",
-			detail: `${data.related.proposals.total} filed in parliament`,
-			tone: data.related.proposals.open > 0 ? "text-primary-fg" : "text-fg"
-		},
-		{
-			href: `/state/${data.state.id}/budget`,
-			label: "Treasury",
-			icon: FluentReceiptMoney20Filled,
-			value: formatMoney(data.related.treasury.balance),
-			unit: "",
-			detail:
-				data.related.treasury.debt > 0
-					? `${formatMoney(data.related.treasury.debt)} debt outstanding`
-					: "No debt outstanding",
-			tone: data.related.treasury.balance < 0 ? "text-hostile-fg" : "text-fg"
-		},
-		{
-			href: `/state/${data.state.id}/region`,
-			label: "Regions",
-			icon: FluentLocation20Filled,
-			value: String(data.related.regions.count),
-			unit: data.related.regions.count === 1 ? "region" : "regions",
-			detail: `${data.related.regions.hospitalLevels} hospital · ${data.related.regions.infrastructureLevels} infrastructure levels`,
-			tone: "text-fg"
-		}
-	]);
 </script>
 
 <svelte:head><title>{data.spec.label} · {data.state.name} · PsyOps</title></svelte:head>
@@ -238,34 +193,8 @@
 				<span class="flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface-6 text-fg-faint">
 					<FluentBriefcase20Filled class="size-4" />
 				</span>
-				<p class="text-sm text-fg-muted">
-					No dedicated desks yet. This ministry's work runs through the related offices below.
-				</p>
+				<p class="text-sm text-fg-muted">No dedicated desks yet for this ministry.</p>
 			</div>
 		{/if}
-	</section>
-
-	<!-- Related offices, with the figures that make each one worth opening. -->
-	<section class="animate-rise-in" style="--rise-delay: 200ms">
-		<h2 class="section-title mb-2"><FluentLink20Filled class="size-4 text-primary-fg" /> Related offices</h2>
-		<nav class="grid gap-2 sm:grid-cols-3" aria-label="Related state offices">
-			{#each related as link (link.href)}
-				{const Icon = $derived(link.icon)}
-				<a href={link.href} class="panel-interactive group flex flex-col rounded-sm p-3">
-					<span class="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-fg-muted">
-						<Icon class="size-3.5" />
-						{link.label}
-						<FluentChevronRight20Filled class="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5" />
-					</span>
-					<span class="mt-1.5 flex items-baseline gap-1">
-						<span class="font-mono text-lg font-bold leading-none {link.tone}">{link.value}</span>
-						{#if link.unit}
-							<span class="text-[10px] uppercase tracking-wide text-fg-muted">{link.unit}</span>
-						{/if}
-					</span>
-					<span class="mt-1 text-[11px] leading-snug text-fg-muted">{link.detail}</span>
-				</a>
-			{/each}
-		</nav>
 	</section>
 </PageContainer>

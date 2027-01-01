@@ -99,9 +99,7 @@
 		icon={FluentBuilding20Filled}
 	>
 		{#snippet actions()}
-			{#if data.userCompany}
-				<Button variant="secondary" href="/company/{data.userCompany.id}">Your company</Button>
-			{:else}
+			{#if !data.userCompany}
 				<Button variant="primary" href="/company/create" icon={FluentAdd20Filled}>Register company</Button>
 			{/if}
 		{/snippet}
@@ -316,9 +314,6 @@
 						</div>
 					</div>
 				</div>
-				<p class="mt-2 text-right text-[10px] font-semibold uppercase tracking-wide text-primary-fg">
-					Open the register →
-				</p>
 			</a>
 		{/if}
 
@@ -396,10 +391,9 @@
 				{/each}
 			</ol>
 			<div
-				class="flex items-center justify-between border-t border-line/15 bg-surface-0/30 px-4 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint"
+				class="border-t border-line/15 bg-surface-0/30 px-4 py-2 font-mono text-[9px] tracking-[0.16em] text-fg-faint uppercase"
 			>
 				<span>{filteredCompanies.length} of {data.companies.length} entries shown</span>
-				<span>Extract ends</span>
 			</div>
 		{:else}
 			<div class="p-4">
@@ -413,8 +407,6 @@
 					{#snippet actions()}
 						{#if filtering}
 							<Button variant="secondary" onclick={clearFilters}>Clear filters</Button>
-						{:else if !data.userCompany}
-							<Button variant="primary" href="/company/create" icon={FluentAdd20Filled}>Register company</Button>
 						{/if}
 					{/snippet}
 				</EmptyState>

@@ -15,9 +15,7 @@
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentPersonProhibited20Filled from "~icons/fluent/person-prohibited-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
-	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
 	import FluentPeopleCommunity20Filled from "~icons/fluent/people-community-20-filled";
-	import FluentClock20Filled from "~icons/fluent/clock-20-filled";
 	import FluentPerson20Filled from "~icons/fluent/person-20-filled";
 	import FluentBot20Regular from "~icons/fluent/bot-20-regular";
 	import FluentWarning20Filled from "~icons/fluent/warning-20-filled";
@@ -78,7 +76,7 @@
 		/** Total people in the room, when the page knows more than the rail lists. */
 		peopleCount?: number | null;
 		peopleLabel?: string;
-		/** The current player's handle, shown as "You are …". */
+		/** The current player's handle, shown in the station plate. */
 		selfName?: string | null;
 		/** Useful places to go from this room. */
 		links?: ChatRoomLink[];
@@ -184,16 +182,7 @@
 	});
 	const roster = $derived(participants ?? derivedParticipants);
 	const rosterCount = $derived(peopleCount ?? roster.length);
-	const hasRail = $derived(!!topic || !!selfName || roster.length > 0 || links.length > 0);
-
-	const activityLabel = $derived.by(() => {
-		if (!lastMessage) return null;
-		if (now == null) return `Last message ${clockTime(lastMessage.sentAt)}`;
-		const age = now - new Date(lastMessage.sentAt).getTime();
-		if (age < 2 * 60_000) return "Active now";
-		if (age < 15 * 60_000) return `Active ${relativeTime(lastMessage.sentAt, now)}`;
-		return `Last message ${relativeTime(lastMessage.sentAt, now)}`;
-	});
+	const hasRail = $derived(roster.length > 0 || links.length > 0);
 
 	/** Clock time on the server; relative for the last few hours once hydrated. */
 	function stamp(iso: string) {
@@ -540,7 +529,7 @@
 
 {#if hasRail}
 	<BottomSheet bind:open={railOpen} title="Room details">
-		<ChatRoomRail {topic} participants={roster} peopleCount={rosterCount} {peopleLabel} {selfName} {activity} {links} />
+		<ChatRoomRail participants={roster} peopleCount={rosterCount} {peopleLabel} {activity} {links} />
 	</BottomSheet>
 {/if}
 
@@ -575,10 +564,7 @@
 							<span class="station-lamp" aria-hidden="true"></span>
 							{station.status}
 						</span>
-						<span class="station-on-air">On air</span>
 						<span class="ml-auto hidden truncate sm:inline">Op. {selfName ?? "console"}</span>
-						<span class="hidden text-fg-faint md:inline" aria-hidden="true">·</span>
-						<span class="hidden md:inline">UTC</span>
 					</div>
 					<div class="flex items-center gap-2">
 						<IconButton icon={FluentArrowLeft20Filled} label="Back to messages" href="/chat" size="sm" />
@@ -596,7 +582,7 @@
 						{/if}
 						{@render headerActions?.()}
 					</div>
-					{#if topic || rosterCount > 0 || selfName || activityLabel}
+					{#if topic || partnerOnline || !partnerId}
 						<div class="room-meta">
 							{#if topic}
 								<p class="room-topic" title={topic}>{topic}</p>
@@ -611,25 +597,6 @@
 									{/if}
 								{:else}
 									<PresenceStack topic={topicOf} label="listening" selfId={currentUserId} evenAlone />
-								{/if}
-								{#if rosterCount > 0}
-									<span class="room-chip">
-										<FluentPeople20Filled class="size-3.5" />
-										{rosterCount}
-										{peopleLabel}
-									</span>
-								{/if}
-								{#if activityLabel}
-									<span class="room-chip">
-										<FluentClock20Filled class="size-3.5" />
-										{activityLabel}
-									</span>
-								{/if}
-								{#if selfName}
-									<span class="room-chip">
-										<FluentPerson20Filled class="size-3.5" />
-										You · {selfName}
-									</span>
 								{/if}
 							</div>
 						</div>
@@ -922,22 +889,6 @@
 							}}
 							class="composer"
 						>
-							<div class="composer-head">
-								<span>Telegraph blank</span>
-								<span class="ml-auto">{station.call}</span>
-								<span
-									class={[
-										"composer-count",
-										{
-											warn: draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH,
-											over: draft.length >= MAX_LENGTH
-										}
-									]}
-									aria-hidden="true"
-								>
-									{draft.length}/{MAX_LENGTH}
-								</span>
-							</div>
 							<div class="composer-body">
 								<textarea
 									bind:this={textarea}
@@ -955,6 +906,18 @@
 							</div>
 							<div class="composer-foot">
 								<span>{draftWords} {draftWords === 1 ? "word" : "words"}</span>
+								<span
+									class={[
+										"composer-count",
+										{
+											warn: draft.length > MAX_LENGTH - 80 && draft.length < MAX_LENGTH,
+											over: draft.length >= MAX_LENGTH
+										}
+									]}
+									aria-hidden="true"
+								>
+									{draft.length}/{MAX_LENGTH}
+								</span>
 								<span aria-hidden="true" class="text-fg-faint">·</span>
 								<span class="hidden sm:inline">Enter to transmit</span>
 								<button
@@ -981,15 +944,7 @@
 		</div>
 		{#if hasRail}
 			<aside class="room-rail hidden lg:block" aria-label="Room details">
-				<ChatRoomRail
-					{topic}
-					participants={roster}
-					peopleCount={rosterCount}
-					{peopleLabel}
-					{selfName}
-					{activity}
-					{links}
-				/>
+				<ChatRoomRail participants={roster} peopleCount={rosterCount} {peopleLabel} {activity} {links} />
 			</aside>
 		{/if}
 	</div>
@@ -1045,12 +1000,6 @@
 		@apply size-1.5 shrink-0 rounded-full bg-positive;
 		box-shadow: 0 0 6px var(--color-positive);
 	}
-	.station-on-air {
-		@apply shrink-0 border px-1 text-[8px];
-		color: var(--color-hostile-fg);
-		border-color: color-mix(in oklab, var(--color-hostile) 45%, transparent);
-	}
-
 	/* Reaction chips tuck under their message, on its side. */
 	.reactions {
 		@apply -mt-0.5 mb-1 empty:hidden;
@@ -1228,15 +1177,8 @@
 	.composer:focus-within {
 		@apply border-[var(--color-primary-hi)]/70;
 	}
-	.composer-head,
 	.composer-foot {
-		@apply flex items-center gap-2 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted;
-	}
-	.composer-head {
-		@apply border-b border-dashed border-line/15;
-	}
-	.composer-foot {
-		@apply border-t border-dashed border-line/15;
+		@apply flex items-center gap-2 border-t border-dashed border-line/15 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-muted;
 	}
 	.composer-body {
 		@apply px-3;

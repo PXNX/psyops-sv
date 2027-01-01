@@ -1,13 +1,12 @@
 <!-- src/routes/(authenticated)/(dock)/market/+page.svelte -->
-<!-- The exchange floor: a ticker tape, one continuous quote board as the main
-     table, the featured instrument's chart, listed company instruments and the
-     movers / earnings side boards. -->
+<!-- The exchange floor: one continuous quote board as the main table, the
+     featured instrument's chart, listed company share trading and the movers /
+     earnings side boards. -->
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import FluentArrowTrending20Filled from "~icons/fluent/arrow-trending-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
-	import EmptyState from "#lib/component/EmptyState.svelte";
 	import ResourceIcon from "#lib/component/ResourceIcon.svelte";
 	import { Button } from "#lib/component/ui/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
@@ -41,19 +40,13 @@
 
 	const all = $derived(data.groups.flatMap((g) => g.quotes));
 
-	// Ticker tape: every quoted line with a price, name and move.
-	const tape = $derived(
-		all
-			.map((q) => ({
-				key: q.name,
-				name: goodLabel(q.label ?? q.name),
-				price: q.ask ?? q.last,
-				change: q.change24h ?? q.change7d,
-				href: q.href ?? `/market/${q.name}`
-			}))
-			.filter((t) => t.price !== null)
-			.slice(0, 28)
+	// Stocks trade through the Listed instruments cards below, so keep them out of the quote board.
+	const boardGroups = $derived(
+		data.groups
+			.filter((group) => group.quotes.some((q) => q.kind !== "stock"))
+			.map((group) => ({ ...group, quotes: group.quotes.filter((q) => q.kind !== "stock") }))
 	);
+	const boardQuotes = $derived(boardGroups.flatMap((g) => g.quotes));
 
 	// Ranked by the size of the 24h move; items that only moved over the week follow.
 	const movers = $derived(
@@ -80,8 +73,8 @@
 	const weekTime = (t: number) => `${dtgShortDate(t)} ${dtgTime(t)}`;
 	const weekAxis = $derived((t: number) => (now - heroStart < 2 * DAY ? dtgTime(t) : dtgShortDate(t)));
 
-	const listedCount = $derived(all.filter((q) => (q.ask ?? q.last) !== null).length);
-	const holdingsCount = $derived(all.filter((q) => q.held > 0).length);
+	const listedCount = $derived(boardQuotes.filter((q) => (q.ask ?? q.last) !== null).length);
+	const holdingsCount = $derived(boardQuotes.filter((q) => q.held > 0).length);
 
 	// One shared column grid keeps the board's headers and every row in line.
 	const boardGrid =
@@ -101,59 +94,16 @@
 		icon={FluentArrowTrending20Filled}
 	>
 		{#snippet actions()}
-			<div class="panel-muted flex items-stretch divide-x divide-line/10 rounded-sm">
-				<div class="px-3 py-1.5 text-right">
-					<p class="text-[10px] tracking-wide text-fg-muted uppercase">Cash</p>
-					<p class="data text-sm font-bold text-fg sm:text-base">
-						$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
-							{data.wallet.balance.toLocaleString()}
-						</span>
-					</p>
-				</div>
-				<div class="px-3 py-1.5 text-right">
-					<p class="flex items-center justify-end gap-1.5 text-[10px] tracking-wide text-fg-muted uppercase">
-						<span class="size-1.5 rounded-full bg-positive" aria-hidden="true"></span> Exchange open
-					</p>
-					<p class="data mt-0.5 text-xs font-bold text-fg-soft">Last update {dtgTime(data.now)}Z</p>
-					<p class="data text-[9px] tracking-wide text-fg-faint uppercase">{dtgDate(data.now)}</p>
-				</div>
+			<div class="panel-muted rounded-sm px-3 py-2 text-right">
+				<p class="text-[10px] tracking-wide text-fg-muted uppercase">Cash</p>
+				<p class="data text-sm font-bold text-fg sm:text-base">
+					$<span use:countUp={{ value: data.wallet.balance, format: (n) => Math.round(n).toLocaleString() }}>
+						{data.wallet.balance.toLocaleString()}
+					</span>
+				</p>
 			</div>
 		{/snippet}
 	</PageHeader>
-
-	<!-- Ticker tape: the board's last prices, running under the masthead. -->
-	{#if tape.length}
-		<div
-			class="ticker overflow-hidden border-y border-line/15 bg-surface-0/50"
-			role="region"
-			aria-label="Market ticker"
-		>
-			<div class="ticker-track flex w-max items-center gap-5 py-1.5 pr-5">
-				{#each [tape, tape] as copy, copyIndex (copyIndex)}
-					<div
-						class="flex items-center gap-5 {copyIndex === 1 ? 'ticker-dup' : ''}"
-						aria-hidden={copyIndex === 1 ? "true" : undefined}
-					>
-						{#each copy as t (t.key)}
-							<a
-								href={t.href}
-								class="ticker-item group tap-target flex shrink-0 items-baseline gap-2 py-1 font-mono text-[11px] tabular-nums"
-								tabindex={copyIndex === 1 ? -1 : undefined}
-							>
-								<span class="text-[10px] uppercase tracking-wide text-fg-muted group-hover:text-fg">{t.name}</span>
-								<span class="font-bold text-fg">{money(t.price ?? 0)}</span>
-								{#if t.change !== null}
-									<span class={t.change >= 0 ? "text-positive" : "text-hostile"}>
-										{t.change >= 0 ? "▲" : "▼"}{Math.abs(t.change).toFixed(1)}%
-									</span>
-								{/if}
-							</a>
-						{/each}
-					</div>
-				{/each}
-			</div>
-		</div>
-	{/if}
 
 	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
 		<div class="min-w-0 space-y-4">
@@ -264,7 +214,7 @@
 					<span class="hidden text-right sm:block">7d</span>
 				</div>
 
-				{#each data.groups as group}
+				{#each boardGroups as group}
 					<div class="flex items-baseline justify-between gap-2 border-y border-line/15 bg-surface-2/70 px-3 py-1">
 						<h3 class="text-[10px] font-bold uppercase tracking-[0.2em] text-fg-soft">{group.title}</h3>
 						<span class="data text-[9px] text-fg-faint">{group.quotes.length}</span>
@@ -408,25 +358,6 @@
 					</ul>
 				</section>
 			{/if}
-
-			<!-- Floor ledger: the reader's own position in one ruled slip -->
-			<section class="panel rounded-sm p-3">
-				<h2 class="section-title mb-2">Your floor position</h2>
-				<dl class="space-y-1 font-mono text-[11px]">
-					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 pb-1">
-						<dt class="text-fg-muted">Cash</dt>
-						<dd class="text-fg">${data.wallet.balance.toLocaleString()}</dd>
-					</div>
-					<div class="flex justify-between gap-2 border-b border-dashed border-line/15 pb-1">
-						<dt class="text-fg-muted">Instruments held</dt>
-						<dd class="text-fg">{holdingsCount}</dd>
-					</div>
-					<div class="flex justify-between gap-2">
-						<dt class="text-fg-muted">Quotes on the board</dt>
-						<dd class="text-fg">{listedCount}</dd>
-					</div>
-				</dl>
-			</section>
 		</aside>
 	</div>
 
@@ -449,12 +380,9 @@
 			<p class="field-error px-4 pt-3">{form.error}</p>
 		{/if}
 		{#if data.stocks.length === 0}
-			<div class="p-4">
-				<EmptyState
-					icon={FluentArrowTrending20Filled}
-					title="No public companies yet"
-					subtitle="Shares appear here once a company files for an IPO."
-				/>
+			<div class="panel-muted m-3 rounded-sm px-4 py-6 text-center">
+				<p class="text-sm text-fg-muted">No public companies yet</p>
+				<p class="mt-1 text-xs text-fg-muted">Shares appear here once a company files for an IPO.</p>
 			</div>
 		{:else}
 			<ul class="grid gap-3 p-3 sm:p-4 md:grid-cols-2">
@@ -572,30 +500,3 @@
 		{/if}
 	</section>
 </PageContainer>
-
-<style>
-	/* Ticker tape: two identical runs, sliding by half the track for a seamless loop. */
-	.ticker-track {
-		animation: ticker-run 52s linear infinite;
-	}
-	.ticker:hover .ticker-track,
-	.ticker:focus-within .ticker-track {
-		animation-play-state: paused;
-	}
-	@keyframes ticker-run {
-		to {
-			transform: translateX(-50%);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.ticker {
-			overflow-x: auto;
-		}
-		.ticker-track {
-			animation: none;
-		}
-		.ticker-dup {
-			display: none;
-		}
-	}
-</style>

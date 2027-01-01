@@ -143,16 +143,18 @@
 		</div>
 	</dl>
 
-	{#if dividends.cooldownEndsAt}
-		<div class="panel-muted rounded-sm p-3 mt-3">
-			<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Next automatic payout</dt>
-			<dd class="data text-base font-bold text-fg">{formatDate(dividends.cooldownEndsAt)}</dd>
-		</div>
-	{:else}
-		<div class="panel-muted rounded-sm p-3 mt-3">
-			<dt class="text-[10px] text-fg-muted uppercase tracking-wide">Next automatic payout</dt>
-			<dd class="data text-base font-bold text-fg">Allowed now</dd>
-		</div>
+	{#if dividends.payoutRatio > 0}
+		{#if dividends.cooldownEndsAt}
+			<div class="panel-muted mt-3 rounded-sm p-3">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Next automatic payout</dt>
+				<dd class="data text-base font-bold text-fg">{formatDate(dividends.cooldownEndsAt)}</dd>
+			</div>
+		{:else}
+			<div class="panel-muted mt-3 rounded-sm p-3">
+				<dt class="text-[10px] uppercase tracking-wide text-fg-muted">Next automatic payout</dt>
+				<dd class="data text-base font-bold text-fg">Allowed now</dd>
+			</div>
+		{/if}
 	{/if}
 
 	<!-- Payout record -->
@@ -201,7 +203,6 @@
 			declareForm={dividends.declareForm}
 			policyForm={dividends.policyForm}
 			heldShares={dividends.heldShares}
-			holderCount={dividends.holderCount}
 			myShares={dividends.myShares}
 			sharePrice={dividends.overview.sharePrice}
 			cooldownEndsAt={dividends.cooldownEndsAt}

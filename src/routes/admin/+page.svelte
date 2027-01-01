@@ -1,14 +1,11 @@
 <script lang="ts">
 	import FluentShieldLock20Filled from "~icons/fluent/shield-lock-20-filled";
 	import FluentMegaphone20Filled from "~icons/fluent/megaphone-20-filled";
-	import FluentGift20Filled from "~icons/fluent/gift-20-filled";
 	import FluentPeople20Filled from "~icons/fluent/people-20-filled";
-	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 	import FluentShield20Filled from "~icons/fluent/shield-20-filled";
 	import FluentBuildingGovernment20Filled from "~icons/fluent/building-government-20-filled";
 	import FluentSend20Filled from "~icons/fluent/send-20-filled";
 	import FluentChevronRight20Filled from "~icons/fluent/chevron-right-20-filled";
-	import FluentDataUsage20Filled from "~icons/fluent/data-usage-20-filled";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
 	import { Button, Badge } from "#lib/component/ui/index.js";
@@ -17,51 +14,6 @@
 	import { ACTION_LABELS, ACTION_TONES } from "#lib/utils/moderation.js";
 
 	const { data } = $props();
-
-	const sections = $derived([
-		{
-			href: "/admin/users",
-			icon: FluentPeople20Filled,
-			title: "Users & roles",
-			description: "Find a player, change their role, issue warnings or restrictions, reset flagged content.",
-			badge: 0
-		},
-		{
-			href: "/admin/telemetry",
-			icon: FluentDataUsage20Filled,
-			title: "Player telemetry",
-			description: "See how much time players spend in each game area, daily activity and top users.",
-			badge: 0
-		},
-		{
-			href: "/admin/flags",
-			icon: FluentFlag20Filled,
-			title: "Content flags",
-			description: "Review and resolve pending name and logo reports from the moderation team.",
-			badge: data.stats.pendingFlags
-		},
-		{
-			href: "/moderation",
-			icon: FluentShield20Filled,
-			title: "Report queue",
-			description: "Review incoming reports, remove content and close cases.",
-			badge: data.stats.pendingReports
-		},
-		{
-			href: "/admin/broadcast",
-			icon: FluentMegaphone20Filled,
-			title: "Broadcasts",
-			description: "Publish or revoke a message shown across the platform.",
-			badge: 0
-		},
-		{
-			href: "/admin/giftcode",
-			icon: FluentGift20Filled,
-			title: "Gift codes",
-			description: "Create and manage promotional codes and their rewards.",
-			badge: 0
-		}
-	]);
 
 	const cronJobs = [
 		{ href: "/api/cron/battles", label: "Battles", icon: FluentBuildingGovernment20Filled },
@@ -101,12 +53,7 @@
 		title="Admin panel"
 		subtitle="Overview, moderation tools and platform controls."
 		icon={FluentShieldLock20Filled}
-	>
-		{#snippet actions()}
-			<Badge tone="red" icon={FluentShieldLock20Filled}>Administrator</Badge>
-			<Button href="/moderators" size="sm" variant="secondary" icon={FluentShield20Filled}>Moderator area</Button>
-		{/snippet}
-	</PageHeader>
+	/>
 
 	<div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
 		{#each stats as stat}
@@ -115,33 +62,6 @@
 				<p class="data mt-1 text-xl font-bold break-words sm:text-2xl {stat.tone}">{stat.value}</p>
 			</div>
 		{/each}
-	</div>
-
-	<div>
-		<h2 class="section-title mb-3">Manage</h2>
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-			{#each sections as section}
-				<a href={section.href} class="panel-interactive group rounded-sm p-5">
-					<div class="flex items-start gap-4">
-						<div class="panel-muted grid size-11 shrink-0 place-items-center rounded-sm">
-							<section.icon class="size-5 text-primary-fg" />
-						</div>
-						<div class="min-w-0 flex-1">
-							<div class="flex flex-wrap items-center gap-2">
-								<h3 class="font-semibold text-fg transition-colors break-words group-hover:text-primary-fg">
-									{section.title}
-								</h3>
-								{#if section.badge}
-									<Badge tone="red" size="xs">{section.badge} pending</Badge>
-								{/if}
-							</div>
-							<p class="mt-1 text-sm text-fg-muted break-words">{section.description}</p>
-						</div>
-						<FluentChevronRight20Filled class="mt-2 size-5 shrink-0 text-fg-muted" />
-					</div>
-				</a>
-			{/each}
-		</div>
 	</div>
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -197,16 +117,21 @@
 					</Button>
 				{/each}
 			</div>
-			<div class="my-5 border-t border-line/15"></div>
-			<h3 class="mb-2 text-sm font-semibold text-fg-soft">Broadcast status</h3>
-			{#if data.stats.activeBroadcasts > 0}
-				<p class="text-sm text-primary-fg">A system broadcast is currently active.</p>
-			{:else}
-				<p class="text-sm text-fg-muted">No active system broadcast.</p>
-			{/if}
-			<Button href="/admin/broadcast" size="sm" variant="ghost" iconRight={FluentChevronRight20Filled} class="mt-3">
-				Manage broadcasts
-			</Button>
 		</div>
+	</div>
+
+	<div class="panel flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-sm p-4">
+		<div class="flex min-w-0 items-center gap-2 text-sm">
+			<FluentMegaphone20Filled class="size-4 shrink-0 text-primary-fg" />
+			<span class="font-medium text-fg-soft">System broadcast</span>
+			{#if data.stats.activeBroadcasts > 0}
+				<Badge tone="green" size="xs">Active</Badge>
+			{:else}
+				<Badge tone="neutral" size="xs">None active</Badge>
+			{/if}
+		</div>
+		<Button href="/admin/broadcast" size="sm" variant="ghost" iconRight={FluentChevronRight20Filled}>
+			Manage broadcasts
+		</Button>
 	</div>
 </PageContainer>

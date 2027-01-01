@@ -4,7 +4,6 @@
 	import { enhance } from "$app/forms";
 	import FluentStar20Filled from "~icons/fluent/star-20-filled";
 	import FluentBot20Filled from "~icons/fluent/bot-20-filled";
-	import FluentCheckmarkCircle20Filled from "~icons/fluent/checkmark-circle-20-filled";
 	import { Badge, Button } from "#lib/component/ui/index.js";
 	import PageContainer from "#lib/component/PageContainer.svelte";
 	import PageHeader from "#lib/component/PageHeader.svelte";
@@ -28,26 +27,21 @@
 		icon={FluentStar20Filled}
 	/>
 
-	<!-- The warrant: a document, not a status card -->
-	<div class="paper relative overflow-hidden rounded-sm px-5 py-5 sm:px-7">
-		<div class="flex items-start gap-4 border-b-[3px] border-double border-line/40 pb-3">
-			<div class="min-w-0 flex-1">
-				<p class="font-mono text-[10px] uppercase tracking-[0.24em] text-fg-muted">
-					Automation warrant · PsyOps Command
+	<!-- Membership status -->
+	<div class="panel rounded-sm p-5 space-y-4">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="section-title">Membership status</h2>
+				<p class="mt-1 text-sm text-fg-muted">
+					{data.status.active
+						? "Automation is available on your account."
+						: "Automation is available with an active premium membership."}
 				</p>
-				<h2 class="mt-0.5 font-serif text-2xl font-black uppercase tracking-[0.06em] text-fg">Membership warrant</h2>
 			</div>
-			<span
-				class="stamp animate-stamp shrink-0"
-				style="--stamp-tilt: 7deg; --color-stamp: {data.status.active
-					? 'var(--color-positive)'
-					: 'var(--color-fg-muted)'}"
-			>
-				{data.status.active ? "Active" : "Inactive"}
-			</span>
+			<Badge tone={data.status.active ? "green" : "neutral"}>{data.status.active ? "Active" : "Inactive"}</Badge>
 		</div>
 
-		<dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] sm:grid-cols-3">
+		<dl class="grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] sm:grid-cols-3">
 			<div>
 				<dt class="text-fg-muted">Standing</dt>
 				<dd class="mt-0.5 font-bold text-fg">{data.status.active ? "Privileged" : "Standard"}</dd>
@@ -73,14 +67,14 @@
 				use:enhance={() => {
 					return async ({ update }) => await update({ reset: false });
 				}}
-				class="mt-4 border-t border-line/25 pt-3"
+				class="border-t border-line/25 pt-3"
 			>
 				<input type="hidden" name="enabled" value={(!automation).toString()} />
 				<label class="flex cursor-pointer items-center justify-between gap-3 group">
 					<span class="min-w-0">
 						<span class="block text-sm font-semibold text-fg">Run automation</span>
 						<span class="block text-xs text-fg-muted">
-							Collects wages and starts new shifts, batches and training in the background.
+							Collects factory wages and starts new shifts, batches and training in the background.
 						</span>
 					</span>
 					<input
@@ -94,20 +88,6 @@
 		{/if}
 	</div>
 
-	<!-- Entitlements, printed as clauses -->
-	<div class="panel rounded-sm p-5">
-		<h2 class="section-title mb-3">The bearer is entitled to</h2>
-		<ol class="space-y-2.5">
-			{#each ["Collects factory wages and starts new shifts", "Collects finished production and starts new affordable batches", "Completes finished military training and trains new affordable units"] as feature, index}
-				<li class="flex items-start gap-3 text-sm text-fg-soft">
-					<span class="mt-px shrink-0 font-mono text-[11px] tabular-nums text-fg-faint">§ {index + 1}</span>
-					<FluentCheckmarkCircle20Filled class="size-4 shrink-0 text-positive" />
-					<span>{feature}</span>
-				</li>
-			{/each}
-		</ol>
-	</div>
-
 	<!-- Issue desk: plans as a tariff -->
 	<div class="panel rounded-sm p-5 space-y-3">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -115,7 +95,7 @@
 				<FluentBot20Filled class="size-5 text-friendly" />
 				Issue desk · via Telegram
 			</h2>
-			<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">Payments mocked · free</span>
+			<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">Free · mock checkout</span>
 		</div>
 		<ul class="divide-y divide-line/15 rounded-sm border border-line/15 bg-surface-2/40">
 			{#each data.plans as plan}
@@ -128,9 +108,7 @@
 					{#if plan.id === "starter"}
 						<Badge tone="amber" size="xs" class="font-mono uppercase tracking-[0.12em]">Start here</Badge>
 					{/if}
-					<span class="ml-auto font-mono text-[11px] tabular-nums text-fg-muted">
-						{plan.days}d · ⭐ {plan.telegramStars}
-					</span>
+					<span class="ml-auto font-mono text-[11px] tabular-nums text-fg-muted">{plan.days}d · free</span>
 					<code class="w-full rounded-sm bg-surface-6 px-1.5 py-0.5 font-mono text-[11px] text-fg-soft sm:w-auto"
 						>/premium {plan.id}</code
 					>
@@ -166,8 +144,4 @@
 			</Button>
 		{/if}
 	</div>
-
-	<p class="text-center text-xs text-fg-muted">
-		Want to gift premium to someone? Open their profile and use the "Gift Premium" action.
-	</p>
 </PageContainer>

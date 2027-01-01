@@ -1,12 +1,10 @@
 <!-- Two ways to play for a few minutes: a match against another commander and
      the drills of the day. A match that waits for a move comes first. -->
 <script lang="ts">
-	import FluentCheckmark from "~icons/fluent/checkmark-16-filled";
 	import FluentChess from "~icons/fluent/chess-20-filled";
 	import TurnClock from "#lib/component/duel/TurnClock.svelte";
 	import SectionCard from "#lib/component/SectionCard.svelte";
-	import { DRILL_ICONS } from "#lib/component/drill/icons.js";
-	import { buttonClass } from "#lib/component/ui/index.js";
+	import Button from "#lib/component/ui/Button.svelte";
 	import { drillById, DRILLS } from "#lib/config/index.js";
 	import type { PlayNow } from "#lib/server/services/play-now.js";
 
@@ -45,12 +43,14 @@
 					{#if turn?.turnEndsAt}<TurnClock endsAt={turn.turnEndsAt} seconds={300} />{/if}
 				</div>
 			</div>
-			<a
+			<Button
 				href={turn ? `/duels/${turn.id}` : "/duels"}
-				class={buttonClass({ variant: eager ? "soft-blue" : "subtle", size: "sm", class: "min-h-10 w-full" })}
+				variant={eager ? "soft-blue" : "subtle"}
+				size="sm"
+				class="min-h-10 w-full"
 			>
 				{turn ? "To the board" : play.duels.challenges > 0 ? "Answer the challenge" : "Find a match"}
-			</a>
+			</Button>
 		</div>
 
 		<div class="border-t border-line/10 pt-3">
@@ -61,27 +61,14 @@
 				</div>
 				<span class="data shrink-0 text-xs text-fg-muted">{play.drills.played.length}/{DRILLS.length} today</span>
 			</div>
-			<ul class="mt-2 grid grid-cols-7 gap-0.5 md:grid-cols-4 min-[840px]:grid-cols-7">
-				{#each DRILLS as drill (drill.id)}
-					{const Icon = $derived(DRILL_ICONS[drill.id])}
-					{const done = $derived(play.drills.played.includes(drill.id))}
-					<li class="min-w-0">
-						<a
-							href="/drills?play={drill.id}"
-							class="press-spring relative grid min-h-11 place-items-center rounded-sm border {done
-								? 'border-positive-fg/40 bg-positive-fg/10 text-positive-fg'
-								: drill.id === play.drills.next
-									? 'border-primary bg-primary/15 text-primary-fg'
-									: 'border-line/20 text-fg-soft hover:border-primary/50'}"
-							aria-label="{drill.name}{done ? ', played today' : ''}"
-							title={drill.name}
-						>
-							<Icon class="size-5" aria-hidden="true" />
-							{#if done}<FluentCheckmark class="absolute top-0.5 right-0.5 size-3" aria-hidden="true" />{/if}
-						</a>
-					</li>
-				{/each}
-			</ul>
+			<Button
+				href={next ? `/drills?play=${next.id}` : "/drills"}
+				variant="subtle"
+				size="sm"
+				class="mt-2 min-h-10 w-full"
+			>
+				{next ? "Start next drill" : "Open drills"}
+			</Button>
 		</div>
 	</SectionCard>
 </section>

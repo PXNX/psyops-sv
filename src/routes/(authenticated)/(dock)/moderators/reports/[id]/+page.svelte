@@ -250,30 +250,6 @@
 		</div>
 	</div>
 
-	<!-- Summary -->
-	<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Report</p>
-			<p class="text-sm font-semibold text-fg mt-1">#{report.id}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Target</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{targetLabel(report.targetType)}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Status</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{getStatusLabel(report.status)}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Action taken</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{getActionLabel(report.actionTaken) ?? "None recorded"}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Reviewed</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{formatStamp(report.reviewedAt)}</p>
-		</div>
-	</div>
-
 	<div class={hasRelated ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]" : "space-y-4"}>
 		<div class="min-w-0 space-y-4">
 			<!-- Timeline -->

@@ -104,16 +104,6 @@
 		}
 	]);
 
-	const actionMix = $derived(
-		[
-			{ type: "message_delete", label: ACTION_LABELS.message_delete, count: data.actionCounts.message_delete },
-			{ type: "warning", label: ACTION_LABELS.warning, count: data.actionCounts.warning },
-			{ type: "restriction", label: ACTION_LABELS.restriction, count: data.actionCounts.restriction },
-			{ type: "report_action", label: ACTION_LABELS.report_action, count: data.actionCounts.report_action },
-			{ type: "content_flag", label: ACTION_LABELS.content_flag, count: data.actionCounts.content_flag }
-		].sort((a, b) => b.count - a.count)
-	);
-
 	const flagTargets = $derived([
 		{ label: "Accounts", count: data.openFlagsByTarget.account, icon: FluentPeople20Filled },
 		{ label: "Parties", count: data.openFlagsByTarget.party, icon: FluentFlag20Filled },
@@ -246,72 +236,49 @@
 		</div>
 	</div>
 
-	<!-- Recent activity + mix -->
-	<div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-		<div class="panel rounded-sm p-4 lg:col-span-2">
-			<div class="flex items-center justify-between gap-3 mb-3">
-				<h2 class="section-title">
-					<FluentEye20Filled class="size-4 text-primary-fg" />
-					Recent activity
-				</h2>
-				<Button href="/moderators/actions" size="xs" variant="ghost" iconRight={FluentChevronRight20Filled}>
-					Full log
-				</Button>
-			</div>
-
-			{#if data.recentActions.length > 0}
-				<div class="divide-y divide-line/10">
-					{#each data.recentActions as action (action.type + action.id)}
-						{const ActionIcon = $derived(getActionIcon(action.type))}
-						<a
-							href="/moderators/actions/{action.id}?type={action.type}"
-							class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 group"
-						>
-							<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
-								<ActionIcon class="size-4 text-primary-fg" />
-							</span>
-							<span class="min-w-0 flex-1">
-								<span class="flex items-center gap-2 flex-wrap">
-									<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs">
-										{ACTION_LABELS[action.type] ?? "Action"}
-									</Badge>
-									<span class="text-[11px] text-fg-muted">{formatDateTime(action.timestamp)}</span>
-								</span>
-								<span class="block text-sm text-fg-soft truncate mt-0.5 group-hover:text-fg transition-colors">
-									{action.target?.name ?? "Deleted content"}
-									<span class="text-fg-muted">· handled by</span>
-									{action.moderator?.name ?? "unknown"}
-								</span>
-							</span>
-							<FluentChevronRight20Filled class="size-4 text-fg-muted shrink-0" />
-						</a>
-					{/each}
-				</div>
-			{:else}
-				<p class="text-sm text-fg-muted py-4">No moderation actions have been recorded yet.</p>
-			{/if}
+	<!-- Recent activity -->
+	<div class="panel rounded-sm p-4">
+		<div class="flex items-center justify-between gap-3 mb-3">
+			<h2 class="section-title">
+				<FluentEye20Filled class="size-4 text-primary-fg" />
+				Recent activity
+			</h2>
+			<Button href="/moderators/actions" size="xs" variant="ghost" iconRight={FluentChevronRight20Filled}>
+				Full log
+			</Button>
 		</div>
 
-		<div class="panel rounded-sm p-4">
-			<h2 class="section-title mb-4">
-				<FluentWarning20Filled class="size-4 text-primary-fg" />
-				Action mix
-			</h2>
-			<div class="space-y-3">
-				{#each actionMix as row}
-					{const rowShare = $derived(data.stats.actions ? Math.round((row.count / data.stats.actions) * 100) : 0)}
-					<div>
-						<div class="flex items-center justify-between gap-2 mb-1">
-							<span class="text-xs text-fg-soft truncate">{row.label}</span>
-							<span class="text-xs font-semibold text-fg">{row.count}</span>
-						</div>
-						<div class="h-1 rounded-full bg-surface-6 overflow-hidden">
-							<div class="h-full rounded-full bg-primary/70" style="width: {rowShare}%"></div>
-						</div>
-					</div>
+		{#if data.recentActions.length > 0}
+			<div class="divide-y divide-line/10">
+				{#each data.recentActions as action (action.type + action.id)}
+					{const ActionIcon = $derived(getActionIcon(action.type))}
+					<a
+						href="/moderators/actions/{action.id}?type={action.type}"
+						class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 group"
+					>
+						<span class="size-9 rounded-sm panel-muted flex items-center justify-center shrink-0">
+							<ActionIcon class="size-4 text-primary-fg" />
+						</span>
+						<span class="min-w-0 flex-1">
+							<span class="flex items-center gap-2 flex-wrap">
+								<Badge tone={ACTION_TONES[action.type] ?? "neutral"} size="xs">
+									{ACTION_LABELS[action.type] ?? "Action"}
+								</Badge>
+								<span class="text-[11px] text-fg-muted">{formatDateTime(action.timestamp)}</span>
+							</span>
+							<span class="block text-sm text-fg-soft truncate mt-0.5 group-hover:text-fg transition-colors">
+								{action.target?.name ?? "Deleted content"}
+								<span class="text-fg-muted">· handled by</span>
+								{action.moderator?.name ?? "unknown"}
+							</span>
+						</span>
+						<FluentChevronRight20Filled class="size-4 text-fg-muted shrink-0" />
+					</a>
 				{/each}
 			</div>
-		</div>
+		{:else}
+			<p class="text-sm text-fg-muted py-4">No moderation actions have been recorded yet.</p>
+		{/if}
 	</div>
 
 	<!-- Team -->

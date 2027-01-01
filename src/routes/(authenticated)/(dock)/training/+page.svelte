@@ -3,7 +3,6 @@
      strip, formations as a tree, a dense roster, the recruitment office, and
      a side rail with the drill yard, exercises and the officer corps. -->
 <script lang="ts">
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { page } from "$app/state";
 	import type { PageData } from "./$types";
 	import FluentShield20Regular from "~icons/fluent/shield-20-regular";
@@ -23,7 +22,6 @@
 	import { regionCoatUrl } from "#lib/utils/formatting.js";
 	import NavyConsole from "#lib/component/forces/NavyConsole.svelte";
 	import AirOperations from "#lib/component/forces/AirOperations.svelte";
-	import Tutorial from "#lib/component/Tutorial.svelte";
 	import { Badge } from "#lib/component/ui/index.js";
 	import Gauge from "./Gauge.svelte";
 	import Roster from "./Roster.svelte";
@@ -72,36 +70,6 @@
 		setView(next.id);
 		queueMicrotask(() => document.getElementById(`service-tab-${next.id}`)?.focus());
 	}
-
-	const airSteps = [
-		{
-			id: "panel",
-			title: "1. Open Air operations",
-			body: "This panel lists every ready squadron with its fuel and experience. Click inside the form to begin.",
-			target: '[data-tutorial="air-ops"]',
-			done: "air-panel-open",
-			manual: "Show form",
-			art: "squadron" as const
-		},
-		{
-			id: "kind",
-			title: "2. Choose a mission",
-			body: "Pick a mission type. Each requires a role: bombers for bombing, naval bombers for sea targets, tankers for refuelling.",
-			target: '[data-tutorial="air-kind"]',
-			done: "air-kind-changed",
-			manual: "Show selector",
-			art: "mission" as const
-		},
-		{
-			id: "launch",
-			title: "3. Launch",
-			body: "Choose a target and click “Launch mission”. Fuel is spent immediately and the effect lands after the flight — see /docs/air.",
-			target: '[data-tutorial="air-ops"]',
-			done: "air-mission",
-			manual: "Show form",
-			art: "fuel" as const
-		}
-	];
 
 	// ── Clock ───────────────────────────────────────────────────────────────
 	let now = $state(Date.now());
@@ -233,7 +201,12 @@
 				aria-label="Service branch"
 			>
 				{#each SERVICES as s, index (s.id)}
-					{const count = $derived(s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id))}
+					{const count = $derived(
+						s.id === "navy"
+							? data.navy.ships.filter((ship) => ship.stateId === data.navy.myStateId && ship.status !== "sunk")
+									.length + countFor("navy")
+							: countFor(s.id)
+					)}
 					<button
 						type="button"
 						id="service-tab-{s.id}"
@@ -266,8 +239,6 @@
 			{blocked}
 		</p>
 	{/if}
-
-	<DrillInvite drill="range" />
 
 	<!-- Instrument board -->
 	<div class="panel overflow-hidden animate-rise-in">
@@ -371,7 +342,6 @@
 								divisions={(data.unitGroups ?? []).filter((g) => g.kind === "division")}
 							/>
 						</section>
-						<Tutorial id="air" title="Luftwaffen-Kurzanleitung" steps={airSteps} />
 					{/if}
 
 					<!-- Order of battle -->

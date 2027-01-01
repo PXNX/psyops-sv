@@ -166,14 +166,6 @@
 			.filter((group) => group.items.length > 0);
 	});
 
-	const outcomeCounts = $derived.by(() => {
-		const counts = new Map<string, number>();
-		for (const report of reports) {
-			if (report.actionTaken) counts.set(report.actionTaken, (counts.get(report.actionTaken) ?? 0) + 1);
-		}
-		return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-	});
-
 	const filters = $derived([
 		{ value: "all", label: "All", count: reports.length },
 		{ value: "pending", label: "Pending", count: data.stats.pending },
@@ -205,55 +197,6 @@
 			<Button href="/moderators/actions" size="sm" variant="ghost" icon={FluentFlag20Filled}>All actions</Button>
 		{/snippet}
 	</PageHeader>
-
-	<!-- Stats -->
-	<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
-			<FluentDocument20Filled class="size-5 text-friendly shrink-0" />
-			<div class="min-w-0">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Total reports</p>
-				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.total}</p>
-			</div>
-		</div>
-
-		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
-			<FluentClock20Filled class="size-5 text-primary-fg shrink-0" />
-			<div class="min-w-0">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Pending</p>
-				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.pending}</p>
-			</div>
-		</div>
-
-		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
-			<FluentCheckmark20Filled class="size-5 text-positive-fg shrink-0" />
-			<div class="min-w-0">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Resolved</p>
-				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.resolved}</p>
-			</div>
-		</div>
-
-		<div class="panel-muted rounded-sm p-3 flex items-center gap-3">
-			<FluentDismiss20Filled class="size-5 text-fg-muted shrink-0" />
-			<div class="min-w-0">
-				<p class="text-[10px] text-fg-muted uppercase tracking-wide">Dismissed</p>
-				<p class="text-2xl font-bold text-fg leading-none mt-1">{data.stats.dismissed}</p>
-			</div>
-		</div>
-	</div>
-
-	<!-- Outcome mix -->
-	{#if outcomeCounts.length > 0}
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">Outcomes recorded</p>
-			<div class="flex flex-wrap gap-2">
-				{#each outcomeCounts as [outcome, count] (outcome)}
-					<Badge tone="green" size="xs">
-						{REPORT_ACTION_LABELS[outcome] ?? humanize(outcome)} · {count}
-					</Badge>
-				{/each}
-			</div>
-		</div>
-	{/if}
 
 	<!-- Filters -->
 	<div class="space-y-2">
@@ -301,12 +244,10 @@
 				<div class="space-y-3">
 					{#each group.items as report (report.id)}
 						{const TargetIcon = $derived(getTargetIcon(report.targetType))}
-						<article class="panel rounded-sm p-4 sm:p-5">
+						<article class="panel rounded-sm p-4">
 							<div class="flex items-start gap-3">
-								<div class="shrink-0">
-									<div class="size-11 rounded-sm flex items-center justify-center panel-muted">
-										<TargetIcon class="size-5 text-friendly" />
-									</div>
+								<div class="size-9 shrink-0 rounded-sm panel-muted flex items-center justify-center">
+									<TargetIcon class="size-4 text-friendly" />
 								</div>
 
 								<div class="flex-1 min-w-0">
@@ -324,114 +265,66 @@
 									</div>
 
 									<!-- Target -->
-									<div class="panel-muted rounded-sm p-3 mt-3">
-										<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-2">
+									<div class="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+										<span class="text-[10px] uppercase tracking-wide text-fg-muted">
 											Reported {report.targetType}
-										</p>
-
+										</span>
 										{#if report.target?.kind === "account"}
 											<UserLink
 												id={String(report.target.id)}
 												name={report.target.name}
 												avatar={report.target.logoUrl}
+												size="xs"
 											/>
 										{:else if report.target?.kind === "party"}
-											<a href="/party/{report.target.id}" class="flex items-center gap-3 group">
-												<div class="size-9 rounded-sm overflow-hidden">
-													<Logo
-														src={report.target.logoUrl}
-														alt={report.target.name}
-														class="size-full"
-														placeholderIcon={FluentShield20Filled}
-														placeholderGradient="from-surface-13 to-surface-6"
-													/>
-												</div>
-												<div class="min-w-0">
-													<span class="text-sm text-fg group-hover:text-primary-hover transition-colors block truncate">
-														{report.target.name}
-													</span>
-													<span class="text-xs text-fg-muted">Political party</span>
-												</div>
+											<a href="/party/{report.target.id}" class="group inline-flex min-w-0 items-center gap-2">
+												<Logo
+													src={report.target.logoUrl}
+													alt=""
+													class="size-5 shrink-0 rounded-sm"
+													placeholderIcon={FluentShield20Filled}
+													placeholderGradient="from-surface-13 to-surface-6"
+												/>
+												<span class="truncate text-sm text-fg group-hover:text-primary-hover">
+													{report.target.name}
+												</span>
 											</a>
 										{:else if report.target?.kind === "message"}
-											<div class="space-y-2">
-												{#if report.target.sender}
-													<div class="flex items-center gap-2">
-														<span class="text-xs text-fg-muted">From</span>
-														<UserLink id={report.target.sender.id} name={report.target.sender.name} size="xs" plain />
-													</div>
-												{/if}
-												<div class="bg-surface-0 rounded-sm p-3 border border-line/10">
-													<p
-														class={[
-															"text-sm text-fg-soft break-words whitespace-pre-wrap",
-															{ italic: report.target.isDeleted }
-														]}
-													>
-														{report.target.content}
-													</p>
-													{#if report.target.isDeleted}
-														<span class="text-xs text-hostile-fg mt-1 block">This message has been deleted</span>
-													{/if}
-												</div>
-											</div>
+											{#if report.target.sender}
+												<UserLink id={report.target.sender.id} name={report.target.sender.name} size="xs" plain />
+											{/if}
+											<span class="min-w-0 flex-1 truncate text-xs text-fg-muted">
+												“{report.target.content}”
+											</span>
 										{:else}
-											<p class="text-sm text-fg-soft">Target no longer available.</p>
+											<span class="text-sm text-fg-soft">Target no longer available.</span>
 										{/if}
 									</div>
 
 									<!-- Reason -->
-									<div class="mt-3">
-										<p class="text-[10px] text-fg-muted uppercase tracking-wide mb-1">Your report</p>
-										<p class="text-sm text-fg-soft break-words whitespace-pre-wrap">{report.reason}</p>
-									</div>
+									<p class="mt-1.5 line-clamp-2 text-sm text-fg-soft break-words">{report.reason}</p>
 
 									<!-- Review -->
-									{#if report.status !== "pending"}
-										<div class="border-t border-line/15 pt-3 mt-3">
-											<div class="flex flex-wrap items-center gap-2 mb-2">
-												{#if report.actionTaken}
-													<Badge tone="green" icon={FluentCheckmark20Filled}>
-														{REPORT_ACTION_LABELS[report.actionTaken] ?? humanize(report.actionTaken)}
-													</Badge>
-												{:else}
-													<Badge tone="neutral">No action recorded</Badge>
-												{/if}
-												{#if report.reviewedAt}
-													<span class="inline-flex items-center gap-1 text-xs text-fg-muted">
-														<FluentCalendar20Filled class="size-3" />
-														Reviewed {formatDateTime(report.reviewedAt)}
-													</span>
-												{/if}
-											</div>
-
-											{#if report.reviewer}
-												<UserLink
-													id={report.reviewer.id}
-													name={report.reviewer.name}
-													avatar={report.reviewer.logoUrl}
-													subtitle="Reviewed by"
-													size="xs"
-												/>
-											{/if}
-
-											{#if report.reviewNote}
-												<div class="mt-2">
-													<span class="text-xs text-fg-muted">Moderator note</span>
-													<p class="text-sm text-fg-soft mt-1 break-words whitespace-pre-wrap">{report.reviewNote}</p>
-												</div>
-											{/if}
-										</div>
+									{#if report.status === "pending"}
+										<p class="mt-2 inline-flex items-center gap-1 text-xs text-primary-fg">
+											<FluentClock20Filled class="size-3.5" /> Waiting for moderation review
+										</p>
 									{:else}
-										<div
-											class="mt-3 rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 flex items-center gap-2 text-sm text-primary-fg"
-										>
-											<FluentClock20Filled class="size-4 shrink-0" />
-											Waiting for a moderator to review.
+										<div class="mt-2 flex flex-wrap items-center gap-2">
+											{#if report.actionTaken}
+												<Badge tone="green" icon={FluentCheckmark20Filled}>
+													{REPORT_ACTION_LABELS[report.actionTaken] ?? humanize(report.actionTaken)}
+												</Badge>
+											{:else}
+												<Badge tone="neutral">No action recorded</Badge>
+											{/if}
+											{#if report.reviewedAt}
+												<span class="text-xs text-fg-muted">Reviewed {formatDateTime(report.reviewedAt)}</span>
+											{/if}
 										</div>
 									{/if}
 
-									<div class="flex items-center justify-between gap-2 mt-3">
+									<div class="mt-2 flex items-center justify-between gap-2">
 										<span class="text-[11px] text-fg-faint">Report #{report.id}</span>
 										<a
 											href="/moderators/reports/{report.id}"

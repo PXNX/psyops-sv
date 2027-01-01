@@ -463,11 +463,6 @@
 							</li>
 						{/each}
 					</ul>
-					<p class="mt-2 text-[10px] leading-snug text-fg-faint">
-						Civic buildings count in the order they opened: the first here is worth its full value, each later one {pct(
-							data.saturation.DECAY
-						)} of the one before, never below {pct(data.saturation.FLOOR)}.
-					</p>
 				</div>
 			</section>
 		</div>

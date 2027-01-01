@@ -2,7 +2,6 @@
 <!-- The factory floor: a punch clock, the machine station (running batch or the
      work order to start one) and the storeroom racks. -->
 <script lang="ts">
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { goodLabel } from "#lib/config/index.js";
 	import { invalidateAll } from "$app/navigation";
 	import { enhance } from "$app/forms";
@@ -31,8 +30,6 @@
 
 	let { data } = $props();
 
-	const RAW = ["iron", "copper", "steel", "gunpowder", "wood", "coal"];
-	const GOODS = ["rifles", "ammunition", "artillery", "vehicles", "explosives"];
 	const SHIFT_DURATION = 8 * 60 * 60 * 1000;
 
 	let selectedProduct = $state<keyof typeof data.recipes>("rifles");
@@ -53,6 +50,20 @@
 
 	const resourceMap = $derived(new Map<string, number>(data.resources.map((r) => [r.resourceType, r.quantity])));
 	const productMap = $derived(new Map<string, number>(data.products.map((p) => [p.productType, p.quantity])));
+	const shelves = $derived([
+		{
+			label: "Raw materials",
+			items: [...data.resources]
+				.sort((a, b) => goodLabel(a.resourceType).localeCompare(goodLabel(b.resourceType)))
+				.map((r) => ({ name: r.resourceType, quantity: r.quantity }))
+		},
+		{
+			label: "Goods",
+			items: [...data.products]
+				.sort((a, b) => goodLabel(a.productType).localeCompare(goodLabel(b.productType)))
+				.map((p) => ({ name: p.productType, quantity: p.quantity }))
+		}
+	]);
 	const activeProduction = $derived(data.activeProduction[0]);
 
 	const canProduce = $derived.by(() => {
@@ -106,8 +117,6 @@
 	// Punch card: the 8-hour shift is one of three per day, numbered from clock-in.
 	const shiftNo = $derived(clockIn ? Math.floor(clockIn.getUTCHours() / 8) + 1 : 0);
 	const shiftName = $derived(shiftNo === 1 ? "Day" : shiftNo === 2 ? "Swing" : shiftNo === 3 ? "Night" : "Off");
-	const PUNCH_SLOTS = 8;
-	const punchedSlots = $derived(Math.round(((jobStatus?.progress ?? 0) / 100) * PUNCH_SLOTS));
 	const workOrderNo = $derived(
 		`WO-${selectedProduct.slice(0, 3).toUpperCase()}-${String(productionQuantity).padStart(3, "0")}`
 	);
@@ -152,8 +161,6 @@
 			<Button variant="secondary" size="sm" href="/transactions" icon={FluentHistory20Filled}>Transactions</Button>
 		{/snippet}
 	</PageHeader>
-
-	<DrillInvite drill="press" />
 
 	<!-- Punch clock: the time card across the top of the floor -->
 	{#if data.currentJob && jobStatus}
@@ -219,17 +226,6 @@
 								{String(data.currentJob.factoryId).padStart(4, "0")}-{String(shiftNo).padStart(2, "0")}
 							</p>
 						</div>
-					</div>
-
-					<!-- Punched holes: one per hour of the shift -->
-					<div class="flex items-center gap-1 border-t border-dashed border-line/20 px-4 py-2" aria-hidden="true">
-						{#each Array.from({ length: PUNCH_SLOTS }) as _, i}
-							<span
-								class="h-2.5 flex-1 rounded-full border transition-colors {i < punchedSlots
-									? 'border-fg-muted/40 bg-fg/50'
-									: 'border-line/20 bg-surface-0'}"
-							></span>
-						{/each}
 					</div>
 
 					{#if jobStatus.status === "working"}
@@ -321,8 +317,6 @@
 						>
 							<Button type="submit" variant="soft-blue" block icon={FluentClock20Filled}>Clock in</Button>
 						</form>
-					{:else}
-						<p class="text-center font-mono text-[10px] uppercase tracking-wide text-fg-muted">On the clock</p>
 					{/if}
 
 					{#if betterWageFactory}
@@ -551,7 +545,7 @@
 						</Button>
 					</form>
 
-					<!-- Queue the next batch, on the same station panel -->
+					<!-- Start the first recipe you can afford as a single batch right now -->
 					<form
 						method="POST"
 						action="?/queueAffordable"
@@ -567,17 +561,17 @@
 						}}
 					>
 						<span class="min-w-0 text-[11px] text-fg-muted">
-							Queue the next affordable batch once this station is free.
+							Start the first recipe you can afford as a single batch right now.
 						</span>
 						<Button
 							type="submit"
 							variant="secondary"
 							size="sm"
 							loading={isQueueing}
-							loadingText="Queuing…"
+							loadingText="Starting…"
 							icon={FluentArrowRight20Filled}
 						>
-							Queue next
+							Start cheapest batch
 						</Button>
 					</form>
 				{/if}
@@ -594,39 +588,45 @@
 				</span>
 			</div>
 
-			{#each [{ label: "Raw materials", items: RAW, map: resourceMap }, { label: "Goods", items: GOODS, map: productMap }] as shelf, rackIndex}
+			{#each shelves as shelf, rackIndex}
 				<section class="mt-3">
 					<div class="flex items-baseline justify-between gap-2">
-						<p class="font-mono text-[9px] uppercase tracking-[0.2em] text-fg-muted">
+						<p class="font-mono text-[9px] tracking-[0.2em] text-fg-muted uppercase">
 							Rack {String.fromCharCode(65 + rackIndex)} · {shelf.label}
 						</p>
 						<span class="data text-[9px] text-fg-faint">
-							{shelf.items.reduce((n, item) => n + (shelf.map.get(item) || 0), 0)} units
+							{shelf.items.reduce((n, item) => n + item.quantity, 0)} units
 						</span>
 					</div>
-					<!-- Crate slots -->
-					<div class="mt-1.5 grid grid-cols-3 gap-1.5 border-b-2 border-line/25 pb-2">
-						{#each shelf.items as item, slot}
-							{const quantity = $derived(shelf.map.get(item) || 0)}
-							<a
-								href="/market/{item}"
-								title="{item} — market"
-								class="group relative flex flex-col items-center gap-0.5 rounded-sm border bg-surface-2/60 p-2 pt-3 transition-colors hover:border-primary/55 {quantity ===
-								0
-									? 'border-dashed border-line/15 opacity-55'
-									: 'border-line/15'}"
-							>
-								<span class="absolute left-1 top-0.5 font-mono text-[8px] tracking-wide text-fg-faint">
-									{String.fromCharCode(65 + rackIndex)}-{String(slot + 1).padStart(2, "0")}
-								</span>
-								<ResourceIcon name={item} class="size-6" />
-								<span class="max-w-full truncate text-[9px] text-fg-soft">{goodLabel(item)}</span>
-								<span class="font-mono text-sm font-bold {quantity > 0 ? 'text-fg' : 'text-fg-muted'}">
-									{quantity}
-								</span>
-							</a>
-						{/each}
-					</div>
+					{#if shelf.items.length === 0}
+						<div class="panel-muted mt-1.5 rounded-sm px-3 py-4 text-center text-xs text-fg-muted">
+							No {shelf.label.toLowerCase()} in store.
+						</div>
+					{:else}
+						<!-- Crate slots -->
+						<div class="mt-1.5 grid grid-cols-3 gap-1.5 border-b-2 border-line/25 pb-2">
+							{#each shelf.items as item, slot (item.name)}
+								{const quantity = $derived(item.quantity)}
+								<a
+									href="/market/{item.name}"
+									title="{goodLabel(item.name)} — market"
+									class="group relative flex flex-col items-center gap-0.5 rounded-sm border bg-surface-2/60 p-2 pt-3 transition-colors hover:border-primary/55 {quantity ===
+									0
+										? 'border-dashed border-line/15 opacity-55'
+										: 'border-line/15'}"
+								>
+									<span class="absolute top-0.5 left-1 font-mono text-[8px] tracking-wide text-fg-faint">
+										{String.fromCharCode(65 + rackIndex)}-{String(slot + 1).padStart(2, "0")}
+									</span>
+									<ResourceIcon name={item.name} class="size-6" />
+									<span class="max-w-full truncate text-[9px] text-fg-soft">{goodLabel(item.name)}</span>
+									<span class="font-mono text-sm font-bold {quantity > 0 ? 'text-fg' : 'text-fg-muted'}">
+										{quantity}
+									</span>
+								</a>
+							{/each}
+						</div>
+					{/if}
 				</section>
 			{/each}
 		</aside>

@@ -239,30 +239,6 @@
 		</div>
 	</div>
 
-	<!-- Summary -->
-	<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Case</p>
-			<p class="text-sm font-semibold text-fg mt-1">#{action.id}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Recorded</p>
-			<p class="text-sm font-semibold text-fg mt-1">{formatStamp(recordedAt)}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Target</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{action.target?.name ?? "Unavailable"}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Handled by</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{action.moderator?.name ?? "Unknown"}</p>
-		</div>
-		<div class="panel-muted rounded-sm p-3">
-			<p class="text-[10px] text-fg-muted uppercase tracking-wide">Outcome</p>
-			<p class="text-sm font-semibold text-fg mt-1 truncate">{outcomeLabel}</p>
-		</div>
-	</div>
-
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
 		<div class="min-w-0 space-y-4">
 			<!-- Case details -->

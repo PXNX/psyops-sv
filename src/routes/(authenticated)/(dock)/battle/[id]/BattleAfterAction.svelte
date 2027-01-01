@@ -4,7 +4,6 @@
 	import type { BattleForecast, ForecastSide } from "#lib/utils/battle-forecast.js";
 	import FluentTrophy20Filled from "~icons/fluent/trophy-20-filled";
 	import FluentChartMultiple20Filled from "~icons/fluent/chart-multiple-20-filled";
-	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import FluentFlag20Filled from "~icons/fluent/flag-20-filled";
 
 	interface Unit {
@@ -49,15 +48,15 @@
 		const total = forecast.avgAttackerDamage + forecast.avgDefenderDamage;
 		return total > 0 ? Math.round((forecast.avgAttackerDamage / total) * 100) : 50;
 	});
-	const contributions = $derived.by(() => {
-		const rows = [
+	const allContributions = $derived.by(() => {
+		return [
 			...attackers.map((u) => ({ ...u, side: "attacker" as const })),
 			...defenders.map((u) => ({ ...u, side: "defender" as const }))
 		]
 			.filter((u) => u.damageDealt > 0 || u.damageTaken > 0)
 			.sort((a, b) => b.damageDealt - a.damageDealt);
-		return expanded ? rows : rows.slice(0, 6);
 	});
+	const contributions = $derived(expanded ? allContributions : allContributions.slice(0, 6));
 	const maxDamage = $derived(Math.max(1, ...contributions.map((u) => u.damageDealt)));
 	const recentRounds = $derived(
 		rounds
@@ -176,22 +175,22 @@
 	<div>
 		<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 			<div class="text-[10px] font-bold uppercase tracking-[0.18em] text-fg-muted">Contribution leaderboard</div>
-			<button
-				type="button"
-				class="tap-target inline-flex min-h-10 items-center text-[11px] text-primary-fg transition-colors hover:text-primary-hover"
-				onclick={() => (expanded = !expanded)}
-			>
-				{expanded ? "Show top 6" : "Show all"}
-			</button>
+			{#if allContributions.length > 6}
+				<button
+					type="button"
+					class="tap-target inline-flex min-h-10 items-center text-[11px] text-primary-fg transition-colors hover:text-primary-hover"
+					onclick={() => (expanded = !expanded)}
+				>
+					{expanded ? "Show top 6" : "Show all"}
+				</button>
+			{/if}
 		</div>
 		{#if contributions.length === 0}
 			<p class="text-sm text-fg-muted">No damage has been recorded by either side yet.</p>
 		{:else}
 			<ul class="space-y-1.5">
 				{#each contributions as u (u.side + "-" + u.id)}
-					<li
-						class="flex items-center gap-3 rounded-sm border border-line/10 bg-surface-1/40 px-3 py-2 transition-colors hover:border-line/25"
-					>
+					<li class="flex items-center gap-3 rounded-sm border border-line/10 bg-surface-1/40 px-3 py-2">
 						<span
 							class="w-6 shrink-0 text-center font-mono text-xs {u.side === 'attacker'
 								? 'text-red-300'
@@ -220,7 +219,6 @@
 							<div class="font-mono text-sm text-fg">{u.damageDealt.toLocaleString()}</div>
 							<div class="text-[10px] text-fg-muted">{u.damageTaken.toLocaleString()} taken</div>
 						</div>
-						<FluentArrowRight20Filled class="size-3 shrink-0 text-fg-faint" />
 					</li>
 				{/each}
 			</ul>

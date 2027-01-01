@@ -51,6 +51,7 @@
 	// and the page-turn links all cite the same page numbers.
 	const folioOf = $derived(new Map(flat.map((doc, index) => [doc.slug, index + 1])));
 	const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+	const isIndex = $derived(page.url.pathname === "/docs");
 
 	$effect(() => {
 		page.url.pathname; // close mobile nav on navigation
@@ -70,6 +71,7 @@
 
 	// "/" jumps to the docs search from anywhere on the page.
 	function onGlobalKey(event: KeyboardEvent) {
+		if (isIndex) return;
 		const target = event.target;
 		if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
 		if (event.key === "/") {
@@ -92,16 +94,18 @@
 <div class="docs-shell">
 	<div class="docs-top panel-muted border-b border-line/15">
 		<div class="mx-auto flex w-full max-w-[92rem] items-center gap-2 px-4 py-3">
-			<IconButton
-				icon={FluentNavigation20Regular}
-				label={mobileNavOpen ? "Close docs navigation" : "Open docs navigation"}
-				variant="secondary"
-				size="sm"
-				class="md:hidden"
-				onclick={() => (mobileNavOpen = !mobileNavOpen)}
-				aria-controls="docs-nav"
-				aria-expanded={mobileNavOpen}
-			/>
+			{#if !isIndex}
+				<IconButton
+					icon={FluentNavigation20Regular}
+					label={mobileNavOpen ? "Close docs navigation" : "Open docs navigation"}
+					variant="secondary"
+					size="sm"
+					class="md:hidden"
+					onclick={() => (mobileNavOpen = !mobileNavOpen)}
+					aria-controls="docs-nav"
+					aria-expanded={mobileNavOpen}
+				/>
+			{/if}
 			<a href="/docs" class="tap-target flex min-w-0 items-center gap-2.5">
 				<span
 					class="grid size-9 shrink-0 place-items-center rounded-sm border border-line/25 bg-surface-4 font-serif text-sm font-bold tracking-wide text-heading"
@@ -158,119 +162,123 @@
 	</div>
 
 	<div
-		class="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-6 md:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_14rem]"
+		class="mx-auto grid w-full gap-6 px-4 py-6 {isIndex
+			? 'max-w-6xl grid-cols-1'
+			: 'max-w-[92rem] md:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_14rem]'}"
 	>
-		<aside id="docs-nav" class="{mobileNavOpen ? 'block' : 'hidden'} min-w-0 self-start md:sticky md:top-4 md:block">
-			<div class="panel rounded-sm p-3">
-				<div class="mb-2 flex items-center justify-between gap-2 px-1">
-					<span class="text-[10px] font-bold uppercase tracking-[0.24em] text-fg-faint">Index</span>
-					<div class="flex items-center gap-1">
-						<span class="font-mono text-[10px] tabular-nums text-fg-faint">{flat.length} entries</span>
-						<IconButton
-							icon={FluentDismiss20Regular}
-							label="Close docs navigation"
-							size="xs"
-							class="md:hidden"
-							onclick={() => (mobileNavOpen = false)}
-						/>
+		{#if !isIndex}
+			<aside id="docs-nav" class="{mobileNavOpen ? 'block' : 'hidden'} min-w-0 self-start md:sticky md:top-4 md:block">
+				<div class="panel rounded-sm p-3">
+					<div class="mb-2 flex items-center justify-between gap-2 px-1">
+						<span class="text-[10px] font-bold uppercase tracking-[0.24em] text-fg-faint">Index</span>
+						<div class="flex items-center gap-1">
+							<span class="font-mono text-[10px] tabular-nums text-fg-faint">{flat.length} entries</span>
+							<IconButton
+								icon={FluentDismiss20Regular}
+								label="Close docs navigation"
+								size="xs"
+								class="md:hidden"
+								onclick={() => (mobileNavOpen = false)}
+							/>
+						</div>
 					</div>
-				</div>
-				<div
-					class="flex items-center gap-2 rounded-sm border border-line/20 bg-surface-2/60 px-2.5 py-2 text-sm focus-within:border-primary/40"
-				>
-					<FluentSearch20Regular class="size-4 shrink-0 text-fg-muted" />
-					<input
-						bind:this={searchInput}
-						bind:value={query}
-						onkeydown={onSearchKey}
-						type="search"
-						placeholder="Search docs..."
-						aria-label="Search documentation"
-						class="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
-					/>
-					{#if query}
-						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
-					{:else}
-						<kbd class="hidden rounded border border-line/20 px-1 text-[10px] text-fg-faint sm:inline">/</kbd>
-					{/if}
-				</div>
-				<p class="sr-only" aria-live="polite">{q ? `${matchCount} documents match` : ""}</p>
-				{#if q}
-					<p class="mt-1 px-1 text-[10px] tabular-nums text-fg-muted">{matchCount} of {flat.length} guides match</p>
-				{/if}
-
-				<nav class="mt-3 flex max-h-[calc(100vh-10rem)] flex-col gap-3 overflow-auto pr-1" aria-label="Documentation">
-					<a
-						href="/docs"
-						onclick={() => (mobileNavOpen = false)}
-						aria-current={page.url.pathname === "/docs" ? "page" : undefined}
-						class="tap-target flex min-h-10 items-center justify-between gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {page
-							.url.pathname === '/docs'
-							? 'border-primary bg-primary/12 text-primary-fg'
-							: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
+					<div
+						class="flex items-center gap-2 rounded-sm border border-line/20 bg-surface-2/60 px-2.5 py-2 text-sm focus-within:border-primary/40"
 					>
-						<span>All guides</span>
-						<span class="text-[10px] tabular-nums text-fg-faint">{flat.length}</span>
-					</a>
-					{#each filteredGroups as group, groupIndex (group.category)}
-						<div>
-							<div class="mb-1 flex items-baseline gap-2 px-2">
-								<span class="font-mono text-[10px] text-fg-faint">{ROMAN[groupIndex] ?? groupIndex + 1}</span>
-								<span class="section-title text-[10px] uppercase tracking-[0.16em]">{group.category}</span>
-								<span class="ml-auto font-mono text-[10px] tabular-nums text-fg-faint">{group.items.length}</span>
-							</div>
-							<div class="flex flex-col gap-0.5">
-								{#each group.items as doc (doc.slug)}
-									{const active = $derived(page.url.pathname === `/docs/${doc.slug}`)}
-									{const hit = $derived(matchBySlug.get(doc.slug))}
-									<a
-										href={`/docs/${doc.slug}`}
-										onclick={() => (mobileNavOpen = false)}
-										class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active
-											? 'border-primary bg-primary/12 text-primary-fg'
-											: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
-										aria-current={active ? "page" : undefined}
-									>
-										<span class="min-w-0 flex-1">
-											<span class="block break-words">{doc.title}</span>
-											{#if q && hit?.heading}
-												<span class="mt-0.5 block text-[11px] text-fg-muted break-words">§ {hit.heading}</span>
-											{:else if q && doc.description}
-												<span class="mt-0.5 block text-[11px] text-fg-muted break-words">{doc.description}</span>
-											{/if}
-										</span>
-										<span class="shrink-0 font-mono text-[10px] tabular-nums text-fg-faint">
-											{String(folioOf.get(doc.slug) ?? 0).padStart(2, "0")}
-										</span>
-									</a>
-								{/each}
-							</div>
-						</div>
-					{/each}
-					{#if q && filteredGroups.length === 0}
-						<div class="px-2 py-3 text-sm text-fg-muted">
-							<p>No docs match “{query}”.</p>
-							<Button type="button" variant="ghost" size="xs" class="mt-1" onclick={() => (query = "")}>
-								Clear search
-							</Button>
-						</div>
-					{/if}
-					<!-- The glossary is reference material rather than a guide, so it
-					     sits beside the docs nav instead of the dock. -->
-					<div class="mt-2 border-t border-double border-line/30 pt-2">
-						<a
-							href="/glossary"
-							onclick={() => (mobileNavOpen = false)}
-							class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 border-transparent px-3 py-2 text-sm text-fg-dim transition-colors hover:bg-surface-9 hover:text-fg"
-						>
-							<FluentBookQuestion class="size-4 shrink-0 self-center" />
-							<span class="min-w-0 flex-1">Glossary</span>
-							<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">App.</span>
-						</a>
+						<FluentSearch20Regular class="size-4 shrink-0 text-fg-muted" />
+						<input
+							bind:this={searchInput}
+							bind:value={query}
+							onkeydown={onSearchKey}
+							type="search"
+							placeholder="Search docs..."
+							aria-label="Search documentation"
+							class="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+						/>
+						{#if query}
+							<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
+						{:else}
+							<kbd class="hidden rounded border border-line/20 px-1 text-[10px] text-fg-faint sm:inline">/</kbd>
+						{/if}
 					</div>
-				</nav>
-			</div>
-		</aside>
+					<p class="sr-only" aria-live="polite">{q ? `${matchCount} documents match` : ""}</p>
+					{#if q}
+						<p class="mt-1 px-1 text-[10px] tabular-nums text-fg-muted">{matchCount} of {flat.length} guides match</p>
+					{/if}
+
+					<nav class="mt-3 flex max-h-[calc(100vh-10rem)] flex-col gap-3 overflow-auto pr-1" aria-label="Documentation">
+						<a
+							href="/docs"
+							onclick={() => (mobileNavOpen = false)}
+							aria-current={page.url.pathname === "/docs" ? "page" : undefined}
+							class="tap-target flex min-h-10 items-center justify-between gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {page
+								.url.pathname === '/docs'
+								? 'border-primary bg-primary/12 text-primary-fg'
+								: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
+						>
+							<span>All guides</span>
+							<span class="text-[10px] tabular-nums text-fg-faint">{flat.length}</span>
+						</a>
+						{#each filteredGroups as group, groupIndex (group.category)}
+							<div>
+								<div class="mb-1 flex items-baseline gap-2 px-2">
+									<span class="font-mono text-[10px] text-fg-faint">{ROMAN[groupIndex] ?? groupIndex + 1}</span>
+									<span class="section-title text-[10px] uppercase tracking-[0.16em]">{group.category}</span>
+									<span class="ml-auto font-mono text-[10px] tabular-nums text-fg-faint">{group.items.length}</span>
+								</div>
+								<div class="flex flex-col gap-0.5">
+									{#each group.items as doc (doc.slug)}
+										{const active = $derived(page.url.pathname === `/docs/${doc.slug}`)}
+										{const hit = $derived(matchBySlug.get(doc.slug))}
+										<a
+											href={`/docs/${doc.slug}`}
+											onclick={() => (mobileNavOpen = false)}
+											class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors {active
+												? 'border-primary bg-primary/12 text-primary-fg'
+												: 'border-transparent text-fg-dim hover:bg-surface-9 hover:text-fg'}"
+											aria-current={active ? "page" : undefined}
+										>
+											<span class="min-w-0 flex-1">
+												<span class="block break-words">{doc.title}</span>
+												{#if q && hit?.heading}
+													<span class="mt-0.5 block text-[11px] text-fg-muted break-words">§ {hit.heading}</span>
+												{:else if q && doc.description}
+													<span class="mt-0.5 block text-[11px] text-fg-muted break-words">{doc.description}</span>
+												{/if}
+											</span>
+											<span class="shrink-0 font-mono text-[10px] tabular-nums text-fg-faint">
+												{String(folioOf.get(doc.slug) ?? 0).padStart(2, "0")}
+											</span>
+										</a>
+									{/each}
+								</div>
+							</div>
+						{/each}
+						{#if q && filteredGroups.length === 0}
+							<div class="px-2 py-3 text-sm text-fg-muted">
+								<p>No docs match “{query}”.</p>
+								<Button type="button" variant="ghost" size="xs" class="mt-1" onclick={() => (query = "")}>
+									Clear search
+								</Button>
+							</div>
+						{/if}
+						<!-- The glossary is reference material rather than a guide, so it
+					     sits beside the docs nav instead of the dock. -->
+						<div class="mt-2 border-t border-double border-line/30 pt-2">
+							<a
+								href="/glossary"
+								onclick={() => (mobileNavOpen = false)}
+								class="tap-target flex min-h-10 items-center gap-2 rounded-sm border-l-2 border-transparent px-3 py-2 text-sm text-fg-dim transition-colors hover:bg-surface-9 hover:text-fg"
+							>
+								<FluentBookQuestion class="size-4 shrink-0 self-center" />
+								<span class="min-w-0 flex-1">Glossary</span>
+								<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">App.</span>
+							</a>
+						</div>
+					</nav>
+				</div>
+			</aside>
+		{/if}
 
 		<main id="doc-main" class="min-w-0 space-y-5">
 			{#if current}
@@ -374,32 +382,34 @@
 			{/if}
 		</main>
 
-		<aside class="hidden self-start xl:sticky xl:top-4 xl:block">
-			<div class="panel space-y-4 rounded-sm p-4">
-				{#if current}
-					<div>
-						<div class="section-title mb-2 text-[10px] uppercase tracking-[0.16em]">Margin index</div>
-						<div class="flex items-baseline gap-2">
-							<span class="text-sm font-medium text-heading">{current.title}</span>
-							<span class="ml-auto font-mono text-[10px] tabular-nums text-fg-faint">
-								{String(currentIndex + 1).padStart(2, "0")}
-							</span>
+		{#if !isIndex}
+			<aside class="hidden self-start xl:sticky xl:top-4 xl:block">
+				<div class="panel space-y-4 rounded-sm p-4">
+					{#if current}
+						<div>
+							<div class="section-title mb-2 text-[10px] uppercase tracking-[0.16em]">Margin index</div>
+							<div class="flex items-baseline gap-2">
+								<span class="text-sm font-medium text-heading">{current.title}</span>
+								<span class="ml-auto font-mono text-[10px] tabular-nums text-fg-faint">
+									{String(currentIndex + 1).padStart(2, "0")}
+								</span>
+							</div>
+							{#if current.description}
+								<p class="mt-1 text-xs leading-relaxed text-fg-muted">{current.description}</p>
+							{/if}
 						</div>
-						{#if current.description}
-							<p class="mt-1 text-xs leading-relaxed text-fg-muted">{current.description}</p>
-						{/if}
-					</div>
-					<div class="border-t border-line/10 pt-4">
-						<DocToc />
-					</div>
-				{:else}
-					<div>
-						<div class="section-title mb-2 text-[10px] uppercase tracking-[0.16em]">Documentation</div>
-						<p class="text-xs leading-relaxed text-fg-muted">Pick a guide to see its sections here.</p>
-					</div>
-				{/if}
-			</div>
-		</aside>
+						<div class="border-t border-line/10 pt-4">
+							<DocToc />
+						</div>
+					{:else}
+						<div>
+							<div class="section-title mb-2 text-[10px] uppercase tracking-[0.16em]">Documentation</div>
+							<p class="text-xs leading-relaxed text-fg-muted">Pick a guide to see its sections here.</p>
+						</div>
+					{/if}
+				</div>
+			</aside>
+		{/if}
 	</div>
 
 	<footer

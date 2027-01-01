@@ -171,24 +171,13 @@
 	</header>
 
 	<!-- Works in progress: what your money is currently building -->
-	<section aria-labelledby="works-title">
-		<div class="paper rounded-sm px-4 py-4 sm:px-5">
-			<div class="flex items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
-				<h2 id="works-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">Works in progress</h2>
-				<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">{activeWorks.length} open</span>
-			</div>
-			{#if !activeWorks.length}
-				<p class="py-5 text-center font-serif text-sm italic text-fg-muted">
-					Every building is finished. Commission the next one from a region's patronage desk.
-				</p>
-				{#if homeHref}
-					<div class="pb-1 text-center">
-						<Button href={homeHref} variant="secondary" size="sm" iconRight={IconChevron}>
-							Open {data.homeRegionName}
-						</Button>
-					</div>
-				{/if}
-			{:else}
+	{#if activeWorks.length}
+		<section aria-labelledby="works-title">
+			<div class="paper rounded-sm px-4 py-4 sm:px-5">
+				<div class="flex items-baseline justify-between gap-2 border-b-[3px] border-double border-line/50 pb-2">
+					<h2 id="works-title" class="font-serif text-sm font-black uppercase tracking-[0.2em]">Works in progress</h2>
+					<span class="font-mono text-[9px] uppercase tracking-[0.16em] text-fg-muted">{activeWorks.length} open</span>
+				</div>
 				<ul class="divide-y divide-line/20">
 					{#each activeWorks as work (work.id)}
 						<li class="py-2.5">
@@ -218,9 +207,9 @@
 						</li>
 					{/each}
 				</ul>
-			{/if}
-		</div>
-	</section>
+			</div>
+		</section>
+	{/if}
 
 	<!-- Your buildings -->
 	<section aria-labelledby="mine-title">

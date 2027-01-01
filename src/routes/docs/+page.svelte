@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { groupedDocs } from "#lib/docs/index.js";
-	import { Badge, Button, IconButton } from "#lib/component/ui/index.js";
+	import { Badge, Button } from "#lib/component/ui/index.js";
 	import EmptyState from "#lib/component/EmptyState.svelte";
 	import FluentRocket20Filled from "~icons/fluent/rocket-20-filled";
 	import FluentDocument20Filled from "~icons/fluent/document-20-filled";
@@ -10,7 +10,6 @@
 	import FluentBookOpen20Filled from "~icons/fluent/book-open-20-filled";
 	import FluentArrowRight20Filled from "~icons/fluent/arrow-right-20-filled";
 	import TutorialArt from "#lib/component/docs/TutorialArt.svelte";
-	import DocArt from "#lib/component/docs/DocArt.svelte";
 	import Seo from "#lib/component/Seo.svelte";
 	import type { TutorialArtKind } from "#lib/component/docs/art.js";
 
@@ -122,9 +121,6 @@
 							if (event.key === "Escape") query = "";
 						}}
 					/>
-					{#if query}
-						<IconButton icon={FluentDismiss20Regular} label="Clear search" size="xs" onclick={() => (query = "")} />
-					{/if}
 				</div>
 				<div class="mt-3 flex flex-wrap gap-1.5">
 					{#each categories as cat (cat)}
@@ -139,18 +135,15 @@
 							<span class="tabular-nums opacity-70">{categoryCount(cat)}</span>
 						</Button>
 					{/each}
+					{#if hasFilter}
+						<Button type="button" variant="ghost" size="xs" onclick={reset} icon={FluentDismiss20Regular}>
+							Clear filters
+						</Button>
+					{/if}
 				</div>
 			</div>
 		</div>
 	</section>
-
-	<div class="not-prose">
-		<DocArt
-			kind="levers"
-			label="The four levers of power"
-			caption="Every guide below teaches one way to apply pressure. The interactive tours show where the controls are."
-		/>
-	</div>
 
 	<section aria-labelledby="tutorials-heading">
 		<div class="flex items-center justify-between gap-3">
@@ -186,23 +179,14 @@
 	<section aria-labelledby="guides-heading">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 id="guides-heading" class="section-title">Guides</h2>
-			<div class="flex items-center gap-3">
-				<span class="text-xs tabular-nums text-fg-muted">{matchCount} shown</span>
-				{#if hasFilter}
-					<Button type="button" variant="ghost" size="xs" onclick={reset}>Reset</Button>
-				{/if}
-			</div>
+			<span class="text-xs tabular-nums text-fg-muted">{matchCount} shown</span>
 		</div>
 		{#if filteredGroups.length === 0}
 			<EmptyState
 				icon={FluentDocument20Filled}
 				title="No guides match"
 				subtitle="Try a different keyword or clear the category filter."
-			>
-				{#snippet actions()}
-					<Button variant="secondary" size="sm" onclick={reset} icon={FluentDismiss20Regular}>Clear filters</Button>
-				{/snippet}
-			</EmptyState>
+			/>
 		{/if}
 		{#each filteredGroups as group (group.category)}
 			<div class="mt-6">
@@ -244,5 +228,7 @@
 		<span aria-hidden="true" class="text-fg-faint">·</span>
 		<span>Need a human?</span>
 		<a href="/support" class="text-primary-fg hover:text-primary-hover hover:underline">Support</a>
+		<span aria-hidden="true" class="text-fg-faint">·</span>
+		<a href="/glossary" class="text-primary-fg hover:text-primary-hover hover:underline">Glossary</a>
 	</footer>
 </div>

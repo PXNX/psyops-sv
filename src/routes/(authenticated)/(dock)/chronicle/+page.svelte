@@ -1223,10 +1223,6 @@
 				<p class="mt-2 hidden max-w-2xl font-serif text-base text-fg-muted italic sm:block">
 					A deterministic civilization of oligarchs, granaries and grudges.
 				</p>
-				<p class="mt-1 hidden max-w-2xl text-xs text-fg-faint sm:block">
-					No storyteller, no player required: needs, prices, beliefs and spears carry the world forward on their own -
-					and you can take a seat inside it.
-				</p>
 			</div>
 			<div class="text-right">
 				<p class="font-mono text-[10px] tracking-[0.28em] text-fg-faint uppercase">Anno</p>
@@ -1329,50 +1325,58 @@
 					+10 years
 				</Button>
 			</div>
-			<form
-				class="flex min-w-0 flex-wrap items-end gap-2"
-				onsubmit={(e) => {
-					e.preventDefault();
-					void loadOrCreate(seedInput);
-				}}
-			>
-				<label class="field-label !mb-0 min-w-0" for="seed"
-					>New world seed
-					<input
-						id="seed"
-						class="field-control ml-1 min-h-10 w-36 px-2 py-1 font-mono text-sm sm:w-40"
-						bind:value={seedInput}
-						autocomplete="off"
-					/>
-				</label>
-				<Button type="submit" variant="secondary" size="sm" class="min-h-10" icon={ResetIcon}>Found</Button>
-				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={LinkIcon} onclick={copySeedLink}>
-					{copied ? "Copied!" : "Copy link"}
-				</Button>
-			</form>
-			<div class="flex flex-wrap gap-2 sm:ml-auto" role="group" aria-label="Save and export">
-				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={DownloadIcon} onclick={exportWorld}>
-					Export save
-				</Button>
-				<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={DownloadIcon} onclick={exportLedgerCsv}>
-					Ledger CSV
-				</Button>
-				<label class={buttonClass({ variant: "ghost", size: "sm", class: "min-h-10 cursor-pointer" })}>
-					<UploadIcon class="h-4 w-4" aria-hidden="true" /> Import save
-					<input
-						type="file"
-						accept="application/json,.json"
-						class="hidden"
-						onchange={importWorld}
-						aria-label="Import a Chronicle save file"
-					/>
-				</label>
-			</div>
+			<details class="min-w-0 sm:ml-auto">
+				<summary class="cursor-pointer text-xs font-semibold text-fg-muted hover:text-fg">World &amp; saves</summary>
+				<div class="mt-2 flex flex-wrap items-end gap-3">
+					<form
+						class="flex min-w-0 flex-wrap items-end gap-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							void loadOrCreate(seedInput);
+						}}
+					>
+						<label class="field-label !mb-0 min-w-0" for="seed"
+							>New world seed
+							<input
+								id="seed"
+								class="field-control ml-1 min-h-10 w-36 px-2 py-1 font-mono text-sm sm:w-40"
+								bind:value={seedInput}
+								autocomplete="off"
+							/>
+						</label>
+						<Button type="submit" variant="secondary" size="sm" class="min-h-10" icon={ResetIcon}>Found</Button>
+						<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={LinkIcon} onclick={copySeedLink}>
+							{copied ? "Copied!" : "Copy link"}
+						</Button>
+					</form>
+					<div class="flex flex-wrap gap-2" role="group" aria-label="Save and export">
+						<Button type="button" variant="ghost" size="sm" class="min-h-10" icon={DownloadIcon} onclick={exportWorld}>
+							Export save
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							class="min-h-10"
+							icon={DownloadIcon}
+							onclick={exportLedgerCsv}
+						>
+							Ledger CSV
+						</Button>
+						<label class={buttonClass({ variant: "ghost", size: "sm", class: "min-h-10 cursor-pointer" })}>
+							<UploadIcon class="h-4 w-4" aria-hidden="true" /> Import save
+							<input
+								type="file"
+								accept="application/json,.json"
+								class="hidden"
+								onchange={importWorld}
+								aria-label="Import a Chronicle save file"
+							/>
+						</label>
+					</div>
+				</div>
+			</details>
 		</div>
-		<p class="mt-2 hidden text-xs text-fg-faint sm:block">
-			The world saves itself here and on the server (one world per seed). Export a save before clearing site data;
-			re-importing it resumes the exact same history.
-		</p>
 	</header>
 	<nav class="mt-4 flex flex-wrap self-start border-b border-line/20" aria-label="Chronicle sections">
 		{#each TABS as t, i (t.id)}
@@ -1388,39 +1392,35 @@
 			</a>
 		{/each}
 	</nav>
-	<section class="panel mt-4 p-4">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h2 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> The chronicler's hand</h2>
-			<div class="flex flex-wrap items-center gap-2 text-sm">
-				<span class="flex items-center gap-1" aria-label="{world.influence} of {INFLUENCE_MAX} influence left">
-					{#each Array(INFLUENCE_MAX) as _, i}
-						<span
-							class="h-2.5 w-2.5 rounded-full {i < world.influence
-								? 'bg-primary'
-								: 'border border-line/30 bg-surface-3'}"
-						></span>
-					{/each}
+	<details class="panel mt-4 p-4" open={tab === "world"}>
+		<summary class="cursor-pointer">
+			<span class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="section-title"><HandIcon class="h-4 w-4" aria-hidden="true" /> The chronicler's hand</h2>
+				<span class="flex flex-wrap items-center gap-2 text-sm">
+					<span class="flex items-center gap-1" aria-label="{world.influence} of {INFLUENCE_MAX} influence left">
+						{#each Array(INFLUENCE_MAX) as _, i}
+							<span
+								class="h-2.5 w-2.5 rounded-full {i < world.influence
+									? 'bg-primary'
+									: 'border border-line/30 bg-surface-3'}"
+							></span>
+						{/each}
+					</span>
+					<span
+						class="data2"
+						title="The chronicler's hold on the world: one point is earned per season of simulated time, and each intervention spends one."
+						>{world.influence} / {INFLUENCE_MAX}</span
+					>
+					{#if influenceNext === null}
+						<span class="text-xs text-fg-faint">full hand</span>
+					{:else if influenceNext === 0}
+						<span class="text-xs text-positive-fg">next influence ready</span>
+					{:else}
+						<span class="text-xs text-fg-faint">next in {influenceNext} days</span>
+					{/if}
 				</span>
-				<span class="data2"
-					><ExplainNumber
-						label="Influence"
-						value="{world.influence} / {INFLUENCE_MAX}"
-						summary="The chronicler's hold on the world: one point is earned per season of simulated time, and each intervention spends one."
-					/></span
-				>
-				{#if influenceNext === null}
-					<span class="text-xs text-fg-faint">full hand</span>
-				{:else if influenceNext === 0}
-					<span class="text-xs text-positive-fg">next influence ready</span>
-				{:else}
-					<span class="text-xs text-fg-faint">next in {influenceNext} days</span>
-				{/if}
-			</div>
-		</div>
-		<p class="mt-1 text-sm text-fg-muted">
-			The world plays itself. Influence is earned once a season and spent here and there: whisper an edict, endow a
-			chair, open a granary, or broker a peace.
-		</p>
+			</span>
+		</summary>
 		<div class="mt-3 grid gap-3 lg:grid-cols-2">
 			<div class="panel-muted p-3">
 				<h3 class="section-title"><GavelIcon class="h-4 w-4" aria-hidden="true" /> The council ear</h3>
@@ -1544,7 +1544,7 @@
 				{/if}
 			</div>
 		</div>
-	</section>
+	</details>
 	{#snippet leaderButton(leader: SeniorLeader, portrait: number)}
 		{const person = $derived(leader.person)}
 		{const home = $derived(settlementById(world, person.settlementId))}
@@ -3018,16 +3018,4 @@
 			</div>
 		</div>
 	{/if}
-
-	<!-- Colophon: the imprint line of the volume. -->
-	<footer class="mt-6 border-t border-line/15 pt-3 pb-2 text-center">
-		<p class="font-serif text-[13px] text-fg-muted">Chronicle · a deterministic civilization</p>
-		<p class="mt-1 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
-			Printed by the deterministic engine · same seed, same history, every time ·
-			<span class="data">{formatDate(world.tick)}</span>
-		</p>
-		<p class="mt-0.5 font-mono text-[9px] tracking-[0.18em] text-fg-faint uppercase">
-			Seed “{world.seed}” · state {hash} · set in DM Serif Display &amp; JetBrains Mono
-		</p>
-	</footer>
 </div>

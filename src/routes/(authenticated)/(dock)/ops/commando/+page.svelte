@@ -83,7 +83,6 @@
 	// ── Teams ──────────────────────────────────────────────────────────────
 	const units = $derived(data.units);
 	const readyUnits = $derived(units.filter((u) => u.ready));
-	const refitting = $derived(units.filter((u) => !u.ready));
 	let unitId = $state<string | undefined>(undefined);
 	$effect(() => {
 		if (!unitId && readyUnits.length) unitId = String(readyUnits[0].id);
@@ -92,13 +91,6 @@
 	const teamIcon = (u: Unit): typeof IconTeam => (u.unitType === "commando" ? IconTeam : IconPlane);
 	const typeLabel = (u: Unit) => (u.unitType === "commando" ? "Kommandoeinheit" : "Paratrooper team");
 	const regionName = (id: number | null) => (id ? getRegionName(id) : "in reserve");
-	const unitItems = $derived(
-		units.map((u) => ({
-			id: u.id,
-			name: u.name,
-			hint: `${typeLabel(u)} · ${u.health}% · ${u.experience} xp${u.ready ? "" : ` · ${u.reason ?? "not ready"}`}`
-		}))
-	);
 	const strengthTone = (health: number) => (health >= 60 ? "bg-positive" : health >= 30 ? "bg-warning" : "bg-hostile");
 
 	// ── Targets in reach ───────────────────────────────────────────────────
@@ -183,7 +175,6 @@
 	const outcome = $derived(form?.outcome ?? null);
 	const history = $derived(data.history);
 	const historyWins = $derived(history.filter((h) => h.data.success).length);
-	const historyLosses = $derived(history.filter((h) => h.data.lost).length);
 </script>
 
 <svelte:head>
@@ -217,28 +208,7 @@
 		</EmptyState>
 	{:else}
 		<!-- Summary -->
-		<dl class="panel grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-line/12 lg:grid-cols-4 [&>*]:bg-surface-4">
-			<div class="flex items-center gap-3 p-3">
-				<OddsRing
-					value={units.length ? readyUnits.length / units.length : 0}
-					segments={Math.max(units.length, 1)}
-					color="var(--color-positive)"
-					size={40}
-					dim={!units.length}
-					label="Teams ready"
-				>
-					<IconTeam class="size-4 text-fg-muted" />
-				</OddsRing>
-				<div class="min-w-0">
-					<dt class="section-title">Teams ready</dt>
-					<dd class="data text-lg text-fg">
-						{readyUnits.length}<span class="text-sm text-fg-faint">/{units.length}</span>
-					</dd>
-					<dd class="truncate text-[11px] text-fg-faint">
-						{units.length ? `${refitting.length} refitting` : "none raised"}
-					</dd>
-				</div>
-			</div>
+		<dl class="panel grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-line/12 [&>*]:bg-surface-4">
 			<div class="flex items-center gap-3 p-3">
 				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-fg">
 					<IconTarget class="size-5" />
@@ -246,21 +216,8 @@
 				<div class="min-w-0">
 					<dt class="section-title">In reach</dt>
 					<dd class="data text-lg text-fg">{regionCount}</dd>
-					<dd class="truncate text-[11px] text-fg-faint">
+					<dd class="text-[11px] text-fg-faint">
 						regions · {statesInReach.length} state{statesInReach.length === 1 ? "" : "s"}
-					</dd>
-				</div>
-			</div>
-			<div class="flex items-center gap-3 p-3">
-				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-positive/15 text-positive-fg">
-					<IconHistory class="size-5" />
-				</span>
-				<div class="min-w-0">
-					<dt class="section-title">Recent missions</dt>
-					<dd class="data text-lg text-fg">{history.length}</dd>
-					<dd class="truncate text-[11px] text-fg-faint">
-						{historyWins} won{#if historyLosses}
-							· {historyLosses} team{historyLosses === 1 ? "" : "s"} lost{/if}
 					</dd>
 				</div>
 			</div>
@@ -290,11 +247,6 @@
 					<span class="data">Form SO-1</span>
 				</header>
 				<div class="p-4">
-					<p class="text-xs text-fg-muted">
-						The team crosses the border, does the job and comes back. Or doesn't: garrison, radar and fortifications
-						decide the odds, and a failed raid can cost the team.
-					</p>
-
 					<h3 class="section-title mt-4 mb-2"><IconTarget class="size-4" /> Mission</h3>
 					<div class="grid gap-2 sm:grid-cols-2">
 						{#each COMMANDO_MISSION_KINDS as kind (kind)}
@@ -353,29 +305,18 @@
 						}}
 					>
 						<input type="hidden" name="kind" value={mission} />
-						<div class="grid gap-3 sm:grid-cols-2">
-							<label class="block">
-								<span class="section-title">Team</span>
-								<SearchSelect
-									name="unitId"
-									items={unitItems}
-									bind:value={unitId}
-									placeholder={readyUnits.length ? "Choose a team" : "No team ready"}
-									searchPlaceholder="Search teams…"
-								/>
-							</label>
-							<label class="block">
-								<span class="section-title">Target region</span>
-								<SearchSelect
-									name="regionId"
-									items={regionItems}
-									bind:value={regionId}
-									showId
-									placeholder={regionItems.length ? "Choose a region" : "Nothing in reach"}
-									searchPlaceholder="Search regions…"
-								/>
-							</label>
-						</div>
+						<input type="hidden" name="unitId" value={unitId ?? ""} />
+						<label class="block">
+							<span class="section-title">Target region</span>
+							<SearchSelect
+								name="regionId"
+								items={regionItems}
+								bind:value={regionId}
+								showId
+								placeholder={regionItems.length ? "Choose a region" : "Nothing in reach"}
+								searchPlaceholder="Search regions…"
+							/>
+						</label>
 
 						{#if chosen}
 							<!-- Route diagram: from the team's station to the target region -->
@@ -435,11 +376,7 @@
 						<!-- Live odds: the same pure maths the server rolls against. -->
 						{#if odds}
 							<div class="rounded-sm border border-line/15 bg-surface-2 p-3">
-								<div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
-									<div class="flex flex-col items-center gap-1">
-										<OddsRing value={odds.success} size={54} textClass="text-xs" label="Success chance" />
-										<span class="section-title">Success</span>
-									</div>
+								<div class="grid grid-cols-3 gap-1">
 									<div class="flex flex-col items-center gap-1">
 										<OddsRing
 											value={odds.detection}

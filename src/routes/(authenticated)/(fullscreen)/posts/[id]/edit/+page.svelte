@@ -79,9 +79,6 @@
 			Back to post
 		</Button>
 		<h1 class="min-w-0 font-serif text-xl leading-tight font-bold text-heading sm:text-2xl">Edit dispatch</h1>
-		<span class="ml-auto hidden font-mono text-[10px] tracking-[0.18em] text-fg-muted uppercase sm:inline">
-			Newsroom desk · editing
-		</span>
 	</div>
 </div>
 <!-- Superforms posts $formData (JSON) through this form. -->

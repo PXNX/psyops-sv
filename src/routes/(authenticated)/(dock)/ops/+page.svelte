@@ -6,7 +6,6 @@
      operations, cyber defence and the ledger. -->
 <script lang="ts">
 	import HoldButton from "#lib/component/ui/HoldButton.svelte";
-	import { DrillInvite } from "#lib/component/drill/index.js";
 	import { enhance } from "$app/forms";
 	import { fade } from "svelte/transition";
 	import { prefersReducedMotion } from "svelte/motion";
@@ -217,7 +216,6 @@
 	let consoleEl: HTMLElement | undefined = $state();
 
 	const effectsOnUs = $derived(data.effectsOnUs.filter((e) => new Date(e.expiresAt) > now));
-	const hostileOnUs = $derived(effectsOnUs.filter((e) => e.kind !== "morale_boost" && e.kind !== "casus_belli"));
 	const running = $derived((data.planner?.running ?? []).filter((e) => new Date(e.expiresAt) > now));
 	const footholds = $derived(targets.reduce((n, t) => n + (t.networkAssets ?? 0), 0));
 	const footholdStates = $derived(targets.filter((t) => (t.networkAssets ?? 0) > 0).length);
@@ -305,7 +303,6 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
-	<DrillInvite drill="cipher" />
 
 	{#if !data.state}
 		<EmptyState

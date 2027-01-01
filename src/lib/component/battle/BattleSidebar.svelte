@@ -236,7 +236,7 @@
 				</div>
 
 				<div class="mt-2.5 space-y-1.5 border-t border-line/10 pt-2">
-					<p class="text-[9px] font-semibold uppercase tracking-wide text-fg-muted">Posture · footprint</p>
+					<p class="text-[9px] font-semibold uppercase tracking-wide text-fg-muted">Sandbox · posture · footprint</p>
 					<div class="grid grid-cols-3 gap-1">
 						{#each POSTURE_IDS as p (p)}
 							<button
@@ -474,7 +474,7 @@
 
 	<!-- Save / load -->
 	<section class="space-y-2 p-3">
-		<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Save / load</h3>
+		<h3 class="text-[10px] font-bold uppercase tracking-[0.16em] text-hostile-fg">Sandbox · save / load</h3>
 		<div class="grid grid-cols-2 gap-1.5">
 			<Button type="button" size="xs" variant="secondary" icon={FluentSave20Regular} onclick={onsave}>Save JSON</Button>
 			<Button
@@ -488,7 +488,7 @@
 			</Button>
 		</div>
 		<Button type="button" size="xs" variant="subtle" icon={FluentArrowClockwise20Filled} block onclick={onreset}>
-			Reset scenario
+			Reset sandbox
 		</Button>
 		<input bind:this={fileInput} type="file" accept="application/json,.json" class="hidden" onchange={onFile} />
 		{#if status}
@@ -497,7 +497,8 @@
 			</p>
 		{/if}
 		<p class="text-[9px] text-fg-faint">
-			Saves postures, March targets, tactical orders and scenario units for this battle locally.
+			Local sandbox only: saves postures, March targets, tactical orders and scenario units for this battle without
+			changing live rounds.
 		</p>
 	</section>
 
