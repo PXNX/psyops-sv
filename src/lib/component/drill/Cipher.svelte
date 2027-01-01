@@ -2,6 +2,7 @@
 <script lang="ts">
 	import FluentBackspace from "~icons/fluent/backspace-20-filled";
 	import { fly } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { CIPHER } from "#lib/config/index.js";
 	import { feedback } from "#lib/utils/feedback.js";
 
@@ -72,7 +73,10 @@
 							? TINT[symbol]
 							: ''}"
 					>
-						{#if symbol}<span in:fly={{ y: -8, duration: 120 }} aria-label={symbol}>{GLYPH[symbol]}</span>{/if}
+						{#if symbol}<span
+								in:fly={{ y: prefersReducedMotion.current ? 0 : -8, duration: prefersReducedMotion.current ? 0 : 120 }}
+								aria-label={symbol}>{GLYPH[symbol]}</span
+							>{/if}
 					</span>
 				{/each}
 				<span

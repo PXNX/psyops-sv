@@ -58,7 +58,10 @@
 	{#if showCaptions}
 		<div class="showcase-placard absolute bottom-10 left-10 hidden max-w-xs lg:block">
 			{#key active}
-				<div in:fly={{ y: 14, duration: 520 }} out:fade={{ duration: 260 }}>
+				<div
+					in:fly={{ y: prefersReducedMotion.current ? 0 : 14, duration: prefersReducedMotion.current ? 0 : 520 }}
+					out:fade={{ duration: prefersReducedMotion.current ? 0 : 260 }}
+				>
 					<p class="font-mono text-[10px] uppercase tracking-[0.28em] text-primary-fg">
 						{slides[active].kicker}
 					</p>

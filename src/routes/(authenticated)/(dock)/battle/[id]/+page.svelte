@@ -5,6 +5,7 @@
 	import { invalidateAll } from "$app/navigation";
 	import { onMount } from "svelte";
 	import { fly } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { flip } from "svelte/animate";
 	import * as m from "#lib/paraglide/messages.js";
 	import { formatDateTime, getRegionName, regionCoatUrl } from "#lib/utils/formatting.js";
@@ -844,7 +845,10 @@
 			<!-- Damage per round: attackers above, defenders below the line -->
 			<div class="flex h-36 items-stretch gap-1" role="img" aria-label="Damage dealt per round">
 				{#each chartRounds as r (r.number)}
-					<div class="group relative flex flex-1 flex-col justify-center" in:fly={{ y: 8, duration: 300 }}>
+					<div
+						class="group relative flex flex-1 flex-col justify-center"
+						in:fly={{ y: prefersReducedMotion.current ? 0 : 8, duration: prefersReducedMotion.current ? 0 : 300 }}
+					>
 						<div class="flex flex-1 items-end">
 							<div
 								class="w-full rounded-t-sm bg-red-500/80"

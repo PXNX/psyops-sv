@@ -10,7 +10,7 @@ Entries are grouped by UTC day (`YYYY-MM-DD`): everything that shipped that day 
 
 ### Fixed
 
-- fix(site): the UI polish loop tightened layouts and accessibility across the app - every page now shows its own tab title and one main landmark, overlays trap focus and lock the dock scroller, light-theme hover contrast is readable, controls and fields are labelled, state/region pickers use searchable Name (#id) dropdowns, nested interactive controls in chat and ballots are gone, reduced-motion and touch-target rules are respected, and admin, moderation, legal, docs, sign-in and onboarding pages gained clear exits and wrapping fixes
+- fix(site): the UI polish loop tightened layouts and accessibility across the app - every page now shows its own tab title and one main landmark, overlays trap focus and lock the dock scroller, light-theme hover contrast is readable, controls and fields are labelled, state/region pickers use searchable Name (#id) dropdowns, nested interactive controls in chat and ballots are gone, reduced-motion and touch-target rules are respected, map markers and service tabs are keyboard operable, and admin, moderation, legal, docs, sign-in and onboarding pages gained clear exits and wrapping fixes
 
 ## [2026-12-31]
 

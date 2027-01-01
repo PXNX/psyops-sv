@@ -130,7 +130,10 @@
 	<div class="grid lg:grid-cols-[1fr_15rem]">
 		<div class="grid min-h-[26rem] content-center p-4 sm:p-6">
 			{#if stage.at === "brief"}
-				<div class="mx-auto max-w-sm space-y-5 text-center" in:fade={{ duration: 150 }}>
+				<div
+					class="mx-auto max-w-sm space-y-5 text-center"
+					in:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}
+				>
 					<Icon class="mx-auto size-16 text-primary-fg/80" aria-hidden="true" />
 					<p class="text-balance text-fg-soft">{drill.brief}</p>
 					<button

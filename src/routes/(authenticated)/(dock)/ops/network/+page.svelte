@@ -761,7 +761,11 @@
 						{#if chosenSite}
 							{const site = $derived(chosenSite)}
 							{const Icon = $derived(SITE_ICON[site.kind as SiteKind] ?? IconShield)}
-							<div id="site-workspace" class="panel mt-3 overflow-hidden" transition:slide={{ duration: 160 }}>
+							<div
+								id="site-workspace"
+								class="panel mt-3 overflow-hidden"
+								transition:slide={{ duration: prefersReducedMotion.current ? 0 : 160 }}
+							>
 								<div class="flex items-start gap-3 border-b border-line/15 bg-surface-5/50 p-4">
 									<span class="grid size-12 shrink-0 place-items-center rounded-sm bg-primary/15 text-primary-fg">
 										<Icon class="size-6" />

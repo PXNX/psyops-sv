@@ -23,6 +23,7 @@
 	} from "#lib/config/index.js";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import { fly } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import IconTerminal from "~icons/mdi/console";
 	import IconFullscreen from "~icons/mdi/fullscreen";
 	import HackTerminal from "./HackTerminal.svelte";
@@ -156,7 +157,10 @@
 	{#if logLines.length}
 		<div class="max-h-56 space-y-0.5 overflow-y-auto px-3 py-2 leading-relaxed" aria-live="polite">
 			{#each logLines as line, i (i)}
-				<div class="flex gap-2" in:fly={{ y: 6, duration: 180 }}>
+				<div
+					class="flex gap-2"
+					in:fly={{ y: prefersReducedMotion.current ? 0 : 6, duration: prefersReducedMotion.current ? 0 : 180 }}
+				>
 					<span class="shrink-0 text-[#5fd389]/50">{line.t}</span>
 					<span class="min-w-0 flex-1 whitespace-pre-wrap break-all {tone[line.tone] ?? 'text-fg-soft'}">
 						{line.line}

@@ -59,6 +59,20 @@
 		history.replaceState(history.state, "", url);
 	}
 
+	function onTabKeydown(event: KeyboardEvent, index: number) {
+		if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+		event.preventDefault();
+		const next =
+			event.key === "Home"
+				? SERVICES[0]
+				: event.key === "End"
+					? SERVICES[SERVICES.length - 1]
+					: SERVICES[(index + (event.key === "ArrowRight" ? 1 : -1) + SERVICES.length) % SERVICES.length];
+		if (!next) return;
+		setView(next.id);
+		queueMicrotask(() => document.getElementById(`service-tab-${next.id}`)?.focus());
+	}
+
 	const airSteps = [
 		{
 			id: "panel",
@@ -218,12 +232,16 @@
 				role="tablist"
 				aria-label="Service branch"
 			>
-				{#each SERVICES as s (s.id)}
+				{#each SERVICES as s, index (s.id)}
 					{const count = $derived(s.id === "navy" ? data.navy.ships.length + countFor("navy") : countFor(s.id))}
 					<button
 						type="button"
+						id="service-tab-{s.id}"
 						role="tab"
 						aria-selected={view === s.id}
+						aria-controls="service-panel-{s.id}"
+						tabindex={view === s.id ? 0 : -1}
+						onkeydown={(event) => onTabKeydown(event, index)}
 						class="tap-target press-spring flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors {view ===
 						s.id
 							? 'bg-primary/18 font-medium text-primary-fg'
@@ -293,124 +311,15 @@
 		</div>
 	</div>
 
-	{#if view === "navy"}
-		<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-			<section class="panel min-w-0 p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
-				<h2 class="section-title mb-3">
-					<FluentVehicleShip20Regular class="size-4" /> Naval units <Badge tone="neutral" size="xs">
-						{branchUnits.length}
-					</Badge>
-				</h2>
-				{#if branchUnits.length}
-					<Roster
-						units={branchUnits}
-						templates={data.templates}
-						exercise={data.exerciseConfig}
-						{now}
-						{blocked}
-						{groupNames}
-						canGroup={null}
-						bind:selected
-					/>
-				{:else}
-					<EmptyState
-						icon={FluentVehicleShip20Regular}
-						title="No naval units trained yet"
-						subtitle="Hulls at sea are listed in the fleet console below."
-					/>
-				{/if}
-			</section>
-			<aside class="panel space-y-4 self-start p-4">
-				<SideRail
-					{now}
-					{training}
-					{exercising}
-					exercise={data.exerciseConfig}
-					officers={data.officers ?? []}
-					courses={data.commanderTrainings ?? []}
-					canCommand={data.navy.canCommand}
-					bind:yard
-				/>
-			</aside>
-		</div>
-		<!-- The fleet console used to be /navy; it lives here as the Navy tab. -->
-		<NavyConsole data={data.navy} embedded />
-	{:else}
-		<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-			<div class="min-w-0 space-y-6">
-				{#if view === "aviation"}
-					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
-						<h2 class="section-title mb-3"><FluentAirplane20Regular class="size-4" /> Air operations</h2>
-						<AirOperations
-							airSupport={data.navy.airSupport}
-							airMissions={data.navy.airMissions}
-							regionList={data.navy.regionList}
-							airbases={data.navy.airbases}
-							myStateId={data.navy.myStateId}
-							canCommand={data.navy.canCommand}
-							airGroups={(data.unitGroups ?? []).filter((g) => g.kind === "airgroup")}
-							divisions={(data.unitGroups ?? []).filter((g) => g.kind === "division")}
-						/>
-					</section>
-					<Tutorial id="air" title="Luftwaffen-Kurzanleitung" steps={airSteps} />
-				{/if}
-
-				<!-- Order of battle -->
-				{#if groupKind}
-					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="60ms">
-						<div class="mb-3 flex flex-wrap items-center gap-2">
-							<h2 class="section-title">
-								<FluentPeopleTeam20Regular class="size-4" />
-								{groupKind === "division" ? "Divisions" : "Airgroups"}
-							</h2>
-							<Badge tone="neutral" size="xs">{groups.length}</Badge>
-							{#if unassigned}
-								<span class="ml-auto text-[11px] text-fg-muted">{unassigned} unassigned — tick them in the roster</span>
-							{/if}
-						</div>
-						<Formations
-							kind={groupKind}
-							{groups}
-							allGroups={data.unitGroups ?? []}
-							units={data.officerUnits ?? []}
-							templates={data.templates}
-							officers={data.officers ?? []}
-							{unassigned}
-							bind:selected
-						/>
-						<div class="mt-5 border-t border-line/15 pt-4">
-							<div class="mb-3 flex flex-wrap items-center gap-2">
-								<h3 class="section-title">
-									<FluentWrench20Regular class="size-4" />
-									Formation designer
-								</h3>
-								<Badge tone="neutral" size="xs">
-									{(data.formationTemplates ?? []).filter((t) => t.kind === groupKind).length} saved
-								</Badge>
-							</div>
-							<FormationDesigner
-								kind={groupKind}
-								{groups}
-								allGroups={data.unitGroups ?? []}
-								units={data.officerUnits ?? []}
-								templates={data.templates}
-								officers={data.officers ?? []}
-								savedTemplates={data.formationTemplates ?? []}
-								canCommand={data.navy.canCommand}
-							/>
-						</div>
-					</section>
-				{/if}
-
-				<!-- Roster -->
-				<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="80ms">
-					<div class="mb-2 flex flex-wrap items-center gap-2">
-						<h2 class="section-title"><FluentFlag20Regular class="size-4" /> Roster</h2>
-						<Badge tone="green" size="xs">{ready.length} ready</Badge>
-						{#if branchUnits.length > ready.length}<Badge tone="amber" size="xs">
-								{branchUnits.length - ready.length} training
-							</Badge>{/if}
-					</div>
+	<div id="service-panel-{view}" role="tabpanel" aria-labelledby="service-tab-{view}" class="space-y-6">
+		{#if view === "navy"}
+			<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+				<section class="panel min-w-0 p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
+					<h2 class="section-title mb-3">
+						<FluentVehicleShip20Regular class="size-4" /> Naval units <Badge tone="neutral" size="xs">
+							{branchUnits.length}
+						</Badge>
+					</h2>
 					{#if branchUnits.length}
 						<Roster
 							units={branchUnits}
@@ -419,65 +328,178 @@
 							{now}
 							{blocked}
 							{groupNames}
-							{canGroup}
+							canGroup={null}
 							bind:selected
 						/>
 					{:else}
 						<EmptyState
-							icon={FluentFlag20Regular}
-							title="No {view === 'army' ? 'battalions' : 'squadrons'} yet"
-							subtitle="Recruit first units in the office below."
+							icon={FluentVehicleShip20Regular}
+							title="No naval units trained yet"
+							subtitle="Hulls at sea are listed in the fleet console below."
 						/>
 					{/if}
 				</section>
-
-				{#if groupKind && selected.length}
-					<SelectionBar kind={groupKind} {groups} officers={data.officers ?? []} bind:selected />
-				{/if}
-
-				<!-- Recruitment office -->
-				<section id="recruit" class="panel scroll-mt-4 p-4 sm:p-5 animate-rise-in" style:--rise-delay="100ms">
-					<div class="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-						<h2 class="section-title"><FluentPersonAdd20Regular class="size-4" /> Recruitment office</h2>
-						<span class="text-[11px] text-fg-muted">
-							<span class="data text-fg-soft">
-								{Math.max(0, data.availableManpower - POPULATION_FLOOR).toLocaleString()}
-							</span> civilians to spare in your region
-						</span>
-					</div>
-					<Recruitment
-						templates={branchTemplates}
-						industry={data.militaryIndustry}
-						inventory={data.inventory}
-						manpower={data.availableManpower}
-						{blocked}
-						blockedByUnit={{
-							...(data.commando && !data.commando.allowed
-								? { commando: data.commando.reason ?? "Cannot raise a Kommandoeinheit." }
-								: {}),
-							...industryBlocks
-						}}
-						glow={() => yard}
+				<aside class="panel space-y-4 self-start p-4">
+					<SideRail
+						{now}
+						{training}
+						{exercising}
+						exercise={data.exerciseConfig}
+						officers={data.officers ?? []}
+						courses={data.commanderTrainings ?? []}
+						canCommand={data.navy.canCommand}
+						bind:yard
 					/>
-				</section>
-
-				{#if groupKind && selected.length}
-					<div class="h-64 sm:h-24" aria-hidden="true"></div>
-				{/if}
+				</aside>
 			</div>
+			<!-- The fleet console used to be /navy; it lives here as the Navy tab. -->
+			<NavyConsole data={data.navy} embedded />
+		{:else}
+			<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+				<div class="min-w-0 space-y-6">
+					{#if view === "aviation"}
+						<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">
+							<h2 class="section-title mb-3"><FluentAirplane20Regular class="size-4" /> Air operations</h2>
+							<AirOperations
+								airSupport={data.navy.airSupport}
+								airMissions={data.navy.airMissions}
+								regionList={data.navy.regionList}
+								airbases={data.navy.airbases}
+								myStateId={data.navy.myStateId}
+								canCommand={data.navy.canCommand}
+								airGroups={(data.unitGroups ?? []).filter((g) => g.kind === "airgroup")}
+								divisions={(data.unitGroups ?? []).filter((g) => g.kind === "division")}
+							/>
+						</section>
+						<Tutorial id="air" title="Luftwaffen-Kurzanleitung" steps={airSteps} />
+					{/if}
 
-			<aside class="panel space-y-4 self-start p-4 xl:sticky xl:top-4">
-				<SideRail
-					{now}
-					{training}
-					{exercising}
-					exercise={data.exerciseConfig}
-					officers={data.officers ?? []}
-					courses={data.commanderTrainings ?? []}
-					canCommand={data.navy.canCommand}
-					bind:yard
-				/>
-			</aside>
-		</div>
-	{/if}
+					<!-- Order of battle -->
+					{#if groupKind}
+						<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="60ms">
+							<div class="mb-3 flex flex-wrap items-center gap-2">
+								<h2 class="section-title">
+									<FluentPeopleTeam20Regular class="size-4" />
+									{groupKind === "division" ? "Divisions" : "Airgroups"}
+								</h2>
+								<Badge tone="neutral" size="xs">{groups.length}</Badge>
+								{#if unassigned}
+									<span class="ml-auto text-[11px] text-fg-muted"
+										>{unassigned} unassigned — tick them in the roster</span
+									>
+								{/if}
+							</div>
+							<Formations
+								kind={groupKind}
+								{groups}
+								allGroups={data.unitGroups ?? []}
+								units={data.officerUnits ?? []}
+								templates={data.templates}
+								officers={data.officers ?? []}
+								{unassigned}
+								bind:selected
+							/>
+							<div class="mt-5 border-t border-line/15 pt-4">
+								<div class="mb-3 flex flex-wrap items-center gap-2">
+									<h3 class="section-title">
+										<FluentWrench20Regular class="size-4" />
+										Formation designer
+									</h3>
+									<Badge tone="neutral" size="xs">
+										{(data.formationTemplates ?? []).filter((t) => t.kind === groupKind).length} saved
+									</Badge>
+								</div>
+								<FormationDesigner
+									kind={groupKind}
+									{groups}
+									allGroups={data.unitGroups ?? []}
+									units={data.officerUnits ?? []}
+									templates={data.templates}
+									officers={data.officers ?? []}
+									savedTemplates={data.formationTemplates ?? []}
+									canCommand={data.navy.canCommand}
+								/>
+							</div>
+						</section>
+					{/if}
+
+					<!-- Roster -->
+					<section class="panel p-4 sm:p-5 animate-rise-in" style:--rise-delay="80ms">
+						<div class="mb-2 flex flex-wrap items-center gap-2">
+							<h2 class="section-title"><FluentFlag20Regular class="size-4" /> Roster</h2>
+							<Badge tone="green" size="xs">{ready.length} ready</Badge>
+							{#if branchUnits.length > ready.length}<Badge tone="amber" size="xs">
+									{branchUnits.length - ready.length} training
+								</Badge>{/if}
+						</div>
+						{#if branchUnits.length}
+							<Roster
+								units={branchUnits}
+								templates={data.templates}
+								exercise={data.exerciseConfig}
+								{now}
+								{blocked}
+								{groupNames}
+								{canGroup}
+								bind:selected
+							/>
+						{:else}
+							<EmptyState
+								icon={FluentFlag20Regular}
+								title="No {view === 'army' ? 'battalions' : 'squadrons'} yet"
+								subtitle="Recruit first units in the office below."
+							/>
+						{/if}
+					</section>
+
+					{#if groupKind && selected.length}
+						<SelectionBar kind={groupKind} {groups} officers={data.officers ?? []} bind:selected />
+					{/if}
+
+					<!-- Recruitment office -->
+					<section id="recruit" class="panel scroll-mt-4 p-4 sm:p-5 animate-rise-in" style:--rise-delay="100ms">
+						<div class="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+							<h2 class="section-title"><FluentPersonAdd20Regular class="size-4" /> Recruitment office</h2>
+							<span class="text-[11px] text-fg-muted">
+								<span class="data text-fg-soft">
+									{Math.max(0, data.availableManpower - POPULATION_FLOOR).toLocaleString()}
+								</span> civilians to spare in your region
+							</span>
+						</div>
+						<Recruitment
+							templates={branchTemplates}
+							industry={data.militaryIndustry}
+							inventory={data.inventory}
+							manpower={data.availableManpower}
+							{blocked}
+							blockedByUnit={{
+								...(data.commando && !data.commando.allowed
+									? { commando: data.commando.reason ?? "Cannot raise a Kommandoeinheit." }
+									: {}),
+								...industryBlocks
+							}}
+							glow={() => yard}
+						/>
+					</section>
+
+					{#if groupKind && selected.length}
+						<div class="h-64 sm:h-24" aria-hidden="true"></div>
+					{/if}
+				</div>
+
+				<aside class="panel space-y-4 self-start p-4 xl:sticky xl:top-4">
+					<SideRail
+						{now}
+						{training}
+						{exercising}
+						exercise={data.exerciseConfig}
+						officers={data.officers ?? []}
+						courses={data.commanderTrainings ?? []}
+						canCommand={data.navy.canCommand}
+						bind:yard
+					/>
+				</aside>
+			</div>
+		{/if}
+	</div>
 </PageContainer>

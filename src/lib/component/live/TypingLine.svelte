@@ -2,6 +2,7 @@
      the composer below never jumps. -->
 <script lang="ts">
 	import { fade } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { TYPING_FADE_MS } from "#lib/config/game/social.config.js";
 	import { onLive } from "#lib/live.svelte.js";
 
@@ -52,7 +53,7 @@
 
 <div class="flex h-5 items-center gap-2 px-1 text-xs text-fg-muted" aria-live="polite">
 	{#if typists.length > 0}
-		<span class="flex items-center gap-2" transition:fade={{ duration: 120 }}>
+		<span class="flex items-center gap-2" transition:fade={{ duration: prefersReducedMotion.current ? 0 : 120 }}>
 			<span class="key" aria-hidden="true"><i></i><i></i><i></i></span>
 			<span class="truncate">{line}</span>
 		</span>

@@ -2282,7 +2282,7 @@
 									transform="translate({z.x} {z.y}) scale({k})"
 									class="pointer-events-auto cursor-pointer"
 									role="button"
-									tabindex="-1"
+									tabindex="0"
 									aria-label="Sea zone {z.name}"
 									onpointerdown={(e) => e.stopPropagation()}
 									onclick={(e) => {
@@ -2348,7 +2348,7 @@
 									transform="translate({f.x} {f.y}) scale({k})"
 									class="pointer-events-auto cursor-pointer"
 									role="button"
-									tabindex="-1"
+									tabindex="0"
 									aria-label="Task force {f.name}"
 									onpointerdown={(e) => e.stopPropagation()}
 									onclick={(e) => {
@@ -2411,7 +2411,7 @@
 								transform="translate({p.x} {p.y}) scale({k})"
 								class="pointer-events-auto cursor-pointer"
 								role="button"
-								tabindex="-1"
+								tabindex="0"
 								aria-label="Port {p.name}"
 								onpointerdown={(e) => e.stopPropagation()}
 								onclick={(e) => {
@@ -2473,7 +2473,7 @@
 								transform="translate({s.x} {s.y + 12 * k}) scale({k})"
 								class="pointer-events-auto cursor-pointer"
 								role="button"
-								tabindex="-1"
+								tabindex="0"
 								aria-label="{s.label} card"
 								onpointerdown={(e) => e.stopPropagation()}
 								onclick={(e) => {

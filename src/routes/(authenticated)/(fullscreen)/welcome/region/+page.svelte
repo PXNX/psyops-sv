@@ -1,6 +1,7 @@
 <!-- Choose a starting region: the last step of founding the player's residence. -->
 <script lang="ts">
 	import { fade, fly } from "svelte/transition";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { enhance } from "$app/forms";
 	import { toastResult } from "#lib/ui/toast.svelte.js";
 	import FluentLocation20Filled from "~icons/fluent/location-20-filled";
@@ -40,8 +41,15 @@
 	<title>{"Choose your region · PsyOps"}</title>
 </svelte:head>
 
-<div class="w-full max-w-5xl space-y-8" in:fade={{ duration: 300 }}>
-	<div class="space-y-4 text-center" in:fly={{ y: -20, duration: 500, delay: 100 }}>
+<div class="w-full max-w-5xl space-y-8" in:fade={{ duration: prefersReducedMotion.current ? 0 : 300 }}>
+	<div
+		class="space-y-4 text-center"
+		in:fly={{
+			y: prefersReducedMotion.current ? 0 : -20,
+			duration: prefersReducedMotion.current ? 0 : 500,
+			delay: prefersReducedMotion.current ? 0 : 100
+		}}
+	>
 		<div class="flex justify-center">
 			<div class="flex size-20 items-center justify-center rounded-sm border border-friendly/30 bg-friendly-bg/18">
 				<FluentGlobe20Filled class="size-10 text-friendly" />
@@ -62,7 +70,11 @@
 	{#if data.userLocation}
 		<div
 			class="rounded-sm border border-friendly/30 bg-friendly-bg/18 p-4 sm:p-5"
-			in:fly={{ y: 20, duration: 500, delay: 200 }}
+			in:fly={{
+				y: prefersReducedMotion.current ? 0 : 20,
+				duration: prefersReducedMotion.current ? 0 : 500,
+				delay: prefersReducedMotion.current ? 0 : 200
+			}}
 		>
 			<div class="flex items-start gap-3">
 				<div class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-friendly-bg/28">
@@ -81,7 +93,15 @@
 		</div>
 	{/if}
 
-	<section aria-labelledby="regions-heading" class="space-y-3" in:fly={{ y: 20, duration: 500, delay: 300 }}>
+	<section
+		aria-labelledby="regions-heading"
+		class="space-y-3"
+		in:fly={{
+			y: prefersReducedMotion.current ? 0 : 20,
+			duration: prefersReducedMotion.current ? 0 : 500,
+			delay: prefersReducedMotion.current ? 0 : 300
+		}}
+	>
 		<h2 id="regions-heading" class="section-title">Available regions</h2>
 		<div class="grid grid-cols-1 gap-3 sm:gap-4">
 			{#each data.nearbyRegions as region, i (region.id)}
@@ -97,7 +117,11 @@
 							isSubmitting = false;
 						};
 					}}
-					in:fly={{ y: 20, duration: 500, delay: 400 + i * 100 }}
+					in:fly={{
+						y: prefersReducedMotion.current ? 0 : 20,
+						duration: prefersReducedMotion.current ? 0 : 500,
+						delay: prefersReducedMotion.current ? 0 : 400 + i * 100
+					}}
 				>
 					<input type="hidden" name="regionId" value={region.id} />
 					<button
@@ -166,7 +190,14 @@
 		</div>
 	</section>
 
-	<div class="space-y-2 pt-4 text-center" in:fly={{ y: 20, duration: 500, delay: 900 }}>
+	<div
+		class="space-y-2 pt-4 text-center"
+		in:fly={{
+			y: prefersReducedMotion.current ? 0 : 20,
+			duration: prefersReducedMotion.current ? 0 : 500,
+			delay: prefersReducedMotion.current ? 0 : 900
+		}}
+	>
 		<p class="text-sm text-fg-muted">You can travel to other regions later from the map.</p>
 	</div>
 </div>
