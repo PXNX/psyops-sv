@@ -629,7 +629,7 @@
 							</p>
 						</div>
 						{#if isActive}
-							<span class="shrink-0 text-xs font-semibold text-primary-fg group-hover:text-primary-soft">Vote →</span>
+							<span class="shrink-0 text-xs font-semibold text-primary-fg group-hover:text-primary-hover">Vote →</span>
 						{:else}
 							<FluentChevronRight20Filled class="size-4 shrink-0 text-fg-muted group-hover:text-primary-hover" />
 						{/if}

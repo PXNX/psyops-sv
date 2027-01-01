@@ -13,12 +13,12 @@ runtime value such as `/state/{id}` is matched to the route it resolves to.
 
 ```mermaid
 flowchart TD
-  subgraph s_about["about"]
-    n0["/about"]
-    n1["/about/licenses"]
-    n2["/about/privacy"]
-    n3["/about/support"]
-    n4["/about/terms"]
+  subgraph s_about["legal and notices"]
+    n0["/settings"]
+    n1["/licenses"]
+    n2["/privacy"]
+    n3["/support"]
+    n4["/terms"]
   end
   subgraph s_admin["admin"]
     n5["/admin"]
@@ -215,7 +215,7 @@ flowchart TD
     n116["layout /(authenticated)"]
     n117["layout /(authenticated)/(dock)"]
     n118["layout /(authenticated)/(fullscreen)/welcome"]
-    n119["layout /(unauthenticated)/about"]
+    n119["layout /(legal)"]
     n120["layout /admin"]
     n121["layout /docs"]
   end

@@ -1207,7 +1207,7 @@
 		@apply underline underline-offset-2 [overflow-wrap:anywhere];
 	}
 	.mine .link-in-bubble {
-		@apply text-primary-soft;
+		@apply text-primary-fg;
 	}
 	.theirs .link-in-bubble {
 		@apply text-primary-fg;

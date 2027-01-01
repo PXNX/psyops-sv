@@ -48,7 +48,9 @@
 <div class="space-y-1.5" role="group" aria-label="Construction progress">
 	<div class="flex items-baseline justify-between gap-2 text-xs">
 		<span class="text-primary-fg font-semibold flex items-center gap-1.5">
-			<span class="inline-block animate-bounce" aria-hidden="true"><EmojiConstruction class="size-4" /></span>
+			<span class="inline-block motion-safe:animate-bounce" aria-hidden="true"
+				><EmojiConstruction class="size-4" /></span
+			>
 			{#if toLevel}Building level {toLevel}{:else}Under construction{/if}
 		</span>
 		<span class="font-mono text-fg tabular-nums">{pct.toFixed(pct < 10 ? 1 : 0)}%</span>

@@ -47,7 +47,7 @@
 			</div>
 			<div class="flex-1 space-y-2">
 				<h3 class="font-bold text-fg text-lg">Inaugural Election Scheduled! 🎉</h3>
-				<p class="text-primary-soft/90 text-sm">
+				<p class="text-primary-fg/90 text-sm">
 					This state is brand new! The first democratic election will establish the founding parliament of
 					<strong>{election.totalSeats} seats</strong>.
 				</p>
@@ -55,12 +55,12 @@
 				<div class="panel-muted rounded-sm p-3 space-y-2">
 					<div class="flex items-center gap-2 text-sm">
 						<FluentCalendar20Filled class="size-4 text-primary-fg" />
-						<span class="text-primary-soft">
+						<span class="text-primary-fg">
 							<strong>Voting starts in:</strong>
 							{timeUntil || "Starting soon!"}
 						</span>
 					</div>
-					<div class="text-xs text-primary-soft/70">
+					<div class="text-xs text-primary-fg/75">
 						<strong>Start:</strong>
 						{formatWhen(election.startDate, settings.timeFormat)}<br />
 						<strong>End:</strong>

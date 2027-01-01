@@ -183,7 +183,7 @@
 						: `opens in ${getTimeRemaining(data.nextElection.startDate)}`}
 				</p>
 			</div>
-			<span class="shrink-0 text-xs font-semibold text-primary-fg group-hover:text-primary-soft">
+			<span class="shrink-0 text-xs font-semibold text-primary-fg group-hover:text-primary-hover">
 				{isActive ? "Vote →" : "Ballot →"}
 			</span>
 		</a>

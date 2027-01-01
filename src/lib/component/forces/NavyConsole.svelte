@@ -404,6 +404,7 @@
 								required
 								maxlength="100"
 								placeholder="Port name"
+								aria-label="Port name"
 								class="field-control w-full rounded-sm px-2 py-1 text-sm"
 							/>
 							<div>

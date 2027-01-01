@@ -239,7 +239,7 @@
 						id="service-tab-{s.id}"
 						role="tab"
 						aria-selected={view === s.id}
-						aria-controls="service-panel-{s.id}"
+						aria-controls="service-panel"
 						tabindex={view === s.id ? 0 : -1}
 						onkeydown={(event) => onTabKeydown(event, index)}
 						class="tap-target press-spring flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors {view ===
@@ -311,7 +311,7 @@
 		</div>
 	</div>
 
-	<div id="service-panel-{view}" role="tabpanel" aria-labelledby="service-tab-{view}" class="space-y-6">
+	<div id="service-panel" role="tabpanel" aria-labelledby="service-tab-{view}" class="space-y-6">
 		{#if view === "navy"}
 			<div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
 				<section class="panel min-w-0 p-4 sm:p-5 animate-rise-in" style:--rise-delay="40ms">

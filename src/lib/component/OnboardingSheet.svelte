@@ -74,7 +74,6 @@
 	let progress = $state<Progress | null>(null);
 	let actionError = $state("");
 	let sheetEl = $state<HTMLElement | null>(null);
-	let focusedSheet = false;
 
 	const currentPath = $derived(page.url.pathname);
 	const isOnProduction = $derived(currentPath === "/production");
@@ -244,12 +243,22 @@
 
 	$effect(() => {
 		if (isCompactMode) return;
+		const opener = document.activeElement as HTMLElement | null;
 		const unlock = lockPageScroll();
-		if (!focusedSheet && sheetEl) {
-			focusedSheet = true;
-			requestAnimationFrame(() => sheetEl?.focus({ preventScroll: true }));
-		}
-		return unlock;
+		const focusFrame = requestAnimationFrame(() => sheetEl?.focus({ preventScroll: true }));
+		return () => {
+			cancelAnimationFrame(focusFrame);
+			unlock();
+			if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+		};
+	});
+
+	$effect(() => {
+		void step;
+		if (isCompactMode) return;
+		queueMicrotask(() => {
+			if (sheetEl && !sheetEl.contains(document.activeElement)) sheetEl.focus({ preventScroll: true });
+		});
 	});
 
 	function formatPopulation(count: number): string {
