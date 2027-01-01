@@ -105,6 +105,10 @@ export default defineConfig({
 		strictPort: true,
 		// adapter-vercel writes build output here; watching it makes the dev
 		// server reload in a loop right after every build.
-		watch: { ignored: ["**/.vercel/**"] }
+		watch: {
+			ignored: (path) =>
+				/[\\/](node_modules|\.git|build|dist|\.vercel)[\\/]/.test(path) ||
+				(path.includes(".svelte-kit") && !path.includes("paraglide"))
+		}
 	}
 });
