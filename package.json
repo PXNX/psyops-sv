@@ -31,7 +31,8 @@
 		"audit:ui": "bun --smol scripts/ui-audit.ts",
 		"mock:server": "cd packages/rest-mock && bun --smol run dev",
 		"mock:build": "cd packages/rest-mock && bun --smol run build",
-		"test:e2e": "bun --smol scripts/e2e-smoke-api.ts"
+		"test:e2e": "bun --smol scripts/e2e-smoke-api.ts",
+		"lint:fix": "bun --smol lint --fix --no-script"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1194.0",
